@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
@@ -148,10 +150,11 @@ private fun FolderContents(
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val listStates = remember { HashMap<String?, LazyListState>() }
+    val endSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     AnimatedContent(
         targetState = path,
         transitionSpec = {
-            val direction = if (targetState.orEmpty().length >= initialState.orEmpty().length) 1 else -1
+            val direction = (if (targetState.orEmpty().length >= initialState.orEmpty().length) 1 else -1) * endSign
             slideInHorizontally { width -> direction * width } togetherWith slideOutHorizontally { width -> -direction * width }
         },
         label = "filesFolder",

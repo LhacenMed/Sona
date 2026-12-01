@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_action_add_favorite">إضافة إلى المفضلة</string>
+    <string name="playback_action_remove_favorite">إزالة من المفضلة</string>
+    <string name="playback_action_shuffle_on">الترتيب العشوائي مفعّل</string>
+    <string name="playback_action_shuffle_off">الترتيب العشوائي متوقف</string>
+    <string name="playback_action_repeat_off">التكرار متوقف</string>
+    <string name="playback_action_repeat_one">تكرار الأغنية الحالية</string>
+    <string name="playback_action_repeat_all">تكرار قائمة الانتظار</string>
+    <string name="playback_action_repeat_one_stop">الإيقاف بعد الأغنية الحالية</string>
+    <string name="vault_display_title">المجلد الخاص</string>
+</resources>

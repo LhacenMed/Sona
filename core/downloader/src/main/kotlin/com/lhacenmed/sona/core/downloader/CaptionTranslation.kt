@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader
 
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,4 +137,5 @@ internal fun srtOf(lines: List<CaptionLine>): String = lines.mapIndexed { index,
     "${index + 1}\n${srtTime(line.startMs)} --> ${srtTime(line.endMs)}\n${line.text}\n"
 }.joinToString("\n")
 
-private fun srtTime(ms: Long) = "%02d:%02d:%02d,%03d".format(ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)
+// In ASCII digits whatever the app's language: an Arabic locale would write ones no player reads.
+private fun srtTime(ms: Long) = "%02d:%02d:%02d,%03d".format(Locale.ROOT, ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60, ms % 1000)

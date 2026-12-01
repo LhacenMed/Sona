@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_now_playing">قيد التشغيل</string>
+    <string name="player_collapse">طي المشغّل</string>
+    <string name="player_equalizer">المعادل الصوتي</string>
+    <string name="player_hidden_thumbnail">الغلاف مخفي</string>
+    <string name="player_playing_from_detail">%1$s · %2$s</string>
+    <plurals name="player_song_count">
+        <item quantity="zero">لا أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%d أغانٍ</item>
+        <item quantity="many">%d أغنية</item>
+        <item quantity="other">%d أغنية</item>
+    </plurals>
+    <plurals name="player_video_count">
+        <item quantity="zero">لا فيديوهات</item>
+        <item quantity="one">فيديو واحد</item>
+        <item quantity="two">فيديوهان</item>
+        <item quantity="few">%d فيديوهات</item>
+        <item quantity="many">%d فيديو</item>
+        <item quantity="other">%d فيديو</item>
+    </plurals>
+    <string name="player_playing_from_all_tracks">كل الأغاني</string>
+    <string name="player_playing_from_videos">الفيديوهات</string>
+    <string name="player_collection_kind_album">ألبوم</string>
+    <string name="player_collection_kind_artist">فنان</string>
+    <string name="player_collection_kind_genre">نوع</string>
+    <string name="player_collection_kind_playlist">قائمة تشغيل</string>
+    <string name="player_collection_kind_folder">مجلد</string>
+    <string name="player_queue">قائمة الانتظار</string>
+    <string name="player_lyrics">الكلمات</string>
+    <string name="player_sleep_timer">مؤقت النوم</string>
+    <string name="player_end_of_song">نهاية الأغنية</string>
+    <plurals name="player_minute">
+        <item quantity="zero">0 دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <string name="player_like">إعجاب</string>
+    <string name="player_shuffle_on">الترتيب العشوائي مفعّل</string>
+    <string name="player_repeat">تكرار</string>
+    <string name="player_previous">السابق</string>
+    <string name="player_next">التالي</string>
+    <string name="player_removed_song_from_queue">تمت إزالة «%s» من قائمة الانتظار</string>
+    <string name="player_copied_title">تم نسخ العنوان</string>
+    <string name="player_copied_artist">تم نسخ اسم الفنان</string>
+    <string name="player_lyrics_not_found">لم يُعثر على الكلمات</string>
+    <string name="player_lyrics_finding">جارٍ البحث عن الكلمات</string>
+    <string name="player_lyrics_finding_body">ستظهر هنا فور العثور عليها</string>
+    <string name="player_lyrics_search">بحث</string>
+    <string name="player_lyrics_resume">استئناف</string>
+    <string name="player_max_selection_limit">يمكن تحديد %d سطر كحد أقصى</string>
+    <string name="player_share_lyrics">مشاركة الكلمات</string>
+    <string name="player_edit">تعديل الكلمات</string>
+    <string name="player_lyrics_sync_offset">إزاحة مزامنة الكلمات</string>
+    <string name="player_lyrics_sync_offset_slider">شريط التمرير</string>
+    <string name="player_lyrics_sync_offset_custom">مخصص</string>
+    <string name="player_lyrics_sync_offset_milliseconds">ميلي ثانية</string>
+    <string name="player_lyrics_sync_offset_custom_range">من %1$d إلى %2$d ميلي ثانية</string>
+    <string name="player_show_lyrics_player_controls">عرض أزرار التحكم في المشغّل</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notification_title">جارٍ النسخ الاحتياطي</string>
+    <string name="restore_notification_title">جارٍ الاستعادة</string>
+    <string name="backup_notification_resume">استئناف</string>
+    <string name="backup_failed_title">فشل النسخ الاحتياطي</string>
+    <string name="restore_failed_title">فشلت الاستعادة</string>
+    <string name="backup_failed_drive_access">انقطع الاتصال بـ Google Drive. أعد ربطه من «النسخ الاحتياطي والاستعادة».</string>
+    <string name="backup_paused_title">النسخ الاحتياطي متوقف مؤقتًا</string>
+    <string name="backup_paused_text">استأنف للمتابعة من حيث توقف</string>
+    <string name="backup_step_checking_files">التحقق من الموسيقى والفيديوهات</string>
+    <string name="backup_step_reading_library">قراءة المكتبة والإعدادات</string>
+    <string name="backup_step_checking_last_backup">التحقق من آخر نسخة احتياطية</string>
+    <string name="backup_step_uploading_files">رفع الموسيقى والفيديوهات</string>
+    <string name="backup_step_saving_on_device">حفظ النسخة الاحتياطية على هذا الجهاز</string>
+    <string name="backup_step_saving_to_drive">حفظ النسخة الاحتياطية في Google Drive</string>
+    <string name="backup_step_cleaning_drive">تنظيف Google Drive</string>
+    <string name="restore_step_reading_backup">قراءة النسخة الاحتياطية</string>
+    <string name="restore_step_finding_files">البحث عن الموسيقى والفيديوهات</string>
+    <string name="restore_step_restoring_library">استعادة المكتبة والإعدادات</string>
+    <string name="restore_step_downloading_files">تنزيل الموسيقى والفيديوهات</string>
+    <string name="restore_step_adding_files">إضافة الموسيقى والفيديوهات إلى المكتبة</string>
+    <string name="backup_progress_count">%1$s · %2$s من %3$s</string>
+    <string name="backup_progress_transfer">%1$s من %2$s · %3$s/ث</string>
+    <string name="backup_progress_percent">%1$s%%</string>
+    <string name="restore_file_access_needed">اسمح لـ Sona بإدارة الملفات، ثم أعد الاستعادة</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sona</string>
+    <string name="quick_play_shortcut_shuffle_short">عشوائي</string>
+    <string name="quick_play_shortcut_shuffle_long">تشغيل الكل عشوائيًا</string>
+    <string name="quick_play_shortcut_play_short">تشغيل</string>
+    <string name="quick_play_shortcut_play_long">تشغيل الكل</string>
+    <string name="widget_description">اختيارات يومية من الأغاني لاستماع أسهل</string>
+    <string name="widget_nothing_playing">لا شيء قيد التشغيل</string>
+    <string name="widget_mini_player_label">المشغّل المصغّر</string>
+    <string name="widget_preview_subtitle">شغّل الموسيقى</string>
+    <string name="widget_preview_time">0:00</string>
+    <string name="widget_mini_player_description">الأغنية قيد التشغيل مع زرَّي التشغيل والتخطي في صف واحد</string>
+    <string name="app_settings">الإعدادات</string>
+    <string name="track_popup_failed">تعذّر تشغيل هذا الملف</string>
+    <string name="storage_access_title">اسمح بالوصول إلى ملفاتك</string>
+    <string name="storage_access_message">يبني Sona مكتبتك من الموسيقى والفيديوهات الموجودة على هذا الجهاز، ويعدّلها وينقلها ويحذفها عندما تطلب ذلك. يمنح Android هذا الإذن من صفحة الإعدادات الخاصة به.</string>
+</resources>

@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.lhacenmed.sona.core.common.format.formatFileSize
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaFolderCover
@@ -79,10 +81,12 @@ internal fun FolderExplorerList(
     val pickLabel = stringResource(R.string.explorer_pick)
     val unpickLabel = stringResource(R.string.explorer_unpick)
 
+    // A deeper folder comes in from the end - the right, or the left where text runs right to left.
+    val endSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     AnimatedContent(
         targetState = navigation.open,
         transitionSpec = {
-            val direction = if (navigation.wentBack) -1 else 1
+            val direction = (if (navigation.wentBack) -1 else 1) * endSign
             slideInHorizontally { width -> direction * width } togetherWith slideOutHorizontally { width -> -direction * width }
         },
         modifier = modifier,

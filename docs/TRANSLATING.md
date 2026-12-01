@@ -53,3 +53,25 @@ Done once, by a maintainer, on Codeberg Translate.
 Write every user-facing text as a string resource in its module's `strings.xml`, never as a literal in Kotlin. A text that
 must stay the same in every language - a name, a format, a code - is marked `translatable="false"`. Counts use `<plurals>`,
 so every language can say "1 song" and "5 songs" its own way.
+
+## Terms
+
+One thing has one name in every language, as in English (see `CLAUDE.md`, Words). The Arabic terms in use:
+
+| English | Arabic |
+| --- | --- |
+| song | أغنية |
+| video | فيديو |
+| item | عنصر |
+| playlist | قائمة تشغيل |
+| queue | قائمة الانتظار |
+| lyrics | الكلمات |
+| Private Folder | المجلد الخاص |
+| Delete | حذف |
+| Remove | إزالة |
+| Clear | مسح |
+| backup | نسخة احتياطية |
+| restore | استعادة |
+| download | تنزيل |
+
+Arabic counts use all six plural forms: `zero`, `one`, `two`, `few`, `many` and `other`.

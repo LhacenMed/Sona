@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explorer_all_folders">كل المجلدات</string>
+    <string name="explorer_internal_storage">الذاكرة الداخلية</string>
+    <string name="explorer_section_folders">المجلدات</string>
+    <string name="explorer_section_music">الموسيقى</string>
+    <string name="explorer_section_videos">الفيديوهات</string>
+    <string name="explorer_pick">اختيار</string>
+    <string name="explorer_unpick">إلغاء الاختيار</string>
+    <string name="explorer_deselect_all">إلغاء تحديد الكل</string>
+    <string name="explorer_empty_title">لا شيء هنا</string>
+    <string name="explorer_empty_message">لا يحتوي هذا المجلد على موسيقى أو فيديوهات.</string>
+    <plurals name="explorer_files">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%d ملفات</item>
+        <item quantity="many">%d ملفًا</item>
+        <item quantity="other">%d ملف</item>
+    </plurals>
+</resources>

@@ -206,7 +206,7 @@ object SonaIcons {
     val SettingsApplications: ImageVector by icon { Glyphs.SettingsApplications }
     val SettingsEthernet: ImageVector by icon { Glyphs.SettingsEthernet }
     val Share: ImageVector by icon { Glyphs.Share }
-    val ShortText: ImageVector by icon { Glyphs.ShortText }
+    val ShortText: ImageVector by icon { MirroredGlyphs.ShortText }
     val ShowChart: ImageVector by icon { MirroredGlyphs.ShowChart }
     val Shuffle: ImageVector by icon { Glyphs.Shuffle }
     val SignalCellular: ImageVector by icon { Glyphs.SignalCellular4Bar }
@@ -223,7 +223,7 @@ object SonaIcons {
     val SortDown: ImageVector by icon { symbolIcon("SortDown", "M600-97q-8 0-15-2.5t-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97Z") }
     val Speed: ImageVector by icon { Glyphs.Speed }
     val Storage: ImageVector by icon { Glyphs.Storage }
-    val Subject: ImageVector by icon { Glyphs.Subject }
+    val Subject: ImageVector by icon { MirroredGlyphs.Subject }
     val Subscriptions: ImageVector by icon { Glyphs.Subscriptions }
     val Subtitles: ImageVector by icon { Glyphs.Subtitles }
     val Sync: ImageVector by icon { Glyphs.Sync }

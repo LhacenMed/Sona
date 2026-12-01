@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_new_available">يتوفر تحديث جديد</string>
+    <string name="update_notes_unavailable">لا تتوفر ملاحظات الإصدار</string>
+    <string name="update_action">تحديث</string>
+    <string name="update_variant">النسخة</string>
+    <string name="update_variant_recommended">مستحسنة</string>
+    <string name="update_variant_unsupported">غير مدعومة</string>
+    <string name="update_download_title">Sona %1$s</string>
+    <string name="update_download_title_artifact">Sona Artifact %1$s</string>
+    <string name="update_download_progress">%1$d%%</string>
+    <string name="update_download_size">%1$s / %2$s</string>
+    <string name="update_download_speed">%1$s/ث</string>
+    <string name="update_downloaded">تم التنزيل وهو جاهز للتثبيت.</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_failed_title">فشل التحديث</string>
+    <string name="update_no_apk">لا يتضمن هذا الإصدار ملفًا لهذا الجهاز.</string>
+    <string name="update_offline">لا يوجد اتصال بالإنترنت. اتصل بالإنترنت لتنزيل التحديث.</string>
+    <string name="update_download_damaged">التنزيل غير مكتمل أو تالف. حاول مرة أخرى.</string>
+    <string name="update_install_failed">تعذّر تثبيت التحديث.</string>
+    <string name="update_download_invalid">الملف الذي تم تنزيله ليس تحديثًا يمكن لهذا الجهاز تثبيته.</string>
+    <string name="update_connecting">جارٍ الاتصال…</string>
+    <string name="update_notif_title">جارٍ تنزيل التحديث</string>
+    <string name="update_notif_ready">تم تنزيل التحديث — اضغط للتثبيت</string>
+    <string name="update_notification_title">يتوفر تحديث جديد</string>
+    <string name="update_notification_text">الإصدار %1$s متوفر</string>
+    <string name="update_notification_download">تنزيل</string>
+    <string name="update_notification_ready_text">تم تنزيل الإصدار %1$s وهو جاهز للتثبيت</string>
+    <string name="update_download_failed">فشل التنزيل: %1$s</string>
+    <string name="update_variant_universal">شاملة</string>
+</resources>

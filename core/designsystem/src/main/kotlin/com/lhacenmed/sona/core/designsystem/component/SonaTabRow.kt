@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -189,6 +191,8 @@ fun SonaTabRow(
     }
     val rowWidth = restingTabWidth * tabCount + TabGap * (tabCount - 1)
     val scrollState = rememberScrollState()
+    // Places are reckoned from the row's start; a finger moving toward the start goes left where text runs right to left.
+    val towardEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
 
     BoxWithConstraints(
         modifier = modifier
@@ -270,7 +274,7 @@ fun SonaTabRow(
                                     onDrag = { change, amount ->
                                         change.consume()
                                         drag?.takeUnless { it.isDropped }?.let { moving ->
-                                            moving.offset = (moving.offset + amount.x)
+                                            moving.offset = (moving.offset + amount.x * towardEnd)
                                                 .coerceIn(-index * placeWidth, (tabCount - 1 - index) * placeWidth)
                                             moving.target = (index + (moving.offset / placeWidth).roundToInt()).coerceIn(0, tabCount - 1)
                                         }
@@ -330,10 +334,10 @@ fun SonaTabRow(
             }
 
             layout(constraints.maxWidth, height) {
-                thumb.place(x = thumbLeft, y = 0)
+                thumb.placeRelative(x = thumbLeft, y = 0)
                 tabs.forEachIndexed { tab, (left, placeable) ->
                     // The lifted tab passes over the others rather than under them.
-                    placeable.place(x = left, y = 0, zIndex = if (tab == moving?.from) 1f else 0f)
+                    placeable.placeRelative(x = left, y = 0, zIndex = if (tab == moving?.from) 1f else 0f)
                 }
             }
         }

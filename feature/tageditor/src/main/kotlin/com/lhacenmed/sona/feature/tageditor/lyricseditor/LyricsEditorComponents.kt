@@ -41,7 +41,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
@@ -134,7 +136,13 @@ internal fun LyricsLineRow(
                 .fillMaxWidth()
                 .selectableRow(selection, selectionKey = line.id, dragSelection = null, onClick = onEditText)
                 // Drawn rather than laid out, so a line keeps its shape as it is marked.
-                .drawBehind { if (isEdited) drawRect(editedColor, size = Size(EditedMarkWidth.toPx(), size.height)) }
+                .drawBehind {
+                    if (!isEdited) return@drawBehind
+                    // On the line's start edge, the side its padding leaves room on.
+                    val width = EditedMarkWidth.toPx()
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                    drawRect(editedColor, topLeft = Offset(x, 0f), size = Size(width, size.height))
+                }
                 .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

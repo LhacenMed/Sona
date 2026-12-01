@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -294,6 +295,8 @@ private fun FlyingMark(entrance: LaunchEntrance) {
         val flown = { entrance.progress(0, MarkFlightMillis, EmphasizedDecelerate) }
         SonaMark(
             modifier = Modifier
+                // From the window's left edge, as the bounds it flies between are, whichever way text runs.
+                .align(AbsoluteAlignment.TopLeft)
                 .size(with(density) { start?.width?.toDp() ?: 1.dp })
                 .graphicsLayer {
                     if (start == null) {

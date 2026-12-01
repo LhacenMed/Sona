@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_title">إرسال ملاحظات</string>
+    <string name="feedback_intro">هل هناك شيء لا يعمل، أو صغير جدًا، أو مربك؟ أو لديك فكرة لتحسين Sona؟ أخبرنا بكلماتك.</string>
+    <string name="feedback_message_hint">مثال: أزرار المشغّل صغيرة جدًا ويصعب الضغط عليها</string>
+    <string name="feedback_add_media">إضافة لقطات شاشة أو فيديوهات</string>
+    <string name="feedback_include_diagnostics">تضمين تفاصيل الهاتف وسجل التطبيق</string>
+    <string name="feedback_include_diagnostics_summary">يساعد على إيجاد المشكلة: %1$s</string>
+    <string name="feedback_send">إرسال</string>
+    <string name="feedback_send_with">إرسال الملاحظات عبر</string>
+    <string name="feedback_no_email_app">لا يوجد تطبيق بريد لإرسالها. جرّب نشرها على GitHub بدلًا من ذلك.</string>
+    <string name="feedback_post_on_github">النشر على GitHub بدلًا من ذلك</string>
+    <string name="feedback_github_note">علنية، وتتطلب حسابًا على GitHub. أضف لقطات الشاشة في الصفحة التي ستُفتح.</string>
+    <string name="feedback_crash_title">توقف Sona عن العمل</string>
+    <string name="feedback_crash_message">أُغلق بشكل غير متوقع آخر مرة كان مفتوحًا. هل تريد إخبارنا؟ يكفي ضغطة واحدة، وتُضاف التفاصيل تلقائيًا.</string>
+    <string name="feedback_crash_not_now">ليس الآن</string>
+    <string name="feedback_crash_report">إبلاغ</string>
+    <string name="feedback_crash_message_prefill">أُغلق Sona بشكل غير متوقع.</string>
+</resources>

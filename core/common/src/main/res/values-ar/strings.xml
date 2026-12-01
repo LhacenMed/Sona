@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_playback">التشغيل</string>
+    <string name="notification_channel_playback_description">ما يُشغَّل الآن مع أزرار التحكم</string>
+    <string name="notification_channel_update_alerts">إشعارات التحديث</string>
+    <string name="notification_channel_update_alerts_description">يُعلمك بصدور إصدار جديد من Sona</string>
+    <string name="notification_channel_update_download">تحديث التطبيق</string>
+    <string name="notification_channel_update_download_description">تقدّم تنزيل التحديث</string>
+    <string name="notification_channel_library_scan">فحص المكتبة</string>
+    <string name="notification_channel_library_scan_description">تقدّم إعادة فحص المكتبة</string>
+    <string name="notification_channel_auto_tag">الوسوم التلقائية</string>
+    <string name="notification_channel_auto_tag_description">تقدّم إيجاد الوسوم وحفظها لعدة أغانٍ</string>
+    <string name="notification_channel_backup">النسخ الاحتياطي</string>
+    <string name="notification_channel_backup_description">تقدّم النسخ الاحتياطي أو الاستعادة</string>
+    <string name="notification_channel_downloads">التنزيلات</string>
+    <string name="notification_channel_downloads_description">ما يجري تنزيله وما تم حفظه</string>
+    <string name="notification_channel_download_service">خدمة التنزيل</string>
+    <string name="notification_channel_download_service_description">تبقى أثناء التنزيل كي يستمر في الخلفية</string>
+    <string name="notification_progress_percent">%1$d%%</string>
+</resources>

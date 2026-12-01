@@ -21,6 +21,7 @@
         android:largeHeap="true"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
         android:theme="@style/Theme.Sona">
 
         <!-- The language picked in Settings, kept by AppCompat itself below Android 13 - the system keeps it from 13 on. -->

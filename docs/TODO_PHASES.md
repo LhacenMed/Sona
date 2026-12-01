@@ -82,10 +82,14 @@ Thirteen crash reports and four written reports. Every crash is now fixed.
 
 ### Reports without a crash
 
-- [ ] **R1 Arabic can be picked but the app stays in English** (HONOR, 1.8.1 and 1.9.0, twice). **Bug, likely.** The
-  picker lists every locale in the merged resources' `generateLocaleConfig` (`AppLanguage.kt:18`), so a library's Arabic
-  resources put Arabic on the list. Sona's own Arabic strings are only on the unmerged `origin/translations` branch.
-  Fix: merge the translations, and list only languages Sona itself is translated into.
+- [x] **R1 Arabic can be picked but the app stays in English** (HONOR, 1.8.1 and 1.9.0, twice). **Bug.** Sona had no
+  Arabic strings, and the manifest lacked `android:supportsRtl`, so even a full translation would have stayed left to
+  right. **Fixed:** every module has `values-ar/strings.xml` (all 2,144 strings and plurals, the six Arabic plural
+  forms), the manifest turns RTL on, and the picker lists only languages Sona ships (`translatedLocales` in
+  `app/build.gradle.kts`). RTL fixes on the way: the library tab row is placed and dragged from its start edge, the
+  lyrics editor's edited mark sits on the start edge, two text icons mirror, and subtitle files are written with ASCII
+  digits whatever the language (`CaptionTranslation.srtTime`). The `origin/translations` branch holds only empty
+  Weblate stubs and is not merged.
 - [ ] **R2 Spanish** (1.8.0). **Feature.** A translation request, which goes through `docs/TRANSLATING.md`.
 - [ ] **R3 Skipping while paused starts playback** (1.8.0). **Behavior.** On the player, moving to the next song while
   paused should stay paused, and play only if playback was on.
