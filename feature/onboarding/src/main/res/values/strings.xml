@@ -195,7 +195,7 @@
     <string name="onboarding_updates_title">Automatic updates</string>
     <string name="onboarding_updates_message">Sona can keep itself up to date. Here’s how it works.</string>
     <string name="onboarding_updates_download">New versions download in the background, on Wi‑Fi.</string>
-    <string name="onboarding_updates_install">They install by themselves, only when nothing is playing.</string>
+    <string name="onboarding_updates_install">They install by themselves once Sona is closed and nothing is downloading.</string>
     <string name="onboarding_updates_off">You can turn this off any time in Settings.</string>
     <string name="onboarding_updates_channel">Channel</string>
     <string name="onboarding_updates_stable">Stable</string>
