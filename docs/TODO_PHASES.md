@@ -164,6 +164,12 @@ Thirteen crash reports and four written reports. Every crash is now fixed.
   keeps playing as itself, never switching to a track.
 - [ ] **5.5 Progress is exact at the start and end** (line 42). **Bug.** Progress snaps to 0 or the end near the edges.
   It should be drawn and stored to the exact position, with no rounding.
+- [ ] **5.6 Seeking pauses the video, and the snap to where it is lasts three seconds** (line 50). **Behavior.**
+  Today the video plays on while the user scrubs (`VideoScrubState.kt`), and the snap back to where it is gets released
+  when the finger trembles further than `ScrubSnapReleaseRadius`. Instead, seeking by swipe or by dragging the thumb
+  pauses the video at that very frame, and playback resumes on release if it was playing. The movement-measuring
+  release is dropped: the thumb snaps to where the video is whenever it comes near, until it has been held for three
+  seconds, after which it moves freely past that point, as YouTube's player does.
 
 ## Phase 6 - Gestures and playback controls
 
