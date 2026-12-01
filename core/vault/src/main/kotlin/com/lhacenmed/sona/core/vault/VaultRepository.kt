@@ -14,11 +14,8 @@ import com.lhacenmed.sona.core.model.sort.SortCriterion
 import com.lhacenmed.sona.core.model.sort.SortOrder
 import com.lhacenmed.sona.core.vault.data.VaultItem
 import com.lhacenmed.sona.core.vault.data.VaultItemDao
-import com.lhacenmed.sona.core.vault.data.VaultReplayHeatmap
 import com.lhacenmed.sona.core.vault.data.VaultReplayHeatmapDao
-import com.lhacenmed.sona.core.vault.data.VaultResumePosition
 import com.lhacenmed.sona.core.vault.data.VaultResumePositionDao
-import com.lhacenmed.sona.core.vault.data.VaultVideoBookmark
 import com.lhacenmed.sona.core.vault.data.VaultVideoBookmarkDao
 import com.lhacenmed.sona.core.vault.data.VaultVideoSubtitle
 import com.lhacenmed.sona.core.vault.data.VaultVideoSubtitleDao
@@ -321,7 +318,7 @@ class VaultRepository @Inject internal constructor(
         resumePositionDao.getAll().associate { it.itemId to it.positionMs }
 
     suspend fun saveResumePosition(itemId: Long, positionMs: Long) {
-        resumePositionDao.upsert(VaultResumePosition(itemId, positionMs))
+        resumePositionDao.save(itemId, positionMs)
     }
 
     suspend fun forgetResumePosition(itemId: Long) {
@@ -345,14 +342,14 @@ class VaultRepository @Inject internal constructor(
             replayHeatmapDao.get(videoId)?.let { ReplayHeatmap.fromBytes(it.durationMs, it.playedMs) }
 
         override suspend fun write(videoId: Long, heatmap: ReplayHeatmap) =
-            replayHeatmapDao.upsert(VaultReplayHeatmap(videoId, heatmap.durationMs, heatmap.toBytes()))
+            replayHeatmapDao.save(videoId, heatmap.durationMs, heatmap.toBytes())
     }
 
     /** The places marked in its videos, kept in the vault with the rest of it. */
     val videoBookmarks: VideoBookmarkStore = object : VideoBookmarkStore {
         override suspend fun read(videoId: Long): List<Long> = videoBookmarkDao.get(videoId)
 
-        override suspend fun add(videoId: Long, positionMs: Long) = videoBookmarkDao.upsert(VaultVideoBookmark(videoId, positionMs))
+        override suspend fun add(videoId: Long, positionMs: Long) = videoBookmarkDao.save(videoId, positionMs)
 
         override suspend fun remove(videoId: Long, positionMs: Long) = videoBookmarkDao.delete(videoId, positionMs)
     }

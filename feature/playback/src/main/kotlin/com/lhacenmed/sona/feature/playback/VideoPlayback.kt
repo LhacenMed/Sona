@@ -26,7 +26,6 @@ import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.OnlineHeatmapDao
 import com.lhacenmed.sona.core.database.dao.VideoBookmarkDao
 import com.lhacenmed.sona.core.database.dao.VideoChapterDao
-import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.ImageSettings
@@ -266,7 +265,7 @@ class VideoPlayback @Inject constructor(
     private val bookmarkStores: Map<PlaybackSpace, VideoBookmarkStore> = mapOf(
         PlaybackSpace.Library to object : VideoBookmarkStore {
             override suspend fun read(videoId: Long) = videoBookmarkDao.get(videoId)
-            override suspend fun add(videoId: Long, positionMs: Long) = videoBookmarkDao.upsert(VideoBookmarkEntity(videoId, positionMs))
+            override suspend fun add(videoId: Long, positionMs: Long) = videoBookmarkDao.save(videoId, positionMs)
             override suspend fun remove(videoId: Long, positionMs: Long) = videoBookmarkDao.delete(videoId, positionMs)
         },
         PlaybackSpace.Private to vault.videoBookmarks,

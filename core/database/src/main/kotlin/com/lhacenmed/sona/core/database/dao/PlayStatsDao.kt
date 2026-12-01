@@ -2,6 +2,7 @@ package com.lhacenmed.sona.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import com.lhacenmed.sona.core.database.entity.TrackEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,28 +25,32 @@ interface PlayStatsDao {
     @Query("SELECT trackId, playCount FROM play_stats WHERE playCount > 0")
     fun observePlayCounts(): Flow<List<TrackPlayCount>>
 
-    /**
-     * Stamps a track as just played, starting its row if this is the first time.
-     *
-     * Upsert in one statement rather than read-then-write, so two tracks starting close together
-     * cannot lose a count between them.
-     */
-    @Query(
-        """
-        INSERT INTO play_stats (trackId, playCount, lastPlayedAt) VALUES (:trackId, 0, :playedAt)
-        ON CONFLICT (trackId) DO UPDATE SET lastPlayedAt = :playedAt
-        """,
-    )
-    suspend fun recordPlayStarted(trackId: Long, playedAt: Long)
+    /** Stamps a track as just played, starting its row if this is the first time. */
+    @Transaction
+    suspend fun recordPlayStarted(trackId: Long, playedAt: Long) {
+        startRow(trackId, playedAt)
+        stampPlayed(trackId, playedAt)
+    }
 
     /** Counts a listen that lasted long enough to mean it - four fifths of the track. */
-    @Query(
-        """
-        INSERT INTO play_stats (trackId, playCount, lastPlayedAt) VALUES (:trackId, 1, :playedAt)
-        ON CONFLICT (trackId) DO UPDATE SET playCount = playCount + 1
-        """,
-    )
-    suspend fun recordPlayCounted(trackId: Long, playedAt: Long)
+    @Transaction
+    suspend fun recordPlayCounted(trackId: Long, playedAt: Long) {
+        startRow(trackId, playedAt)
+        countPlay(trackId)
+    }
+
+    /**
+     * Starts [trackId]'s row, unplayed, where it has none - and none for a track the library no longer holds, taken out
+     * as it played. Insert-then-update rather than `ON CONFLICT ... DO UPDATE`, which Android before 11 cannot read.
+     */
+    @Query("INSERT OR IGNORE INTO play_stats (trackId, playCount, lastPlayedAt) SELECT id, 0, :playedAt FROM tracks WHERE id = :trackId")
+    suspend fun startRow(trackId: Long, playedAt: Long)
+
+    @Query("UPDATE play_stats SET lastPlayedAt = :playedAt WHERE trackId = :trackId")
+    suspend fun stampPlayed(trackId: Long, playedAt: Long)
+
+    @Query("UPDATE play_stats SET playCount = playCount + 1 WHERE trackId = :trackId")
+    suspend fun countPlay(trackId: Long)
 
     /** "Recent" - what was played last, most recent first; a track taken out of it, by [forgetLastPlayed], is not. */
     @Query(

@@ -70,8 +70,12 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL(
             """
             INSERT OR IGNORE INTO `playlist_tracks` (`playlistId`, `trackId`, `position`)
-            SELECT $FAVORITES_PLAYLIST_ID, `id`, ROW_NUMBER() OVER (ORDER BY `title` COLLATE NOCASE) - 1
-            FROM `tracks` WHERE `isFavorite` = 1
+            SELECT $FAVORITES_PLAYLIST_ID, t.`id`, (
+                SELECT COUNT(*) FROM `tracks` b WHERE b.`isFavorite` = 1 AND (
+                    b.`title` < t.`title` COLLATE NOCASE OR (b.`title` = t.`title` COLLATE NOCASE AND b.`id` < t.`id`)
+                )
+            )
+            FROM `tracks` t WHERE t.`isFavorite` = 1
             """.trimIndent(),
         )
 

@@ -6,7 +6,6 @@ import androidx.media3.common.Player
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
-import com.lhacenmed.sona.core.database.entity.ResumePositionEntity
 import com.lhacenmed.sona.core.datastore.VideoSettings
 import com.lhacenmed.sona.core.downloader.LiveDownloads
 import com.lhacenmed.sona.core.vault.VaultRepository
@@ -42,7 +41,7 @@ internal interface ResumePositionStore {
 /** The library's videos' positions, in its own database. */
 private fun ResumePositionDao.asResumePositionStore() = object : ResumePositionStore {
     override fun observe() = observeAll().map { rows -> rows.associate { it.trackId to it.positionMs } }
-    override suspend fun save(id: Long, positionMs: Long) = upsert(ResumePositionEntity(id, positionMs))
+    override suspend fun save(id: Long, positionMs: Long) = this@asResumePositionStore.save(id, positionMs)
     override suspend fun forget(id: Long) = delete(id)
 }
 

@@ -26,15 +26,22 @@ interface VideoExtrasDao {
     @Query("SELECT * FROM video_extra_reads")
     suspend fun reads(): List<VideoExtraReadEntity>
 
-    /** Keeps what the file of the track [trackId] carries - in place of what it carried before - as read at [signature]. */
+    /**
+     * Keeps what the file of the track [trackId] carries - in place of what it carried before - as read at [signature]; nothing
+     * for a track the library no longer holds, taken out while its file was read.
+     */
     @Transaction
     suspend fun keep(trackId: Long, signature: Long, heatmap: OnlineHeatmapEntity?, chapters: List<VideoChapterEntity>) {
+        if (!holdsTrack(trackId)) return
         deleteHeatmap(trackId)
         heatmap?.let { upsertHeatmap(it) }
         deleteChapters(trackId)
         insertChapters(chapters)
         upsertRead(VideoExtraReadEntity(trackId, signature))
     }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM tracks WHERE id = :trackId)")
+    suspend fun holdsTrack(trackId: Long): Boolean
 
     @Query("DELETE FROM online_heatmaps WHERE trackId = :trackId")
     suspend fun deleteHeatmap(trackId: Long)

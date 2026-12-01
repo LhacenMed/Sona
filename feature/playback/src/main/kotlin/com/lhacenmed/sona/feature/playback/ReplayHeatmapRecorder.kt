@@ -5,7 +5,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.database.dao.ReplayHeatmapDao
-import com.lhacenmed.sona.core.database.entity.ReplayHeatmapEntity
 import com.lhacenmed.sona.core.model.ReplayHeatmap
 import com.lhacenmed.sona.core.model.ReplayHeatmapStore
 import com.lhacenmed.sona.core.vault.VaultRepository
@@ -38,7 +37,7 @@ internal val MediaItem.videoKey: VideoKey? get() = idInSpace?.let { VideoKey(spa
 private fun ReplayHeatmapDao.asReplayHeatmapStore() = object : ReplayHeatmapStore {
     override suspend fun read(videoId: Long) = get(videoId)?.let { ReplayHeatmap.fromBytes(it.durationMs, it.playedMs) }
     override suspend fun write(videoId: Long, heatmap: ReplayHeatmap) =
-        upsert(ReplayHeatmapEntity(videoId, heatmap.durationMs, heatmap.toBytes()))
+        save(videoId, heatmap.durationMs, heatmap.toBytes())
 }
 
 /**
