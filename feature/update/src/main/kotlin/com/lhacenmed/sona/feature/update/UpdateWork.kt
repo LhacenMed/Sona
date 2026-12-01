@@ -38,12 +38,9 @@ object UpdateWork {
             CheckIntervalHours, TimeUnit.HOURS,
             CheckFlexMinutes, TimeUnit.MINUTES,
         ).setConstraints(
-            Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
-                .build(),
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
         ).build()
-        workManager.enqueueUniquePeriodicWork(CHECK_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager.enqueueUniquePeriodicWork(CHECK_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     /**

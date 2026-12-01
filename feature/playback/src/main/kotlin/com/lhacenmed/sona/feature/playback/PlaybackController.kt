@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * UI-facing façade over the [PlaybackService]'s media session.
@@ -645,11 +646,11 @@ class PlaybackController @Inject constructor(
 
     // Ported from Fossify's AudioHelper.resetQueue: a full delete-and-reinsert of the queue table
     // on every save, keeping it trivially consistent with the player's current timeline.
-    private fun persistQueueState(mediaController: MediaController) {
-        val currentItem = mediaController.currentMediaItem ?: return
-        val currentId = currentItem.mediaId.toLongOrNull() ?: return
+    private fun persistQueueState(mediaController: MediaController): Job? {
+        val currentItem = mediaController.currentMediaItem ?: return null
+        val currentId = currentItem.mediaId.toLongOrNull() ?: return null
         val timeline = mediaController.currentTimeline
-        if (timeline.isEmpty) return
+        if (timeline.isEmpty) return null
         val position = mediaController.currentPosition
         val window = Timeline.Window()
         val shufflePositions = IntArray(timeline.windowCount)
@@ -669,8 +670,18 @@ class PlaybackController @Inject constructor(
                 shufflePosition = shufflePositions[index],
             )
         }
-        if (items.isEmpty()) return
-        scope.launch(Dispatchers.IO) { queueItemDao.resetQueue(items) }
+        if (items.isEmpty()) return null
+        return scope.launch(Dispatchers.IO) { queueItemDao.resetQueue(items) }
+    }
+
+    /**
+     * Saves the queue where it is, to the millisecond, for an update about to end the app - see [PlaybackHandover] -
+     * and says whether it was playing.
+     */
+    internal suspend fun keepForUpdate(): Boolean = withContext(Dispatchers.Main.immediate) {
+        val mediaController = controller ?: return@withContext false
+        persistQueueState(mediaController)?.join()
+        !Util.shouldShowPlayButton(mediaController)
     }
 
     // Ported from Fossify's Player.maybePreparePlayer: restore is triggered by the first

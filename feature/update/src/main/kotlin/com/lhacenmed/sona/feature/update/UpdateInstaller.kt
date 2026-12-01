@@ -5,6 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import com.lhacenmed.sona.core.common.lifecycle.UpdateHandover
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,6 +23,8 @@ import kotlinx.coroutines.withContext
  * That is what lets Android install it without asking: from Android 12 on, an app updating itself is not made
  * to confirm it once it holds the grant to install apps. Where Android asks all the same - before Android 12,
  * or without that grant - [UpdateInstallReceiver] hears so, and what happens next is its to say.
+ *
+ * Installing ends the app, so what it would lose is handed over first - see [UpdateHandover].
  */
 object UpdateInstaller {
 
@@ -52,6 +59,8 @@ object UpdateInstaller {
                         staged.file.inputStream().use { it.copyTo(out) }
                         session.fsync(out)
                     }
+                    // Kept as late as can be, so the music plays on from the moment it stopped; never in the install's way.
+                    runCatching { handover(context).keep(staged.versionName) }
                     session.commit(statusSender(context, sessionId, staged, isUnattended))
                 }
             }.onFailure { installer.abandonSession(sessionId) }.getOrThrow()
@@ -69,4 +78,14 @@ object UpdateInstaller {
             // Mutable: Android writes the session's status into it.
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
         ).intentSender
+}
+
+private fun handover(context: Context): UpdateHandover =
+    EntryPointAccessors.fromApplication(context, UpdateHandoverEntryPoint::class.java).updateHandover()
+
+/** The installer is an object, not made by Hilt, so it reaches the handover through here. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface UpdateHandoverEntryPoint {
+    fun updateHandover(): UpdateHandover
 }

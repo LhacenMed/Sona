@@ -24,6 +24,8 @@ class UpdateInstallReceiver : BroadcastReceiver() {
         val isPendingUser = status == PackageInstaller.STATUS_PENDING_USER_ACTION
 
         if (intent.getBooleanExtra(EXTRA_UNATTENDED, false)) {
+            // Too little room is passing: the next time installing is harmless tries again - see AutoUpdater.canInstall.
+            if (status == PackageInstaller.STATUS_FAILURE_STORAGE) return
             if (isPendingUser) {
                 val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
                 runCatching { context.packageManager.packageInstaller.abandonSession(sessionId) }

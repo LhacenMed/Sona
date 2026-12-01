@@ -44,7 +44,7 @@ import kotlinx.coroutines.sync.withLock
  *
  * It is also where the settings meet the work done while the app is closed - see [UpdateWork]: the background
  * check runs while the app updates itself or announces updates, and an update found is delivered by itself
- * while that is turned on - see [AutoUpdater] - and installed as the app leaves the screen.
+ * while that is turned on - see [AutoUpdater] - and installed the moment nothing would be lost by it.
  */
 @Singleton
 class UpdateMonitor @Inject constructor(
@@ -81,7 +81,7 @@ class UpdateMonitor @Inject constructor(
             }
             // A connection newly allowed or refused is one the delivery starts again to follow.
             launch { updateSettings.usesMobileData.flow.drop(1).collect { deliverAvailable(replacing = true) } }
-            launch { isAppInForeground().collectLatest { isForeground -> if (!isForeground) installStaged() } }
+            launch { AutoUpdater.canInstall(context).collectLatest { canInstall -> if (canInstall) installStaged() } }
             combine(isAppInForeground(), networkMonitor.isOnline, updateSettings.channel.flow) { isForeground, isOnline, channel ->
                 channel.takeIf { isForeground && isOnline }
             }
@@ -109,9 +109,9 @@ class UpdateMonitor @Inject constructor(
     }
 
     /**
-     * Installs the update already downloaded, now that the app has left the screen - once it has stayed away
-     * [LeaveGraceMillis], so a glance at another app is not taken for leaving. Still busy - playing, say - it
-     * is left to [UpdateDeliveryWorker], which comes back to it.
+     * Installs the update already downloaded, now that nothing would be lost by it - see [AutoUpdater.canInstall] -
+     * once that has held [LeaveGraceMillis], so a glance at another app is not taken for leaving. Becoming busy
+     * again in the meantime calls it off, until the next time it can.
      */
     private suspend fun installStaged() {
         delay(LeaveGraceMillis)
@@ -164,7 +164,7 @@ class UpdateMonitor @Inject constructor(
     }
 
     private companion object {
-        /** How long the app is off the screen before an update waiting to be installed is. */
+        /** How long installing must stay harmless before an update waiting for it is installed. */
         const val LeaveGraceMillis = 10_000L
 
         /** How often an app left open looks again. */

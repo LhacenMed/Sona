@@ -41,8 +41,8 @@ class UpdateSettings @Inject constructor(
     }
 
     /**
-     * Whether the app updates itself: a newer version is downloaded in the background and installed while the
-     * app is not in use, with nothing shown of either.
+     * Whether the app updates itself: a newer version is downloaded in the background and installed once the app
+     * is off the screen and nothing is downloading or backing up, with nothing shown of either.
      */
     val autoUpdate: Setting<Boolean> = cache.setting { it[AUTO_UPDATE] ?: true }
 
@@ -67,9 +67,10 @@ class UpdateSettings @Inject constructor(
     /**
      * Whether a newer version found as the app opens is shown at once, in its sheet - Khatmah's `autoPrompt`.
      * It governs that sheet and nothing else: updates are still looked for, and checking on the Updates
-     * screen still shows what it finds. Off until asked for: the app updates itself without it.
+     * screen still shows what it finds. On by default: it is how an update the app could not install by itself -
+     * Android or Play Protect asking for the user - still reaches them.
      */
-    val autoPrompt: Setting<Boolean> = cache.setting { it[AUTO_PROMPT] ?: false }
+    val autoPrompt: Setting<Boolean> = cache.setting { it[AUTO_PROMPT] ?: true }
 
     suspend fun setAutoPrompt(enabled: Boolean) {
         dataStore.edit { it[AUTO_PROMPT] = enabled }

@@ -23,6 +23,15 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+
+        <!-- Plays on the music an update cut off - see PlaybackHandover. -->
+        <receiver
+            android:name="com.lhacenmed.sona.feature.playback.PlayOnAfterUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -488,7 +488,7 @@
     <string name="updates_notifications_title">Update notifications</string>
     <string name="updates_notifications_summary">Get notified when a new release is available on the selected channel and is not installed automatically</string>
     <string name="updates_auto_update_title">Update automatically</string>
-    <string name="updates_auto_update_summary">Download new versions in the background and install them while Sona is not in use</string>
+    <string name="updates_auto_update_summary">Download new versions in the background and install them once Sona is closed and nothing is downloading</string>
     <string name="updates_mobile_data_title">Update using mobile data</string>
     <string name="updates_mobile_data_summary">Download updates on metered networks too, rather than waiting for Wi-Fi</string>
     <string name="updates_auto_prompt_title">Show updates on launch</string>
