@@ -27,6 +27,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.feature.vault.R
+import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
 /** How many digits a PIN can have. */
 internal val PinLengths = 4..8
@@ -104,42 +105,45 @@ private fun NumericKeypad(
     isDoneEnabled: Boolean,
     onBiometrics: (() -> Unit)?,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(KeySpacing), horizontalAlignment = Alignment.CenterHorizontally) {
-        listOf("123", "456", "789").forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(KeySpacing)) {
-                row.forEach { digit -> DigitKey(digit = digit, enabled = enabled, onClick = { onDigit(digit) }) }
+    // 1 2 3 from the left in every language, as a phone's own keypad.
+    LeftToRight {
+        Column(verticalArrangement = Arrangement.spacedBy(KeySpacing), horizontalAlignment = Alignment.CenterHorizontally) {
+            listOf("123", "456", "789").forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(KeySpacing)) {
+                    row.forEach { digit -> DigitKey(digit = digit, enabled = enabled, onClick = { onDigit(digit) }) }
+                }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(KeySpacing)) {
-            SonaIconButton(
-                onClick = onBackspace,
-                icon = SonaIcons.Backspace,
-                contentDescription = stringResource(R.string.vault_backspace),
-                modifier = Modifier.size(KeySize),
-                enabled = enabled,
-            )
-            DigitKey(digit = '0', enabled = enabled, onClick = { onDigit('0') })
-            if (onDone == null) {
-                if (onBiometrics == null) {
-                    Spacer(Modifier.size(KeySize))
+            Row(horizontalArrangement = Arrangement.spacedBy(KeySpacing)) {
+                SonaIconButton(
+                    onClick = onBackspace,
+                    icon = SonaIcons.Backspace,
+                    contentDescription = stringResource(R.string.vault_backspace),
+                    modifier = Modifier.size(KeySize),
+                    enabled = enabled,
+                )
+                DigitKey(digit = '0', enabled = enabled, onClick = { onDigit('0') })
+                if (onDone == null) {
+                    if (onBiometrics == null) {
+                        Spacer(Modifier.size(KeySize))
+                    } else {
+                        // The system's own check, so it answers whatever the keypad's lockout says.
+                        SonaIconButton(
+                            onClick = onBiometrics,
+                            icon = SonaIcons.Fingerprint,
+                            contentDescription = stringResource(R.string.vault_use_biometrics),
+                            modifier = Modifier.size(KeySize),
+                        )
+                    }
                 } else {
-                    // The system's own check, so it answers whatever the keypad's lockout says.
                     SonaIconButton(
-                        onClick = onBiometrics,
-                        icon = SonaIcons.Fingerprint,
-                        contentDescription = stringResource(R.string.vault_use_biometrics),
+                        onClick = onDone,
+                        icon = SonaIcons.Check,
+                        contentDescription = stringResource(DesignR.string.action_done),
                         modifier = Modifier.size(KeySize),
+                        enabled = enabled && isDoneEnabled,
+                        colors = IconButtonDefaults.filledIconButtonColors(),
                     )
                 }
-            } else {
-                SonaIconButton(
-                    onClick = onDone,
-                    icon = SonaIcons.Check,
-                    contentDescription = stringResource(DesignR.string.action_done),
-                    modifier = Modifier.size(KeySize),
-                    enabled = enabled && isDoneEnabled,
-                    colors = IconButtonDefaults.filledIconButtonColors(),
-                )
             }
         }
     }
