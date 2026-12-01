@@ -56,6 +56,8 @@ dependencies {
     implementation(libs.okhttp)
     // Reads and writes the tags inside the audio and video files themselves - TagLib, every format it knows.
     implementation(libs.taglib)
+
+    testImplementation(libs.junit)
 }
 
 kotlin {

@@ -66,14 +66,17 @@ internal object GeniusSource : LyricsSource {
 
     /**
      * Where each outermost `<div>` whose opening tag carries [attribute] starts, and where its own `</div>`
-     * does - found by counting the divs opened and closed inside it.
+     * does - found by counting the divs opened and closed inside it. [attribute] on any other tag is passed over.
      */
-    private fun divRanges(html: String, attribute: String): List<Pair<Int, Int>> {
+    internal fun divRanges(html: String, attribute: String): List<Pair<Int, Int>> {
         val ranges = mutableListOf<Pair<Int, Int>>()
         var from = 0
         while (true) {
             val marker = html.indexOf(attribute, from).takeIf { it >= 0 } ?: break
-            val open = html.lastIndexOf("<div", marker).takeIf { it >= 0 } ?: break
+            // Past this one whatever it is on, so no marker is ever read twice.
+            from = marker + attribute.length
+            val open = html.lastIndexOf("<div", marker).takeIf { it >= 0 } ?: continue
+            if (html.indexOf('>', open) < marker) continue
             var depth = 0
             var cursor = open
             var close = -1
