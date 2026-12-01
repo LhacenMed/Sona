@@ -21,6 +21,7 @@ internal val Context.updateDataStore by preferencesDataStore(name = "update_sett
 internal val Context.effectDataStore by preferencesDataStore(name = "effect_settings")
 internal val Context.videoDataStore by preferencesDataStore(name = "video_settings")
 internal val Context.downloadDataStore by preferencesDataStore(name = "download_settings")
+internal val Context.backupFolderDataStore by preferencesDataStore(name = "backup_folder_settings")
 /** The scanner's bookkeeping rather than anything the user chose, so a file a backup leaves out. */
 internal val Context.scanDataStore by preferencesDataStore(name = "scan_state")
 /** What the settings were searched for - what the user did rather than chose, so a file a backup leaves out too. */
@@ -48,4 +49,5 @@ internal fun Context.backedUpSettingsFiles(): Map<String, DataStore<Preferences>
     "effect_settings" to effectDataStore,
     "video_settings" to videoDataStore,
     "download_settings" to downloadDataStore,
+    "backup_folder_settings" to backupFolderDataStore,
 )

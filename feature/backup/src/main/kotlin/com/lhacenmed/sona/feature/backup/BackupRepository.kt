@@ -183,7 +183,7 @@ class BackupRepository @Inject constructor(
      */
     suspend fun backUp(onProgress: (BackupProgress) -> Unit): BackupOutcome = runs.withLock { withContext(ioDispatcher) {
         val isDriveConnected = backupSettings.isDriveConnectedNow()
-        val foldersLeftOut = backupSettings.foldersLeftOutNow()
+        val foldersLeftOut = backupFolders.foldersLeftOutNow()
         val trackFiles = backupDao.trackFiles()
         val pathOf = trackFiles.associate { it.id to it.path }
         val media = trackFiles.mapIndexedNotNull { index, track ->

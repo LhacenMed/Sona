@@ -117,11 +117,11 @@ private fun ColumnScope.BackupSection(viewModel: DebugViewModel) {
     val account by settings.driveAccount.collectAsStateWithLifecycle()
     val isPaused by settings.isBackupPaused.collectAsStateWithLifecycle()
     val usesMobileData by settings.usesMobileData.collectAsStateWithLifecycle()
-    val foldersLeftOut by settings.foldersLeftOut.collectAsStateWithLifecycle()
+    val foldersLeftOut by viewModel.backupFolderSettings.foldersLeftOut.collectAsStateWithLifecycle(null)
     SettingsSection("Backup") {
         SettingsInfoItem("Drive", if (isConnected) "Connected: $account" else "Not connected")
         SettingsInfoItem("State", "paused: $isPaused, uses mobile data: $usesMobileData")
-        SettingsInfoItem("Folders left out", foldersLeftOut.joinToString("\n").ifEmpty { "None" })
+        SettingsInfoItem("Folders left out", foldersLeftOut?.joinToString("\n")?.ifEmpty { "None" } ?: "Never chosen")
     }
 }
 

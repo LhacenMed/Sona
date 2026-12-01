@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.actionButton
@@ -34,6 +33,7 @@ import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogSwitch
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.feature.backup.hasRestoreAccess
 import com.lhacenmed.sona.feature.backup.BackupFolder
 import com.lhacenmed.sona.feature.backup.BackupFolders
 import com.lhacenmed.sona.feature.backup.RestorePreview
@@ -264,14 +264,7 @@ private fun RestorePreviewDialog(
             actionButton(
                 label = restoreLabel,
                 onClick = {
-                    val filesToRestore = files.fingerprintsOf(picked)
-                    // Files are written back where they were, which only managing all files allows.
-                    if (filesToRestore.isNotEmpty() && !AppPermission.STORAGE.isGranted(context)) {
-                        context.toast(R.string.restore_file_access_needed)
-                        context.startActivity(AppPermission.STORAGE.settingsIntent(context))
-                    } else {
-                        onRestore(filesToRestore)
-                    }
+                    if (context.hasRestoreAccess()) onRestore(files.fingerprintsOf(picked))
                 },
             )
         },

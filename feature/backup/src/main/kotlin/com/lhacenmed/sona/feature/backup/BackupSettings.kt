@@ -43,9 +43,9 @@ private val DRIVE_ACCOUNT = stringPreferencesKey("drive_account")
 private val USES_MOBILE_DATA = booleanPreferencesKey("uses_mobile_data")
 private val BACKUP_PAUSED = booleanPreferencesKey("backup_paused")
 
-// The folders left out rather than those backed up, so a folder the library gains later is backed up too - each by
-// its kind and path, see BackupFolders.
-private val FOLDERS_LEFT_OUT = stringSetPreferencesKey("left_out_folders")
+// Where 1.9.1 and earlier kept the folders left out - on this device only, so a restore lost the choice. Now moved
+// to BackupFolderSettings, which a backup carries - see BackupFolders.
+private val OLD_FOLDERS_LEFT_OUT = stringSetPreferencesKey("left_out_folders")
 
 private const val KEYSTORE = "AndroidKeyStore"
 private const val DEVICE_KEY_ALIAS = "sona_backup_key"
@@ -110,9 +110,6 @@ class BackupSettings @Inject constructor(
         dataStore.edit { it[SCHEDULE] = schedule.name }
     }
 
-    /** The library folders whose files are not backed up to Drive - see [BackupFolders]. */
-    val foldersLeftOut: StateFlow<Set<String>> = dataStore.data.map { it[FOLDERS_LEFT_OUT].orEmpty() }.stateIn(scope, SharingStarted.Eagerly, emptySet())
-
     /** Whether music and videos go to Drive on mobile data too, rather than waiting for Wi-Fi. */
     val usesMobileData: StateFlow<Boolean> = dataStore.data.map { it[USES_MOBILE_DATA] == true }.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -126,11 +123,11 @@ class BackupSettings @Inject constructor(
     /** Whether Drive is connected, read from disk - for a backup or restore, which may run before anything has read it. */
     internal suspend fun isDriveConnectedNow(): Boolean = dataStore.data.first()[DRIVE_CONNECTED] == true
 
-    /** [foldersLeftOut], read from disk - see [isDriveConnectedNow]. */
-    internal suspend fun foldersLeftOutNow(): Set<String> = dataStore.data.first()[FOLDERS_LEFT_OUT].orEmpty()
+    /** The folders left out as kept before they moved to where a backup carries them, until forgotten. */
+    internal suspend fun oldFoldersLeftOut(): Set<String>? = dataStore.data.first()[OLD_FOLDERS_LEFT_OUT]
 
-    internal suspend fun setFoldersLeftOut(entries: Set<String>) {
-        dataStore.edit { it[FOLDERS_LEFT_OUT] = entries }
+    internal suspend fun forgetOldFoldersLeftOut() {
+        dataStore.edit { it.remove(OLD_FOLDERS_LEFT_OUT) }
     }
 
     /** [driveAccount], read from disk - see [isDriveConnectedNow]. */

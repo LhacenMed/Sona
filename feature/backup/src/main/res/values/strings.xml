@@ -24,4 +24,5 @@
     <string name="backup_progress_count">%1$s · %2$s of %3$s</string>
     <string name="backup_progress_transfer">%1$s of %2$s · %3$s/s</string>
     <string name="backup_progress_percent">%1$s%%</string>
+    <string name="restore_file_access_needed">Allow Sona to manage files, then restore again</string>
 </resources>

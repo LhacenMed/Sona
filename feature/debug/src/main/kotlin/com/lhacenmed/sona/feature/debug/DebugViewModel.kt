@@ -8,6 +8,7 @@ import com.lhacenmed.sona.core.datastore.OnboardingSettings
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.ScanSettings
 import com.lhacenmed.sona.feature.backup.BackupSettings
+import com.lhacenmed.sona.core.datastore.BackupFolderSettings
 import com.lhacenmed.sona.feature.debug.database.DatabaseInspector
 import com.lhacenmed.sona.feature.debug.preferences.PreferencesInspector
 import com.lhacenmed.sona.feature.playback.PlaybackController
@@ -27,6 +28,7 @@ internal class DebugViewModel @Inject constructor(
     val scanSettings: ScanSettings,
     val librarySettings: LibrarySettings,
     val backupSettings: BackupSettings,
+    val backupFolderSettings: BackupFolderSettings,
     private val onboardingSettings: OnboardingSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {

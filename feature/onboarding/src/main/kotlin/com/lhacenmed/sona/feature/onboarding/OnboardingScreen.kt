@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -99,6 +100,7 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.motion.EmphasizedDecelerate
 import com.lhacenmed.sona.core.designsystem.motion.FadeOutMillis
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
+import com.lhacenmed.sona.feature.backup.hasRestoreAccess
 import com.lhacenmed.sona.feature.backup.work.BackupFailure
 import kotlinx.coroutines.delay
 
@@ -433,6 +435,7 @@ private enum class ActionsArrangement { PRIMARY, SECONDARY, SIDE_BY_SIDE, STACKE
 private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewModel, onOpenLibrary: () -> Unit, modifier: Modifier = Modifier) {
     val restore by viewModel.restore.collectAsStateWithLifecycle()
     val connectDrive = rememberDriveConnection(viewModel)
+    val context = LocalContext.current
     var primary: StepAction? = null
     var secondary: StepAction? = null
     when (step) {
@@ -466,7 +469,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
                                 else -> R.string.onboarding_restore
                             },
                         ),
-                        onClick = viewModel::restore,
+                        onClick = { if (context.hasRestoreAccess()) viewModel.restore() },
                         isEnabled = (status == RestoreStatus.READY && chosen.choosesAnything) || status == RestoreStatus.FAILED,
                     )
                 }
