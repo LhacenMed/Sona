@@ -31,10 +31,6 @@
     <string name="eq_export">Export</string>
     <string name="eq_export_success">Profile exported</string>
     <string name="eq_export_failed">Couldn\'t export the profile</string>
-    <string name="eq_delete">Delete</string>
-    <string name="eq_save">Save</string>
-    <string name="eq_close">Close</string>
-    <string name="eq_reset">Reset</string>
     <string name="eq_tone">Tone</string>
     <string name="eq_tone_description">Balance the low, middle, and high frequencies</string>
     <string name="eq_bass">Bass</string>

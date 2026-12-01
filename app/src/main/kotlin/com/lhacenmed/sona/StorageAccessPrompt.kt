@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.common.permission.AppPermission
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermissionRequest
@@ -27,7 +28,7 @@ fun StorageAccessPrompt() {
     if (!isOffered) return
 
     val cancelLabel = stringResource(android.R.string.cancel)
-    val allowLabel = stringResource(R.string.storage_access_allow)
+    val allowLabel = stringResource(DesignR.string.action_allow)
     SonaDialog(
         onDismissRequest = { isOffered = false },
         title = stringResource(R.string.storage_access_title),

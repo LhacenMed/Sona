@@ -23,6 +23,7 @@ import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.entity.DownloadCommandShortcutEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -76,7 +77,7 @@ data object ShortcutsScreen : Screen {
                 selection = selection.toTopBarSelection(
                     actions = listOf(
                         selection.selectAllAction(shortcuts.map(DownloadCommandShortcut::id)),
-                        TopBarAction(stringResource(R.string.download_delete), SonaIcons.Delete) { isDeleting = true },
+                        TopBarAction(stringResource(DesignR.string.action_delete), SonaIcons.Delete) { isDeleting = true },
                     ),
                     onMoreOptions = null,
                 ),
@@ -126,7 +127,7 @@ data object ShortcutsScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.download_shortcuts_delete_title),
                 message = context.resources.getQuantityString(R.plurals.download_shortcuts_delete_message, ids.size, ids.size),
-                confirmLabel = stringResource(R.string.download_delete),
+                confirmLabel = stringResource(DesignR.string.action_delete),
                 successMessage = stringResource(R.string.download_deleted),
                 failureMessage = stringResource(R.string.download_delete_failed),
                 onDismiss = { isDeleting = false },

@@ -30,11 +30,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheetScope
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadStatus
@@ -64,7 +66,7 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
     val status = rowStatus(context, download, running, held, preferences)
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
 
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
             Text(
                 if (fraction != null) context.getString(R.string.download_percent, (shownFraction * 100).roundToInt()) else status.text,
@@ -120,14 +122,14 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
     Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val ids = listOf(download.id)
         SheetButton(
-            label = stringResource(if (isPaused) R.string.download_resume else R.string.download_pause),
+            label = stringResource(if (isPaused) R.string.download_resume else DesignR.string.action_pause),
             icon = if (isPaused) SonaIcons.Play else SonaIcons.Pause,
             isTonal = true,
             modifier = Modifier.weight(1f),
         ) {
             if (isPaused) viewModel.onResume(ids) else viewModel.onPause(ids)
         }
-        SheetButton(label = stringResource(R.string.download_cancel), icon = SonaIcons.Close, isTonal = false, modifier = Modifier.weight(1f)) {
+        SheetButton(label = stringResource(DesignR.string.confirmation_dialog_cancel), icon = SonaIcons.Close, isTonal = false, modifier = Modifier.weight(1f)) {
             viewModel.onCancel(ids)
             dismiss()
         }

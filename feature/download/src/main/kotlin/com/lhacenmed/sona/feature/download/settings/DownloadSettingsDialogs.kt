@@ -47,6 +47,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogOption
@@ -112,8 +113,8 @@ internal fun YtDlpUpdateDialog(
     var pickedChannel by remember { mutableStateOf(channel) }
     var pickedInterval by remember { mutableStateOf(autoUpdate) }
     var isChoosingInterval by remember { mutableStateOf(false) }
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -182,8 +183,8 @@ private val YtDlpChannel.labelRes: Int
 internal fun SponsorBlockDialog(picked: Set<SponsorSegment>, onSave: (Set<SponsorSegment>) -> Unit, onDismiss: () -> Unit) {
     val categories = rememberTextFieldState(SponsorSegment.entries.filter { it in picked }.joinToString(",") { it.id })
     val uriHandler = LocalUriHandler.current
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
     val named = categories.text.split(',').map(String::trim)
 
     SonaDialog(
@@ -242,8 +243,8 @@ private fun segmentsNamed(names: List<String>): Set<SponsorSegment> = names.flat
 @Composable
 internal fun ArchiveDialog(content: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val edited = rememberTextFieldState(content)
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -273,8 +274,8 @@ private val FragmentCounts = listOf(1, 8, 16, 24)
 internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
     var position by remember { mutableFloatStateOf(FragmentCounts.indexOf(count).coerceAtLeast(0).toFloat()) }
     val picked = FragmentCounts[position.roundToInt()]
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -319,8 +320,8 @@ private fun DialogChip(label: String, icon: ImageVector, onClick: () -> Unit) {
 internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val edited = rememberTextFieldState(languages)
     val uriHandler = LocalUriHandler.current
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -343,7 +344,7 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            DialogChip(stringResource(R.string.downloads_settings_reset), SonaIcons.Sync) { edited.clearText() }
+            DialogChip(stringResource(DesignR.string.dialog_reset), SonaIcons.Sync) { edited.clearText() }
             DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(SubtitleReference) } }
         }
     }
@@ -364,8 +365,8 @@ internal fun OutputTemplateDialog(template: String, onSave: (String) -> Unit, on
     val isCustomValid = FILE_NAME_BASENAME in customTemplate && customTemplate.endsWith(FILE_NAME_EXTENSION)
     LaunchedEffect(custom) { snapshotFlow { custom.text.toString() }.drop(1).collect { picked = FileNameTemplates.size } }
     val uriHandler = LocalUriHandler.current
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
     val monospace = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace)
 
     SonaDialog(
@@ -422,8 +423,8 @@ internal fun CommandFolderDialog(folder: String, onSave: (String) -> Unit, onDis
     val pickFolder = rememberDownloadFolderPicker(edited::setTextAndPlaceCursorAtEnd)
     fun save() = onSave(edited.text.trim().trimEnd('/').toString())
     val uriHandler = LocalUriHandler.current
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,

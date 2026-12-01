@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import android.content.res.Configuration
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -329,7 +330,7 @@ private fun DefaultTitleRow(
     modifier: Modifier = Modifier,
 ) {
     val likeLabel = stringResource(R.string.player_like)
-    val moreLabel = stringResource(R.string.player_more_options)
+    val moreLabel = stringResource(DesignR.string.list_row_more_options)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
@@ -421,10 +422,10 @@ internal fun DefaultTransportControls(
             action()
         }
     }
-    val shuffleLabel = stringResource(R.string.player_shuffle)
+    val shuffleLabel = stringResource(DesignR.string.action_shuffle)
     val repeatLabel = stringResource(R.string.player_repeat)
-    val lyricsMenuLabel = stringResource(R.string.player_more_options)
-    val lyricsCloseLabel = stringResource(R.string.player_close)
+    val lyricsMenuLabel = stringResource(DesignR.string.list_row_more_options)
+    val lyricsCloseLabel = stringResource(DesignR.string.fab_menu_close)
 
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
@@ -438,7 +439,7 @@ internal fun DefaultTransportControls(
 
         PlayerTransport(
             playIcon = playback.playPauseIcon(),
-            playLabel = stringResource(if (playback.isPlaying) R.string.player_pause else R.string.player_play),
+            playLabel = stringResource(if (playback.isPlaying) DesignR.string.action_pause else DesignR.string.action_play),
             isPaused = !playback.isPlaying,
             onPlayPause = withHaptic(viewModel::onTogglePlayPause),
             onPrevious = withHaptic(viewModel::onSkipPrevious),

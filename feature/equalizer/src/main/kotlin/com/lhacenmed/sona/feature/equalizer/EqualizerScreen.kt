@@ -77,6 +77,7 @@ import com.lhacenmed.sona.core.datastore.EqualizerControlMode
 import com.lhacenmed.sona.core.datastore.EqualizerProfile
 import com.lhacenmed.sona.core.datastore.EqualizerSelection
 import com.lhacenmed.sona.core.datastore.EqualizerSound
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
@@ -380,7 +381,7 @@ private fun AdvancedControls(
             subtitle = stringResource(R.string.eq_bands_description),
             action = {
                 TextButton(onClick = viewModel::resetBands, enabled = enabled, shapes = buttonPressShapes()) {
-                    Text(text = stringResource(R.string.eq_reset))
+                    Text(text = stringResource(DesignR.string.dialog_reset))
                 }
             },
         ) {
@@ -625,8 +626,8 @@ private fun SaveProfileDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val name = rememberTextFieldState()
     val typed = name.text.trim().toString()
     // Read here rather than inside the group: a group builds its items outside composition.
-    val closeLabel = stringResource(R.string.eq_close)
-    val saveLabel = stringResource(R.string.eq_save)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.eq_save_profile),
@@ -655,7 +656,7 @@ private fun ManageProfilesDialog(
     onExport: (EqualizerProfile) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val closeLabel = stringResource(R.string.eq_close)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.eq_profiles),
@@ -696,7 +697,7 @@ private fun ProfileRow(
                     Icon(imageVector = SonaIcons.Share, contentDescription = stringResource(R.string.eq_export))
                 }
                 IconButton(shapes = iconButtonPressShapes(), onClick = { onDelete(profile) }) {
-                    Icon(imageVector = SonaIcons.Delete, contentDescription = stringResource(R.string.eq_delete))
+                    Icon(imageVector = SonaIcons.Delete, contentDescription = stringResource(DesignR.string.action_delete))
                 }
             }
         },

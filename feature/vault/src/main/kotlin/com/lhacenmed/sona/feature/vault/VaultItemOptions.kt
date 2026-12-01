@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.common.format.formatDuration
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
@@ -131,7 +132,7 @@ internal fun VaultItemsDialog(
         VaultItemAction.DELETE -> SonaConfirmationDialog(
             title = stringResource(R.string.vault_delete_permanently),
             message = stringResource(if (isSingle) R.string.vault_delete_message else R.string.vault_delete_some_message),
-            confirmLabel = stringResource(R.string.vault_delete),
+            confirmLabel = stringResource(DesignR.string.action_delete),
             successMessage = stringResource(R.string.vault_deleted),
             failureMessage = stringResource(if (isSingle) R.string.vault_delete_failed else R.string.vault_delete_some_failed),
             onDismiss = onDismiss,

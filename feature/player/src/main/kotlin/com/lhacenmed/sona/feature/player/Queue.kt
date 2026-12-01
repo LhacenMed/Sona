@@ -47,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
@@ -180,7 +181,7 @@ internal fun Queue(
                     val snackbarResult =
                         snackbarHostState.showSnackbar(
                             message = context.getString(R.string.player_removed_song_from_queue, item.track.title),
-                            actionLabel = context.getString(R.string.player_undo),
+                            actionLabel = context.getString(DesignR.string.action_undo),
                             duration = SnackbarDuration.Short,
                         )
                     if (snackbarResult == SnackbarResult.ActionPerformed) {

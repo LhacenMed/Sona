@@ -92,7 +92,7 @@ data object CookieProfilesScreen : Screen {
                 selection = selection.toTopBarSelection(
                     actions = listOf(
                         selection.selectAllAction(sites.map(CookieSite::domain)),
-                        TopBarAction(stringResource(R.string.downloads_settings_remove_cookies), SonaIcons.Delete) { isRemoving = true },
+                        TopBarAction(stringResource(DesignSystemR.string.action_delete), SonaIcons.Delete) { isRemoving = true },
                     ),
                     onMoreOptions = null,
                 ),
@@ -170,7 +170,7 @@ data object CookieProfilesScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_cookies),
                 message = stringResource(R.string.downloads_settings_clear_cookies_message),
-                confirmLabel = stringResource(R.string.downloads_settings_clear_cookies_confirm),
+                confirmLabel = stringResource(DesignSystemR.string.action_clear),
                 successMessage = stringResource(R.string.download_cookies_cleared),
                 failureMessage = stringResource(R.string.download_delete_failed),
                 onDismiss = { isClearing = false },
@@ -185,9 +185,9 @@ data object CookieProfilesScreen : Screen {
         if (isRemoving) {
             val removed = sites.filter { selection.isSelected(it.domain) }
             SonaConfirmationDialog(
-                title = stringResource(R.string.downloads_settings_remove_cookies),
+                title = stringResource(DesignSystemR.string.action_delete),
                 message = pluralStringResource(R.plurals.downloads_settings_remove_cookies_message, removed.size, removed.size),
-                confirmLabel = stringResource(R.string.downloads_settings_remove_cookies),
+                confirmLabel = stringResource(DesignSystemR.string.action_delete),
                 successMessage = stringResource(R.string.downloads_settings_cookies_removed),
                 failureMessage = stringResource(R.string.download_delete_failed),
                 onDismiss = { isRemoving = false },

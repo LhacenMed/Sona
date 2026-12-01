@@ -48,11 +48,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaSettingsRow
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.Screen
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +101,7 @@ data class FeedbackScreen(val crash: String? = null) : Screen {
                     .verticalScroll(scrollState, overscrollEffect = overscrollEffect)
                     .padding(top = 8.dp, bottom = LocalBottomContentPadding.current + 16.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)) {
                     Text(
                         text = stringResource(R.string.feedback_intro),
                         style = MaterialTheme.typography.bodyLarge,
@@ -143,7 +145,7 @@ data class FeedbackScreen(val crash: String? = null) : Screen {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
                 ) {
                     Button(
                         onClick = {
@@ -200,7 +202,7 @@ private fun AttachmentThumbnail(uri: Uri, onRemove: () -> Unit) {
         SonaIconButton(
             onClick = onRemove,
             icon = SonaIcons.Close,
-            contentDescription = stringResource(R.string.feedback_remove_media),
+            contentDescription = stringResource(DesignR.string.settings_download_remove),
             colors = IconButtonDefaults.iconButtonColors(
                 // Light on dark whatever the picture under it, in either theme.
                 containerColor = Color.Black.copy(alpha = 0.5f),

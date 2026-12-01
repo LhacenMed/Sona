@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
@@ -65,6 +66,7 @@ import com.lhacenmed.sona.core.designsystem.component.fab.ExtendedFloatingAction
 import com.lhacenmed.sona.core.designsystem.component.fab.SonaExtendedFloatingActionButtons
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemeSeedPalette
@@ -195,7 +197,7 @@ data object ThemeCreatorScreen : Screen {
                 title = stringResource(R.string.theme_creator_title),
                 onNavigateBack = navigator::back,
                 actions = listOf(
-                    TopBarAction(label = stringResource(R.string.reset), icon = SonaIcons.RestartAlt) {
+                    TopBarAction(label = stringResource(DesignR.string.dialog_reset), icon = SonaIcons.RestartAlt) {
                         val default = ThemePalettes.Default.seeds
                         primary = default.primary
                         secondary = default.secondary
@@ -203,7 +205,7 @@ data object ThemeCreatorScreen : Screen {
                         neutral = default.neutral
                         themeNameState.clearText()
                     },
-                    TopBarAction(label = stringResource(R.string.save), icon = SonaIcons.Check, onClick = ::applyTheme),
+                    TopBarAction(label = stringResource(DesignR.string.settings_dialog_save), icon = SonaIcons.Check, onClick = ::applyTheme),
                 ),
             )
 
@@ -222,7 +224,7 @@ data object ThemeCreatorScreen : Screen {
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                     )
 
-                    EditorCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    EditorCard(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 12.dp)) {
                         Text(text = stringResource(R.string.theme_meta_title), style = MaterialTheme.typography.titleSmall)
                         OutlinedTextField(
                             state = themeNameState,
@@ -241,7 +243,7 @@ data object ThemeCreatorScreen : Screen {
                     SeedRolePicker(
                         activeRole = activeRole,
                         onRoleChange = { activeRole = it },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
                     )
 
                     SeedColorEditor(
@@ -260,7 +262,7 @@ data object ThemeCreatorScreen : Screen {
                                 SeedRole.NEUTRAL -> neutral = color
                             }
                         },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
                     )
                 }
             }
@@ -428,7 +430,7 @@ private fun SeedColorEditor(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(SonaIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(text = stringResource(R.string.copy), style = MaterialTheme.typography.labelLarge)
+                    Text(text = stringResource(DesignR.string.action_copy), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

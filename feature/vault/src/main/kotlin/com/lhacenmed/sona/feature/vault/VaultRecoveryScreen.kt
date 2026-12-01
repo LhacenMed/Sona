@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -83,7 +84,7 @@ internal data object VaultRecoveryScreen : Screen {
                 )
                 Spacer(Modifier.height(16.dp))
                 val backLabel = stringResource(R.string.vault_back_to_pin)
-                val continueLabel = stringResource(R.string.vault_continue)
+                val continueLabel = stringResource(DesignR.string.action_continue)
                 SonaActionButtonGroup {
                     actionButton(label = backLabel, onClick = navigator::back)
                     actionButton(label = continueLabel, onClick = ::continueWithAnswer, enabled = canContinue)

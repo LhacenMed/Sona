@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButtonGroup
@@ -531,7 +532,7 @@ private fun AddressField(
                     SonaIconButton(
                         onClick = { if (text.text.isNotEmpty()) text.clearText() else stopEditing() },
                         icon = SonaIcons.Close,
-                        contentDescription = stringResource(R.string.browser_clear),
+                        contentDescription = stringResource(DesignR.string.action_clear),
                         edge = ContainerEdge.End,
                     )
                 }
@@ -597,9 +598,9 @@ private fun BottomBar(
     val hasPage = tab?.url != null
     val isLoading = tab?.progress != null
     // Read here rather than inside the groups: they build their buttons outside composition.
-    val backLabel = stringResource(R.string.browser_back)
+    val backLabel = stringResource(DesignR.string.top_bar_back)
     val forwardLabel = stringResource(R.string.browser_forward)
-    val reloadLabel = stringResource(if (isLoading) R.string.browser_stop else R.string.download_browser_reload)
+    val reloadLabel = stringResource(if (isLoading) DesignR.string.action_stop else R.string.download_browser_reload)
     val homeLabel = stringResource(R.string.browser_home)
     val bookmarkLabel = stringResource(if (isBookmarked) R.string.browser_remove_from_bookmarks else R.string.browser_add_to_bookmarks)
     val tabsLabel = stringResource(R.string.browser_tabs)
@@ -723,7 +724,7 @@ private fun TabsSheet(tabs: BrowserTabs, onOpenNew: (String?) -> Unit, onDismiss
     val context = LocalContext.current
     val pasteLabel = stringResource(R.string.browser_paste)
     val newLabel = stringResource(R.string.browser_new_tab)
-    val closeLabel = stringResource(R.string.browser_close)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
     SonaColumnBottomSheet(
         onDismissRequest = onDismiss,
         header = {
@@ -831,7 +832,7 @@ private fun HeldLinkSheet(
     ) {
         MenuRow(SonaIcons.OpenInNew, stringResource(R.string.browser_open_in_new_tab), onOpenInNewTab)
         MenuRow(SonaIcons.Tab, stringResource(R.string.browser_open_in_background), onOpenInBackground)
-        MenuRow(SonaIcons.Share, stringResource(R.string.browser_share), onShare)
+        MenuRow(SonaIcons.Share, stringResource(DesignR.string.action_share), onShare)
         MenuRow(SonaIcons.Download, stringResource(R.string.browser_download), onDownload)
         BookmarkRow(link, isBookmarked, { onAddBookmark() }, { onRemoveBookmark() })
     }
@@ -862,7 +863,7 @@ private fun FindBar(tab: BrowserTab, onClose: () -> Unit) {
     // Read here rather than inside the group: it builds its buttons outside composition.
     val previousLabel = stringResource(R.string.browser_find_previous)
     val nextLabel = stringResource(R.string.browser_find_next)
-    val closeLabel = stringResource(R.string.browser_close_tool)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextField(
             state = query,
@@ -890,7 +891,7 @@ private fun ZoomBar(tab: BrowserTab, onClose: () -> Unit) {
     // Read here rather than inside the groups: they build their buttons outside composition.
     val zoomOutLabel = stringResource(R.string.browser_zoom_out)
     val zoomInLabel = stringResource(R.string.browser_zoom_in)
-    val closeLabel = stringResource(R.string.browser_close_tool)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = TextFieldDefaults.MinHeight)) {
         Icon(SonaIcons.ZoomIn, contentDescription = null, modifier = Modifier.padding(horizontal = 12.dp))
         Text(stringResource(R.string.browser_zoom), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -944,7 +945,7 @@ private fun BookmarksSheet(
     onDismiss: () -> Unit,
 ) {
     val addLabel = stringResource(R.string.browser_add_bookmark)
-    val closeLabel = stringResource(R.string.browser_close)
+    val closeLabel = stringResource(DesignR.string.fab_menu_close)
     SonaColumnBottomSheet(
         onDismissRequest = onDismiss,
         header = {
@@ -978,8 +979,8 @@ private fun BookmarkDialog(edited: EditedBookmark, onSave: (BrowserBookmark) -> 
     val url = rememberTextFieldState(edited.initial.url)
     val canSave = title.text.isNotBlank() && url.text.isNotBlank()
     fun save() = onSave(BrowserBookmark(url.text.trim().toString(), title.text.trim().toString()))
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.browser_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (edited.replacing != null) R.string.browser_edit_bookmark else R.string.browser_add_bookmark),

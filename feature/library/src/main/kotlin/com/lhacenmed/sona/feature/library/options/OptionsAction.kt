@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.feature.library.R
 
@@ -22,8 +23,8 @@ import com.lhacenmed.sona.feature.library.R
  * to decide - this only says what each one looks like once chosen.
  */
 enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
-    PLAY(SonaIcons.Play, R.string.options_play),
-    SHUFFLE(SonaIcons.Shuffle, R.string.options_shuffle),
+    PLAY(SonaIcons.Play, DesignR.string.action_play),
+    SHUFFLE(SonaIcons.Shuffle, DesignR.string.action_shuffle),
     PLAY_NEXT(SonaIcons.PlayNext, R.string.options_play_next),
     QUEUE_ADD(SonaIcons.QueueAdd, R.string.options_queue_add),
     PLAYLIST_ADD(SonaIcons.PlaylistAdd, R.string.options_playlist_add),
@@ -41,14 +42,14 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     EDIT(SonaIcons.Edit, R.string.options_edit),
     IMPORT(SonaIcons.Import, R.string.options_import),
     EXPORT(SonaIcons.Export, R.string.options_export),
-    DELETE(SonaIcons.Delete, R.string.options_delete),
+    DELETE(SonaIcons.Delete, DesignR.string.action_delete),
     REMOVE_FROM_PLAYLIST(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_playlist),
     REMOVE_FROM_RECENTLY_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_recently_played),
     REMOVE_FROM_MOST_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_most_played),
     ADD_TO_PRIVATE(SonaIcons.Lock, R.string.options_add_to_private),
     DELETE_FROM_DEVICE(SonaIcons.Delete, R.string.options_delete_from_device),
     EXCLUDE(SonaIcons.Block, R.string.options_exclude),
-    SHARE(SonaIcons.Share, R.string.options_share),
+    SHARE(SonaIcons.Share, DesignR.string.action_share),
 }
 
 /** What [this] action is called, as every sheet, menu and bar names it. */

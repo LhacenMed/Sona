@@ -7,7 +7,6 @@
     <string name="explorer_section_videos">Videos</string>
     <string name="explorer_pick">Pick</string>
     <string name="explorer_unpick">Unpick</string>
-    <string name="explorer_select_all">Select all</string>
     <string name="explorer_deselect_all">Deselect all</string>
     <string name="explorer_empty_title">Nothing here</string>
     <string name="explorer_empty_message">This folder has no music or videos.</string>

@@ -82,7 +82,7 @@ fun FolderPickerSheet(
     val currentPicks = picksByPrefix.getValue(currentTab.keyPrefix)
     val pickedFileCount = tabs.sumOf { tab -> tab.files.count { picksByPrefix.getValue(tab.keyPrefix).isPicked(it, keys) } }
     val isTabPicked = currentTab.files.isNotEmpty() && currentTab.files.all { currentPicks.isPicked(it, keys) }
-    val selectAllLabel = stringResource(if (isTabPicked) R.string.explorer_deselect_all else R.string.explorer_select_all)
+    val selectAllLabel = stringResource(if (isTabPicked) R.string.explorer_deselect_all else DesignR.string.top_bar_select_all)
     val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
 
     // Closed, what it played stops with it.

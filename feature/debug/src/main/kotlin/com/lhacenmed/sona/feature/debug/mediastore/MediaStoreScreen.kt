@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -86,7 +87,7 @@ private data class MediaCollectionScreen(val collection: MediaCollection) : Scre
             withContext(Dispatchers.IO) { pageOf(context, collection.uri, filter, offset) }
         }
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), verticalAlignment = Alignment.CenterVertically) {
                 fun apply() {
                     filter = filterDraft.text.toString()
                     offset = 0

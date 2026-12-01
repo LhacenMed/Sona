@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
@@ -116,7 +117,7 @@ data object HistoryScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_history_title),
                 message = stringResource(R.string.downloads_settings_clear_history_message),
-                confirmLabel = stringResource(R.string.downloads_settings_clear_history_confirm),
+                confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.downloads_settings_history_cleared),
                 failureMessage = stringResource(R.string.downloads_settings_history_not_cleared),
                 onDismiss = { isClearing = false },

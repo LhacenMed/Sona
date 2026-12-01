@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.WindowBusyOverlay
@@ -62,7 +63,7 @@ data class LyricsEditorScreen(val trackId: Long, val editsTagDraft: Boolean = fa
         LyricsEditor(
             state = editor,
             confirmAction = TopBarAction(
-                label = stringResource(if (editsTagDraft) R.string.lyrics_editor_done else R.string.tag_editor_save),
+                label = stringResource(if (editsTagDraft) DesignR.string.action_done else DesignR.string.settings_dialog_save),
                 icon = SonaIcons.Check,
                 enabled = editor.hasChanges && !viewModel.isSaving,
             ) {

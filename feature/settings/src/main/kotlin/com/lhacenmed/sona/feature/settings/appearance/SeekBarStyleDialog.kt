@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
@@ -40,7 +41,7 @@ internal fun SeekBarStyleDialog(
     onDismiss: () -> Unit,
 ) {
     // Read here rather than inside the group: a group builds its items outside composition.
-    val cancelLabel = stringResource(R.string.dialog_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
 
     SonaDialog(
         onDismissRequest = onDismiss,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.background
@@ -48,6 +49,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaybackModeButtons
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
@@ -87,7 +89,7 @@ internal fun CurrentSongHeader(
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .bottomSheetDraggable(sheetState),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding).padding(top = 20.dp)) {
             Box(
                 modifier =
                     Modifier
@@ -193,8 +195,8 @@ internal fun SleepTimerDialog(
 ) {
     var sleepTimerValue by remember { mutableFloatStateOf(DefaultSleepTimerMinutes) }
     // Read here rather than inside the group: a group builds its items outside composition.
-    val cancelLabel = stringResource(R.string.player_cancel)
-    val okLabel = stringResource(R.string.player_ok)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val okLabel = stringResource(DesignR.string.dialog_ok)
 
     SonaDialog(
         onDismissRequest = onDismiss,

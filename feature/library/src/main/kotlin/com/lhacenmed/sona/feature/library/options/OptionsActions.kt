@@ -18,6 +18,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.PlaybackParent
@@ -207,7 +208,7 @@ internal fun OptionsFollowUps(
                 val playlists by viewModel.playlists.collectAsStateWithLifecycle()
                 PlaylistNameDialog(
                     dialogTitle = stringResource(R.string.playlists_rename_title),
-                    confirmLabel = stringResource(R.string.playlists_rename),
+                    confirmLabel = stringResource(DesignR.string.action_rename),
                     initialName = target.playlist.name,
                     takenNames = playlists.itemsOrEmpty.filter { it.id != target.playlist.id }.map { it.name },
                     onDismiss = finish,
@@ -222,7 +223,7 @@ internal fun OptionsFollowUps(
             // The file's whole name, its extension with it: what is typed is what it is called.
             is OptionsTarget.ForTrack -> PlaylistNameDialog(
                 dialogTitle = stringResource(R.string.options_rename_file_title),
-                confirmLabel = stringResource(R.string.playlists_rename),
+                confirmLabel = stringResource(DesignR.string.action_rename),
                 initialName = File(target.track.path).name,
                 takenNames = emptyList(),
                 onDismiss = finish,

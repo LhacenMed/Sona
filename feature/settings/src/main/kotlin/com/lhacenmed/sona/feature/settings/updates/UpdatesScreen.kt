@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.datastore.UpdateChannel
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.toast
@@ -268,7 +269,7 @@ private fun ConfirmationDialog(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val cancelLabel = stringResource(R.string.dialog_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val okLabel = stringResource(android.R.string.ok)
     SonaDialog(
         onDismissRequest = onDismiss,

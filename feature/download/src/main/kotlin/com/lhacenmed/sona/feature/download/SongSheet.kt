@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
@@ -68,6 +69,7 @@ import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaColumnBottomSheet
 import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.feature.tageditor.LyricsPick
 import com.lhacenmed.sona.feature.tageditor.MatchLookup
@@ -132,7 +134,7 @@ internal fun SongSheet(song: VideoSong, onSaveAsFile: () -> Unit, onDismiss: () 
             )
         },
     ) { sheet ->
-        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)) {
             when (page) {
                 SongPage.SONG -> SongPageContent(song, onOpen = { page = it })
                 SongPage.CHANGE -> ChangePageContent(song, onPick = toSong, onSaveAsFile = {
@@ -187,7 +189,7 @@ private fun DoneButton(onClick: () -> Unit) {
         shapes = buttonPressShapes(),
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp).heightIn(min = 56.dp),
     ) {
-        Text(stringResource(R.string.download_done), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(DesignR.string.action_done), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -530,7 +532,7 @@ private fun ColumnScope.ChangePageContent(song: VideoSong, onPick: () -> Unit, o
             text = stringResource(if (song.matchLookup == MatchLookup.Unreachable) R.string.download_find_song_unreachable else R.string.download_find_song_none),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+            modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 24.dp),
         )
         else -> {
             SectionLabel(stringResource(R.string.download_find_song_best))
@@ -606,7 +608,7 @@ private fun ColumnScope.LyricsPageContent(song: VideoSong, onPick: () -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = if (isPicked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TimingTag(found.lyrics.timing)
                         Text(found.source, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -681,7 +683,7 @@ private fun TagsPageContent(song: VideoSong) {
 @Composable
 private fun WriteLyricsDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val text = rememberTextFieldState(initial)
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val useLabel = stringResource(R.string.download_song_lyrics_use)
     SonaDialog(
         onDismissRequest = onDismiss,

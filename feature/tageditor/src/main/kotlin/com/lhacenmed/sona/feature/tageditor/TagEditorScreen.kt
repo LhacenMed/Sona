@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.KeyboardAwareBackHandler
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
@@ -104,7 +105,7 @@ data class TagEditorScreen(val trackId: Long, val isInAutoTagRun: Boolean = fals
         SonaExtendedFloatingActionButtons(
             listOf(
                 ExtendedFloatingActionButtonContent(
-                    label = stringResource(if (isInAutoTagRun) R.string.tag_editor_done else R.string.tag_editor_save),
+                    label = stringResource(if (isInAutoTagRun) DesignR.string.action_done else DesignR.string.settings_dialog_save),
                     icon = SonaIcons.Check,
                     // A run's draft reaches no file here, so there is nothing to ask Android first.
                     onClick = { if (isInAutoTagRun) viewModel.save() else requestSave() },

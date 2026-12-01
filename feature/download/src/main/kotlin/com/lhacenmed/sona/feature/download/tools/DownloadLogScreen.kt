@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -46,8 +47,8 @@ data class DownloadLogScreen(val downloadId: Long) : Screen {
         val log by remember(downloadId) { viewModel.follow(downloadId) }.collectAsStateWithLifecycle("")
         val lines = remember(log) { log.lines().dropLastWhile(String::isEmpty) }
         val copiedLabel = stringResource(R.string.download_log_copied)
-        val copyLabel = stringResource(R.string.download_log_copy)
-        val shareLabel = stringResource(R.string.download_log_share)
+        val copyLabel = stringResource(DesignR.string.action_copy)
+        val shareLabel = stringResource(DesignR.string.action_share)
 
         Column(modifier = Modifier.fillMaxSize()) {
             if (lines.isEmpty()) {

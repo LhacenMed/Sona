@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.common.permission.AppPermission
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
@@ -54,8 +55,8 @@ internal fun NewPassphraseDialog(onConfirm: (String) -> Unit, onDismiss: () -> U
     val typed = passphrase.text.toString()
     val isMismatched = repeated.text.isNotEmpty() && repeated.text.toString() != typed
     val canSave = typed.isNotEmpty() && repeated.text.toString() == typed
-    val cancelLabel = stringResource(R.string.dialog_cancel)
-    val saveLabel = stringResource(R.string.dialog_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -88,7 +89,7 @@ internal fun BackupNowDialog(
     onBackUp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val cancelLabel = stringResource(R.string.dialog_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val backUpLabel = stringResource(R.string.backup_now_action)
 
     SonaDialog(
@@ -117,8 +118,8 @@ internal fun BackupNowDialog(
 @Composable
 internal fun StopBackupDialog(onPause: () -> Unit, onStop: () -> Unit, onDismiss: () -> Unit) {
     val keepGoingLabel = stringResource(R.string.backup_stop_keep_going)
-    val pauseLabel = stringResource(R.string.backup_stop_pause)
-    val stopLabel = stringResource(R.string.backup_stop_action)
+    val pauseLabel = stringResource(DesignR.string.action_pause)
+    val stopLabel = stringResource(DesignR.string.action_stop)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -142,8 +143,8 @@ internal fun DeleteBackupDialog(
 ) {
     var fromDevice by remember { mutableStateOf(backup.onDevice != null) }
     var fromDrive by remember { mutableStateOf(backup.inDrive != null) }
-    val cancelLabel = stringResource(R.string.dialog_cancel)
-    val deleteLabel = stringResource(R.string.backup_delete_action)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val deleteLabel = stringResource(DesignR.string.action_delete)
 
     SonaDialog(
         onDismissRequest = onDismiss,
@@ -171,7 +172,7 @@ internal fun RestoreDialog(
     onRetryDrive: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val cancelLabel = stringResource(R.string.dialog_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     when (step) {
         RestoreStep.Opening -> SonaDialog(
             onDismissRequest = onDismiss,
@@ -185,7 +186,7 @@ internal fun RestoreDialog(
         is RestoreStep.Passphrase -> {
             val passphrase = rememberTextFieldState()
             val typed = passphrase.text.toString()
-            val openLabel = stringResource(R.string.restore_ok)
+            val openLabel = stringResource(DesignR.string.dialog_ok)
             SonaDialog(
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.restore_passphrase_title),
@@ -206,7 +207,7 @@ internal fun RestoreDialog(
         is RestoreStep.Ready -> RestorePreviewDialog(step.preview, onRestore, onRetryDrive, onDismiss)
 
         is RestoreStep.Problem -> {
-            val okLabel = stringResource(R.string.restore_ok)
+            val okLabel = stringResource(DesignR.string.dialog_ok)
             SonaDialog(
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.restore_dialog_title),
@@ -236,7 +237,7 @@ private fun RestorePreviewDialog(
     var picked by remember(files) { mutableStateOf(files.all) }
     var isPickingFiles by remember { mutableStateOf(false) }
     val filesTitle = stringResource(R.string.restore_files_title)
-    val cancelLabel = stringResource(R.string.dialog_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val restoreLabel = stringResource(R.string.restore_action)
 
     LaunchedEffect(preview) { if (preview.isDriveUnreachable) context.toast(R.string.restore_drive_unreachable) }
@@ -247,7 +248,7 @@ private fun RestorePreviewDialog(
             title = filesTitle,
             tabs = mediaPickerTabs(files.music, files.videos),
             initiallyPicked = picked,
-            confirmLabel = { context.getString(R.string.restore_files_done) },
+            confirmLabel = { context.getString(DesignR.string.action_done) },
             onConfirm = { picked = it },
             onDismissRequest = { isPickingFiles = false },
             isOnDevice = false,
@@ -288,7 +289,7 @@ private fun RestorePreviewDialog(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onRetryDrive, shapes = buttonPressShapes()) { Text(stringResource(R.string.restore_drive_retry)) }
+                TextButton(onClick = onRetryDrive, shapes = buttonPressShapes()) { Text(stringResource(DesignR.string.settings_download_retry)) }
             }
         } else if (!files.isEmpty()) {
             val music = files.pickedMusic(picked)

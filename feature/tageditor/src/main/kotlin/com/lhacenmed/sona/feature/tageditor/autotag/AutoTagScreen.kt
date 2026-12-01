@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
@@ -178,7 +179,7 @@ private fun AutoTagReview(viewModel: AutoTagViewModel, session: AutoTagSession) 
         }
         // Read here, for the list's builder, which runs outside composition.
         val resources = LocalContext.current.resources
-        val tryAgainLabel = stringResource(R.string.autotag_try_again)
+        val tryAgainLabel = stringResource(DesignR.string.settings_download_retry)
         FastScroller(listState, Modifier.fillMaxSize()) { overscrollEffect ->
             LazyColumn(
                 state = listState,

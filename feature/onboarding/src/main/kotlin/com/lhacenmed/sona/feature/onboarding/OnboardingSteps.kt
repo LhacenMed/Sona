@@ -10,6 +10,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.runtime.Stable
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.downloader.RuntimeState
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -361,7 +363,7 @@ private fun Pill(label: String, onClick: () -> Unit, enabled: Boolean = true) {
         enabled = enabled,
         shapes = buttonPressShapes(),
         modifier = Modifier.height(36.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = SonaComponentStyle.ContentHorizontalPadding),
     ) { Text(label) }
 }
 
@@ -1049,7 +1051,7 @@ private fun RestoreChoiceSheet(restore: RestoreState.Chosen, initialTab: ChoiceT
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
             )
             Button(onClick = { scope.dismiss() }, shapes = buttonPressShapes(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text(stringResource(R.string.onboarding_restore_done), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(DesignR.string.action_done), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -1072,7 +1074,7 @@ private fun SelectAllRow(summary: String, state: ToggleableState, onToggle: () -
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(R.string.onboarding_restore_select_all),
+            stringResource(DesignR.string.top_bar_select_all),
             style = MaterialTheme.typography.titleSmall,
             color = colors.onSecondaryContainer,
             modifier = Modifier.weight(1f),
@@ -1320,7 +1322,7 @@ private fun PassphraseField(isWrong: Boolean, onSubmit: (String) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = { onSubmit(typed) }, enabled = typed.isNotEmpty(), shapes = buttonPressShapes()) {
-            Text(stringResource(R.string.onboarding_restore_open))
+            Text(stringResource(DesignR.string.action_open))
         }
     }
 }
@@ -1517,7 +1519,7 @@ private fun MediaDownloadCard(media: MediaDownload, onRetry: () -> Unit) {
                     )
                 }
             }
-            if (media.state == MediaDownload.State.FAILED) Pill(stringResource(R.string.onboarding_try_again), onRetry)
+            if (media.state == MediaDownload.State.FAILED) Pill(stringResource(DesignR.string.settings_download_retry), onRetry)
         }
         if (media.state == MediaDownload.State.DOWNLOADING) {
             LinearProgressIndicator(
@@ -1591,7 +1593,7 @@ private fun permissionRow(permission: AppPermission): SonaGroupRow = { shapes ->
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 } else {
-                    Pill(stringResource(R.string.onboarding_allow), request)
+                    Pill(stringResource(DesignR.string.action_allow), request)
                 }
             }
         },
@@ -1830,8 +1832,8 @@ private fun DownloaderButton(state: RuntimeState, enabled: Boolean, onClick: () 
     val label = stringResource(
         when (state) {
             RuntimeState.Missing -> R.string.onboarding_downloader_get
-            RuntimeState.Failed -> R.string.onboarding_downloader_retry
-            is RuntimeState.Downloading -> R.string.onboarding_downloader_cancel
+            RuntimeState.Failed -> DesignR.string.action_retry
+            is RuntimeState.Downloading -> DesignR.string.action_stop
             RuntimeState.Installed -> R.string.onboarding_downloader_installed
         },
     )

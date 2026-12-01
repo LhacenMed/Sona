@@ -4,6 +4,7 @@ package com.lhacenmed.sona.feature.player
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.app.Activity
 import android.content.Context
@@ -1070,7 +1071,7 @@ internal fun LyricsV2(
                     ) {
                         Icon(
                             imageVector = SonaIcons.Close,
-                            contentDescription = stringResource(R.string.player_close),
+                            contentDescription = stringResource(DesignR.string.fab_menu_close),
                             tint = textColor,
                             modifier = Modifier.size(20.dp),
                         )
@@ -1110,7 +1111,7 @@ internal fun LyricsV2(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            text = stringResource(R.string.player_share),
+                            text = stringResource(DesignR.string.action_share),
                             color = onTextColor,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import com.lhacenmed.sona.core.datastore.MiniPlayerButton
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.player.transportIcon
 import com.lhacenmed.sona.core.model.RepeatMode
@@ -65,7 +66,7 @@ internal fun MiniPlayer(
         )
         MiniPlayerButton.SHUFFLE -> MiniPlayerAction(
             icon = SonaIcons.Shuffle,
-            label = stringResource(R.string.player_shuffle),
+            label = stringResource(DesignR.string.action_shuffle),
             onClick = viewModel::onToggleShuffle,
             checked = playback.shuffleEnabled,
         )

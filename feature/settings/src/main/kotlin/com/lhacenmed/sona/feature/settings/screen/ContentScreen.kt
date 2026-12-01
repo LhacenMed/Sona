@@ -176,7 +176,7 @@ data object ContentScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.sort_reset_title),
                 message = stringResource(R.string.sort_reset_confirm),
-                confirmLabel = stringResource(R.string.sort_reset_action),
+                confirmLabel = stringResource(DesignR.string.dialog_reset),
                 successMessage = stringResource(R.string.sort_reset_done),
                 failureMessage = stringResource(R.string.sort_reset_failed),
                 onDismiss = { showResetSortingDialog = false },

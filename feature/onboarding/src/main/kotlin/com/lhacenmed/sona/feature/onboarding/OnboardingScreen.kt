@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.motion.FadeInMillis
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -311,7 +312,7 @@ private fun OnboardingBar(
         SonaIconButton(
             onClick = onBack,
             icon = SonaIcons.ArrowBack,
-            contentDescription = stringResource(R.string.onboarding_back),
+            contentDescription = stringResource(DesignR.string.top_bar_back),
             enabled = canGoBack,
             modifier = Modifier.graphicsLayer { alpha = backAlpha },
         )
@@ -447,7 +448,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
             // Nothing to restore yet: the only way on is the setup a new user goes through.
             restore.stage == RestoreStage.SOURCE || restore is RestoreState.NoBackups ->
                 secondary = StepAction(stringResource(R.string.onboarding_restore_start_fresh), viewModel::startFresh)
-            restore.stage == RestoreStage.RESTORED -> primary = StepAction(stringResource(R.string.onboarding_continue), viewModel::finishRestore)
+            restore.stage == RestoreStage.RESTORED -> primary = StepAction(stringResource(DesignR.string.action_continue), viewModel::finishRestore)
             // Still looking: Restore waits for a backup to be found.
             restore is RestoreState.Searching -> primary = StepAction(stringResource(R.string.onboarding_restore), {}, isEnabled = false)
             else -> {
@@ -461,7 +462,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
                         label = stringResource(
                             when (status) {
                                 RestoreStatus.RESTORING -> R.string.onboarding_restoring
-                                RestoreStatus.FAILED -> R.string.onboarding_try_again
+                                RestoreStatus.FAILED -> DesignR.string.settings_download_retry
                                 else -> R.string.onboarding_restore
                             },
                         ),
@@ -472,7 +473,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
             }
         }
         OnboardingStep.DONE -> primary = StepAction(stringResource(R.string.onboarding_open_library), onOpenLibrary)
-        else -> primary = StepAction(stringResource(R.string.onboarding_continue), viewModel::next)
+        else -> primary = StepAction(stringResource(DesignR.string.action_continue), viewModel::next)
     }
     val arrangement = when {
         primary == null -> ActionsArrangement.SECONDARY

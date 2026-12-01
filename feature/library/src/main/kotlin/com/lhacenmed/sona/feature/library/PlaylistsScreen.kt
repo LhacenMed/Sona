@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.EmptyStateAction
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.itemsOrEmpty
@@ -149,7 +150,7 @@ data object PlaylistsScreen : Screen {
                         actions = buildList {
                             selectedPlaylists.singleOrNull()?.let { playlist ->
                                 add(
-                                    TopBarAction(label = stringResource(R.string.playlists_rename), icon = SonaIcons.DriveFileRenameOutline) {
+                                    TopBarAction(label = stringResource(DesignR.string.action_rename), icon = SonaIcons.DriveFileRenameOutline) {
                                         renamingPlaylist = playlist
                                     },
                                 )
@@ -276,7 +277,7 @@ data object PlaylistsScreen : Screen {
         renamingPlaylist?.let { playlist ->
             PlaylistNameDialog(
                 dialogTitle = stringResource(R.string.playlists_rename_title),
-                confirmLabel = stringResource(R.string.playlists_rename),
+                confirmLabel = stringResource(DesignR.string.action_rename),
                 initialName = playlist.name,
                 // Its own name is not "taken" by anything else, so renaming without changing it
                 // is allowed rather than reported as a clash.

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -134,7 +135,7 @@ private fun NumericKeypad(
                 SonaIconButton(
                     onClick = onDone,
                     icon = SonaIcons.Check,
-                    contentDescription = stringResource(R.string.vault_done),
+                    contentDescription = stringResource(DesignR.string.action_done),
                     modifier = Modifier.size(KeySize),
                     enabled = enabled && isDoneEnabled,
                     colors = IconButtonDefaults.filledIconButtonColors(),

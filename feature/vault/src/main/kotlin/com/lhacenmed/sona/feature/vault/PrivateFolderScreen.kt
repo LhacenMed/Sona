@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.dragSelection
@@ -131,7 +132,7 @@ private fun PrivateFolderContent(viewModel: PrivateFolderViewModel) {
     SonaExtendedFloatingActionButtons(
         listOf(
             ExtendedFloatingActionButtonContent(
-                label = stringResource(R.string.vault_add),
+                label = stringResource(DesignR.string.action_add),
                 icon = SonaIcons.Add,
                 onClick = { navigator.go(viewModel.pickerScreen(startsOnVideos = pagerState.settledPage == 0)) },
                 isPrimary = true,

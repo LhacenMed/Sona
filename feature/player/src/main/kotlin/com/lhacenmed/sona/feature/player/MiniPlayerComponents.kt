@@ -5,6 +5,7 @@ package com.lhacenmed.sona.feature.player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import android.view.HapticFeedbackConstants
@@ -454,7 +455,7 @@ private fun MiniPlayerControls(
         }
     }
     val isPaused = playback.hasEnded || !playback.isPlaying
-    val playLabel = stringResource(if (isPaused) R.string.player_play else R.string.player_pause)
+    val playLabel = stringResource(if (isPaused) DesignR.string.action_play else DesignR.string.action_pause)
     // Play as the expanded player's is: on its own colour while playing, turning to the checked colours while paused.
     val playerColors = playerColors()
     val checkedColors = LocalPlayerCheckedColors.current

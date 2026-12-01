@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsDownload
@@ -166,7 +167,7 @@ data object GeneralDownloadSettingsScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_remove_downloader_title),
                 message = stringResource(R.string.downloads_settings_remove_downloader_message),
-                confirmLabel = stringResource(R.string.downloads_settings_remove_downloader_confirm),
+                confirmLabel = stringResource(DesignR.string.settings_download_remove),
                 successMessage = stringResource(R.string.downloads_settings_downloader_removed),
                 failureMessage = stringResource(R.string.downloads_settings_downloader_not_removed),
                 onDismiss = { isRemovingDownloader = false },
@@ -181,7 +182,7 @@ data object GeneralDownloadSettingsScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_history_title),
                 message = stringResource(R.string.downloads_settings_clear_history_message),
-                confirmLabel = stringResource(R.string.downloads_settings_clear_history_confirm),
+                confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.downloads_settings_history_cleared),
                 failureMessage = stringResource(R.string.downloads_settings_history_not_cleared),
                 onDismiss = { isClearingHistory = false },

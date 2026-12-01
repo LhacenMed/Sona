@@ -50,10 +50,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.lhacenmed.sona.core.datastore.CustomBackground
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -117,7 +119,7 @@ data object CustomBackgroundScreen : Screen {
                 },
             )
             FilledTonalButton(onClick = navigator::back, shapes = buttonPressShapes(), modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
+                Text(stringResource(DesignR.string.settings_dialog_save))
             }
         }
         val image = @Composable {
@@ -324,7 +326,7 @@ private fun AdjustmentSection(
                 onValueChange = onBlurChange,
                 onValueChangeFinished = onBlurChangeFinished,
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)
             AdjustmentSlider(
                 label = stringResource(R.string.custom_background_contrast),
                 valueLabel = stringResource(R.string.custom_background_scale_value, (contrast * 100f).roundToInt()),
@@ -333,7 +335,7 @@ private fun AdjustmentSection(
                 onValueChange = onContrastChange,
                 onValueChangeFinished = onContrastChangeFinished,
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)
             AdjustmentSlider(
                 label = stringResource(R.string.custom_background_brightness),
                 valueLabel = stringResource(R.string.custom_background_scale_value, (brightness * 100f).roundToInt()),
@@ -349,7 +351,7 @@ private fun AdjustmentSection(
             shapes = buttonPressShapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.reset))
+            Text(stringResource(DesignR.string.dialog_reset))
         }
     }
 }
@@ -363,7 +365,7 @@ private fun AdjustmentSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(text = label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))

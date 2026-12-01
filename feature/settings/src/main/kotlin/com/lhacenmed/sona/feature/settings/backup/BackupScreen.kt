@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.navigation.Screen
@@ -223,7 +224,7 @@ data object BackupScreen : Screen {
                     title = stringResource(R.string.backup_folders_title),
                     tabs = mediaPickerTabs(files.music, files.videos),
                     initiallyPicked = files.picked,
-                    confirmLabel = { context.getString(R.string.backup_folders_save) },
+                    confirmLabel = { context.getString(DesignR.string.settings_dialog_save) },
                     onConfirm = viewModel::backUpFolders,
                     onDismissRequest = { isChoosingFolders = false },
                 )

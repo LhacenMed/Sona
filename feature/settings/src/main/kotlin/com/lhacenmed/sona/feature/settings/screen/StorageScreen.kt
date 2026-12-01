@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
@@ -72,7 +73,7 @@ data object StorageScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.storage_clear_image_cache_title),
                 message = stringResource(R.string.storage_clear_image_cache_confirm),
-                confirmLabel = stringResource(R.string.storage_clear_action),
+                confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.storage_clear_image_cache_done),
                 failureMessage = stringResource(R.string.storage_clear_image_cache_failed),
                 onDismiss = { showClearImageCacheDialog = false },

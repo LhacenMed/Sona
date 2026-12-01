@@ -57,6 +57,7 @@ import com.lhacenmed.sona.core.common.cover.drawDefaultCover
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
 import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.stateIn
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.player.PlayerElapsedTime
 import com.lhacenmed.sona.core.designsystem.player.PlayerEndTime
@@ -216,7 +217,7 @@ private fun PopupContent(
 
     Column(modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            SonaIconButton(onClick = onClose, icon = SonaIcons.Close, contentDescription = stringResource(R.string.track_popup_close), colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White))
+            SonaIconButton(onClick = onClose, icon = SonaIcons.Close, contentDescription = stringResource(DesignR.string.fab_menu_close), colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White))
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
             cover?.let {
@@ -257,7 +258,7 @@ private fun PopupContent(
             ) {
                 Icon(
                     imageVector = if (isPlaying) SonaIcons.Pause else SonaIcons.Play,
-                    contentDescription = stringResource(if (isPlaying) R.string.track_popup_pause else R.string.track_popup_play),
+                    contentDescription = stringResource(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play),
                     modifier = Modifier.size(28.dp),
                 )
             }

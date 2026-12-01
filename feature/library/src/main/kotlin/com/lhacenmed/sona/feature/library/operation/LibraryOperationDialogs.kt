@@ -17,6 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lhacenmed.sona.core.common.permission.AppPermission
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermissionRequest
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
@@ -78,7 +79,7 @@ internal fun DeletePlaylistsDialog(
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.delete_playlist_title) else pluralStringResource(R.plurals.delete_playlists_title, playlists.size, playlists.size),
         message = stringResource(R.string.delete_playlist_message),
-        confirmLabel = stringResource(R.string.delete_confirm),
+        confirmLabel = stringResource(DesignR.string.action_delete),
         successMessage = if (isSingle) stringResource(R.string.delete_playlist_done) else pluralStringResource(R.plurals.delete_playlists_done, playlists.size, playlists.size),
         failureMessage = stringResource(if (isSingle) R.string.delete_playlist_failed else R.string.delete_playlists_failed),
         onDismiss = onDismiss,
@@ -109,7 +110,7 @@ internal fun RemoveFromListDialog(
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.remove_track_title) else pluralStringResource(R.plurals.remove_tracks_title, trackIds.size, trackIds.size),
         message = list.removalMessage,
-        confirmLabel = stringResource(R.string.remove_confirm),
+        confirmLabel = stringResource(DesignR.string.settings_download_remove),
         successMessage = if (isSingle) stringResource(R.string.remove_track_done) else pluralStringResource(R.plurals.remove_tracks_done, trackIds.size, trackIds.size),
         failureMessage = stringResource(if (isSingle) R.string.remove_track_failed else R.string.remove_tracks_failed),
         onDismiss = onDismiss,
@@ -148,7 +149,7 @@ internal fun DeleteFromDeviceDialog(
             stringResource(if (isSingle) R.string.delete_track_message else R.string.delete_tracks_message),
             stringResource(R.string.delete_needs_all_files).takeIf { needsAllFilesAccess(LocalContext.current) },
         ).joinToString("\n\n"),
-        confirmLabel = stringResource(R.string.delete_confirm),
+        confirmLabel = stringResource(DesignR.string.action_delete),
         successMessage = deletionOutcome(tracks.size, succeeded = true),
         failureMessage = deletionOutcome(tracks.size, succeeded = false),
         onDismiss = onDismiss,
@@ -182,7 +183,7 @@ internal fun AddToPrivateDialog(
             stringResource(if (isSingle) R.string.private_add_message else R.string.private_add_some_message),
             stringResource(R.string.private_add_needs_all_files).takeIf { needsAllFilesAccess(LocalContext.current) },
         ).joinToString("\n\n"),
-        confirmLabel = stringResource(R.string.private_add_confirm),
+        confirmLabel = stringResource(DesignR.string.action_add),
         successMessage = stringResource(R.string.private_add_done),
         failureMessage = stringResource(R.string.private_add_failed),
         onDismiss = onDismiss,

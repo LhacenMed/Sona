@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.ShowMiniPlayerSeekBar
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
@@ -169,7 +170,7 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
                 actions = listOf(
                     TopBarAction(label = stringResource(R.string.lyrics_editor_batch_edit), icon = SonaIcons.MoreTime) { isBatchEditing = true },
                     selection.selectAllAction(state.lines.map { it.id }),
-                    TopBarAction(label = stringResource(R.string.lyrics_editor_delete), icon = SonaIcons.Delete) {
+                    TopBarAction(label = stringResource(DesignR.string.action_delete), icon = SonaIcons.Delete) {
                         state.remove(selectedLineIds)
                         selection.clear()
                     },
@@ -178,7 +179,7 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
             ),
             actions = listOf(
                 // Undo and redo first, where they are reached for most; the bar folds what does not fit into its menu.
-                TopBarAction(label = stringResource(R.string.lyrics_editor_undo), icon = SonaIcons.Undo, enabled = state.canUndo, onClick = state::undo),
+                TopBarAction(label = stringResource(DesignR.string.action_undo), icon = SonaIcons.Undo, enabled = state.canUndo, onClick = state::undo),
                 TopBarAction(label = stringResource(R.string.lyrics_editor_redo), icon = SonaIcons.Redo, enabled = state.canRedo, onClick = state::redo),
                 TopBarAction(label = stringResource(R.string.lyrics_editor_add_lyrics), icon = SonaIcons.Add) { isAddingLyrics = true },
                 TopBarAction(label = stringResource(R.string.lyrics_editor_as_text), icon = SonaIcons.Article) {
@@ -228,7 +229,7 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
                                         TopBarAction(label = stringResource(R.string.lyrics_editor_reset_time), icon = SonaIcons.RestartAlt, enabled = line.timeMs != 0L) {
                                             state.resetTime(line.id)
                                         },
-                                        TopBarAction(label = stringResource(R.string.lyrics_editor_remove), icon = SonaIcons.Delete) { state.remove(line.id) },
+                                        TopBarAction(label = stringResource(DesignR.string.settings_download_remove), icon = SonaIcons.Delete) { state.remove(line.id) },
                                     ),
                                     onSetTime = { timeMs -> state.setTime(line.id, timeMs) },
                                     onStamp = { pressedAtUptimeMs -> state.stamp(line.id, pressedAtUptimeMs) },

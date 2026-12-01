@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaybackModeButtons
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
@@ -81,7 +82,7 @@ internal fun ColumnScope.QueuePanel(
     SonaPlaybackModeButtons(
         isShuffled = isShuffled,
         repeatMode = repeatMode,
-        shuffleLabel = stringResource(R.string.video_shuffle),
+        shuffleLabel = stringResource(DesignR.string.action_shuffle),
         repeatLabel = stringResource(repeatMode.labelRes),
         onShuffleClick = onToggleShuffle,
         onRepeatClick = onCycleRepeatMode,

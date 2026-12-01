@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.tageditor.autotag
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -184,7 +185,7 @@ internal fun RunProgress(session: AutoTagSession, onStop: () -> Unit, onFinish: 
                 enabled = phase != AutoTagPhase.SAVING,
                 shapes = buttonPressShapes(),
             ) {
-                Text(stringResource(if (phase == AutoTagPhase.REVIEWING) R.string.autotag_finish else R.string.autotag_stop))
+                Text(stringResource(if (phase == AutoTagPhase.REVIEWING) R.string.autotag_finish else DesignR.string.action_stop))
             }
         }
         val fade = SectionMotion.fade()

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -89,7 +90,7 @@ internal data class VaultSecretCodeScreen(val hidesFolder: Boolean = false) : Sc
                     enabled = isConfirmed,
                     shapes = buttonPressShapes(),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.vault_save)) }
+                ) { Text(stringResource(DesignR.string.settings_dialog_save)) }
                 if (hasSecretCode) {
                     TextButton(
                         onClick = { isRemoving = true },
@@ -104,7 +105,7 @@ internal data class VaultSecretCodeScreen(val hidesFolder: Boolean = false) : Sc
             SonaConfirmationDialog(
                 title = stringResource(R.string.vault_remove_secret_code),
                 message = stringResource(R.string.vault_remove_secret_code_message),
-                confirmLabel = stringResource(R.string.vault_remove),
+                confirmLabel = stringResource(DesignR.string.settings_download_remove),
                 successMessage = stringResource(R.string.vault_secret_code_removed),
                 failureMessage = stringResource(R.string.vault_secret_code_remove_failed),
                 onDismiss = { isRemoving = false },

@@ -5,7 +5,6 @@
     <string name="feedback_message_hint">For example: the buttons in the player are too small to tap</string>
 
     <string name="feedback_add_media">Add screenshots or videos</string>
-    <string name="feedback_remove_media">Remove</string>
 
     <string name="feedback_include_diagnostics">Include phone details and app log</string>
     <string name="feedback_include_diagnostics_summary">Helps find the problem: %1$s</string>

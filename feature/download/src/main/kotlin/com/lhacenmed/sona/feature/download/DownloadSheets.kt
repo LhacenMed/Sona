@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
@@ -54,6 +55,7 @@ import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionsSheetHeader
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadFailure
@@ -140,7 +142,7 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
     SonaBottomSheet(
         onDismissRequest = onDismiss,
         header = {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)) {
                 AsyncImage(
                     model = download.thumbnailUrl,
                     contentDescription = null,
@@ -244,7 +246,7 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) {
                     Icon(SonaIcons.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Text(stringResource(R.string.download_share), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing), maxLines = 1)
+                    Text(stringResource(DesignR.string.action_share), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing), maxLines = 1)
                 }
             }
         }
@@ -340,7 +342,7 @@ internal fun ErrorDetails(error: String) {
             SelectionContainer(modifier = Modifier.padding(horizontal = 24.dp)) {
                 Text(error, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            SonaOptionRow(label = stringResource(R.string.download_copy_error), icon = SonaIcons.ContentCopy, onClick = { context.copyToClipboard(error, copiedLabel) })
+            SonaOptionRow(label = stringResource(DesignR.string.action_copy), icon = SonaIcons.ContentCopy, onClick = { context.copyToClipboard(error, copiedLabel) })
         }
     }
 }
@@ -386,8 +388,8 @@ internal fun SelectionOptionsSheet(
             dismiss()
         })
         if (toResume.isNotEmpty()) Option(R.string.download_resume, SonaIcons.Play) { viewModel.onResume(toResume) }
-        if (toPause.isNotEmpty()) Option(R.string.download_pause, SonaIcons.Pause) { viewModel.onPause(toPause) }
-        if (toCancel.isNotEmpty()) Option(R.string.download_cancel, SonaIcons.Close) { viewModel.onCancel(toCancel) }
+        if (toPause.isNotEmpty()) Option(DesignR.string.action_pause, SonaIcons.Pause) { viewModel.onPause(toPause) }
+        if (toCancel.isNotEmpty()) Option(DesignR.string.confirmation_dialog_cancel, SonaIcons.Close) { viewModel.onCancel(toCancel) }
         if (toRepeat.isNotEmpty()) Option(R.string.download_again, SonaIcons.Download) { viewModel.onDownloadAgain(toRepeat) }
         Option(R.string.download_share_links, SonaIcons.Share, onShareLinks)
         if (songIds.isNotEmpty()) Option(R.string.download_auto_tag, SonaIcons.LibraryMusic) { navigator.go(AutoTagScreen(songIds)) }

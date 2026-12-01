@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationAction
 import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.feature.download.R
@@ -161,9 +162,9 @@ internal object DownloadNotifications {
 
 /** What a download's notification offers - see [DownloadActionReceiver]. */
 private enum class DownloadAction(@StringRes val labelRes: Int, val iconRes: Int) {
-    PAUSE(R.string.download_pause, CommonR.drawable.icon_pause),
+    PAUSE(DesignR.string.action_pause, CommonR.drawable.icon_pause),
     RESUME(R.string.download_resume, CommonR.drawable.icon_play),
-    CANCEL(R.string.download_cancel, CommonR.drawable.icon_close),
+    CANCEL(DesignR.string.confirmation_dialog_cancel, CommonR.drawable.icon_close),
     ;
 
     val intentAction = "com.lhacenmed.sona.download.action.$name"

@@ -38,6 +38,7 @@ import com.lhacenmed.sona.core.database.entity.DownloadCommandEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandShortcutEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.database.entity.toEntity
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
@@ -122,7 +123,7 @@ data object CommandsScreen : Screen {
                 selection = selection.toTopBarSelection(
                     actions = listOf(
                         selection.selectAllAction(commands.map(DownloadCommand::id)),
-                        TopBarAction(stringResource(R.string.download_delete), SonaIcons.Delete) { isDeleting = true },
+                        TopBarAction(stringResource(DesignR.string.action_delete), SonaIcons.Delete) { isDeleting = true },
                     ),
                     onMoreOptions = null,
                 ),
@@ -171,7 +172,7 @@ data object CommandsScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.download_commands_delete_title),
                 message = context.resources.getQuantityString(R.plurals.download_commands_delete_message, ids.size, ids.size),
-                confirmLabel = stringResource(R.string.download_delete),
+                confirmLabel = stringResource(DesignR.string.action_delete),
                 successMessage = stringResource(R.string.download_deleted),
                 failureMessage = stringResource(R.string.download_delete_failed),
                 onDismiss = { isDeleting = false },
@@ -209,8 +210,8 @@ private fun CommandDialog(command: DownloadCommand?, shortcuts: List<DownloadCom
     val name = rememberTextFieldState(edited.name)
     val arguments = rememberTextFieldState(edited.arguments)
     val patterns = rememberTextFieldState(edited.urlPatterns.joinToString("\n"))
-    val cancelLabel = stringResource(R.string.download_cancel)
-    val saveLabel = stringResource(R.string.download_save)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val saveLabel = stringResource(DesignR.string.settings_dialog_save)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (command == null) R.string.download_commands_add else R.string.download_commands_edit),

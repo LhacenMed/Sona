@@ -2,10 +2,7 @@
 <resources>
     <string name="backup_notification_title">Backing up</string>
     <string name="restore_notification_title">Restoring</string>
-    <string name="backup_notification_pause">Pause</string>
     <string name="backup_notification_resume">Resume</string>
-    <string name="backup_notification_stop">Stop</string>
-    <string name="backup_notification_retry">Try again</string>
     <string name="backup_failed_title">Backup failed</string>
     <string name="restore_failed_title">Restore failed</string>
     <string name="backup_failed_drive_access">Google Drive is disconnected. Connect it again from Backup &amp; restore.</string>

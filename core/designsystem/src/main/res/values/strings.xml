@@ -107,7 +107,7 @@
     <string name="sort_action">Sort</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_direction">Direction</string>
-    <string name="sort_new_tracks">New tracks</string>
+    <string name="sort_new_tracks">New items</string>
     <string name="sort_apply_to">Apply to</string>
     <string name="sort_custom">Custom</string>
     <string name="sort_name">Name</string>
@@ -144,4 +144,22 @@
     <string name="built_in_recently_played">Recently played</string>
     <string name="built_in_recently_played_short">Recent</string>
     <string name="built_in_most_played">Most played</string>
+
+    <!-- Actions every module labels its buttons with - see CLAUDE.md, Words -->
+    <string name="action_delete">Delete</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_done">Done</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_share">Share</string>
+    <string name="action_add">Add</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_open">Open</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_copy">Copy</string>
 </resources>

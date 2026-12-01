@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.playback.VideoPlayback
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -57,7 +58,7 @@ private val FloatingWindow.aspectRatio: Rational
     }
 
 private fun Context.playPauseAction(isPlaying: Boolean): RemoteAction {
-    val label = getString(if (isPlaying) R.string.video_pause else R.string.video_play)
+    val label = getString(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play)
     return RemoteAction(
         Icon.createWithResource(this, if (isPlaying) CommonR.drawable.icon_pause else CommonR.drawable.icon_play),
         label,

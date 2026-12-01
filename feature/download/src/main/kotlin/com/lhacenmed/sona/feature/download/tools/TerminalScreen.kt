@@ -24,6 +24,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.datastore.DownloadSettings
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.downloader.YtDlp
 import com.lhacenmed.sona.core.downloader.splitArguments
@@ -76,7 +77,7 @@ data object TerminalScreen : Screen {
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = { if (isRunning) viewModel.stop() else viewModel.run(arguments.text.toString()) }, shapes = buttonPressShapes()) {
-                    Text(stringResource(if (isRunning) R.string.download_terminal_stop else R.string.download_terminal_run))
+                    Text(stringResource(if (isRunning) DesignR.string.action_stop else R.string.download_terminal_run))
                 }
             }
             DownloaderOutput(lines, Modifier.fillMaxSize())

@@ -13,6 +13,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
 import com.lhacenmed.sona.core.common.notification.startForegroundCompat
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.update.github.Release
 import com.lhacenmed.sona.feature.update.github.ReleaseApk
 import kotlinx.coroutines.CoroutineScope
@@ -120,7 +121,7 @@ class UpdateService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setProgress(100, ((progress ?: 0f) * 100).toInt(), progress == null)
-            .addAction(0, getString(R.string.update_stop), cancelIntent())
+            .addAction(0, getString(DesignR.string.action_stop), cancelIntent())
             .build()
     }
 

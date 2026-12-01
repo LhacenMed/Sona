@@ -25,7 +25,6 @@
 
     <!-- The download notification -->
     <string name="update_connecting">Connecting…</string>
-    <string name="update_stop">Stop</string>
     <string name="update_notif_title">Downloading update</string>
     <string name="update_notif_ready">Update downloaded — tap to install</string>
 

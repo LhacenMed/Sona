@@ -13,7 +13,7 @@
         <item quantity="one">1 video</item>
         <item quantity="other">%d videos</item>
     </plurals>
-    <string name="player_playing_from_all_tracks">All tracks</string>
+    <string name="player_playing_from_all_tracks">All songs</string>
     <string name="player_playing_from_videos">Videos</string>
     <string name="player_collection_kind_album">Album</string>
     <string name="player_collection_kind_artist">Artist</string>
@@ -28,18 +28,12 @@
         <item quantity="one">1 minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="player_more_options">More options</string>
     <string name="player_like">Like</string>
     <string name="player_shuffle_on">Shuffle on</string>
-    <string name="player_shuffle">Shuffle</string>
     <string name="player_repeat">Repeat</string>
-    <string name="player_play">Play</string>
-    <string name="player_pause">Pause</string>
     <string name="player_previous">Previous</string>
     <string name="player_next">Next</string>
     <string name="player_removed_song_from_queue">Removed \"%s\" from queue</string>
-    <string name="player_undo">Undo</string>
-    <string name="player_close">Close</string>
     <string name="player_copied_title">Copied Title</string>
     <string name="player_copied_artist">Copied Artist</string>
     <string name="player_lyrics_not_found">Lyrics not found</string>
@@ -48,7 +42,6 @@
     <string name="player_lyrics_search">Search</string>
     <string name="player_lyrics_resume">Resume</string>
     <string name="player_max_selection_limit">Up to %d lines can be selected</string>
-    <string name="player_share">Share</string>
     <string name="player_share_lyrics">Share lyrics</string>
     <string name="player_edit">Edit lyrics</string>
     <string name="player_lyrics_sync_offset">Lyrics sync offset</string>
@@ -57,6 +50,4 @@
     <string name="player_lyrics_sync_offset_milliseconds">Milliseconds</string>
     <string name="player_lyrics_sync_offset_custom_range">From %1$d to %2$d ms</string>
     <string name="player_show_lyrics_player_controls">Show player controls</string>
-    <string name="player_cancel">Cancel</string>
-    <string name="player_ok">OK</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.player.PlayerBarButton
@@ -80,7 +81,7 @@ internal fun LyricsHeader(
     modifier: Modifier = Modifier,
 ) {
     PlayerHeaderBar(modifier) {
-        PlayerBarButton(SonaIcons.Collapse, stringResource(R.string.player_close), contentColor, onClose)
+        PlayerBarButton(SonaIcons.Collapse, stringResource(DesignR.string.fab_menu_close), contentColor, onClose)
         SonaCoverArt(
             coverArtUri = track.coverArtUri,
             contentDescription = null,
@@ -93,7 +94,7 @@ internal fun LyricsHeader(
             color = contentColor,
             modifier = Modifier.weight(1f).padding(start = 12.dp),
         )
-        PlayerBarButton(SonaIcons.MoreVert, stringResource(R.string.player_more_options), contentColor, onMenuClick)
+        PlayerBarButton(SonaIcons.MoreVert, stringResource(DesignR.string.list_row_more_options), contentColor, onMenuClick)
     }
 }
 

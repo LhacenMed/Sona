@@ -5,6 +5,7 @@ import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.downloader.AudioTrackKind
 import com.lhacenmed.sona.core.downloader.MediaFormat
 import com.lhacenmed.sona.core.downloader.TRANSCRIBED_CAPTIONS
@@ -27,7 +28,7 @@ internal val DownloadKind.labelRes: Int
     }
 
 /** How a saved download of this kind is opened: played - or, its captions alone or a file, opened in an app that reads them. */
-internal val DownloadKind.openLabelRes: Int get() = if (isMedia) R.string.download_play else R.string.download_open
+internal val DownloadKind.openLabelRes: Int get() = if (isMedia) DesignR.string.action_play else DesignR.string.action_open
 
 internal val DownloadKind.openIcon: ImageVector get() = if (isMedia) SonaIcons.Play else SonaIcons.FileOpen
 
@@ -73,8 +74,8 @@ internal val AudioFormat.labelRes: Int
 
 /** What the user can do about a failure - the one button its sheet offers. */
 internal enum class FailureFix(val labelRes: Int, val icon: ImageVector) {
-    TRY_AGAIN(R.string.download_fix_try_again, SonaIcons.Refresh),
-    TRY_BEST_FORMAT(R.string.download_fix_try_again, SonaIcons.Refresh),
+    TRY_AGAIN(DesignR.string.settings_download_retry, SonaIcons.Refresh),
+    TRY_BEST_FORMAT(DesignR.string.settings_download_retry, SonaIcons.Refresh),
     OPEN_LINK(R.string.download_open_link, SonaIcons.OpenInNew),
     SIGN_IN(R.string.download_fix_sign_in, SonaIcons.Login),
     FREE_UP_SPACE(R.string.download_fix_free_up_space, SonaIcons.Storage),

@@ -30,7 +30,6 @@
     <string name="download_history_empty_message">What you download is listed here once it is saved.</string>
     <string name="download_open_in_browser">Open in browser</string>
     <string name="download_saved_today_at">Today, %1$s</string>
-    <string name="download_share">Share</string>
     <string name="download_section_downloading">Downloading</string>
     <string name="download_section_today">Today</string>
     <string name="download_section_earlier">Earlier</string>
@@ -67,8 +66,6 @@
         <item quantity="other">%1$d videos</item>
     </plurals>
     <string name="download_picked_of">%1$d of %2$d selected</string>
-    <string name="download_pick_all">Select all</string>
-    <string name="download_pick_none">Clear</string>
     <string name="download_queued">Downloading</string>
     <string name="download_queued_one">Downloading “%1$s”</string>
     <plurals name="download_queued_many">
@@ -130,8 +127,6 @@
     <string name="download_option_command">Use a saved command</string>
     <string name="download_option_none">None</string>
 
-    <string name="download_cancel">Cancel</string>
-    <string name="download_pause">Pause</string>
     <string name="download_resume">Resume</string>
     <string name="download_start_now">Start now</string>
     <string name="download_batch_channel">Watched channel</string>
@@ -183,11 +178,7 @@
     <string name="download_log_show">Show log</string>
     <string name="download_log_empty">Nothing written yet</string>
     <string name="download_log_empty_message">What the download does is written here as it runs.</string>
-    <string name="download_log_copy">Copy</string>
-    <string name="download_log_share">Share</string>
     <string name="download_log_copied">Log copied</string>
-    <string name="download_play">Play</string>
-    <string name="download_open">Open</string>
     <string name="download_not_in_library">Not in your library yet</string>
     <string name="download_auto_tag">Auto-tag</string>
     <string name="download_again">Download again</string>
@@ -198,13 +189,11 @@
     <string name="download_copy_subtitles">Copy subtitles</string>
     <string name="download_open_link">Open link</string>
     <string name="download_error_details">Error details</string>
-    <string name="download_copy_error">Copy</string>
     <string name="download_error_copied">Copied</string>
     <plurals name="download_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
-    <string name="download_delete">Delete</string>
     <plurals name="download_delete_title">
         <item quantity="one">Delete this download?</item>
         <item quantity="other">Delete %1$d downloads?</item>
@@ -216,9 +205,7 @@
     </plurals>
     <string name="download_delete_failed">Some files could not be deleted</string>
     <string name="download_deleted">Deleted</string>
-    <string name="download_save">Save</string>
 
-    <string name="download_fix_try_again">Try again</string>
     <string name="download_fix_sign_in">Sign in</string>
     <string name="download_fix_free_up_space">Free up space</string>
     <string name="download_fix_get_downloader">Get the downloader</string>
@@ -315,7 +302,6 @@
     <string name="browser_find_count">%1$d/%2$d</string>
     <string name="browser_find_previous">Previous match</string>
     <string name="browser_find_next">Next match</string>
-    <string name="browser_close_tool">Close</string>
     <string name="browser_zoom">Zoom</string>
     <string name="browser_zoom_in">Zoom in</string>
     <string name="browser_zoom_out">Zoom out</string>
@@ -351,7 +337,6 @@
     <string name="download_terminal_title">Terminal</string>
     <string name="download_terminal_arguments">yt-dlp</string>
     <string name="download_terminal_run">Run</string>
-    <string name="download_terminal_stop">Stop</string>
 
     <string name="downloads_settings_screen_title">Download settings</string>
     <string name="downloads_settings_general_section">General</string>
@@ -381,7 +366,6 @@
     <string name="downloads_settings_downloader_failed_summary">Couldn\'t be downloaded. Try again</string>
     <string name="downloads_settings_remove_downloader_title">Remove the downloader?</string>
     <string name="downloads_settings_remove_downloader_message">Python, FFmpeg and yt-dlp are taken off this device. Downloads under way stop, and those that need the downloader wait until it\'s downloaded again.</string>
-    <string name="downloads_settings_remove_downloader_confirm">Remove</string>
     <string name="downloads_settings_downloader_removed">Downloader removed</string>
     <string name="downloads_settings_downloader_not_removed">The downloader couldn\'t be removed</string>
     <string name="downloads_settings_ytdlp_title">Update yt-dlp</string>
@@ -411,7 +395,6 @@
     <string name="downloads_settings_clear_history_title">Clear download history</string>
     <string name="downloads_settings_clear_history_summary">Empties the Downloads list - the files stay on your device</string>
     <string name="downloads_settings_clear_history_message">Empty the Downloads list? The songs and videos stay on your device and in your library.</string>
-    <string name="downloads_settings_clear_history_confirm">Clear</string>
     <string name="downloads_settings_history_cleared">Download history cleared</string>
     <string name="downloads_settings_history_not_cleared">The history couldn\'t be cleared</string>
     <string name="downloads_settings_archive_title">Download archive</string>
@@ -465,14 +448,12 @@
     <string name="downloads_settings_export_cookies">Export to file</string>
     <string name="downloads_settings_cookies_exported">Cookies exported</string>
     <string name="downloads_settings_clear_cookies">Clear all cookies</string>
-    <string name="downloads_settings_clear_cookies_message">Delete all the cookies stored in the app for good?</string>
-    <string name="downloads_settings_clear_cookies_confirm">Clear</string>
-    <string name="downloads_settings_remove_cookies">Remove</string>
+    <string name="downloads_settings_clear_cookies_message">Clear every cookie stored in the app? You will be signed out of every site.</string>
     <plurals name="downloads_settings_remove_cookies_message">
-        <item quantity="one">Remove the cookies saved for %d website?</item>
-        <item quantity="other">Remove the cookies saved for %d websites?</item>
+        <item quantity="one">Delete the cookies saved for %d website?</item>
+        <item quantity="other">Delete the cookies saved for %d websites?</item>
     </plurals>
-    <string name="downloads_settings_cookies_removed">Cookies removed</string>
+    <string name="downloads_settings_cookies_removed">Cookies deleted</string>
     <string name="downloads_settings_cookies_not_exported">The cookies couldn\'t be exported</string>
 
     <string name="downloads_settings_download_subtitles">Download subtitles</string>
@@ -486,7 +467,6 @@
     <string name="downloads_settings_embed_subtitles">Embed subtitles</string>
     <string name="downloads_settings_embed_subtitles_summary">Embed soft-subs into videos if available</string>
     <string name="downloads_settings_keep_subtitle_files">Keep subtitle files</string>
-    <string name="downloads_settings_reset">Reset</string>
     <string name="downloads_settings_ytdlp_docs">Yt-dlp usage references</string>
     <string name="downloads_settings_custom_template">Custom</string>
     <string name="downloads_settings_template_required">Required: %1$s, %2$s</string>
@@ -512,7 +492,6 @@
     <string name="download_download_size">Download · %1$s</string>
     <string name="download_download_picked">Download %1$d</string>
     <string name="download_later_or_wifi">Start later or only on Wi‑Fi</string>
-    <string name="download_more_options">More options</string>
     <string name="download_more_options_summary">Part, chapters, sponsors, format</string>
     <string name="download_options_advanced">Advanced</string>
     <string name="download_row_quality">Quality</string>
@@ -558,7 +537,6 @@
     <string name="download_subtitles_none">None for this video</string>
     <string name="download_subtitles_value_in_video">%1$s · in the video</string>
     <string name="download_subtitles_value_as_file">%1$s · as files</string>
-    <string name="download_done">Done</string>
     <string name="download_save_as">Save as</string>
     <string name="download_save_as_song">Song</string>
     <string name="download_save_as_file">Audio file</string>
@@ -634,7 +612,6 @@
     <string name="download_folder_not_on_device">Pick a folder on this phone\'s storage</string>
     <string name="download_folder_access_title">Allow access to all files?</string>
     <string name="download_folder_access_message">Sona can save in Download by itself. To save in %1$s, Android needs you to let Sona manage all files.</string>
-    <string name="download_folder_access_allow">Allow</string>
     <string name="downloads_settings_audio_folder_title">Audio folder</string>
     <string name="downloads_settings_video_folder_title">Video folder</string>
     <string name="downloads_settings_file_folder_title">File folder</string>
@@ -676,19 +653,14 @@
     <string name="browser_tabs">Tabs</string>
     <string name="browser_new_tab">New tab</string>
     <string name="browser_close_tab">Close tab</string>
-    <string name="browser_close">Close</string>
     <string name="browser_menu">Menu</string>
-    <string name="browser_back">Back</string>
     <string name="browser_leave">Leave the browser</string>
     <string name="browser_forward">Forward</string>
-    <string name="browser_stop">Stop</string>
     <string name="browser_paste">Paste</string>
-    <string name="browser_clear">Clear</string>
     <string name="browser_secure">Secure connection</string>
     <string name="browser_blank">Blank page</string>
     <string name="browser_open_in_new_tab">Open in new tab</string>
     <string name="browser_open_in_background">Open in background tab</string>
-    <string name="browser_share">Share</string>
     <string name="browser_link_copied">Link copied</string>
     <string name="browser_download">Download</string>
     <string name="browser_add_to_bookmarks">Add to bookmarks</string>
@@ -697,5 +669,4 @@
     <string name="browser_edit_bookmark">Edit bookmark</string>
     <string name="browser_bookmark_title">Title</string>
     <string name="browser_bookmark_url">Address</string>
-    <string name="browser_save">Save</string>
 </resources>

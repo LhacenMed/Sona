@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.common.log.AppLog
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.debug.Loaded
@@ -65,7 +66,7 @@ data object LogsScreen : Screen {
                 label = { Text("Contains") },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
             )
             Row {
                 TextButton(shapes = buttonPressShapes(), onClick = { version++ }) { Text("Read again") }

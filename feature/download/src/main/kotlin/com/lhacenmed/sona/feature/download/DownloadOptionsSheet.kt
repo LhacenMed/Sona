@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaValueRow
@@ -71,7 +72,7 @@ internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo,
     var dialog by remember { mutableStateOf<OptionsDialog?>(null) }
     val pickFolder = rememberDownloadFolderPicker { folder -> viewModel.onFolderChange(choices.kind, folder) }
 
-    SonaBottomSheet(title = stringResource(R.string.download_more_options), onDismissRequest = onDismiss) {
+    SonaBottomSheet(title = stringResource(DesignR.string.list_row_more_options), onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             SectionLabel(stringResource(R.string.download_options_this_one))
             SonaRowGroup(
@@ -272,7 +273,7 @@ internal fun <T> OptionDialog(
     onDismiss: () -> Unit,
     summary: @Composable (T) -> String? = { null },
 ) {
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
@@ -302,7 +303,7 @@ private fun ClipDialog(clip: ClipRange?, durationSeconds: Long?, onConfirm: (Cli
     val start = rememberTextFieldState(clip?.let { formatPlaybackTime(it.startSeconds * 1000) } ?: "0:00")
     val end = rememberTextFieldState(clip?.let { formatPlaybackTime(it.endSeconds * 1000) } ?: durationSeconds?.let { formatPlaybackTime(it * 1000) }.orEmpty())
     val range = secondsOf(start.text.toString())?.let { from -> secondsOf(end.text.toString())?.takeIf { it > from }?.let { ClipRange(from, it) } }
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val wholeLabel = stringResource(R.string.download_option_whole)
     val confirmLabel = stringResource(R.string.download_option_clip_confirm)
     SonaDialog(
@@ -335,7 +336,7 @@ private fun secondsOf(text: String): Long? {
 internal fun StartAtDialog(onConfirm: (Long?) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state = rememberTimePickerState(is24Hour = DateFormat.is24HourFormat(context))
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val nowLabel = stringResource(R.string.download_option_now)
     val confirmLabel = stringResource(R.string.download_option_start_at_confirm)
     SonaDialog(

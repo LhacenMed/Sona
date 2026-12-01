@@ -336,7 +336,7 @@ internal fun LyricsLineTextDialog(initialText: String, onDismiss: () -> Unit, on
     val focusRequester = remember { FocusRequester() }
     // Read here rather than inside the buttons: they are built outside composition.
     val lineButton0 = stringResource(DesignR.string.confirmation_dialog_cancel)
-    val lineButton1 = stringResource(R.string.lyrics_editor_done)
+    val lineButton1 = stringResource(DesignR.string.action_done)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_line),
@@ -362,7 +362,7 @@ internal fun LyricsTextDialog(initialText: String, onDismiss: () -> Unit, onDone
     val text = rememberTextFieldState(initialText)
     // Read here rather than inside the buttons: they are built outside composition.
     val lyricsAsTextButton0 = stringResource(DesignR.string.confirmation_dialog_cancel)
-    val lyricsAsTextButton1 = stringResource(R.string.lyrics_editor_done)
+    val lyricsAsTextButton1 = stringResource(DesignR.string.action_done)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_text_title),
@@ -421,7 +421,7 @@ internal fun BatchEditDialog(onDismiss: () -> Unit, onAdjust: (deltaMs: Long) ->
 internal fun DeleteLyricsDialog(onDismiss: () -> Unit, onDelete: () -> Unit) {
     // Read here rather than inside the buttons: they are built outside composition.
     val deleteEmbeddedLyricsButton0 = stringResource(DesignR.string.confirmation_dialog_cancel)
-    val deleteEmbeddedLyricsButton1 = stringResource(R.string.lyrics_editor_delete)
+    val deleteEmbeddedLyricsButton1 = stringResource(DesignR.string.action_delete)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_delete_title),

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
@@ -68,6 +69,7 @@ import com.lhacenmed.sona.core.designsystem.component.sheet.SheetSwap
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaColumnBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.shimmer
 import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.downloader.LinkPreview
 import com.lhacenmed.sona.core.downloader.MediaInfo
@@ -427,7 +429,7 @@ private fun subtitlesRow(info: MediaInfo?, choices: DownloadChoices, options: Do
 /** The row to everything the sheet does not show. */
 private fun moreOptionsRow(enabled: Boolean, onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
     SonaValueRow(
-        label = stringResource(R.string.download_more_options),
+        label = stringResource(DesignR.string.list_row_more_options),
         shapes = shapes,
         icon = SonaIcons.Tune,
         value = stringResource(R.string.download_more_options_summary),
@@ -510,7 +512,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
     val check by viewModel.libraryCheck.collectAsStateWithLifecycle()
     var picker by remember { mutableStateOf<MediaPicker?>(null) }
     SonaColumnBottomSheet(onDismissRequest = viewModel::onDismissLink, header = { MediaHeader(info, preview = null, showsThumbnail = !viewModel.preferences.collectAsStateWithLifecycle().value.hidesPreview) }) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)) {
             KindChoice(choices.kind) { kind -> viewModel.onSheetChoicesChange { it.copy(kind = kind) } }
             SonaRowGroup(
                 listOfNotNull(
@@ -531,7 +533,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { if (isAllPicked) picks.clear() else picks.selectAll(entries.map(PlaylistEntry::id)) }, shapes = buttonPressShapes()) {
-                Text(stringResource(if (isAllPicked) R.string.download_pick_none else R.string.download_pick_all))
+                Text(stringResource(if (isAllPicked) DesignR.string.action_clear else DesignR.string.top_bar_select_all))
             }
         }
         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
@@ -582,7 +584,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
 private fun UnreadableSheet(sheet: LinkSheet.Unreadable, viewModel: DownloadViewModel) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val pasteLabel = stringResource(R.string.download_paste_another)
     val presentation = sheet.failure.presentation
     val isKnown = sheet.failure != DownloadFailure.FAILED

@@ -30,6 +30,7 @@ import com.lhacenmed.sona.core.common.format.formatDuration
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.CoverMode
 import com.lhacenmed.sona.core.datastore.ImageSettings
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.theme.AppTheme
 import com.lhacenmed.sona.core.designsystem.theme.colorScheme
 import com.lhacenmed.sona.core.designsystem.theme.isDark
@@ -61,7 +62,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.lhacenmed.sona.feature.playback.R as PlaybackR
-import com.lhacenmed.sona.feature.player.R as PlayerR
 
 /** The side a cover is loaded at: as sharp as the widget ever shows it, and well within what a widget may hold. */
 private const val CoverSizePx = 512
@@ -298,7 +298,7 @@ class PlaybackWidgets @Inject constructor(
         setImageViewResource(R.id.widget_play_pause_glyph, playPauseIcon)
         setContentDescription(
             R.id.widget_play_pause,
-            context.getString(if (content.isPlaying) PlayerR.string.player_pause else PlayerR.string.player_play),
+            context.getString(if (content.isPlaying) DesignR.string.action_pause else DesignR.string.action_play),
         )
 
         for (icon in TintedIcons) setInt(icon, "setColorFilter", colors.icon)

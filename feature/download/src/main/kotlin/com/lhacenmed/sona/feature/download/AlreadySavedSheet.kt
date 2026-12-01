@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -28,6 +29,7 @@ import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaColumnBottomSheet
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.DownloadKind
 
 /**
@@ -75,14 +77,14 @@ internal fun AlreadySavedSheet(sheet: LinkSheet.AlreadySaved, viewModel: Downloa
     val urls = sheet.requests.map(DownloadRequest::url).toSet()
     val found = sheet.requests.filter { it.url in copies }
     val count = sheet.requests.size - found.size + found.count { picks.isSelected(it.url) }
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val downloadLabel = if (sheet.requests.size == 1) {
         stringResource(R.string.download_fix_download_anyway)
     } else {
         pluralStringResource(R.plurals.download_download_count, count, count)
     }
     SonaColumnBottomSheet(onDismissRequest = viewModel::onDismissLink, title = stringResource(R.string.download_failure_already_saved)) { scope ->
-        LibraryCheckLine(check, sheet.kind, urls, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        LibraryCheckLine(check, sheet.kind, urls, Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp))
         if (found.isNotEmpty()) {
             Text(
                 pluralStringResource(R.plurals.download_copies_found, found.size, found.size),

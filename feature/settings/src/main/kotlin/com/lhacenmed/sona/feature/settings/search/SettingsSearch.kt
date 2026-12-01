@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.data.search.SearchIndex
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -107,7 +108,7 @@ internal fun SettingsRecentSearches(
     SettingsList {
         SettingsSection(
             title = stringResource(R.string.settings_recent_searches),
-            actions = listOf(TopBarAction(label = stringResource(R.string.settings_recent_searches_clear), icon = SonaIcons.DeleteSweep, onClick = onClear)),
+            actions = listOf(TopBarAction(label = stringResource(DesignR.string.action_clear), icon = SonaIcons.DeleteSweep, onClick = onClear)),
         ) {
             searches.forEach { search ->
                 SettingsRecentSearchItem(query = search, onClick = { onSearch(search) }, onForget = { onForget(search) })

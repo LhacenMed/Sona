@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
@@ -262,7 +263,7 @@ internal fun DownloadRowButton(download: Download, running: RunningDownload?, is
             SonaIconButton(onClick = { viewModel.onResume(ids) }, icon = SonaIcons.Download, contentDescription = stringResource(R.string.download_start_now))
 
         running != null || download.status == DownloadStatus.QUEUED || download.status == DownloadStatus.RUNNING ->
-            SonaIconButton(onClick = { viewModel.onPause(ids) }, icon = SonaIcons.Pause, contentDescription = stringResource(R.string.download_pause))
+            SonaIconButton(onClick = { viewModel.onPause(ids) }, icon = SonaIcons.Pause, contentDescription = stringResource(DesignR.string.action_pause))
 
         download.status == DownloadStatus.CANCELED || (download.status == DownloadStatus.DONE && isMissing) ->
             FilledActionButton(SonaIcons.Download, stringResource(R.string.download_again), MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface) {

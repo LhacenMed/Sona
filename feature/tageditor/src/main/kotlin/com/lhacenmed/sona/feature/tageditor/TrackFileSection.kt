@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.common.storage.storageFolderAt
 import com.lhacenmed.sona.core.common.storage.storageFolderPathOf
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.section.ColumnSection
@@ -91,8 +92,8 @@ fun RenameFileDialog(name: String, onRename: (String) -> Unit, onDismiss: () -> 
     val text = rememberTextFieldState(name, initialSelection = TextRange(0, name.length))
     val typed = text.text.toString()
     val canRename = typed.isNotBlank() && typed.trim() != name
-    val cancelLabel = stringResource(R.string.tag_editor_cancel)
-    val renameLabel = stringResource(R.string.tag_editor_rename)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val renameLabel = stringResource(DesignR.string.action_rename)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.tag_editor_rename_title),

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
@@ -329,7 +330,7 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
                 shapes = buttonPressShapes(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 16.dp),
             ) {
-                Text(stringResource(R.string.download_done))
+                Text(stringResource(DesignR.string.action_done))
             }
         }
     }

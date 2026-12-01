@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -179,7 +180,7 @@ internal fun <T> LibraryListContent(
                     )
                     // Without access to the device's files there is no library to show: the list offers it in its place.
                     val requestStorageAccess = rememberPermissionRequest(AppPermission.STORAGE)
-                    val storageAccessAction = EmptyStateAction(stringResource(R.string.library_permission_allow), SonaIcons.Folder, requestStorageAccess)
+                    val storageAccessAction = EmptyStateAction(stringResource(DesignR.string.action_allow), SonaIcons.Folder, requestStorageAccess)
                     SonaEmptyState(title = title, message = message, action = if (hasPermission) emptyAction else storageAccessAction)
                 }
                 content is LibraryContent.Ready -> body(content.items)
@@ -777,8 +778,8 @@ internal fun TrackListDetail(
     }
 
     // Read here, for what is built outside composition: the bar's remembered actions, and the list's rows.
-    val playLabel = stringResource(R.string.library_play)
-    val shuffleLabel = stringResource(R.string.library_shuffle)
+    val playLabel = stringResource(DesignR.string.action_play)
+    val shuffleLabel = stringResource(DesignR.string.action_shuffle)
     val tracksTitle = stringResource(R.string.library_tracks_title)
     val searchLabel = stringResource(R.string.library_search)
     val sortButton = sort?.let { sortAction { isSortSheetOpen = true } }
@@ -874,8 +875,8 @@ internal fun TrackListDetail(
                         info = header.info,
                         onPlay = { viewModel.onPlayAll(shuffled = false) },
                         onShuffle = { viewModel.onPlayAll(shuffled = true) },
-                        playLabel = stringResource(R.string.library_play),
-                        shuffleLabel = stringResource(R.string.library_shuffle),
+                        playLabel = stringResource(DesignR.string.action_play),
+                        shuffleLabel = stringResource(DesignR.string.action_shuffle),
                         isPlayable = hasTracks,
                         favorite = favoriteItems?.let { items ->
                             val isFavorite = favorites.containsAll(items)

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.shape
@@ -218,7 +219,7 @@ internal fun BestMatchCard(
             }
             lookup == MatchLookup.Unreachable -> CardMessage(
                 text = stringResource(R.string.tag_editor_unreachable),
-                action = { TextButton(shapes = buttonPressShapes(), onClick = onRetry) { Text(stringResource(R.string.tag_editor_retry)) } },
+                action = { TextButton(shapes = buttonPressShapes(), onClick = onRetry) { Text(stringResource(DesignR.string.action_retry)) } },
             ) {
                 Icon(SonaIcons.CloudOff, contentDescription = null)
             }

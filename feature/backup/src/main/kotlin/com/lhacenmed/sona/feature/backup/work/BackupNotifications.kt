@@ -15,6 +15,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationAction
 import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.backup.BackupProgress
 import com.lhacenmed.sona.feature.backup.R
 import com.lhacenmed.sona.feature.backup.Transfer
@@ -106,11 +107,11 @@ internal fun cancelFailedNotification(context: Context) = SonaNotifications.canc
 
 /** What a backup's notification offers - see [BackupActionReceiver]. */
 internal enum class BackupAction(@StringRes val labelRes: Int, val iconRes: Int) {
-    PAUSE(R.string.backup_notification_pause, CommonR.drawable.icon_pause),
+    PAUSE(DesignR.string.action_pause, CommonR.drawable.icon_pause),
     RESUME(R.string.backup_notification_resume, CommonR.drawable.icon_play),
-    STOP(R.string.backup_notification_stop, CommonR.drawable.icon_close),
-    RETRY(R.string.backup_notification_retry, CommonR.drawable.icon_replay),
-    RETRY_RESTORE(R.string.backup_notification_retry, CommonR.drawable.icon_replay),
+    STOP(DesignR.string.action_stop, CommonR.drawable.icon_close),
+    RETRY(DesignR.string.settings_download_retry, CommonR.drawable.icon_replay),
+    RETRY_RESTORE(DesignR.string.settings_download_retry, CommonR.drawable.icon_replay),
     ;
 
     val intentAction = "com.lhacenmed.sona.backup.action.$name"

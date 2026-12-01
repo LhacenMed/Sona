@@ -36,6 +36,56 @@ reports by using the component above.
 - A row's tap opens it; a long press selects it, and a drag selects across its neighbours. Tapping while selecting toggles.
 - A browser moves within one screen, with back going up a level, rather than opening a screen per folder.
 
+## What the user sees
+
+Sona is for everyday listeners. A screen shows what they came for; everything else is one step away, never in the way.
+
+- One main action per screen or sheet, shown plainly. The rest goes in the options sheet (`OptionsAction`) or the
+  overflow menu, not beside it.
+- A setting exists only where people really want different things, and its default is what most want, so the app
+  works untouched. A rarely changed setting sits one level down, behind a navigation row.
+- Labels are short and plain: a verb for an action (`Save`, `Delete`), a noun for a place (`Downloads`). A summary is
+  one line saying what changes for the user, never "Allows you to" or "Enable this to". Formats, codecs and API
+  names stay off the first level a user sees.
+- Every screen lines up the same way: content starts `SonaComponentStyle.ContentHorizontalPadding` from the edge,
+  items sit `SonaComponentStyle.ItemSpacing` apart, and every other padding and gap is on the 4 dp grid (2 dp only for
+  a hairline). Component sizes follow Material's own. A size used in more than one place gets a name in
+  `SonaComponentStyle` rather than a repeated number.
+- An icon-only control has a `contentDescription`, and every touch target is at least 48 dp.
+
+## Words
+
+One thing has one name, the same on every screen. Before writing a label, find what the app already calls it.
+
+| Say | For | Not |
+| --- | --- | --- |
+| song | an audio file in the library (`Track` in code) | track |
+| video | a video file | clip |
+| item | a song or a video, where either can be meant: a selection, a playlist, a picker. Better still, no noun: `Deleted`, `Plays next` | track |
+| Private Folder | the locked collection (`vault` in code) | vault, hidden folder |
+| Delete | erasing something for good: a file, a playlist, a backup | Remove |
+| Remove | taking something out of a list, a queue or a setting, the thing itself kept | Delete |
+| Clear | emptying a whole store at once: a history, a cache, every cookie | Delete all |
+
+- A string's name is `<prefix>_<what>`, with one prefix per module or screen: `download_`, never `downloads_` beside it.
+- Before adding a string, search every `strings.xml` for the same text. A word more than one module uses - `Save`,
+  `Cancel`, `OK`, `Close`, `Try again` - is defined once in `:core:designsystem` and reused from there.
+- An existing string is never renamed: its translations are kept under its name.
+
+## Code
+
+- Name things for what they mean to the user or the domain, never for how they are built, and keep that name from the
+  database to the screen.
+- A file's suffix says what it is: `Screen`, `ViewModel`, `Sheet`, `Dialog`, `Row`, `Settings` (a store in
+  `:core:datastore`), `Dao`, `Entity`, `Repository`, `Worker`.
+- `Sona` prefixes the app's own version of a general control (`SonaDialog`, `SonaIconButton`, `SonaListRow`). A
+  composite piece is named for its role (`SettingsSwitchItem`, `DetailHeader`).
+- One source of truth: a rule, value or behaviour lives in one place, and everything reads it from there, so changing
+  it is one edit. A shared definition is added only where it removes duplication that exists, or that the change
+  needs.
+- A comment says why, in a line or two. No KDoc that repeats its declaration's name (`/** The short hash. */` on
+  `sha`). Existing comments stay as they are unless the code they describe changes.
+
 ## Data
 
 The app is live, so a schema change needs an explicit additive migration: the destructive fallback would erase users' data.
@@ -51,6 +101,7 @@ The app is live, so a schema change needs an explicit additive migration: the de
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
 Rules:
+
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.

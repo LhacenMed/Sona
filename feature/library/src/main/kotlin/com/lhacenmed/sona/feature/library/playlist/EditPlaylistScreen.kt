@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.playlist.coverArtUris
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
@@ -56,6 +57,7 @@ import com.lhacenmed.sona.core.designsystem.component.section.section
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.PlaylistCover
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -131,7 +133,7 @@ data class EditPlaylistScreen(val playlistId: Long) : Screen {
                 title = OptionsAction.EDIT.label,
                 onNavigateBack = navigator::back,
                 actions = listOf(
-                    TopBarAction(label = stringResource(R.string.edit_playlist_save), icon = SonaIcons.Check, enabled = canSave) {
+                    TopBarAction(label = stringResource(DesignR.string.settings_dialog_save), icon = SonaIcons.Check, enabled = canSave) {
                         isSaving = true
                         viewModel.save { succeeded ->
                             isSaving = false
@@ -173,7 +175,7 @@ data class EditPlaylistScreen(val playlistId: Long) : Screen {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
                     )
                     ColumnSection(title = stringResource(R.string.edit_playlist_cover)) {
                         Column(modifier = Modifier.selectableGroup()) {
@@ -257,7 +259,7 @@ private fun CoverOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

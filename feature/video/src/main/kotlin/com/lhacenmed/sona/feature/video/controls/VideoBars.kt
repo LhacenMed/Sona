@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaMarquee
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.player.PlayerButtonGroup
@@ -54,7 +55,7 @@ internal fun VideoTopBar(
             .fillMaxWidth()
             .height(VideoPlayerTokens.BarButtonSize),
     ) {
-        VideoBarButton(VideoAction(SonaIcons.ArrowBack, stringResource(R.string.video_back), onBack))
+        VideoBarButton(VideoAction(SonaIcons.ArrowBack, stringResource(DesignR.string.top_bar_back), onBack))
         Column(verticalArrangement = Arrangement.spacedBy(1.dp), modifier = Modifier.weight(1f).padding(start = 4.dp)) {
             // A long name scrolls by rather than being cut, so all of it can be read.
             SonaMarquee(text = title) { PlayerText(title, VideoPlayerType.Title) }
@@ -105,7 +106,7 @@ internal fun VideoTransport(
     modifier: Modifier = Modifier,
 ) {
     val playIcon = if (isPlaying) SonaIcons.Pause else SonaIcons.Play
-    val playLabel = stringResource(if (isPlaying) R.string.video_pause else R.string.video_play)
+    val playLabel = stringResource(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play)
     if (isLandscape) {
         PlayerTransport(
             playIcon = playIcon,
@@ -126,7 +127,7 @@ internal fun VideoTransport(
         )
         return
     }
-    val shuffleLabel = stringResource(R.string.video_shuffle)
+    val shuffleLabel = stringResource(DesignR.string.action_shuffle)
     val repeatLabel = stringResource(repeatMode.labelRes)
     val isRepeating = repeatMode != RepeatMode.OFF
     BoxWithConstraints(contentAlignment = Alignment.Center, modifier = modifier) {

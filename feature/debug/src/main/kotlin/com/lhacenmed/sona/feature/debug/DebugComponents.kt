@@ -39,6 +39,7 @@ import com.lhacenmed.sona.core.designsystem.component.dragSelection
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.rememberDragSelection
 import com.lhacenmed.sona.core.designsystem.component.selectableRow
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 
 /** How many rows a table shows at a time. */
@@ -151,7 +152,7 @@ private fun Cell(text: String, isHeader: Boolean) {
 @Composable
 internal fun PageBar(offset: Int, rowCount: Int, hasMore: Boolean, onOffsetChange: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -3,6 +3,7 @@ package com.lhacenmed.sona.feature.settings.screen
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -116,7 +117,7 @@ data object BehaviorScreen : Screen {
             SonaConfirmationDialog(
                 title = stringResource(R.string.clear_listen_history_title),
                 message = stringResource(R.string.clear_listen_history_confirm),
-                confirmLabel = stringResource(R.string.clear_listen_history_action),
+                confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.clear_listen_history_done),
                 failureMessage = stringResource(R.string.clear_listen_history_failed),
                 onDismiss = { isClearingListenHistory = false },

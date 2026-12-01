@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.common.storage.storageFolderPathOf
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.toast
@@ -40,8 +41,8 @@ fun rememberDownloadFolderPicker(onPick: (String) -> Unit): () -> Unit {
     }
 
     waitingOnAccess?.let { path ->
-        val cancelLabel = stringResource(R.string.download_cancel)
-        val allowLabel = stringResource(R.string.download_folder_access_allow)
+        val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+        val allowLabel = stringResource(DesignR.string.action_allow)
         val close = { waitingOnAccess = null }
         SonaDialog(
             onDismissRequest = close,

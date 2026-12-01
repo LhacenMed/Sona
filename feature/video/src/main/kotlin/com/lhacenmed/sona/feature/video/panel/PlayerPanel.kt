@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.video.PlayerText
 import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
@@ -140,7 +141,7 @@ internal fun PanelHeader(title: String, onClose: () -> Unit, action: (@Composabl
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(VideoPlayerTokens.BarButtonSize)) {
         PlayerText(title, VideoPlayerType.Title, modifier = Modifier.weight(1f))
         action?.invoke()
-        VideoBarButton(VideoAction(SonaIcons.Close, stringResource(R.string.video_panel_close), onClose))
+        VideoBarButton(VideoAction(SonaIcons.Close, stringResource(DesignR.string.fab_menu_close), onClose))
     }
 }
 

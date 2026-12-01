@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogOption
@@ -68,8 +69,8 @@ internal fun LyricsSyncOffsetDialog(
     }
 
     // Read here rather than inside the group: a group builds its items outside composition.
-    val cancelLabel = stringResource(R.string.player_cancel)
-    val okLabel = stringResource(R.string.player_ok)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val okLabel = stringResource(DesignR.string.dialog_ok)
 
     SonaDialog(
         onDismissRequest = onDismiss,

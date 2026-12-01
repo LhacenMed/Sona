@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.rememberSyncedTextFieldState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -32,6 +33,7 @@ import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.section.ColumnSection
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.feature.tageditor.R
 import com.lhacenmed.sona.feature.tageditor.tags.CoverChoice
@@ -78,7 +80,7 @@ internal fun ColumnScope.TrackTagDraftSections(
             contentDescription = null,
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
-        Text(stringResource(if (isPlaying) R.string.tag_editor_pause else R.string.tag_editor_play), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+        Text(stringResource(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
     }
 
     ColumnSection(title = stringResource(R.string.tag_editor_search)) {
@@ -192,7 +194,7 @@ private fun ColumnScope.VideoDraftSections(draft: TrackTagDraft, onPickFromGalle
             isError = link.isNotEmpty() && !isWebAddress(link),
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
         )
     }
 }
@@ -215,6 +217,6 @@ private fun HeaderText(text: String, style: TextStyle) {
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
     )
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
@@ -136,14 +137,14 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ),
                     ) {
-                        Icon(SonaIcons.Play, contentDescription = stringResource(R.string.download_play))
+                        Icon(SonaIcons.Play, contentDescription = stringResource(DesignR.string.action_play))
                     }
                 })
                 else -> ({
                     if (isPaused) {
                         SonaIconButton(onClick = { viewModel.onResume(ids) }, icon = SonaIcons.Play, contentDescription = stringResource(R.string.download_resume))
                     } else {
-                        SonaIconButton(onClick = { viewModel.onPause(ids) }, icon = SonaIcons.Pause, contentDescription = stringResource(R.string.download_pause))
+                        SonaIconButton(onClick = { viewModel.onPause(ids) }, icon = SonaIcons.Pause, contentDescription = stringResource(DesignR.string.action_pause))
                     }
                 })
             },
@@ -186,7 +187,7 @@ internal data class DownloadBatchScreen(val key: String, val title: String) : Sc
                 title = "",
                 onNavigateBack = navigator::back,
                 actions = listOfNotNull(
-                    TopBarAction(stringResource(R.string.download_play), SonaIcons.PlayCircle) { viewModel.onPlayAll(videos) }.takeIf { saved > 0 },
+                    TopBarAction(stringResource(DesignR.string.action_play), SonaIcons.PlayCircle) { viewModel.onPlayAll(videos) }.takeIf { saved > 0 },
                     when {
                         active.isEmpty() -> null
                         isPaused -> TopBarAction(stringResource(R.string.download_resume_all), SonaIcons.Play) { viewModel.onResume(active) }

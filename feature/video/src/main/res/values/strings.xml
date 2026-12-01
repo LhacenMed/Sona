@@ -1,7 +1,4 @@
 <resources>
-    <string name="video_back">Back</string>
-    <string name="video_play">Play</string>
-    <string name="video_pause">Pause</string>
     <string name="video_queue">Queue</string>
     <string name="video_more">More</string>
     <string name="video_about">About this video</string>
@@ -55,7 +52,6 @@
     <string name="video_screenshot">Screenshot</string>
     <string name="video_equalizer">Equalizer</string>
     <string name="video_edit_info">Edit info</string>
-    <string name="video_shuffle">Shuffle</string>
     <string name="video_screenshot_saved">Screenshot saved to Pictures/Sona</string>
     <string name="video_screenshot_failed">Couldn\'t take a screenshot</string>
     <string name="video_floating_window">Floating window</string>
@@ -86,7 +82,6 @@
     <string name="video_subtitle_size_large">L</string>
     <string name="video_subtitle_sync_earlier_symbol">\u2212</string>
     <string name="video_subtitle_sync_later_symbol">+</string>
-    <string name="video_panel_close">Close</string>
     <string name="video_hold_to_unlock">Hold to unlock</string>
 
     <string name="video_brightness">Brightness</string>

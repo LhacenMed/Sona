@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
@@ -72,7 +73,7 @@ internal fun rememberDownloadListState(): DownloadListState {
 internal fun DownloadListState.topBarSelection(listed: List<Download>): TopBarSelection? = selection.toTopBarSelection(
     actions = listOf(
         selection.selectAllAction(listedOf(listOf(listed)).flatten().map(ListedDownload::key)),
-        TopBarAction(stringResource(R.string.download_delete), SonaIcons.Delete) { isDeleting = true },
+        TopBarAction(stringResource(DesignR.string.action_delete), SonaIcons.Delete) { isDeleting = true },
     ),
     onMoreOptions = { isChoosingSelectionOptions = true },
 )
@@ -167,7 +168,7 @@ internal fun DownloadListSheets(state: DownloadListState, listed: List<Download>
         SonaConfirmationDialog(
             title = context.resources.getQuantityString(R.plurals.download_delete_title, ids.size, ids.size),
             message = stringResource(R.string.download_delete_message),
-            confirmLabel = stringResource(R.string.download_delete),
+            confirmLabel = stringResource(DesignR.string.action_delete),
             successMessage = context.resources.getQuantityString(R.plurals.download_deleted_count, ids.size, ids.size),
             failureMessage = stringResource(R.string.download_delete_failed),
             onDismiss = { state.isDeleting = false },

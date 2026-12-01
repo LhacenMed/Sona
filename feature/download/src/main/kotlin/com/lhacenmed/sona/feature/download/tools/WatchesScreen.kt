@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
@@ -177,7 +178,7 @@ private fun AddWatchDialog(onAdd: (url: String, latest: Int) -> Unit, onDismiss:
     val link = rememberTextFieldState()
     val url = linkIn(link.text.toString())
     var latest by rememberSaveable { mutableIntStateOf(0) }
-    val cancelLabel = stringResource(R.string.download_cancel)
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val addLabel = stringResource(R.string.download_watches_add)
     SonaDialog(
         onDismissRequest = onDismiss,

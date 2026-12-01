@@ -32,6 +32,7 @@ import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -116,7 +117,7 @@ internal data class TableScreen(val file: String, val table: String, val isView:
                 onDelete = { isConfirmingDelete = true },
                 actions = listOf(TopBarAction(label = "Schema", icon = SonaIcons.Code) { isSchemaShown = true }),
             )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), verticalAlignment = Alignment.CenterVertically) {
                 fun apply() {
                     filter = filterDraft.text.toString()
                     offset = 0
@@ -238,13 +239,13 @@ internal data class SqlConsoleScreen(val file: String) : Screen {
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
             )
             Button(
                 shapes = buttonPressShapes(),
                 enabled = sql.text.isNotBlank(),
                 onClick = { scope.launch { result = runCatching { viewModel.databases.run(file, sql.text.toString()) } } },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
             ) { Text("Run") }
             result?.let { finished ->
                 Loaded(finished) { outcome ->
