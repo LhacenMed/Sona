@@ -52,6 +52,10 @@ Sona is for everyday listeners. A screen shows what they came for; everything el
   a hairline). Component sizes follow Material's own. A size used in more than one place gets a name in
   `SonaComponentStyle` rather than a repeated number.
 - An icon-only control has a `contentDescription`, and every touch target is at least 48 dp.
+- Every screen mirrors in a right-to-left language: place with `Start`/`End` and `placeRelative`, never `Left`/`Right`,
+  and turn horizontal motion with the layout direction. What runs in time or by number stays left to right in every
+  language - media playback (its controls, seek bars, times, a queue's covers and their swipes) and number pads: wrap it
+  in `LeftToRight`.
 
 ## Words
 

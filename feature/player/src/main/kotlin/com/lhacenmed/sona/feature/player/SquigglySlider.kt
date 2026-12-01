@@ -37,9 +37,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -159,35 +157,32 @@ private fun SquigglyTrack(
                     val thumbCentre = thumbWidth / 2 + (size.width - thumbWidth) * sliderState.coercedValueAsFraction
                     val playedEnd = thumbCentre - clearance
                     val restStart = thumbCentre + clearance
-                    val isRtl = layoutDirection == LayoutDirection.Rtl
-                    // Laid out from the left, then mirrored where text runs the other way.
-                    withTransform({ if (isRtl) scale(scaleX = -1f, scaleY = 1f, pivot = center) }) {
-                        if (restStart + strokeWidth / 2 < size.width) {
-                            drawLine(
-                                color = inactiveTrackColor,
-                                start = Offset(restStart + strokeWidth / 2, center.y),
-                                end = Offset(size.width - strokeWidth / 2, center.y),
-                                strokeWidth = strokeWidth,
-                                cap = StrokeCap.Round,
-                            )
-                        }
-                        if (playedEnd > 0f) {
-                            path.rewind()
-                            buildSquiggles(
+                    // Left to right in every language - see StyledPlaybackSlider.
+                    if (restStart + strokeWidth / 2 < size.width) {
+                        drawLine(
+                            color = inactiveTrackColor,
+                            start = Offset(restStart + strokeWidth / 2, center.y),
+                            end = Offset(size.width - strokeWidth / 2, center.y),
+                            strokeWidth = strokeWidth,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    if (playedEnd > 0f) {
+                        path.rewind()
+                        buildSquiggles(
+                            path = path,
+                            squigglesSpec = squigglesSpec.copy(amplitude = animatedAmplitude),
+                            startOffset = Offset(0f, center.y),
+                            endOffset = Offset(playedEnd, center.y),
+                            animationProgress = animationProgress.value,
+                        )
+                        // Clipped, as its rounded cap would otherwise reach past where it ends.
+                        clipRect(right = playedEnd) {
+                            drawPath(
                                 path = path,
-                                squigglesSpec = squigglesSpec.copy(amplitude = animatedAmplitude),
-                                startOffset = Offset(0f, center.y),
-                                endOffset = Offset(playedEnd, center.y),
-                                animationProgress = animationProgress.value,
+                                color = activeTrackColor,
+                                style = pathStyle,
                             )
-                            // Clipped, as its rounded cap would otherwise reach past where it ends.
-                            clipRect(right = playedEnd) {
-                                drawPath(
-                                    path = path,
-                                    color = activeTrackColor,
-                                    style = pathStyle,
-                                )
-                            }
                         }
                     }
                 }

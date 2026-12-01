@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
+import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
 /** What a [PlayerTransport] is drawn in: its glyphs, and what play and the skips stand on. */
 @Immutable
@@ -62,47 +63,50 @@ fun PlayerTransport(
     leading: ButtonGroupScope.() -> Unit = {},
     trailing: ButtonGroupScope.() -> Unit = {},
 ) {
-    val previousLabel = stringResource(R.string.player_control_previous)
-    val nextLabel = stringResource(R.string.player_control_next)
-    PlayerButtonGroup(modifier = modifier, spacing = spacing) {
-        leading()
-        playerButton(
-            icon = SonaIcons.SkipPrevious,
-            label = previousLabel,
-            color = colors.content,
-            onClick = onPrevious?.takeIf { enabled },
-            size = PlayerControls.SkipButtonSize,
-            iconSize = PlayerControls.SkipIconSize,
-            containerColor = colors.skipContainer,
-            modifier = controlsModifier,
-        )
-        customItem(
-            buttonGroupContent = {
-                val interactionSource = remember { MutableInteractionSource() }
-                PlayButton(
-                    icon = playIcon,
-                    label = playLabel,
-                    isPaused = isPaused,
-                    isLoading = isLoading,
-                    onClick = onPlayPause.takeIf { enabled },
-                    colors = colors,
-                    interactionSource = interactionSource,
-                    modifier = Modifier.animateWidth(interactionSource).then(controlsModifier).size(PlayerControls.PlayButtonSize),
-                )
-            },
-            menuContent = { menuState -> PlayerMenuItem(playLabel, onPlayPause.takeIf { enabled }, menuState::dismiss) },
-        )
-        playerButton(
-            icon = SonaIcons.SkipNext,
-            label = nextLabel,
-            color = colors.content,
-            onClick = onNext?.takeIf { enabled },
-            size = PlayerControls.SkipButtonSize,
-            iconSize = PlayerControls.SkipIconSize,
-            containerColor = colors.skipContainer,
-            modifier = controlsModifier,
-        )
-        trailing()
+    // Previous, play, next from the left in every language: playback runs in time, not in reading order.
+    LeftToRight {
+        val previousLabel = stringResource(R.string.player_control_previous)
+        val nextLabel = stringResource(R.string.player_control_next)
+        PlayerButtonGroup(modifier = modifier, spacing = spacing) {
+            leading()
+            playerButton(
+                icon = SonaIcons.SkipPrevious,
+                label = previousLabel,
+                color = colors.content,
+                onClick = onPrevious?.takeIf { enabled },
+                size = PlayerControls.SkipButtonSize,
+                iconSize = PlayerControls.SkipIconSize,
+                containerColor = colors.skipContainer,
+                modifier = controlsModifier,
+            )
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    PlayButton(
+                        icon = playIcon,
+                        label = playLabel,
+                        isPaused = isPaused,
+                        isLoading = isLoading,
+                        onClick = onPlayPause.takeIf { enabled },
+                        colors = colors,
+                        interactionSource = interactionSource,
+                        modifier = Modifier.animateWidth(interactionSource).then(controlsModifier).size(PlayerControls.PlayButtonSize),
+                    )
+                },
+                menuContent = { menuState -> PlayerMenuItem(playLabel, onPlayPause.takeIf { enabled }, menuState::dismiss) },
+            )
+            playerButton(
+                icon = SonaIcons.SkipNext,
+                label = nextLabel,
+                color = colors.content,
+                onClick = onNext?.takeIf { enabled },
+                size = PlayerControls.SkipButtonSize,
+                iconSize = PlayerControls.SkipIconSize,
+                containerColor = colors.skipContainer,
+                modifier = controlsModifier,
+            )
+            trailing()
+        }
     }
 }
 

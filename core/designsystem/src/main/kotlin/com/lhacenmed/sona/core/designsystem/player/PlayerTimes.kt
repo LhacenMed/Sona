@@ -28,6 +28,7 @@ import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import java.util.Locale
+import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
 private const val Minus = "−"
 
@@ -57,9 +58,12 @@ fun PlayerTimes(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxWidth()) {
-        PlayerElapsedTime(positionMs, color, Modifier.align(Alignment.CenterStart))
-        PlayerEndTime(positionMs, durationMs, showsTotalDuration, onToggleEndTime, color, Modifier.align(Alignment.CenterEnd))
+    // Where it is on the left, the end on the right, as the seek bar above them runs in every language.
+    LeftToRight {
+        Box(modifier = modifier.fillMaxWidth()) {
+            PlayerElapsedTime(positionMs, color, Modifier.align(Alignment.CenterStart))
+            PlayerEndTime(positionMs, durationMs, showsTotalDuration, onToggleEndTime, color, Modifier.align(Alignment.CenterEnd))
+        }
     }
 }
 

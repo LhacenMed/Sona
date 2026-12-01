@@ -64,6 +64,9 @@ internal class QueueCoverPager(
     private var isUserSwiping = false
 
     init {
+        // The queue runs forward to the right in every language, as the player's controls do: the carousel places its
+        // covers in pixels, which a right-to-left pager would turn into a plain slide.
+        layoutDirection = LAYOUT_DIRECTION_LTR
         pager.apply {
             adapter = coverAdapter
             registerOnPageChangeCallback(

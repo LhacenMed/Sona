@@ -35,6 +35,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaMarquee
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
+import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
 /** The play button's glyph, the expanded player's and the mini player's alike. */
 internal fun PlaybackUiState.playPauseIcon(): ImageVector =
@@ -171,46 +172,49 @@ fun StyledPlaybackSlider(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = playerSliderColors(activeColor)
-    val interactionSource = remember { MutableInteractionSource() }
-    when (sliderStyle) {
-        PlayerSliderStyle.STANDARD -> {
-            Slider(
-                state = rememberFollowingSliderState(value, valueRange),
-                onValueChange = onValueChange,
-                modifier = modifier,
-                onValueChangeFinished = onValueChangeFinished,
-                colors = colors,
-                interactionSource = interactionSource,
-                thumb = { SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, thumbSize = PlayerSeekThumbSize) },
-                track = { sliderState ->
-                    SliderDefaults.Track(
-                        sliderState = sliderState,
-                        modifier = Modifier.height(PlayerSeekTrackHeight),
-                        colors = colors,
-                        drawStopIndicator = null,
-                        thumbTrackGapSize = PlayerSeekThumbGap,
-                    )
-                },
-            )
-        }
+    // From the start of the song on the left to its end on the right, in every language.
+    LeftToRight {
+        val colors = playerSliderColors(activeColor)
+        val interactionSource = remember { MutableInteractionSource() }
+        when (sliderStyle) {
+            PlayerSliderStyle.STANDARD -> {
+                Slider(
+                    state = rememberFollowingSliderState(value, valueRange),
+                    onValueChange = onValueChange,
+                    modifier = modifier,
+                    onValueChangeFinished = onValueChangeFinished,
+                    colors = colors,
+                    interactionSource = interactionSource,
+                    thumb = { SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, thumbSize = PlayerSeekThumbSize) },
+                    track = { sliderState ->
+                        SliderDefaults.Track(
+                            sliderState = sliderState,
+                            modifier = Modifier.height(PlayerSeekTrackHeight),
+                            colors = colors,
+                            drawStopIndicator = null,
+                            thumbTrackGapSize = PlayerSeekThumbGap,
+                        )
+                    },
+                )
+            }
 
-        PlayerSliderStyle.CIRCULAR -> {
-            SquigglySlider(
-                value = value,
-                valueRange = valueRange,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-                colors = colors,
-                interactionSource = interactionSource,
-                modifier = modifier,
-                squigglesSpec =
-                    SquigglesSpec(
-                        strokeWidth = PlayerSeekTrackHeight,
-                        wavelength = PlayerSeekWavelength,
-                        amplitude = if (isPlaying) PlayerSeekAmplitude else 0.dp,
-                    ),
-            )
+            PlayerSliderStyle.CIRCULAR -> {
+                SquigglySlider(
+                    value = value,
+                    valueRange = valueRange,
+                    onValueChange = onValueChange,
+                    onValueChangeFinished = onValueChangeFinished,
+                    colors = colors,
+                    interactionSource = interactionSource,
+                    modifier = modifier,
+                    squigglesSpec =
+                        SquigglesSpec(
+                            strokeWidth = PlayerSeekTrackHeight,
+                            wavelength = PlayerSeekWavelength,
+                            amplitude = if (isPlaying) PlayerSeekAmplitude else 0.dp,
+                        ),
+                )
+            }
         }
     }
 }

@@ -36,10 +36,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
@@ -82,7 +80,6 @@ internal fun ScrubPreview(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val pictureSize = remember(videoWidth, videoHeight) { previewPictureSize(videoWidth, videoHeight) }
     val edgeMargin = with(density) { VideoPlayerTokens.PreviewEdgeMargin.toPx() }
     val gap = with(density) {
@@ -96,7 +93,7 @@ internal fun ScrubPreview(
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     val track = scrub.trackBounds
                     val fraction = if (durationMs > 0L) (scrub.targetMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-                    val thumbX = if (isRtl) track.right - track.width * fraction else track.left + track.width * fraction
+                    val thumbX = track.left + track.width * fraction
                     placeable.place(
                         IntOffset(
                             previewLeft(thumbX, placeable.width.toFloat(), constraints.maxWidth.toFloat(), edgeMargin).roundToInt(),

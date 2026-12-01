@@ -26,7 +26,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.lerp
 import com.lhacenmed.sona.core.designsystem.component.rememberFollowingSliderState
 import com.lhacenmed.sona.core.designsystem.player.PlayerElapsedTime
@@ -38,6 +37,7 @@ import com.lhacenmed.sona.core.model.indexAt
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 import com.lhacenmed.sona.feature.video.scrub.VideoScrubState
 import kotlin.math.abs
+import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
 /**
  * Material's slider, for its dragging, touch target and accessibility, drawn as the player's design draws it: a line cut at
@@ -62,97 +62,100 @@ internal fun VideoSeekBar(
     downloadedFraction: Float?,
     modifier: Modifier = Modifier,
 ) {
-    val shownMs = scrub.shownPositionMs(position.positionMs)
-    val chapterStarts = remember(chapters, durationMs) { chapterStartsOf(chapters, durationMs) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val density = LocalDensity.current
-    val scrubProgress = animateFloatAsState(
-        targetValue = if (scrub.isActive) 1f else 0f,
-        animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
-        label = "scrubProgress",
-    )
-    val snapProgress = animateFloatAsState(
-        targetValue = if (scrub.isSnapped) 1f else 0f,
-        animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
-        label = "snapProgress",
-    )
-    val heatmapReveal = animateFloatAsState(
-        targetValue = if (scrub.isActive && replayHeights != null) 1f else 0f,
-        animationSpec = tween(VideoPlayerTokens.HeatmapRevealMs, easing = FastOutSlowInEasing),
-        label = "heatmapReveal",
-    )
-    Slider(
-        state = rememberFollowingSliderState(fractionOf(shownMs, durationMs)),
-        onValueChange = { fraction ->
-            scrub.begin(position.positionMs)
-            // The radii are the finger's, so they are worth more of a longer video.
-            val msPerPx = durationMs / scrub.trackBounds.width.coerceAtLeast(1f)
-            scrub.dragTo(
-                positionMs = (fraction * durationMs).toLong(),
-                playingMs = position.positionMs,
-                snapRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapRadius.toPx() } * msPerPx).toLong(),
-                releaseRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapReleaseRadius.toPx() } * msPerPx).toLong(),
-                bookmarksMs = bookmarksMs,
-            )
-        },
-        onValueChangeFinished = scrub::end,
-        enabled = durationMs > 0L,
-        interactionSource = interactionSource,
-        thumb = {
-            Canvas(Modifier.size(VideoPlayerTokens.ScrubThumbSize)) {
-                val thumb = thumbSizeOf(scrubProgress.value, snapProgress.value).toSize()
-                drawRoundRect(
-                    color = VideoPlayerTokens.Accent,
-                    topLeft = Offset((size.width - thumb.width) / 2f, (size.height - thumb.height) / 2f),
-                    size = thumb,
-                    cornerRadius = CornerRadius(thumb.width / 2f),
+    // From the start of the video on the left to its end on the right, in every language.
+    LeftToRight {
+        val shownMs = scrub.shownPositionMs(position.positionMs)
+        val chapterStarts = remember(chapters, durationMs) { chapterStartsOf(chapters, durationMs) }
+        val interactionSource = remember { MutableInteractionSource() }
+        val density = LocalDensity.current
+        val scrubProgress = animateFloatAsState(
+            targetValue = if (scrub.isActive) 1f else 0f,
+            animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
+            label = "scrubProgress",
+        )
+        val snapProgress = animateFloatAsState(
+            targetValue = if (scrub.isSnapped) 1f else 0f,
+            animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
+            label = "snapProgress",
+        )
+        val heatmapReveal = animateFloatAsState(
+            targetValue = if (scrub.isActive && replayHeights != null) 1f else 0f,
+            animationSpec = tween(VideoPlayerTokens.HeatmapRevealMs, easing = FastOutSlowInEasing),
+            label = "heatmapReveal",
+        )
+        Slider(
+            state = rememberFollowingSliderState(fractionOf(shownMs, durationMs)),
+            onValueChange = { fraction ->
+                scrub.begin(position.positionMs)
+                // The radii are the finger's, so they are worth more of a longer video.
+                val msPerPx = durationMs / scrub.trackBounds.width.coerceAtLeast(1f)
+                scrub.dragTo(
+                    positionMs = (fraction * durationMs).toLong(),
+                    playingMs = position.positionMs,
+                    snapRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapRadius.toPx() } * msPerPx).toLong(),
+                    releaseRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapReleaseRadius.toPx() } * msPerPx).toLong(),
+                    bookmarksMs = bookmarksMs,
                 )
-            }
-        },
-        track = { sliderState ->
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(VideoPlayerTokens.ScrubChapterHeight)
-                    .onGloballyPositioned { scrub.trackBounds = it.boundsInRoot() },
-            ) {
-                val progress = scrubProgress.value
-                val thumb = sliderState.coercedValueAsFraction
-                // Where the video is, playing on under a scrub - not where the thumb has been taken.
-                val playedMs = if (scrub.isActive) position.positionMs else shownMs
-                val raisedChapter = chapters.indexAt((thumb * durationMs).toLong()) ?: 0
-                val chapterHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubTrackHeight, progress).toPx()
-                val raisedHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubChapterHeight, progress).toPx()
-                drawSeekLine(
-                    chapterStarts = chapterStarts,
-                    played = fractionOf(playedMs, durationMs),
-                    downloaded = downloadedFraction,
-                    scrubbed = thumb.takeIf { scrub.isActive },
-                    thumb = thumb,
-                    thumbWidth = thumbSizeOf(progress, snapProgress.value).width.toPx(),
-                    heightOf = { chapter -> if (chapter == raisedChapter) raisedHeight else chapterHeight },
-                )
-                if (bookmarksMs.isNotEmpty()) {
-                    drawBookmarks(
-                        bookmarks = bookmarksMs.map { fractionOf(it, durationMs) },
+            },
+            onValueChangeFinished = scrub::end,
+            enabled = durationMs > 0L,
+            interactionSource = interactionSource,
+            thumb = {
+                Canvas(Modifier.size(VideoPlayerTokens.ScrubThumbSize)) {
+                    val thumb = thumbSizeOf(scrubProgress.value, snapProgress.value).toSize()
+                    drawRoundRect(
+                        color = VideoPlayerTokens.Accent,
+                        topLeft = Offset((size.width - thumb.width) / 2f, (size.height - thumb.height) / 2f),
+                        size = thumb,
+                        cornerRadius = CornerRadius(thumb.width / 2f),
+                    )
+                }
+            },
+            track = { sliderState ->
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(VideoPlayerTokens.ScrubChapterHeight)
+                        .onGloballyPositioned { scrub.trackBounds = it.boundsInRoot() },
+                ) {
+                    val progress = scrubProgress.value
+                    val thumb = sliderState.coercedValueAsFraction
+                    // Where the video is, playing on under a scrub - not where the thumb has been taken.
+                    val playedMs = if (scrub.isActive) position.positionMs else shownMs
+                    val raisedChapter = chapters.indexAt((thumb * durationMs).toLong()) ?: 0
+                    val chapterHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubTrackHeight, progress).toPx()
+                    val raisedHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubChapterHeight, progress).toPx()
+                    drawSeekLine(
+                        chapterStarts = chapterStarts,
+                        played = fractionOf(playedMs, durationMs),
+                        downloaded = downloadedFraction,
+                        scrubbed = thumb.takeIf { scrub.isActive },
                         thumb = thumb,
-                        clearance = thumbSizeOf(progress, snapProgress.value).width.toPx() / 2f + VideoPlayerTokens.ThumbClearance.toPx(),
-                        diameter = lerp(VideoPlayerTokens.BookmarkSize, VideoPlayerTokens.ScrubBookmarkSize, progress).toPx(),
+                        thumbWidth = thumbSizeOf(progress, snapProgress.value).width.toPx(),
+                        heightOf = { chapter -> if (chapter == raisedChapter) raisedHeight else chapterHeight },
                     )
+                    if (bookmarksMs.isNotEmpty()) {
+                        drawBookmarks(
+                            bookmarks = bookmarksMs.map { fractionOf(it, durationMs) },
+                            thumb = thumb,
+                            clearance = thumbSizeOf(progress, snapProgress.value).width.toPx() / 2f + VideoPlayerTokens.ThumbClearance.toPx(),
+                            diameter = lerp(VideoPlayerTokens.BookmarkSize, VideoPlayerTokens.ScrubBookmarkSize, progress).toPx(),
+                        )
+                    }
+                    val reveal = heatmapReveal.value
+                    if (replayHeights != null && reveal > 0f) {
+                        drawReplayHeatmap(
+                            heights = replayHeights,
+                            bottom = (size.height - VideoPlayerTokens.ScrubChapterHeight.toPx()) / 2f - VideoPlayerTokens.HeatmapGap.toPx(),
+                            peak = VideoPlayerTokens.HeatmapHeight.toPx() * reveal,
+                            alpha = reveal,
+                        )
+                    }
                 }
-                val reveal = heatmapReveal.value
-                if (replayHeights != null && reveal > 0f) {
-                    drawReplayHeatmap(
-                        heights = replayHeights,
-                        bottom = (size.height - VideoPlayerTokens.ScrubChapterHeight.toPx()) / 2f - VideoPlayerTokens.HeatmapGap.toPx(),
-                        peak = VideoPlayerTokens.HeatmapHeight.toPx() * reveal,
-                        alpha = reveal,
-                    )
-                }
-            }
-        },
-        modifier = modifier,
-    )
+            },
+            modifier = modifier,
+        )
+    }
 }
 
 /** How far the video is - or a scrub has reached, as the bar stands. */
@@ -214,7 +217,7 @@ internal fun chapterStartsOf(chapters: List<VideoChapter>, durationMs: Long): Li
  * whole line, for none - parted by a gap, and cleared around the [thumb], [thumbWidth] wide, where there is one: from every
  * piece it reaches, a chapter's end and the next one's start alike. Each piece, [heightOf] its chapter tall, is filled as far as
  * the video is [downloaded], where it plays as it downloads, then as far as a scrub has [scrubbed] to, then as far as it has
- * [played]: from the right where text runs that way.
+ * [played].
  */
 internal fun DrawScope.drawSeekLine(
     chapterStarts: List<Float>,
@@ -248,15 +251,13 @@ internal fun DrawScope.drawSeekLine(
 
 /** One piece of the seek line, from [from] to [to] - pixels from where the line starts - filled to each place given. */
 private fun DrawScope.drawSeekPiece(from: Float, to: Float, height: Float, playedX: Float, downloadedX: Float?, scrubbedX: Float?) {
-    val isRtl = layoutDirection == LayoutDirection.Rtl
     val top = (size.height - height) / 2f
-    fun left(start: Float, end: Float) = if (isRtl) size.width - end else start
     fun fill(upTo: Float, color: Color) {
         val end = minOf(to, upTo)
-        if (end > from) drawRect(color, Offset(left(from, end), top), Size(end - from, height))
+        if (end > from) drawRect(color, Offset(from, top), Size(end - from, height))
     }
     val shape = Path().apply {
-        addRoundRect(RoundRect(left(from, to), top, left(from, to) + (to - from), top + height, CornerRadius(height / 2f)))
+        addRoundRect(RoundRect(from, top, to, top + height, CornerRadius(height / 2f)))
     }
     clipPath(shape) {
         fill(to, VideoPlayerTokens.SegmentColor)
@@ -267,17 +268,16 @@ private fun DrawScope.drawSeekPiece(from: Float, to: Float, height: Float, playe
 }
 
 /**
- * The [bookmarks] along the seek line - each a fraction of it from 0 to 1, from the right where text runs that way - as ringed
+ * The [bookmarks] along the seek line - each a fraction of it from 0 to 1 - as ringed
  * dots [diameter] across, over every chapter and gap alike. Those within [clearance] of the [thumb] are left to it.
  */
 private fun DrawScope.drawBookmarks(bookmarks: List<Float>, thumb: Float, clearance: Float, diameter: Float) {
-    val isRtl = layoutDirection == LayoutDirection.Rtl
     val thumbX = thumb * size.width
     val ring = VideoPlayerTokens.BookmarkRing.toPx()
     for (bookmark in bookmarks) {
         val x = bookmark * size.width
         if (abs(x - thumbX) < clearance) continue
-        val centre = Offset(if (isRtl) size.width - x else x, size.height / 2f)
+        val centre = Offset(x, size.height / 2f)
         drawCircle(VideoPlayerTokens.BookmarkRingColor, radius = diameter / 2f + ring, center = centre)
         drawCircle(VideoPlayerTokens.BookmarkColor, radius = diameter / 2f, center = centre)
     }
@@ -285,25 +285,23 @@ private fun DrawScope.drawBookmarks(bookmarks: List<Float>, thumb: Float, cleara
 
 /**
  * The Most replayed graph, rising from [bottom] to [peak] above it where the video is most watched: a smooth curve through
- * the middle of each moment, along the track as it runs - from the right where text runs that way.
+ * the middle of each moment, along the track as it runs.
  */
 private fun DrawScope.drawReplayHeatmap(heights: FloatArray, bottom: Float, peak: Float, alpha: Float) {
-    val isRtl = layoutDirection == LayoutDirection.Rtl
-    fun along(x: Float): Float = if (isRtl) size.width - x else x
     fun x(moment: Int): Float = size.width * (moment + 0.5f) / heights.size
     fun y(moment: Int): Float = bottom - peak * heights[moment]
     val last = heights.lastIndex
     val path = Path().apply {
-        moveTo(along(0f), bottom)
-        lineTo(along(0f), y(0))
-        lineTo(along(x(0)), y(0))
+        moveTo(0f, bottom)
+        lineTo(0f, y(0))
+        lineTo(x(0), y(0))
         // Through the middle between each two moments, bent towards the first, so the curve has no corners.
         for (moment in 1..last) {
-            quadraticTo(along(x(moment - 1)), y(moment - 1), along((x(moment - 1) + x(moment)) / 2f), (y(moment - 1) + y(moment)) / 2f)
+            quadraticTo(x(moment - 1), y(moment - 1), (x(moment - 1) + x(moment)) / 2f, (y(moment - 1) + y(moment)) / 2f)
         }
-        lineTo(along(x(last)), y(last))
-        lineTo(along(size.width), y(last))
-        lineTo(along(size.width), bottom)
+        lineTo(x(last), y(last))
+        lineTo(size.width, y(last))
+        lineTo(size.width, bottom)
         close()
     }
     drawPath(path, VideoPlayerTokens.HeatmapColor, alpha = alpha)

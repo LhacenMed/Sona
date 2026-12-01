@@ -54,6 +54,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.video.PlayerText
 import com.lhacenmed.sona.feature.video.R
@@ -88,10 +90,12 @@ internal fun BoxScope.PlayerPanelHost(
     val last = remember { arrayOfNulls<VideoPanel>(1) }
     if (panel != null) last[0] = panel
     val fadeMs = VideoPlayerTokens.ChromeFadeMs
+    // In from the end edge it stands on, whichever side that is.
+    val endSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     AnimatedVisibility(
         visible = panel != null,
-        enter = fadeIn(tween(fadeMs)) + if (isLandscape) slideInHorizontally(tween(fadeMs)) { it / 6 } else slideInVertically(tween(fadeMs)) { it / 6 },
-        exit = fadeOut(tween(fadeMs)) + if (isLandscape) slideOutHorizontally(tween(fadeMs)) { it / 6 } else slideOutVertically(tween(fadeMs)) { it / 6 },
+        enter = fadeIn(tween(fadeMs)) + if (isLandscape) slideInHorizontally(tween(fadeMs)) { it / 6 * endSign } else slideInVertically(tween(fadeMs)) { it / 6 },
+        exit = fadeOut(tween(fadeMs)) + if (isLandscape) slideOutHorizontally(tween(fadeMs)) { it / 6 * endSign } else slideOutVertically(tween(fadeMs)) { it / 6 },
         modifier = Modifier.align(if (isLandscape) Alignment.CenterEnd else Alignment.BottomCenter),
     ) {
         last[0]?.let { shown -> PanelFrame(shown.width, isLandscape) { content(shown) } }

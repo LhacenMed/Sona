@@ -4,14 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
@@ -26,6 +24,7 @@ import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.player.background.MiniPlayerBackground
 import com.lhacenmed.sona.feature.player.background.rememberCoverGradientColors
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.absoluteOffset
 
 /**
  * The collapsed player: artwork ringed by progress, title and artist, and play beside the button [appearance] chooses,
@@ -49,7 +48,6 @@ internal fun MiniPlayer(
     seekBar: MiniPlayerSeekBarState?,
     modifier: Modifier = Modifier,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val coroutineScope = rememberCoroutineScope()
     val gradientColors = rememberCoverGradientColors(
         coverArtUri = track?.coverArtUri,
@@ -82,7 +80,6 @@ internal fun MiniPlayer(
         canSkip = appearance.swipeToChangeTrack && seekBar == null,
         onSwipeToPrevious = viewModel::onSkipToPreviousTrack,
         onSwipeToNext = viewModel::onSkipNext,
-        layoutDirection = layoutDirection,
         coroutineScope = coroutineScope,
         modifier = modifier,
     ) { offsetX ->
@@ -91,7 +88,7 @@ internal fun MiniPlayer(
                 Modifier
                     .fillMaxWidth()
                     .height(MiniPlayerHeight)
-                    .offset { IntOffset(offsetX.roundToInt(), 0) }
+                    .absoluteOffset { IntOffset(offsetX.roundToInt(), 0) }
                     .clip(MaterialTheme.shapes.extraLarge),
         ) {
             MiniPlayerBackground(

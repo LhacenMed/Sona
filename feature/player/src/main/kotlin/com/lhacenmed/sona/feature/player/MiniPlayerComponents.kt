@@ -73,7 +73,6 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
@@ -94,6 +93,8 @@ import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.AbsoluteAlignment
 
 /** How readily a sideways swipe changes track - ArchiveTune's default `SwipeSensitivity`. */
 private const val SwipeSensitivity = 0.73f
@@ -162,7 +163,6 @@ internal fun SwipeableMiniPlayerBox(
     canSkip: Boolean,
     onSwipeToPrevious: () -> Unit,
     onSwipeToNext: () -> Unit,
-    layoutDirection: LayoutDirection,
     coroutineScope: CoroutineScope,
     modifier: Modifier = Modifier,
     content: @Composable (Float) -> Unit,
@@ -206,7 +206,6 @@ internal fun SwipeableMiniPlayerBox(
                         // Past the skip threshold: releasing now changes track.
                         var isArmed = false
                         val velocityTracker = VelocityTracker()
-                        val directionSign = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
 
                         // Khatmah's tick: CLOCK_TICK is felt where the lighter CONTEXT_CLICK often is not.
                         fun tick() = view.performSonaHaptic(HapticFeedbackConstants.CLOCK_TICK)
@@ -229,7 +228,7 @@ internal fun SwipeableMiniPlayerBox(
                             onDragCancel = { settle() },
                             onHorizontalDrag = { change, dragAmount ->
                                 velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                dragPull += dragAmount * directionSign
+                                dragPull += dragAmount
                                 dragOffset = miniPlayerSwipeOffset(dragPull, playerWidth.toFloat(), canSkip)
                                 val arm = playerWidth * SwipeArmFraction
                                 val reachedArm = canSkip && arm > 0f && abs(dragOffset) >= arm
@@ -243,7 +242,7 @@ internal fun SwipeableMiniPlayerBox(
                                 // In pixels a millisecond, the speed the finger left at - away from rest is
                                 // positive, so moving back towards it never counts as a swipe.
                                 val outwardVelocity =
-                                    velocityTracker.calculateVelocity().x * directionSign / 1000f * dragOffset.sign
+                                    velocityTracker.calculateVelocity().x / 1000f * dragOffset.sign
                                 val minDistanceThreshold = 50f
                                 val velocityThreshold = (SwipeSensitivity * -8.25f) + 8.5f
 
@@ -305,9 +304,9 @@ private fun BoxScope.SwipeSkipIndicator(offset: () -> Float, arm: Float) {
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
-                .align(if (toPrevious) Alignment.CenterStart else Alignment.CenterEnd)
-                // Centred in the room the swipe opens - mirrored with the layout, as the swipe itself is.
-                .offset {
+                .align(if (toPrevious) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
+                // Centred in the room the swipe opens - left to right in every language, as the queue runs.
+                .absoluteOffset {
                     val room = abs(offset())
                     val inset = ((room - SkipIndicatorSize.toPx()) / 2f).roundToInt()
                     IntOffset(if (toPrevious) inset else -inset, 0)
