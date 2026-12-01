@@ -153,23 +153,6 @@ data object ContentScreen : Screen {
                 )
             }
 
-            SettingsSectionDivider()
-
-            SettingsSection(stringResource(R.string.content_language_section)) {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.use_system_language_title),
-                    summary = stringResource(R.string.use_system_language_summary),
-                    initialValue = true,
-                )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.app_language_title),
-                    options = listOf(
-                        stringResource(R.string.app_language_english),
-                        stringResource(R.string.app_language_french),
-                        stringResource(R.string.app_language_arabic),
-                    ),
-                )
-            }
         }
 
         if (showResetSortingDialog) {

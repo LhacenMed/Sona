@@ -200,10 +200,6 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         R.string.content_images_section,
         row(R.string.album_covers_title),
         row(R.string.force_square_covers_title, R.string.force_square_covers_summary),
-    ) + section(
-        R.string.content_language_section,
-        row(R.string.use_system_language_title, R.string.use_system_language_summary),
-        row(R.string.app_language_title),
     )
 } + with(SettingsCategory.Behavior) {
     section(

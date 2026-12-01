@@ -49,7 +49,9 @@
     <!-- Appearance -->
     <string name="appearance_language_section">Language</string>
     <string name="language_title">App language</string>
-    <string name="language_system">System language</string>
+    <string name="language_system">System language (%1$s)</string>
+    <string name="language_help_translate">Help translate Sona into %1$s</string>
+    <string name="language_help_translate_summary">Until then, Sona uses %1$s</string>
     <string name="appearance_theme_section">Theme</string>
     <string name="theme_title">Theme</string>
     <string name="theme_system">System</string>
@@ -308,13 +310,6 @@
     <string name="album_covers_off">Off</string>
     <string name="force_square_covers_title">Force square album covers</string>
     <string name="force_square_covers_summary">Crop all album covers to a 1:1 aspect ratio</string>
-    <string name="content_language_section">Language</string>
-    <string name="use_system_language_title">Use system language</string>
-    <string name="use_system_language_summary">Follow the language set for the device</string>
-    <string name="app_language_title">App language</string>
-    <string name="app_language_english">English</string>
-    <string name="app_language_french">French</string>
-    <string name="app_language_arabic">Arabic</string>
 
     <!-- Behavior -->
     <string name="behavior_display_section">Display</string>

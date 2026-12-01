@@ -32,11 +32,13 @@ import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsLinkItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Whether this device has wallpaper colours to offer: Material You arrived with Android 12. */
@@ -79,16 +81,28 @@ data object AppearanceScreen : Screen {
 
         val languages = remember(context) { appLanguages(context) }
         val pickedLanguage = remember { pickedAppLanguage() }
+        val systemLanguages = remember(context) { systemLanguages(context) }
+        val followed = remember(systemLanguages, languages) { followedLanguage(systemLanguages, languages) }
+        // The device's own language, where Sona is not in it yet - English, or a later choice of the user's, stands in.
+        val untranslated = systemLanguages.firstOrNull()?.takeIf { system -> languages.none { it.language == system.language } }
 
         SettingsList {
             SettingsSection(stringResource(R.string.appearance_language_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.language_title),
-                    options = listOf(stringResource(R.string.language_system)) + languages.map { it.nativeName() },
+                    // Following the system names the language that gives, which need not be the device's own.
+                    options = listOf(stringResource(R.string.language_system, languages.nameOf(followed))) + languages.map(languages::nameOf),
                     // The system's while none is picked, or the one picked is no longer among them.
                     selectedIndex = languages.indexOfFirst { it.toLanguageTag() == pickedLanguage?.toLanguageTag() } + 1,
                     onSelect = { index -> pickAppLanguage(languages.getOrNull(index - 1)) },
                 )
+                if (untranslated != null && pickedLanguage == null) {
+                    SettingsLinkItem(
+                        title = stringResource(R.string.language_help_translate, emptyList<Locale>().nameOf(untranslated)),
+                        summary = stringResource(R.string.language_help_translate_summary, languages.nameOf(followed)),
+                        url = TranslateUrl,
+                    )
+                }
             }
 
             SettingsSectionDivider()
