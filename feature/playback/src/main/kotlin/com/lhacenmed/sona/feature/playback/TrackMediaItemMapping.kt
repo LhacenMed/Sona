@@ -12,6 +12,7 @@ import com.lhacenmed.sona.core.model.toStorageKey
 
 /** The extra an item carries the collection it was queued from under - see [playbackParent]. */
 private const val PlaybackParentExtra = "sona.playbackParent"
+private const val ChosenExtra = "sona.chosen"
 
 /**
  * How a [Track] reaches the player.
@@ -49,6 +50,15 @@ internal fun Track.toMediaItem(parent: PlaybackParent? = null): MediaItem {
  */
 internal val MediaItem.playbackParent: PlaybackParent?
     get() = mediaMetadata.extras?.getString(PlaybackParentExtra)?.let(::playbackParentOf)
+
+/** This item, marked as the one the user asked for - what its queue starts with. */
+internal fun MediaItem.asChosen(): MediaItem {
+    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply { putBoolean(ChosenExtra, true) }
+    return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
+}
+
+/** Whether the queue this item came in was started for it - see [asChosen]. */
+internal val MediaItem.isChosen: Boolean get() = mediaMetadata.extras?.getBoolean(ChosenExtra) == true
 
 /** Whether this item is a video's - see [toMediaItem]. */
 internal val MediaItem.isVideo: Boolean get() = mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_VIDEO

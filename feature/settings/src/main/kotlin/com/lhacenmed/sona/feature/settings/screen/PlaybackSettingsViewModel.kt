@@ -65,6 +65,13 @@ class PlaybackSettingsViewModel @Inject constructor(
     val keepShuffle: StateFlow<Boolean> = shuffleSettings.keepShuffle.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), shuffleSettings.keepShuffle.value)
 
+    val shuffleByTaste: StateFlow<Boolean> = shuffleSettings.byTaste.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), shuffleSettings.byTaste.value)
+
+    fun setShuffleByTaste(enabled: Boolean) {
+        viewModelScope.launch { shuffleSettings.setByTaste(enabled) }
+    }
+
     val reshuffleEachTime: StateFlow<Boolean> = shuffleSettings.reshuffleEachTime.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), shuffleSettings.reshuffleEachTime.value)
 

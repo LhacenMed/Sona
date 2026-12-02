@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.database.entity.ReplayHeatmapEntity
 import java.util.Base64
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
+import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
@@ -75,6 +76,7 @@ data class LibraryMergePlan(
     val playlistCovers: List<PlaylistCover> = emptyList(),
     val watchedVideos: List<WatchedVideoEntity> = emptyList(),
     val videoBookmarks: List<VideoBookmarkEntity> = emptyList(),
+    val listens: List<ListenEntity> = emptyList(),
 )
 
 /**
@@ -88,6 +90,7 @@ data class LibraryMergePlan(
  *   playlist keeping its place among them only where the device's were never arranged; a new one keeps its pin;
  * - a play count is the higher of the two, and a last play the later - adding counts up would count the same
  *   listens twice when a backup comes back to the device it was made on;
+ * - a listen is added where the device has none from that track at that moment;
  * - a resume position, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
  *   device's where it has one, else the backup's;
  * - a video watched on either is watched, and a place marked in a video on either is marked.
@@ -186,6 +189,17 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
                 ?.let { ReplayHeatmapEntity(it, heatmap.durationMs, Base64.getDecoder().decode(heatmap.playedMs)) }
         }.distinctBy { it.trackId },
         playlistCovers = playlistCovers,
+        watchedVideos = backup.watchedVideos.mapNotNull { watched ->
+            trackIdOf(watched.path)?.let { WatchedVideoEntity(it, watched.watchedAt) }
+        }.distinctBy { it.trackId },
+        videoBookmarks = backup.videoBookmarks.mapNotNull { bookmark ->
+            trackIdOf(bookmark.path)?.let { VideoBookmarkEntity(it, bookmark.positionMs) }
+        }.distinct(),
+        listens = backup.listens.mapNotNull { listen ->
+            trackIdOf(listen.path)?.let {
+                ListenEntity(it, listen.startedAt, listen.utcOffsetSeconds, listen.listenedMs, listen.isPlay, listen.isVideo, listen.heardShare, listen.isChosen, listen.isSkipped)
+            }
+        },
     )
 }
 

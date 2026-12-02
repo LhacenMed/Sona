@@ -47,6 +47,7 @@ data class BackupLibrary(
     val downloads: BackedUpDownloads = BackedUpDownloads(),
     val watchedVideos: List<BackedUpWatchedVideo> = emptyList(),
     val videoBookmarks: List<BackedUpVideoBookmark> = emptyList(),
+    val listens: List<BackedUpListen> = emptyList(),
 )
 
 /**
@@ -93,6 +94,20 @@ data class BackedUpPlayStats(
     val path: String,
     val playCount: Int,
     val lastPlayedAt: Long,
+)
+
+/** One time a track was played. */
+@Serializable
+data class BackedUpListen(
+    val path: String,
+    val startedAt: Long,
+    val utcOffsetSeconds: Int,
+    val listenedMs: Long,
+    val isPlay: Boolean,
+    val isVideo: Boolean,
+    val heardShare: Float = 0f,
+    val isChosen: Boolean = false,
+    val isSkipped: Boolean = false,
 )
 
 @Serializable

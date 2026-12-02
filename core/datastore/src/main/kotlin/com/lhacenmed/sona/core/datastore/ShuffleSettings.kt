@@ -10,6 +10,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 
 private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+private val SHUFFLE_BY_TASTE = booleanPreferencesKey("shuffle_by_taste")
 private val KEEP_SHUFFLE = booleanPreferencesKey("keep_shuffle")
 private val RESHUFFLE_EACH_TIME = booleanPreferencesKey("reshuffle_each_time")
 private val REMEMBER_SHUFFLE_ORDER = booleanPreferencesKey("remember_shuffle_order")
@@ -35,6 +36,13 @@ class ShuffleSettings @Inject constructor(
 
     suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { it[SHUFFLE_ENABLED] = enabled }
+    }
+
+    /** Whether songs the user likes tend to come sooner in a shuffle, rather than every order being as likely. */
+    val byTaste: Setting<Boolean> = cache.setting { it[SHUFFLE_BY_TASTE] ?: true }
+
+    suspend fun setByTaste(enabled: Boolean) {
+        dataStore.edit { it[SHUFFLE_BY_TASTE] = enabled }
     }
 
     /**

@@ -138,7 +138,7 @@
     <string name="built_in_favorites">المفضلة</string>
     <string name="built_in_recently_played">المشغَّلة مؤخرًا</string>
     <string name="built_in_recently_played_short">الأخيرة</string>
-    <string name="built_in_most_played">الأكثر تشغيلًا</string>
+    <string name="built_in_most_played">الأفضل لديك</string>
 
     <string name="action_delete">حذف</string>
     <string name="action_clear">مسح</string>
@@ -164,4 +164,10 @@
     <string name="tip_got_it">فهمت</string>
     <string name="tip_quick_play_hold">اضغط مطولًا لاختيار ما يُشغَّل</string>
     <string name="tip_mini_player_swipe">اسحب للتخطي</string>
+    <string name="listening_stats_title">إحصاءات الاستماع</string>
+    <string name="pause_listen_history_title">إيقاف سجل الاستماع مؤقتًا</string>
+    <string name="clear_listen_history_title">مسح سجل الاستماع</string>
+    <string name="clear_listen_history_confirm">يُمحى كل استماع وتبدأ الأرقام كلها من جديد، ويتعلّم الترتيب العشوائي ذوقك من البداية. تبقى مرات التشغيل من قبل حفظ التواريخ. لا يمكن التراجع عن ذلك.</string>
+    <string name="clear_listen_history_done">تم مسح سجل الاستماع</string>
+    <string name="clear_listen_history_failed">تعذّر مسح سجل الاستماع</string>
 </resources>

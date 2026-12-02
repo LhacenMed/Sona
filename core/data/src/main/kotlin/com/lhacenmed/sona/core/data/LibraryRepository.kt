@@ -17,6 +17,8 @@ import com.lhacenmed.sona.core.database.dao.ArrangementDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
+import com.lhacenmed.sona.core.data.stats.Listen
+import com.lhacenmed.sona.core.data.stats.ListeningRecord
 import com.lhacenmed.sona.core.database.dao.MostPlayedCount
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
@@ -49,6 +51,8 @@ import com.lhacenmed.sona.core.model.topMostFoldersOf
 import com.lhacenmed.sona.core.model.sort.SortOrder
 import com.lhacenmed.sona.core.model.sort.SortTarget
 import com.lhacenmed.sona.core.model.sort.SortableList
+import java.time.Instant
+import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -128,7 +132,7 @@ class LibraryRepository @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, librarySettings.folderView.value)
 
     /**
-     * How many times each track was listened to through, by its id - what every list sorted by play count is
+     * How many plays each track has, by its id: what every list sorted by play count is
      * ranked by. Only a listen counting changes it, not one merely starting, so a track starting re-sorts
      * nothing. Shared once read rather than from an empty start, so a list sorted by it is never shown in
      * another order first.
@@ -394,7 +398,7 @@ class LibraryRepository @Inject constructor(
             .flowOn(defaultDispatcher)
             .stateIn(scope, SharingStarted.Eagerly) { null }
 
-    /** How many tracks Most played would show - its row's subtitle, and whether it is listed at all. */
+    /** How many tracks Your top would show - its row's subtitle, and whether it is listed at all. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val mostPlayedCount: StateFlow<MostPlayedCount> = playbackSettings.countsVideosInMostPlayed.flow
         .flatMapLatest(playStatsDao::observeMostPlayedCount)
@@ -525,20 +529,20 @@ class LibraryRepository @Inject constructor(
         playlistDao.addTracks(playlistId, membershipsOf(playlistId, trackIds, addedAt), addedAt)
     }
 
-    /** Forgets everything played so far: "Recent", play counts and all. */
+    /** Erases every listen - see [PlayStatsDao.clear] for what stays. */
     suspend fun clearListenHistory() = playStatsDao.clear()
 
-    /** Takes [trackIds] out of "Recent", leaving how often they were played - see [PlayStatsDao.forgetLastPlayed]. */
+    /** Takes [trackIds] out of "Recent", their plays kept - see [PlayStatsDao.forgetLastPlayed]. */
     suspend fun removeFromRecentlyPlayed(trackIds: List<Long>) {
         playStatsDao.forgetLastPlayed(trackIds)
     }
 
-    /** Takes [trackIds] out of "Most played", their play counts reset to zero. */
+    /** Takes [trackIds] out of "Your top", their plays reset to zero. */
     suspend fun removeFromMostPlayed(trackIds: List<Long>) {
-        playStatsDao.resetPlayCounts(trackIds)
+        playStatsDao.resetPlays(trackIds)
     }
 
-    /** "Recent" and "Most played" - ordered by the statistics, so likewise never re-sorted. */
+    /** "Recent" and "Your top" - ordered by the statistics, so likewise never re-sorted. */
     fun recentlyPlayedTracks(): Flow<LibraryContent<Track>> =
         playStatsDao.observeRecentlyPlayed().map { entities ->
             LibraryContent.Ready(entities.map { it.toDomain() })
@@ -550,6 +554,21 @@ class LibraryRepository @Inject constructor(
         playbackSettings.countsVideosInMostPlayed.flow.flatMapLatest(playStatsDao::observeMostPlayed).map { entities ->
             LibraryContent.Ready(entities.map { it.toDomain() })
         }
+
+    /** Everything ever heard in the library - what Listening stats is worked out from. */
+    // shortcut: every listen is read into memory, worked out per period there; aggregate in SQL if records reach hundreds of thousands
+    val listeningRecord: Flow<ListeningRecord> = combine(
+        playStatsDao.observeListens(),
+        playStatsDao.observeUndatedPlays(),
+    ) { listens, undated ->
+        ListeningRecord(
+            listens = listens.map { row ->
+                val at = Instant.ofEpochMilli(row.startedAt).atOffset(ZoneOffset.ofTotalSeconds(row.utcOffsetSeconds))
+                Listen(row.trackId, row.startedAt, at.toLocalDate(), at.hour, row.listenedMs, row.isPlay, row.isVideo)
+            },
+            undatedPlays = undated.associate { it.trackId to it.playCount },
+        )
+    }.conflate().flowOn(defaultDispatcher)
 
     /** [parent]'s tracks, in the order its own list shows them - what playing it from anywhere plays. */
     fun collectionTracks(parent: PlaybackParent): Flow<LibraryContent<Track>> = when (parent) {

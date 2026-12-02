@@ -49,7 +49,7 @@ Sona plays the music stored on your device. It has no accounts, no streaming, no
 - Drag tracks into a custom order.
 - Add single tracks, or whole albums, artists, genres, folders and playlists at once.
 - Import and export M3U files.
-- Favorites is a built-in playlist; Recent and Most played are built from your listening history.
+- Favorites is a built-in playlist; Recent and Your top are built from your listening history.
 
 ### Player and playback
 

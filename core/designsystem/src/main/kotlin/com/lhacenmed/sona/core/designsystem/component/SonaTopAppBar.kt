@@ -61,13 +61,15 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
  * out how much of it fits.
  *
  * A disabled action is still drawn where it would be, faded and inert, so what a screen offers keeps
- * one shape whether or not each action can be taken right now.
+ * one shape whether or not each action can be taken right now. One [staysInMenu] is never an icon, however much room there
+ * is; those come last.
  */
 @Immutable
 data class TopBarAction(
     val label: String,
     val icon: ImageVector,
     val enabled: Boolean = true,
+    val staysInMenu: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -491,7 +493,7 @@ private fun BarActions(
     collapse: TopBarCollapse? = null,
     modifier: Modifier = Modifier,
 ) {
-    val visibleCount = visibleActionCount(actions.size, collapse = collapse)
+    val visibleCount = minOf(visibleActionCount(actions.size, collapse = collapse), actions.count { !it.staysInMenu })
     val overflowed = actions.drop(visibleCount)
     // Read here rather than inside the group: a group builds its items outside composition, so it
     // cannot reach a resource itself.

@@ -24,8 +24,7 @@
     <string name="content_summary">How music, tags, and artwork are loaded</string>
     <string name="behavior_title">Behavior</string>
     <string name="behavior_summary">Tabs, history, and privacy</string>
-    <string name="listening_stats_title">Listening stats</string>
-    <string name="listening_stats_summary">Your top songs, artists, and playback time</string>
+    <string name="listening_stats_summary">Your listening time and your top</string>
     <string name="permissions_title">Permissions</string>
     <string name="permissions_summary">What Sona is allowed to do</string>
     <string name="permissions_section">Allowed on this device</string>
@@ -196,6 +195,8 @@
     <string name="replaygain_off">Off</string>
     <string name="replaygain_preamp_title">ReplayGain pre-amp</string>
     <string name="playback_shuffle_section">Shuffle</string>
+    <string name="shuffle_by_taste_title">Shuffle by taste</string>
+    <string name="shuffle_by_taste_summary">Songs you like come up sooner</string>
     <string name="keep_shuffle_title">Keep shuffle</string>
     <string name="keep_shuffle_summary">Keep shuffle on when playing a new song</string>
     <string name="reshuffle_each_time_title">Reshuffle each time</string>
@@ -330,38 +331,13 @@
     <string name="play_from_details_title">When playing from item details</string>
     <string name="play_from_shown_item">Play from shown item</string>
     <string name="behavior_history_section">History</string>
-    <string name="pause_listen_history_title">Pause listening history</string>
     <string name="pause_listen_history_summary">Stop recording what has been played</string>
-    <string name="clear_listen_history_title">Clear listening history</string>
     <string name="clear_listen_history_summary">Forget everything played so far</string>
-    <string name="clear_listen_history_confirm">Forget everything played so far? Recently played and most played will start again. This can\'t be undone.</string>
-    <string name="clear_listen_history_done">Listening history cleared</string>
-    <string name="clear_listen_history_failed">Could not clear the listening history</string>
     <string name="behavior_privacy_section">Privacy</string>
     <string name="haptics_title">Haptic feedback</string>
     <string name="haptics_summary">Vibrate on presses and long presses</string>
     <string name="block_screenshots_title">Block screenshots</string>
     <string name="block_screenshots_summary">Hide the app from screenshots and recents previews</string>
-
-    <!-- Listening stats -->
-    <string name="stats_period_section">Period</string>
-    <string name="stats_period_title">Show statistics for</string>
-    <string name="stats_period_week">The past week</string>
-    <string name="stats_period_month">The past month</string>
-    <string name="stats_period_year">The past year</string>
-    <string name="stats_period_all_time">All time</string>
-    <string name="stats_summary_section">Summary</string>
-    <string name="stats_listening_time_title">Listening time</string>
-    <string name="stats_tracks_played_title">Songs played</string>
-    <string name="stats_different_artists_title">Different artists</string>
-    <string name="stats_top_section">Most played</string>
-    <string name="stats_top_track_title">Top song</string>
-    <string name="stats_top_artist_title">Top artist</string>
-    <string name="stats_top_album_title">Top album</string>
-    <string name="stats_placeholder_duration">0h 0m</string>
-    <string name="stats_placeholder_count">0</string>
-    <string name="stats_placeholder_empty">Nothing yet</string>
-    <string name="stats_note">A song counts as played once it has been listened to for ten seconds.</string>
 
     <!-- Storage -->
     <string name="storage_library_section">Library</string>

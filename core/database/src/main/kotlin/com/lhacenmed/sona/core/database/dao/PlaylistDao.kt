@@ -69,11 +69,11 @@ interface PlaylistDao {
                p.coverImageUri AS coverImageUri, ct.coverArtUri AS coverTrackArtUri,
                p.isPinned AS isPinned, p.position AS position,
                COUNT(pt.trackId) AS trackCount, COALESCE(SUM(t.isVideo), 0) AS videoCount,
-               COALESCE(SUM(t.durationMs), 0) AS durationMs, COALESCE(SUM(s.playCount), 0) AS playCount
+               COALESCE(SUM(t.durationMs), 0) AS durationMs, COALESCE(SUM(s.plays), 0) AS playCount
         FROM playlists p
         LEFT JOIN playlist_tracks pt ON pt.playlistId = p.id
         LEFT JOIN tracks t ON t.id = pt.trackId
-        LEFT JOIN play_stats s ON s.trackId = pt.trackId
+        LEFT JOIN $PLAYS s ON s.trackId = pt.trackId
         LEFT JOIN tracks ct ON ct.id = p.coverTrackId
         GROUP BY p.id
         """,

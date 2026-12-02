@@ -27,7 +27,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | An icon | `SonaIcons` by meaning, a new one added there - the players' too | `Icons.Filled.X` in a screen, or a drawable drawn by hand |
 | An action a sheet also offers | `OptionsAction`'s own label and icon; on a selection's bar, `SelectionOptionsHost`'s `barActions` | a hand-made `TopBarAction` copy |
 | Text the user reads | a string resource in the module's `strings.xml`, `<plurals>` for counts - see `docs/TRANSLATING.md` | a string literal |
-| One of the app's own lists - Favorites, Recently played, Most played | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
+| One of the app's own lists - Favorites, Recently played, Your top | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
 
 `./gradlew checkExpressiveComponents` enforces the button and dialog rows, and every build runs it. Fix what it
 reports by using the component above.

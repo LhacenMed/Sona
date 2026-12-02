@@ -1,15 +1,16 @@
 package com.lhacenmed.sona.feature.settings
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.feedback.FeedbackScreen
+import com.lhacenmed.sona.feature.library.stats.ListeningStatsScreen
 import com.lhacenmed.sona.feature.settings.about.AboutScreen
 import com.lhacenmed.sona.feature.settings.appearance.AppearanceScreen
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
 import com.lhacenmed.sona.feature.download.DownloadScreen
 import com.lhacenmed.sona.feature.settings.screen.BehaviorScreen
 import com.lhacenmed.sona.feature.settings.screen.ContentScreen
-import com.lhacenmed.sona.feature.settings.screen.ListeningStatsScreen
 import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import com.lhacenmed.sona.feature.settings.screen.PermissionsScreen
 import com.lhacenmed.sona.feature.settings.screen.PlaybackScreen
@@ -91,7 +92,7 @@ enum class SettingsCategory(
     ),
     ListeningStats(
         group = SettingsGroup.YourMusic,
-        titleRes = R.string.listening_stats_title,
+        titleRes = DesignR.string.listening_stats_title,
         summaryRes = R.string.listening_stats_summary,
         icon = SonaIcons.ShowChart,
         screen = ListeningStatsScreen,

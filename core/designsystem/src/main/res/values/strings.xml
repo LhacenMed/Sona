@@ -146,7 +146,7 @@
     <string name="built_in_favorites">Favorites</string>
     <string name="built_in_recently_played">Recently played</string>
     <string name="built_in_recently_played_short">Recent</string>
-    <string name="built_in_most_played">Most played</string>
+    <string name="built_in_most_played">Your top</string>
 
     <!-- Actions every module labels its buttons with - see CLAUDE.md, Words -->
     <string name="action_delete">Delete</string>
@@ -173,4 +173,10 @@
     <string name="tip_got_it">Got it</string>
     <string name="tip_quick_play_hold">Hold to choose what plays</string>
     <string name="tip_mini_player_swipe">Swipe to skip</string>
+    <string name="listening_stats_title">Listening stats</string>
+    <string name="pause_listen_history_title">Pause listening history</string>
+    <string name="clear_listen_history_title">Clear listening history</string>
+    <string name="clear_listen_history_confirm">Every listen is erased, all numbers start over, and shuffle learns your taste again. Plays from before dates were kept stay. This can\'t be undone.</string>
+    <string name="clear_listen_history_done">Listening history cleared</string>
+    <string name="clear_listen_history_failed">Could not clear the listening history</string>
 </resources>

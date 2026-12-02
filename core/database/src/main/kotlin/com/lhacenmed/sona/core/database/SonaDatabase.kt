@@ -42,6 +42,7 @@ import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.GenreEntity
 import com.lhacenmed.sona.core.database.entity.LyricsIndexEntity
 import com.lhacenmed.sona.core.database.entity.MediaHashEntity
+import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.database.entity.OnlineHeatmapEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
@@ -85,8 +86,9 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         DownloadWatchEntity::class,
         VideoBookmarkEntity::class,
         WatchedVideoEntity::class,
+        ListenEntity::class,
     ],
-    version = 42,
+    version = 44,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)

@@ -18,6 +18,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.lhacenmed.sona.core.common.lifecycle.isAppInForeground
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySourceRepository
+import com.lhacenmed.sona.core.data.taste.TasteShuffle
 import com.lhacenmed.sona.core.database.dao.QueueItemDao
 import com.lhacenmed.sona.core.database.entity.QueueItemEntity
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
@@ -62,6 +63,7 @@ class PlaybackController @Inject constructor(
     private val repository: LibraryRepository,
     private val playbackSettings: PlaybackSettings,
     private val shuffleSettings: ShuffleSettings,
+    private val tasteShuffle: TasteShuffle,
     private val quickPlaySettings: QuickPlaySettings,
     private val quickPlaySources: QuickPlaySourceRepository,
     private val videoPlayback: VideoPlayback,
@@ -380,7 +382,9 @@ class PlaybackController @Inject constructor(
         val shuffle = shuffled ?: (shuffleSettings.keepShuffle.value && mediaController.shuffleModeEnabled)
         // Before the items, so the player builds the new shuffle order around startIndex.
         if (shuffle != mediaController.shuffleModeEnabled) setShuffleEnabled(shuffle)
-        mediaController.setMediaItems(mediaItems, startIndex, startPositionMs)
+        // A row tapped, rather than a list played or shuffled whole: its song was asked for.
+        val items = if (shuffled == null) mediaItems.mapIndexed { index, item -> if (index == startIndex) item.asChosen() else item } else mediaItems
+        mediaController.setMediaItems(items, startIndex, startPositionMs)
         mediaController.prepare()
         mediaController.play()
     }
@@ -391,6 +395,9 @@ class PlaybackController @Inject constructor(
         mediaController.clearMediaItems()
         scope.launch { restoreSavedQueue(mediaController) }
     }
+
+    /** Where shuffling [tracks] whole starts - see [TasteShuffle]. */
+    fun shuffleStartIn(tracks: List<Track>): Int = tasteShuffle.startIn(tracks)
 
     /**
      * Plays what quick play is set to play - every track, a listening history or one collection; see
@@ -421,7 +428,7 @@ class PlaybackController @Inject constructor(
         if (tracks.isEmpty()) return
         playbackState.first { it.isReady }
         when (mode) {
-            QuickPlayMode.SHUFFLE -> playTracks(tracks, tracks.indices.random(), playedParent, shuffled = true)
+            QuickPlayMode.SHUFFLE -> playTracks(tracks, shuffleStartIn(tracks), playedParent, shuffled = true)
             QuickPlayMode.PLAY -> playTracks(tracks, 0, playedParent, shuffled = false)
         }
     }

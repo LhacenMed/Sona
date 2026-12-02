@@ -86,7 +86,7 @@ fun SonaValueRow(
 
 /**
  * One of [options] picked in a connected button group - Material 3 Expressive's - the picked one filled, a check in place of
- * its [icon]. [isCompact] for a group that sits inside a row; otherwise the group fills its width, laid out as
+ * its [icon] while it [showsCheck]. [isCompact] for a group that sits inside a row; otherwise the group fills its width, laid out as
  * [fittedWidths] says, so a label is always on one line, whatever the font size - never broken inside a word.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -100,6 +100,7 @@ fun <T> SonaConnectedChoice(
     icon: (T) -> ImageVector? = { null },
     enabled: Boolean = true,
     isCompact: Boolean = false,
+    showsCheck: Boolean = true,
 ) {
     val buttons = @Composable {
         options.forEachIndexed { index, option ->
@@ -117,14 +118,15 @@ fun <T> SonaConnectedChoice(
                     .then(if (isCompact) Modifier else Modifier.heightIn(min = 48.dp))
                     .semantics { role = Role.RadioButton },
             ) {
-                (if (isSelected) SonaIcons.Check else icon(option))?.let {
+                val drawnIcon = if (isSelected && showsCheck) SonaIcons.Check else icon(option)
+                drawnIcon?.let {
                     Icon(it, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Text(
                     label(option),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = if (isSelected || icon(option) != null) 8.dp else 0.dp),
+                    modifier = Modifier.padding(start = if (drawnIcon != null) 8.dp else 0.dp),
                 )
             }
         }

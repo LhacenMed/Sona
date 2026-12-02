@@ -241,6 +241,11 @@ class BackupRepository @Inject constructor(
             playStats = backupDao.playStats().mapNotNull { row ->
                 pathOf[row.trackId]?.let { BackedUpPlayStats(it, row.playCount, row.lastPlayedAt) }
             },
+            listens = backupDao.listens().mapNotNull { row ->
+                pathOf[row.trackId]?.let {
+                    BackedUpListen(it, row.startedAt, row.utcOffsetSeconds, row.listenedMs, row.isPlay, row.isVideo, row.heardShare, row.isChosen, row.isSkipped)
+                }
+            },
             resumePositions = backupDao.resumePositions().mapNotNull { row ->
                 pathOf[row.trackId]?.let { BackedUpResumePosition(it, row.positionMs) }
             },
@@ -652,6 +657,7 @@ class BackupRepository @Inject constructor(
             backupDao.insertFavoriteCollections(plan.favoriteCollections)
             backupDao.insertArrangements(plan.arrangements)
             backupDao.upsertPlayStats(plan.playStats)
+            backupDao.insertListens(plan.listens)
             backupDao.insertResumePositions(plan.resumePositions)
             backupDao.insertWatchedVideos(plan.watchedVideos)
             backupDao.insertVideoBookmarks(plan.videoBookmarks)
@@ -745,7 +751,7 @@ private fun BackupLibrary.summary(): RestoreSummary {
     return RestoreSummary(
         playlists = playlists.count { !it.isBuiltIn && it.id != FAVORITES_PLAYLIST_ID },
         favorites = favorites + favoriteCollections.size,
-        plays = playStats.sumOf { it.playCount },
+        plays = playStats.sumOf { it.playCount } + listens.count { it.isPlay },
     )
 }
 
@@ -763,5 +769,6 @@ internal fun BackupLibrary.keeping(parts: Set<RestorePart>): BackupLibrary {
         favoriteCollections = if (keepsFavorites) favoriteCollections else emptyList(),
         arrangements = arrangements.filterNot { it.list == SortableList.PLAYLIST_TRACKS && it.instanceId in leftOut },
         playStats = if (RestorePart.HISTORY in parts) playStats else emptyList(),
+        listens = if (RestorePart.HISTORY in parts) listens else emptyList(),
     )
 }

@@ -36,6 +36,7 @@ object SonaIcons {
     val ArrowDownward: ImageVector by icon { Glyphs.ArrowDownward }
     val ArrowUpward: ImageVector by icon { Glyphs.ArrowUpward }
     val Article: ImageVector by icon { MirroredGlyphs.Article }
+    val ArrowDropDown: ImageVector by icon { Glyphs.ArrowDropDown }
     val Artist: ImageVector by icon { Glyphs.Person }
     val AspectClassic: ImageVector by icon { Glyphs.Crop54 }
     val AspectCrop: ImageVector by icon { Glyphs.Crop }
@@ -141,6 +142,7 @@ object SonaIcons {
     val InstallMobile: ImageVector by icon { Glyphs.InstallMobile }
     val Key: ImageVector by icon { Glyphs.Key }
     val KeyboardArrowDown: ImageVector by icon { Glyphs.KeyboardArrowDown }
+    val KeyboardArrowLeft: ImageVector by icon { MirroredGlyphs.KeyboardArrowLeft }
     val KeyboardArrowRight: ImageVector by icon { MirroredGlyphs.KeyboardArrowRight }
     val KeyboardArrowUp: ImageVector by icon { Glyphs.KeyboardArrowUp }
     val Language: ImageVector by icon { Glyphs.Language }
@@ -169,6 +171,7 @@ object SonaIcons {
     val OrientationPortrait: ImageVector by icon { Glyphs.StayCurrentPortrait }
     val Palette: ImageVector by icon { Glyphs.Palette }
     val Pause: ImageVector by icon { Glyphs.Pause }
+    val PauseCircle: ImageVector by icon { Glyphs.PauseCircle }
     val PictureInPicture: ImageVector by icon { Glyphs.PictureInPictureAlt }
     val Play: ImageVector by icon { Glyphs.PlayArrow }
     val PlayAsAudio: ImageVector by icon { Glyphs.Headphones }
@@ -242,6 +245,7 @@ object SonaIcons {
     val Translate: ImageVector by icon { Glyphs.Translate }
     val ZoomIn: ImageVector by icon { Glyphs.ZoomIn }
     val TrendingFlat: ImageVector by icon { MirroredGlyphs.TrendingFlat }
+    val TrendingDown: ImageVector by icon { MirroredGlyphs.TrendingDown }
     val TrendingUp: ImageVector by icon { MirroredGlyphs.TrendingUp }
     val Tune: ImageVector by icon { Glyphs.Tune }
     val Undo: ImageVector by icon { MirroredGlyphs.Undo }

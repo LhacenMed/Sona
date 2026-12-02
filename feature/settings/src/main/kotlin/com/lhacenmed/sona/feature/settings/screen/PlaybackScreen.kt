@@ -49,6 +49,7 @@ data object PlaybackScreen : Screen {
         val stopAfterCurrentEnabled by viewModel.stopAfterCurrentEnabled.collectAsStateWithLifecycle()
         val persistedPlaybackNotification by viewModel.persistedPlaybackNotification.collectAsStateWithLifecycle()
         val keepShuffle by viewModel.keepShuffle.collectAsStateWithLifecycle()
+        val shuffleByTaste by viewModel.shuffleByTaste.collectAsStateWithLifecycle()
         val reshuffleEachTime by viewModel.reshuffleEachTime.collectAsStateWithLifecycle()
         val rememberShuffleOrder by viewModel.rememberShuffleOrder.collectAsStateWithLifecycle()
         val showQuickPlayButton by viewModel.showQuickPlayButton.collectAsStateWithLifecycle()
@@ -131,6 +132,12 @@ data object PlaybackScreen : Screen {
             SettingsSectionDivider()
 
             SettingsSection(stringResource(R.string.playback_shuffle_section)) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.shuffle_by_taste_title),
+                    summary = stringResource(R.string.shuffle_by_taste_summary),
+                    checked = shuffleByTaste,
+                    onCheckedChange = viewModel::setShuffleByTaste,
+                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.keep_shuffle_title),
                     summary = stringResource(R.string.keep_shuffle_summary),

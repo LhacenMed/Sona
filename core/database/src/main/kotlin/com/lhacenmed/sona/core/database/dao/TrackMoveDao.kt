@@ -6,8 +6,8 @@ import androidx.room.Transaction
 
 /**
  * Hands everything the user made of one track to another - a copy of the same file, gone in with the track it is:
- * its playlist entries, its plays, where it was left, how often each moment of it was watched - by the device and by the
- * site it came from - its chapters, its place in every hand-made order, its queue entries, and the playlist covers it is.
+ * its playlist entries, its plays, its listens, where it was left, whether it was watched, how often each moment of it was watched - by the device and by the
+ * site it came from - its chapters, its bookmarks, its place in every hand-made order, its queue entries, and the playlist covers it is.
  * A row the new track already has is kept, and the old one goes with its track.
  */
 @Dao
@@ -17,6 +17,7 @@ interface TrackMoveDao {
     suspend fun move(fromTrackId: Long, toTrackId: Long) {
         movePlaylistEntries(fromTrackId, toTrackId)
         movePlayStats(fromTrackId, toTrackId)
+        moveListens(fromTrackId, toTrackId)
         moveResumePosition(fromTrackId, toTrackId)
         moveWatched(fromTrackId, toTrackId)
         moveReplayHeatmap(fromTrackId, toTrackId)
@@ -33,6 +34,9 @@ interface TrackMoveDao {
 
     @Query("UPDATE OR IGNORE play_stats SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun movePlayStats(fromTrackId: Long, toTrackId: Long)
+
+    @Query("UPDATE OR IGNORE listens SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun moveListens(fromTrackId: Long, toTrackId: Long)
 
     @Query("UPDATE OR IGNORE resume_positions SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveResumePosition(fromTrackId: Long, toTrackId: Long)

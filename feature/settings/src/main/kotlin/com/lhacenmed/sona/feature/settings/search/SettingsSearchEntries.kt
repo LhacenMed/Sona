@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.search
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import androidx.annotation.StringRes
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.navigation.Screen
@@ -99,6 +100,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.counts_videos_in_most_played_title, R.string.counts_videos_in_most_played_summary),
     ) + section(
         R.string.playback_shuffle_section,
+        row(R.string.shuffle_by_taste_title, R.string.shuffle_by_taste_summary),
         row(R.string.keep_shuffle_title, R.string.keep_shuffle_summary),
         row(R.string.reshuffle_each_time_title, R.string.reshuffle_each_time_summary),
         row(R.string.remember_shuffle_order_title, R.string.remember_shuffle_order_summary),
@@ -215,8 +217,8 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.play_from_details_title),
     ) + section(
         R.string.behavior_history_section,
-        row(R.string.pause_listen_history_title, R.string.pause_listen_history_summary),
-        row(R.string.clear_listen_history_title, R.string.clear_listen_history_summary),
+        row(DesignR.string.pause_listen_history_title, R.string.pause_listen_history_summary),
+        row(DesignR.string.clear_listen_history_title, R.string.clear_listen_history_summary),
     ) + section(
         R.string.behavior_privacy_section,
         row(R.string.haptics_title, R.string.haptics_summary),
@@ -304,8 +306,6 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         on(CookieProfilesScreen, DownloadR.string.downloads_settings_generate_cookies),
         on(CookieProfilesScreen, DownloadR.string.downloads_settings_ua_header, DownloadR.string.downloads_settings_ua_header_summary),
     )
-} + with(SettingsCategory.ListeningStats) {
-    section(R.string.stats_period_section, row(R.string.stats_period_title))
 } + with(SettingsCategory.Permissions) {
     // The very permissions the screen lists, which are those this device asks for.
     section(R.string.permissions_section, *AppPermission.needed.map { row(it.titleRes, it.purposeRes) }.toTypedArray())

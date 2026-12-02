@@ -90,13 +90,13 @@ data object BehaviorScreen : Screen {
 
             SettingsSection(stringResource(R.string.behavior_history_section)) {
                 SettingsSwitchItem(
-                    title = stringResource(R.string.pause_listen_history_title),
+                    title = stringResource(DesignR.string.pause_listen_history_title),
                     summary = stringResource(R.string.pause_listen_history_summary),
                     checked = pausesListenHistory,
                     onCheckedChange = viewModel::setPausesListenHistory,
                 )
                 SettingsActionItem(
-                    title = stringResource(R.string.clear_listen_history_title),
+                    title = stringResource(DesignR.string.clear_listen_history_title),
                     summary = stringResource(R.string.clear_listen_history_summary),
                     onClick = { isClearingListenHistory = true },
                 )
@@ -122,11 +122,11 @@ data object BehaviorScreen : Screen {
 
         if (isClearingListenHistory) {
             SonaConfirmationDialog(
-                title = stringResource(R.string.clear_listen_history_title),
-                message = stringResource(R.string.clear_listen_history_confirm),
+                title = stringResource(DesignR.string.clear_listen_history_title),
+                message = stringResource(DesignR.string.clear_listen_history_confirm),
                 confirmLabel = stringResource(DesignR.string.action_clear),
-                successMessage = stringResource(R.string.clear_listen_history_done),
-                failureMessage = stringResource(R.string.clear_listen_history_failed),
+                successMessage = stringResource(DesignR.string.clear_listen_history_done),
+                failureMessage = stringResource(DesignR.string.clear_listen_history_failed),
                 onDismiss = { isClearingListenHistory = false },
                 operation = viewModel::clearListenHistory,
             )

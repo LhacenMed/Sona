@@ -2,14 +2,17 @@ package com.lhacenmed.sona.feature.playback
 
 import androidx.media3.common.MediaItem
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
+import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.vault.VaultRepository
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Where every listen [PlayHistoryRecorder] notes is written down, by the [PlaybackSpace] it was heard in: the
- * library's in its play statistics - Recent and Most played - and the Private Folder's as each item's play count,
- * kept in the vault with the rest of it so nothing of it reaches the library's database or a backup.
+ * library's as listens - what Recent, Your top and Listening stats are made of - and the Private Folder's as each item's play
+ * count, kept in the vault with the rest of it so nothing of it reaches the library's database or a backup.
  */
 @Singleton
 class ListenHistory @Inject constructor(
@@ -22,12 +25,24 @@ class ListenHistory @Inject constructor(
         item.idInSpace?.let { playStatsDao.recordPlayStarted(it, playedAt) }
     }
 
-    /** [item] has played long enough to count - see [PlayHistoryRecorder]. */
-    internal suspend fun recordCounted(item: MediaItem, playedAt: Long) {
+    /** What the listen of [item] begun at [startedAt] has come to so far - see [PlayHistoryRecorder]. */
+    internal suspend fun recordListen(
+        item: MediaItem,
+        startedAt: Long,
+        listenedMs: Long,
+        isPlay: Boolean,
+        heardShare: Float,
+        isChosen: Boolean,
+        isSkipped: Boolean,
+    ) {
+        if (item.space != PlaybackSpace.Library) return
         val id = item.idInSpace ?: return
-        when (item.space) {
-            PlaybackSpace.Library -> playStatsDao.recordPlayCounted(id, playedAt)
-            PlaybackSpace.Private -> vault.countPlay(id)
-        }
+        val offset = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(startedAt)).totalSeconds
+        playStatsDao.recordListen(ListenEntity(id, startedAt, offset, listenedMs, isPlay, item.isVideo, heardShare, isChosen, isSkipped))
+    }
+
+    /** A Private Folder [item] has played long enough to count. */
+    internal suspend fun recordPrivatePlay(item: MediaItem) {
+        if (item.space == PlaybackSpace.Private) item.idInSpace?.let { vault.countPlay(it) }
     }
 }

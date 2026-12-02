@@ -93,7 +93,7 @@ abstract class TrackListDetailViewModel(
     fun onPlayAll(shuffled: Boolean) {
         val all = tracks.value.itemsOrEmpty
         if (all.isEmpty()) return
-        playbackController.playTracks(all, if (shuffled) all.indices.random() else 0, playbackParent, shuffled)
+        playbackController.playTracks(all, if (shuffled) playbackController.shuffleStartIn(all) else 0, playbackParent, shuffled)
     }
 
     /**

@@ -393,7 +393,7 @@ class OptionsActionsViewModel @Inject constructor(
     private fun playWhole(tracks: List<Track>, parent: PlaybackParent?, shuffled: Boolean) {
         if (tracks.isEmpty()) return
         val startIndex = when {
-            shuffled -> tracks.indices.random()
+            shuffled -> playbackController.shuffleStartIn(tracks)
             parent == null -> 0
             else -> continueWatching.pointIn(tracks)?.let(tracks::indexOf) ?: 0
         }

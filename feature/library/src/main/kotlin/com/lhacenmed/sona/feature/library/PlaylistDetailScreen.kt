@@ -7,6 +7,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
@@ -18,6 +19,7 @@ import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.R
+import com.lhacenmed.sona.feature.library.stats.ListeningStatsScreen
 import com.lhacenmed.sona.feature.library.options.OptionsTarget
 import com.lhacenmed.sona.feature.library.options.PlaylistOptionsContext
 import com.lhacenmed.sona.feature.library.options.RemovableTrackList
@@ -81,6 +83,9 @@ data object RecentlyPlayedScreen : Screen {
             emptyMessage = stringResource(R.string.recently_played_empty),
             collection = null,
             removableList = RemovableTrackList.RecentlyPlayed,
+            barActions = listOf(
+                TopBarAction(label = stringResource(DesignR.string.listening_stats_title), icon = SonaIcons.ShowChart) { navigator.go(ListeningStatsScreen) },
+            ),
         )
     }
 }
@@ -115,7 +120,7 @@ data object MostPlayedScreen : Screen {
  */
 @Composable
 private fun listeningHistoryHeader(tracks: List<Track>, list: BuiltInList) = DetailHeaderContent(
-    type = stringResource(R.string.listening_history),
+    type = stringResource(DesignR.string.listening_stats_title),
     subhead = null,
     info = trackCountAndDuration(tracks),
     cover = {

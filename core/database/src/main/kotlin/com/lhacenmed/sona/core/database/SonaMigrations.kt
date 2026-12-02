@@ -657,3 +657,29 @@ val MIGRATION_41_42 = object : Migration(41, 42) {
         )
     }
 }
+
+/** Every listen with its date, and the love given by hand: two tables of their own, starting empty. `play_stats` keeps what was counted before. */
+val MIGRATION_42_43 = object : Migration(42, 43) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `listens` (`trackId` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, " +
+                "`utcOffsetSeconds` INTEGER NOT NULL, `listenedMs` INTEGER NOT NULL, `isPlay` INTEGER NOT NULL, " +
+                "`isVideo` INTEGER NOT NULL, PRIMARY KEY(`trackId`, `startedAt`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_listens_startedAt` ON `listens` (`startedAt`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `loves` (`trackId` INTEGER NOT NULL, `givenAt` INTEGER NOT NULL, " +
+                "`amount` INTEGER NOT NULL, PRIMARY KEY(`trackId`, `givenAt`))",
+        )
+    }
+}
+
+/** What each listen says of the user's taste. Love given by hand, never released, is gone: taste is learned from listening instead. */
+val MIGRATION_43_44 = object : Migration(43, 44) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `listens` ADD COLUMN `heardShare` REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `listens` ADD COLUMN `isChosen` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `listens` ADD COLUMN `isSkipped` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("DROP TABLE IF EXISTS `loves`")
+    }
+}

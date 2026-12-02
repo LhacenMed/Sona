@@ -31,6 +31,7 @@ import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.entry.AppEntry
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.contentUri
+import com.lhacenmed.sona.core.data.taste.TasteShuffle
 import com.lhacenmed.sona.core.database.dao.QueueItemDao
 import com.lhacenmed.sona.core.datastore.ImageSettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
@@ -77,6 +78,9 @@ class PlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var shuffleSettings: ShuffleSettings
+
+    @Inject
+    lateinit var tasteShuffle: TasteShuffle
 
     @Inject
     lateinit var imageSettings: ImageSettings
@@ -150,8 +154,9 @@ class PlaybackService : MediaSessionService() {
         // track playing instead, as all three reference players do.
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             if (shuffleModeEnabled && shuffleSettings.reshuffleEachTime.value) {
+                arrivingQueue = null
                 exoPlayer.setShuffleOrder(
-                    QueueShuffleOrder.startingFrom(exoPlayer.mediaItemCount, exoPlayer.currentMediaItemIndex),
+                    QueueShuffleOrder.startingFrom(exoPlayer.mediaItemCount, exoPlayer.currentMediaItemIndex, ::dealShuffle),
                 )
             }
             updateMediaButtons()
@@ -202,7 +207,30 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // The queue about to be set on the player, which deals its shuffle order before it holds it.
+    private var arrivingQueue: List<MediaItem>? = null
+
+    /** A shuffled order over [count] items: the queue arriving, or else the one the player holds. */
+    private fun dealShuffle(count: Int): List<Int> {
+        val items = arrivingQueue?.takeIf { it.size == count } ?: List(exoPlayer.mediaItemCount, exoPlayer::getMediaItemAt)
+        arrivingQueue = null
+        // Neither: added to an empty queue, unseen here.
+        if (items.size != count) return (0 until count).shuffled()
+        return tasteShuffle.order(items.map { item -> item.idInSpace?.takeIf { item.space == PlaybackSpace.Library } })
+    }
+
     private val sessionCallback = object : MediaSession.Callback {
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            arrivingQueue = mediaItems
+            return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        }
+
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -301,6 +329,7 @@ class PlaybackService : MediaSessionService() {
                     return@launch
                 }
                 restoreShuffleOrder(savedQueue.shuffleOrder)
+                arrivingQueue = savedQueue.mediaItems
                 future.set(
                     MediaSession.MediaItemsWithStartPosition(
                         savedQueue.mediaItems,
@@ -360,7 +389,7 @@ class PlaybackService : MediaSessionService() {
                     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                     .build()
                 shuffleModeEnabled = shuffleSettings.enabled.value
-                setShuffleOrder(QueueShuffleOrder())
+                setShuffleOrder(QueueShuffleOrder(::dealShuffle))
                 addListener(playerListener)
             }
 
@@ -453,7 +482,7 @@ class PlaybackService : MediaSessionService() {
     private fun restoreShuffleOrder(order: IntArray?) {
         if (order == null || !shuffleSettings.rememberOrder.value) return
         if (exoPlayer.mediaItemCount != 0) return
-        exoPlayer.setShuffleOrder(QueueShuffleOrder.restoring(order))
+        exoPlayer.setShuffleOrder(QueueShuffleOrder.restoring(order, ::dealShuffle))
     }
 
     /**
@@ -470,7 +499,7 @@ class PlaybackService : MediaSessionService() {
         }
         val order = playOrder()
         order.add(toPosition, order.removeAt(fromPosition))
-        exoPlayer.setShuffleOrder(QueueShuffleOrder.of(order.toIntArray()))
+        exoPlayer.setShuffleOrder(QueueShuffleOrder.of(order.toIntArray(), ::dealShuffle))
     }
 
     /**
@@ -484,7 +513,7 @@ class PlaybackService : MediaSessionService() {
     private fun restoreQueueItem(trackId: Long, mediaItemIndex: Int, playPosition: Int) {
         val track = libraryRepository.tracksById.value[trackId] ?: return
         if (exoPlayer.shuffleModeEnabled) {
-            exoPlayer.setShuffleOrder(QueueShuffleOrder.insertingAt(playOrder().toIntArray(), playPosition))
+            exoPlayer.setShuffleOrder(QueueShuffleOrder.insertingAt(playOrder().toIntArray(), playPosition, ::dealShuffle))
         }
         exoPlayer.addMediaItem(mediaItemIndex.coerceIn(0, exoPlayer.mediaItemCount), track.toMediaItem())
     }
@@ -555,7 +584,7 @@ class PlaybackService : MediaSessionService() {
         val currentPosition = exoPlayer.currentPosition
         val shuffleOrder = if (exoPlayer.shuffleModeEnabled) playOrder() else null
         moved.forEach { exoPlayer.replaceMediaItem(it, refreshed[it]) }
-        shuffleOrder?.let { exoPlayer.setShuffleOrder(QueueShuffleOrder.of(it.toIntArray())) }
+        shuffleOrder?.let { exoPlayer.setShuffleOrder(QueueShuffleOrder.of(it.toIntArray(), ::dealShuffle)) }
         if (currentIndex in moved) exoPlayer.seekTo(currentIndex, currentPosition)
     }
 
