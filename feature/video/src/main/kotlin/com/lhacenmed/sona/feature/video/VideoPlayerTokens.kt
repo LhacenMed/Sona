@@ -1,5 +1,8 @@
 package com.lhacenmed.sona.feature.video
 
+import com.lhacenmed.sona.core.designsystem.player.PlayerAccentColors
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,10 +37,17 @@ import com.lhacenmed.sona.core.designsystem.player.PlayerControls
  * gesture is built from the same few values, a new one fits in by using them, and retuning one moves them all.
  *
  * The player sits over a picture of any colour, so its content is always white over translucent black, whatever the
- * app's theme; [Accent] is kept for what stands out - the seek bar, a chosen row, a control that is on.
+ * app's theme; [Accent] is kept for what stands out - the seek bar, a chosen row, a control that is on - and it, what stands
+ * on it and a control that is on are the music player's exactly: see [LocalVideoAccentColors].
  */
+/**
+ * The music player's accent - see [PlayerAccentColors] - in the app's own colours as the music player shows them: the light ones
+ * too, where the app is light, though the video player around them is dark. Provided by the video player's activity.
+ */
+internal val LocalVideoAccentColors = staticCompositionLocalOf<PlayerAccentColors> { error("No accent colours for the video player") }
+
 internal object VideoPlayerTokens {
-    val Accent = Color(0xFFFF9F6B)
+    val Accent: Color @Composable @ReadOnlyComposable get() = LocalVideoAccentColors.current.button
     val ContentColor = Color.White
     val SecondaryContent = Color.White.copy(alpha = PlayerControls.SecondaryAlpha)
     val UnchosenContent = Color.White.copy(alpha = 0.78f)
@@ -46,7 +56,7 @@ internal object VideoPlayerTokens {
 
     val TrackColor = Color.White.copy(alpha = 0.24f)
     val AmbientTrackColor = Color.White.copy(alpha = 0.14f)
-    val AmbientFillColor = Accent.copy(alpha = 0.85f)
+    val AmbientFillColor: Color @Composable @ReadOnlyComposable get() = Accent.copy(alpha = 0.85f)
     val RippleColor = Color.White.copy(alpha = 0.09f)
 
     val TopScrim = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.62f), Color.Transparent))
@@ -64,11 +74,11 @@ internal object VideoPlayerTokens {
     val PortraitScrimFade = 56.dp
 
     /** A control that is on, and play while paused: the accent's own dark tone, beneath a light one - see `PlayerCheckedColors`. */
-    val CheckedContainer = Color(0xFF5C3B2C)
-    val OnCheckedContainer = Color(0xFFFFDBCC)
+    val CheckedContainer: Color @Composable @ReadOnlyComposable get() = LocalVideoAccentColors.current.checked.container
+    val OnCheckedContainer: Color @Composable @ReadOnlyComposable get() = LocalVideoAccentColors.current.checked.content
     val PanelDim = Color.Black.copy(alpha = 0.45f)
 
-    val PanelColor = Color(0xF018181B)
+    val PanelColor: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
 
     /**
      * What everything floating over the picture stands on, so it reads over any frame: the landscape transport's buttons,
@@ -79,7 +89,7 @@ internal object VideoPlayerTokens {
     val GroundPadding = 8.dp
 
     /** Play's glyph on the [Accent] it stands on in portrait, below the picture. */
-    val OnAccent = Color(0xFF1A1210)
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalVideoAccentColors.current.onButton
     val ResumePromptDivider = Color.White.copy(alpha = 0.18f)
     val PanelDivider = Color.White.copy(alpha = 0.08f)
     val SegmentGround = Color.White.copy(alpha = 0.07f)
@@ -104,10 +114,13 @@ internal object VideoPlayerTokens {
 
     /**
      * The portrait layout's foot, as the music player's is: the seek bar and its times beneath it, the transport, then the
-     * bar, all on the keyline - the bars' buttons by their bounds - and how far it stands from the bottom of the screen at
+     * bar, all on the keyline - the bar's buttons by their bounds - and how far it stands from the bottom of the screen at
      * the least.
      */
     val PortraitKeyline = 24.dp
+
+    /** The portrait top bar's margin: its buttons' glyphs stand on the keyline, as the music player's do. */
+    val PortraitTopBarMargin = PortraitKeyline - PlayerControls.BarGlyphInset
     val PortraitSeekBarHeight = 32.dp
     val PortraitTimesHeight = 16.dp
     val PortraitTransportTopGap = 16.dp
@@ -232,6 +245,7 @@ internal object VideoPlayerTokens {
 
     /** A step of the subtitle sync, and how a held button repeats it. */
     const val SyncStepMs = 100L
+    const val SoundDelayStepMs = 50L
     const val SyncRepeatDelayMs = 400L
     const val SyncRepeatMs = 80L
 

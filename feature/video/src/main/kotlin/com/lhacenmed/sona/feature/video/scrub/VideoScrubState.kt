@@ -15,16 +15,14 @@ private const val SettleToleranceMs = 1_000L
 /** How long the seek bar waits for the player to catch up before following it wherever it is. */
 private const val SettleTimeoutMs = 1_500L
 
-/** How long the finger rests, snapped, before moving on again frees the thumb - see [VideoScrubState.dragTo]. */
-private const val RestMs = 350L
-
-/** How much of the snap radius a resting finger may tremble over and still be resting. */
-private const val RestingShare = 4
+/** How long the thumb is held, snapped, before it lets go and moves freely past where it was held - YouTube's. See [VideoScrubState.dragTo]. */
+private const val SnapHoldMs = 3_000L
 
 /**
  * A scrub through the video - by the seek bar's thumb or by a swipe across the picture, one and the same to everything
- * that shows it. The video plays on meanwhile: only letting go moves it, and letting go where the scrub began - or snapped to
- * where the video is - leaves it be. Snapped to a bookmark instead, letting go goes to it exactly.
+ * that shows it. The video stands paused at its frame meanwhile - see `VideoPlayback.setScrubbing`: only letting go moves it,
+ * and letting go where the scrub began - or snapped to where the video is - leaves it be. Snapped to a bookmark instead,
+ * letting go goes to it exactly.
  * A scrub is through one video: should another take its place under the finger, it is called off - see [cancel].
  *
  * Each read of [targetMs] where it is drawn or laid out follows the finger without composing anything for it.
@@ -62,14 +60,16 @@ internal class VideoScrubState(
     val isHeld: Boolean get() = isActive || isCancelled
 
     /**
-     * Whether the thumb stands snapped to where the video is, playing on - YouTube's release to cancel: letting go there seeks
-     * nowhere.
+     * Whether the thumb stands snapped to where the video is - YouTube's release to cancel: letting go there seeks nowhere.
      */
     var isSnapped by mutableStateOf(false)
         private set
 
     /** Whether the thumb may snap the next time it comes near where the video is - see [dragTo]. */
     private var canSnap = false
+
+    /** When the thumb snapped where it stands snapped. */
+    private var snappedAtMs = 0L
 
     /** The bookmark the thumb stands snapped to - null where it stands at none. */
     var snappedBookmarkMs by mutableStateOf<Long?>(null)
@@ -81,10 +81,6 @@ internal class VideoScrubState(
 
     /** Where the thumb was taken last - what a swipe passed over since is read from. */
     private var lastPositionMs = 0L
-
-    /** Where the finger came to rest while snapped, and since when. */
-    private var restPositionMs = 0L
-    private var restingSinceMs = 0L
 
     fun begin(fromMs: Long) {
         if (isActive || isCancelled) return
@@ -107,12 +103,12 @@ internal class VideoScrubState(
     }
 
     /**
-     * Takes the scrub to [positionMs] under the thumb, the video playing at [playingMs] - YouTube's release to cancel. Having
-     * gone further than [releaseRadiusMs] from where the video is, the thumb snaps to it on coming within [snapRadiusMs] - or
-     * passing right over it, within [releaseRadiusMs] - however fast it comes, and stays with it while it moves on. It lets go
-     * pulled out past [releaseRadiusMs], or moved on after resting there [RestMs]: the thumb is being aimed there, so it moves
-     * freely, and snaps again only once it has left and come back. Each of [bookmarksMs] holds the thumb just the same - where
-     * the video is first, should both be in reach.
+     * Takes the scrub to [positionMs] under the thumb, the video at [playingMs] - YouTube's release to cancel. Having gone further
+     * than [releaseRadiusMs] from where the video is, the thumb snaps to it whenever it comes within [snapRadiusMs] - or passes
+     * right over it, within [releaseRadiusMs] - however fast it comes, and stays there. It lets go pulled out past
+     * [releaseRadiusMs], to snap again as it comes back; or once held there [SnapHoldMs]: the thumb is being aimed there, so it
+     * moves freely past it - until it has gone further than [releaseRadiusMs] from it, when it snaps again as it comes back,
+     * held as afresh. Each of [bookmarksMs] holds the thumb just the same - where the video is first, should both be in reach.
      */
     fun dragTo(positionMs: Long, playingMs: Long, snapRadiusMs: Long, releaseRadiusMs: Long, bookmarksMs: List<Long> = emptyList()) {
         if (!isActive) return
@@ -130,37 +126,32 @@ internal class VideoScrubState(
         }
         val heldAtMs = if (isSnapped) playingMs else snappedBookmarkMs
         if (heldAtMs != null) {
-            val hasMoved = abs(positionMs - restPositionMs) > snapRadiusMs / RestingShare
-            if (abs(positionMs - heldAtMs) > releaseRadiusMs || (hasMoved && nowMs - restingSinceMs >= RestMs)) {
+            // Let go either way, it is armed again only once it has left: see canSnap and armedBookmarks below.
+            if (nowMs - snappedAtMs >= SnapHoldMs || abs(positionMs - heldAtMs) > releaseRadiusMs) {
                 isSnapped = false
                 snappedBookmarkMs = null
             }
-            if (hasMoved) rest(positionMs, nowMs)
         } else if (canSnap && isReached(playingMs)) {
             canSnap = false
             isSnapped = true
-            rest(positionMs, nowMs)
+            snappedAtMs = nowMs
             onSnapped()
         } else {
             armedBookmarks.filter(::isReached).minByOrNull { abs(positionMs - it) }?.let { bookmark ->
                 armedBookmarks -= bookmark
                 snappedBookmarkMs = bookmark
-                rest(positionMs, nowMs)
+                snappedAtMs = nowMs
                 onSnapped()
             }
         }
         if (distanceMs > releaseRadiusMs) canSnap = true
-        bookmarksMs.forEach { if (abs(positionMs - it) > releaseRadiusMs && it != snappedBookmarkMs) armedBookmarks += it }
+        bookmarksMs.forEach {
+            if (abs(positionMs - it) > releaseRadiusMs && it != snappedBookmarkMs) armedBookmarks += it
+        }
         targetMs = if (isSnapped) playingMs else snappedBookmarkMs ?: positionMs
     }
 
-    /** Counts the finger as resting at [positionMs] from [atMs] on, until it moves. */
-    private fun rest(positionMs: Long, atMs: Long) {
-        restPositionMs = positionMs
-        restingSinceMs = atMs
-    }
-
-    /** Lets go, the video going where the scrub reached - or left playing on, back where it began. */
+    /** Lets go, the video going where the scrub reached - or left where it was, back where it began. */
     fun end() {
         isCancelled = false
         if (!isActive) return

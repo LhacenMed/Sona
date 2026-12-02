@@ -19,10 +19,10 @@ internal fun formatSeekDelta(deltaMs: Long): String =
 internal fun formatSeekSeconds(deltaMs: Long): String =
     "${if (deltaMs < 0L) Minus else "+"}${kotlin.math.abs(deltaMs) / 1_000L} s"
 
-/** How far subtitles are moved: "0.0 s", or with its sign, "+0.5 s". */
-internal fun formatSubtitleOffset(offsetMs: Long): String {
+/** How far sound or subtitles are moved: "0.0 s", or with its sign, "+0.5 s". */
+internal fun formatDelay(offsetMs: Long, decimals: Int): String {
     val sign = if (offsetMs == 0L) "" else if (offsetMs < 0L) Minus else "+"
-    return sign + String.format(Locale.US, "%.1f s", kotlin.math.abs(offsetMs) / 1_000.0)
+    return sign + String.format(Locale.US, "%.${decimals}f s", kotlin.math.abs(offsetMs) / 1_000.0)
 }
 
 private const val Minus = "\u2212"

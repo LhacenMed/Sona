@@ -76,7 +76,8 @@
     <string name="video_tracks_subtitles">الترجمة</string>
     <string name="video_tracks_off">إيقاف</string>
     <string name="video_tracks_add_file">التحميل من ملف</string>
-    <string name="video_tracks_sync">المزامنة</string>
+    <string name="video_tracks_sound_delay">تأخير الصوت</string>
+    <string name="video_tracks_sync">تأخير الترجمة</string>
     <string name="video_track_number">المسار %1$d</string>
     <string name="video_track_mono">أحادي</string>
     <string name="video_track_stereo">ستيريو</string>
@@ -87,7 +88,7 @@
     <string name="video_subtitle_get_failed">تعذّر جلب الترجمة بـ%1$s. تحقّق من اتصالك وحاول مرة أخرى.</string>
     <string name="video_subtitle_copied">تم نسخ الترجمة</string>
     <string name="video_subtitle_copy_failed">تعذّر نسخ هذه الترجمة</string>
-    <string name="video_subtitle_size">الحجم</string>
+    <string name="video_subtitle_size">حجم الترجمة</string>
     <string name="video_subtitle_size_small">ص</string>
     <string name="video_subtitle_size_medium">م</string>
     <string name="video_subtitle_size_large">ك</string>

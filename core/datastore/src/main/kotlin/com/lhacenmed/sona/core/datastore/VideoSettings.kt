@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.RepeatMode
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,6 +21,7 @@ private val SHOW_CLOCK = booleanPreferencesKey("show_clock")
 private val SHOW_PROGRESS_LINE = booleanPreferencesKey("show_progress_line")
 private val RESUME = booleanPreferencesKey("resume")
 private val GESTURES = booleanPreferencesKey("gestures")
+private val AUTO_POPUP = booleanPreferencesKey("auto_popup")
 private val REPEAT_MODE = stringPreferencesKey("repeat_mode")
 private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
 private val DOUBLE_TAP_SEEK = booleanPreferencesKey("double_tap_seek")
@@ -31,6 +33,7 @@ private val ZOOM_PAN = booleanPreferencesKey("zoom_pan")
 private val SUBTITLES_ON = booleanPreferencesKey("subtitles_on")
 private val SUBTITLE_LANGUAGE = stringPreferencesKey("subtitle_language")
 private val AUDIO_LANGUAGE = stringPreferencesKey("audio_language")
+private val SOUND_DELAYS = stringSetPreferencesKey("sound_delays")
 private val SUBTITLE_CUSTOMIZATION = booleanPreferencesKey("subtitle_customization")
 private val SUBTITLE_TEXT_SIZE = stringPreferencesKey("subtitle_text_size")
 private val SUBTITLE_BACKDROP = stringPreferencesKey("subtitle_backdrop")
@@ -101,6 +104,13 @@ class VideoSettings @Inject constructor(
 
     suspend fun setGestures(enabled: Boolean) {
         dataStore.edit { it[GESTURES] = enabled }
+    }
+
+    /** Whether a video playing goes on in its floating window by itself as the player is left for another app. */
+    val autoPopup: Setting<Boolean> = cache.setting { it[AUTO_POPUP] ?: true }
+
+    suspend fun setAutoPopup(enabled: Boolean) {
+        dataStore.edit { it[AUTO_POPUP] = enabled }
     }
 
     /** How the videos repeat - the videos' own, apart from the music's, from the same modes. */
@@ -185,6 +195,17 @@ class VideoSettings @Inject constructor(
         dataStore.edit { it[AUDIO_LANGUAGE] = language }
     }
 
+    /** How much later than the picture the sound is heard, in milliseconds, by what it comes out of - none kept as 0. */
+    val soundDelays: Setting<Map<String, Long>> = cache.setting { it[SOUND_DELAYS].orEmpty().toSoundDelays() }
+
+    suspend fun setSoundDelay(output: String, delayMs: Long) {
+        dataStore.edit { preferences ->
+            val delays = preferences[SOUND_DELAYS].orEmpty().toSoundDelays() + (output to delayMs)
+            // The number first: an output's name may hold any character.
+            preferences[SOUND_DELAYS] = delays.filterValues { it != 0L }.mapTo(HashSet()) { (name, delay) -> "$delay $name" }
+        }
+    }
+
     /** Whether subtitles are drawn as the settings below say, rather than as the device's caption settings do. */
     val subtitleCustomization: Setting<Boolean> = cache.setting { it[SUBTITLE_CUSTOMIZATION] ?: true }
 
@@ -241,3 +262,6 @@ class VideoSettings @Inject constructor(
         private const val LONG_PRESS_SPEED_DEFAULT = 2f
     }
 }
+
+private fun Set<String>.toSoundDelays(): Map<String, Long> =
+    mapNotNull { entry -> entry.substringBefore(' ').toLongOrNull()?.let { entry.substringAfter(' ') to it } }.toMap()

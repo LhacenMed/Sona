@@ -200,6 +200,7 @@ class VideoPlayback @Inject constructor(
     private val downloadSettings: DownloadSettings,
     vault: VaultRepository,
     private val equalizer: SonaEqualizer,
+    private val soundDelay: SoundDelay,
     private val imageSettings: ImageSettings,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -321,8 +322,8 @@ class VideoPlayback @Inject constructor(
     /** Whether the user is scrubbing through the video - see [setScrubbing]. */
     private var isScrubbing = false
 
-    /** Whether the video ran to its end under a scrub, and waits there to be played on from wherever it lets go. */
-    private var isHeldAtEnd = false
+    /** Whether the video was playing as the scrub began: played on from wherever it lets go. */
+    private var playsAfterScrub = false
 
     private var isOpen = false
 
@@ -361,12 +362,6 @@ class VideoPlayback @Inject constructor(
                 resumedFromMs = mediaItem?.takeUnless { reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT }
                     ?.let(resumePositions::startPositionOf)?.takeIf { it > 0L }
             }
-        }
-
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            // Paused at its end only for the scrub, not by stopping after the current video.
-            isHeldAtEnd = isScrubbing && !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
-                !videoSettings.repeatMode.value.stopsAfterCurrentTrack()
         }
 
         override fun onCues(cueGroup: CueGroup) {
@@ -428,9 +423,15 @@ class VideoPlayback @Inject constructor(
         // Another video taken up: the counts read again for those no longer played are written into their files.
         scope.launch { _state.map { it.current?.path }.distinctUntilChanged().collect { writePendingStats() } }
         scope.launch { watchedDownload.collect { fraction -> _state.update { it.copy(downloadedFraction = fraction) } } }
-        // Changed while a video plays, from its queue or the settings, each takes hold at once.
+        // Changed while a video plays, from its queue or the settings, each takes hold at once - shown at once too: from repeating
+        // the video to stopping after it, the player's own repeat stays as it was, and says nothing of the change.
         scope.launch {
-            videoSettings.repeatMode.flow.collect { if (isOpen) applyRepeatMode() }
+            videoSettings.repeatMode.flow.collect { repeatMode ->
+                if (isOpen) {
+                    applyRepeatMode()
+                    _state.update { it.copy(repeatMode = repeatMode) }
+                }
+            }
         }
         scope.launch {
             videoSettings.shuffleEnabled.flow.collect { isShuffled -> if (isOpen) player.shuffleModeEnabled = isShuffled }
@@ -472,7 +473,7 @@ class VideoPlayback @Inject constructor(
         val player = player
         // A scrub left on by a screen gone mid-way ends with it.
         isScrubbing = false
-        isHeldAtEnd = false
+        playsAfterScrub = false
         replayHeatmapRecorder.isScrubbing = false
         // The last screen's surface, kept until now for its last frame to stand as it leaves: this video waits for its own.
         surfaceView = null
@@ -486,6 +487,7 @@ class VideoPlayback @Inject constructor(
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .setPreferredAudioLanguage(videoSettings.audioLanguage.value)
             .build()
+        soundDelay.refresh()
         // On the music's audio session, so the equalizer shapes its sound just the same.
         equalizer.audioSessionId?.takeIf { it != player.audioSessionId }?.let { player.audioSessionId = it }
         // Before the items, for the shuffle order to be built around the one starting.
@@ -602,7 +604,7 @@ class VideoPlayback @Inject constructor(
         player.setSeekParameters(SeekParameters.EXACT)
     }
 
-    /** Shows on [view] the frames a scrub reaches, starting at [positionMs], leaving the video itself to play on. */
+    /** Shows on [view] the frames a scrub reaches, starting at [positionMs], the video itself left where it stands. */
     fun startScrubPreview(view: TextureView, positionMs: Long) {
         if (isOpen) player.currentMediaItem?.let { scrubPreview.start(it, view, positionMs) }
     }
@@ -610,10 +612,9 @@ class VideoPlayback @Inject constructor(
     fun moveScrubPreview(positionMs: Long) = scrubPreview.moveTo(positionMs)
 
     /**
-     * Whether the user is scrubbing - the video playing on under it, and staying the one scrubbed through: run to its end, it
-     * waits there rather than going on to the next, and plays on from wherever the scrub lets go - on to the next, let go
-     * where it began. What plays meanwhile is not watched, so adds nothing to [replayHeatmap] - which takes in, as a scrub
-     * begins, what had played until then, to be shown as it stands.
+     * Whether the user is scrubbing - the video paused at the very frame it was at as the scrub began, and played on, where it
+     * was playing, from wherever the scrub lets go - where it began, let go there. Nothing is watched meanwhile, so nothing
+     * adds to [replayHeatmap] - which takes in, as a scrub begins, what had played until then, to be shown as it stands.
      */
     fun setScrubbing(isScrubbing: Boolean) {
         if (!isOpen || this.isScrubbing == isScrubbing) return
@@ -621,8 +622,11 @@ class VideoPlayback @Inject constructor(
         replayHeatmapRecorder.isScrubbing = isScrubbing
         applyRepeatMode()
         // Let go, after the seek it asked for: played on from there.
-        if (!isScrubbing && isHeldAtEnd) {
-            isHeldAtEnd = false
+        if (isScrubbing) {
+            playsAfterScrub = player.playWhenReady
+            player.pause()
+        } else if (playsAfterScrub) {
+            playsAfterScrub = false
             player.play()
         }
     }
@@ -715,11 +719,11 @@ class VideoPlayback @Inject constructor(
             .build()
     }
 
-    /** Puts the videos' repeat mode on the player - and, stopping after the current video or scrubbing, the pause at its end. */
+    /** Puts the videos' repeat mode on the player - and, stopping after the current video, the pause at its end. */
     private fun applyRepeatMode() {
         val repeatMode = videoSettings.repeatMode.value
         player.repeatMode = repeatMode.toPlayerRepeatMode()
-        player.pauseAtEndOfMediaItems = repeatMode.stopsAfterCurrentTrack() || isScrubbing
+        player.pauseAtEndOfMediaItems = repeatMode.stopsAfterCurrentTrack()
     }
 
     private fun shutDown() {
@@ -859,7 +863,7 @@ class VideoPlayback @Inject constructor(
             .setTargetBufferBytes(ReadAheadBytes)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
-        return ExoPlayer.Builder(context, sonaRenderersFactory(context))
+        return ExoPlayer.Builder(context, sonaRenderersFactory(context, soundDelayMs = { soundDelay.delayMs.value }))
             .setLoadControl(loadControl)
             .setMediaSourceFactory(videoMediaSourceFactory(context, trackFiles, liveSources))
             .setAudioAttributes(

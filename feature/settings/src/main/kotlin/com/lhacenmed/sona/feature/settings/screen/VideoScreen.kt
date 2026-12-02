@@ -40,6 +40,7 @@ data object VideoScreen : Screen {
         val showProgressLine by viewModel.showProgressLine.collectAsStateWithLifecycle()
         val resume by viewModel.resume.collectAsStateWithLifecycle()
         val gestures by viewModel.gestures.collectAsStateWithLifecycle()
+        val autoPopup by viewModel.autoPopup.collectAsStateWithLifecycle()
         val doubleTapSeek by viewModel.doubleTapSeek.collectAsStateWithLifecycle()
         val doubleTapSeekSeconds by viewModel.doubleTapSeekSeconds.collectAsStateWithLifecycle()
         val longPressSpeedUp by viewModel.longPressSpeedUp.collectAsStateWithLifecycle()
@@ -149,6 +150,8 @@ data object VideoScreen : Screen {
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_auto_popup_title),
                     summary = stringResource(R.string.video_auto_popup_summary),
+                    checked = autoPopup,
+                    onCheckedChange = viewModel::setAutoPopup,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_double_tap_seek_title),

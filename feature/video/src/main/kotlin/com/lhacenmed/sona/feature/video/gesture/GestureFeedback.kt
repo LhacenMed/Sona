@@ -232,6 +232,7 @@ private fun LevelMeter(icon: ImageVector, level: Float) {
             .background(VideoPlayerTokens.Ground, CircleShape)
             .padding(horizontal = VideoPlayerTokens.GroundPadding, vertical = VideoPlayerTokens.GroundPadding * 2),
     ) {
+        val accent = VideoPlayerTokens.Accent
         Canvas(Modifier.size(VideoPlayerTokens.MeterTrackWidth, VideoPlayerTokens.MeterTrackHeight)) {
             val corner = CornerRadius(size.width / 2f)
             fun fill(fraction: Float, color: Color) {
@@ -240,7 +241,7 @@ private fun LevelMeter(icon: ImageVector, level: Float) {
             }
             drawRoundRect(VideoPlayerTokens.TrackColor, cornerRadius = corner)
             fill(level, VideoPlayerTokens.ContentColor)
-            fill(level - 1f, VideoPlayerTokens.Accent)
+            fill(level - 1f, accent)
         }
         Icon(imageVector = icon, contentDescription = null, tint = VideoPlayerTokens.ContentColor, modifier = Modifier.size(VideoPlayerTokens.BarIconSize))
         PlayerText((level * 100).roundToInt().toString(), VideoPlayerType.MeterValue)

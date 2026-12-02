@@ -22,9 +22,9 @@ class VideoFormattingTest {
 
     @Test
     fun `a subtitle offset of nothing has no sign, and any other has one`() {
-        assertEquals("0.0 s", formatSubtitleOffset(0L))
-        assertEquals("+0.5 s", formatSubtitleOffset(500L))
-        assertEquals("−1.2 s", formatSubtitleOffset(-1_200L))
+        assertEquals("0.0 s", formatDelay(0L, decimals = 1))
+        assertEquals("+0.5 s", formatDelay(500L, decimals = 1))
+        assertEquals("−1.2 s", formatDelay(-1_200L, decimals = 1))
     }
 
     @Test

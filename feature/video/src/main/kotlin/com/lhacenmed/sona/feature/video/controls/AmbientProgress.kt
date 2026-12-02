@@ -13,12 +13,13 @@ import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 /** A hairline along the foot of the screen saying how far the video is while the controls are away. */
 @Composable
 internal fun AmbientProgress(position: VideoPosition, durationMs: Long, modifier: Modifier = Modifier) {
+    val fillColor = VideoPlayerTokens.AmbientFillColor
     Canvas(modifier.fillMaxWidth().height(2.dp)) {
         drawRect(VideoPlayerTokens.AmbientTrackColor)
         val fraction = if (durationMs > 0L) (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
         val width = size.width * fraction
         drawRect(
-            color = VideoPlayerTokens.AmbientFillColor,
+            color = fillColor,
             topLeft = Offset.Zero,
             size = Size(width, size.height),
         )

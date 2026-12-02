@@ -68,19 +68,20 @@ class VideoScrubStateTest {
     }
 
     @Test
-    fun `moved on after resting snapped, it lets go and moves freely until it has left and come back`() {
+    fun `held snapped three seconds, it moves freely past where the video is until it leaves and comes back`() {
         scrub.begin(fromMs = 1_000L)
         drag(2_000L)
         drag(1_050L)
-        nowMs += 400L
-        drag(1_060L, afterMs = 0L)
+        drag(1_090L, afterMs = 2_900L)
         assertTrue(scrub.isSnapped)
 
-        drag(1_090L)
+        drag(1_080L, afterMs = 100L)
         assertFalse(scrub.isSnapped)
-        assertEquals(1_090L, scrub.targetMs)
-        drag(1_010L)
-        assertEquals(1_010L, scrub.targetMs)
+        assertEquals(1_080L, scrub.targetMs)
+        drag(1_000L)
+        drag(900L)
+        assertFalse(scrub.isSnapped)
+        assertEquals(900L, scrub.targetMs)
 
         drag(1_300L)
         drag(1_050L)
@@ -89,17 +90,38 @@ class VideoScrubStateTest {
     }
 
     @Test
-    fun `snapped, it holds while moving on without a rest, and through a resting finger's tremor`() {
+    fun `snapped, it holds however the finger moves within the release radius, and snaps again as it comes back`() {
         scrub.begin(fromMs = 1_000L)
         drag(2_000L)
         drag(1_080L)
-        drag(1_050L, afterMs = 100L)
-        drag(1_020L, afterMs = 100L)
-        drag(1_070L, afterMs = 100L)
+        drag(1_050L, afterMs = 400L)
+        drag(1_190L, afterMs = 400L)
+        drag(920L, afterMs = 400L)
         assertTrue(scrub.isSnapped)
+        assertEquals(1_000L, scrub.targetMs)
 
-        drag(1_080L, afterMs = 400L)
+        drag(1_300L)
+        assertFalse(scrub.isSnapped)
+        drag(1_050L)
         assertTrue(scrub.isSnapped)
+        assertEquals(2, snaps)
+    }
+
+    @Test
+    fun `held at a bookmark three seconds, it moves freely past it until it leaves and comes back`() {
+        val bookmarks = listOf(5_000L)
+        scrub.begin(fromMs = 1_000L)
+        drag(4_000L, bookmarksMs = bookmarks)
+        drag(4_990L, bookmarksMs = bookmarks)
+        drag(5_010L, afterMs = 3_000L, bookmarksMs = bookmarks)
+        assertEquals(null, scrub.snappedBookmarkMs)
+        drag(4_950L, bookmarksMs = bookmarks)
+        assertEquals(null, scrub.snappedBookmarkMs)
+
+        drag(5_400L, bookmarksMs = bookmarks)
+        drag(5_000L, bookmarksMs = bookmarks)
+        assertEquals(5_000L, scrub.snappedBookmarkMs)
+        assertEquals(2, snaps)
     }
 
     @Test
@@ -141,7 +163,7 @@ class VideoScrubStateTest {
     }
 
     @Test
-    fun `letting go snapped releases to cancel, the video playing on`() {
+    fun `letting go snapped releases to cancel, seeking nowhere`() {
         scrub.begin(fromMs = 1_000L)
         drag(2_000L)
         drag(1_500L)

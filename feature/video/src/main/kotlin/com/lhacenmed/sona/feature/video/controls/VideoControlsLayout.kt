@@ -90,7 +90,7 @@ internal fun VideoControlsLayout(
                 }
             }
             Box(modifier = Modifier.fillMaxSize().padding(videoControlsPadding(isLandscape))) {
-                val barMargin = if (isLandscape) VideoPlayerTokens.ControlsMargin else VideoPlayerTokens.PortraitKeyline
+                val barMargin = if (isLandscape) VideoPlayerTokens.ControlsMargin else VideoPlayerTokens.PortraitTopBarMargin
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)

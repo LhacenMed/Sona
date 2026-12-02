@@ -26,10 +26,12 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegVideoRenderer
  * Every format the device decodes itself, and FFmpeg behind it - dav1d for AV1 - for the rest: the audio it cannot decode, a
  * film's AC-3, DTS or TrueHD track, and every picture it would otherwise decode in its own software, many times slower, which
  * leaves a heavy video's frames behind its sound. A decoder that fails to start hands over to the next that can play it.
+ *
+ * With [soundDelayMs], the sound is heard that much after the picture - see [DelayedAudioSink].
  */
 @OptIn(UnstableApi::class)
-internal fun sonaRenderersFactory(context: Context): DefaultRenderersFactory =
-    SonaRenderersFactory(context)
+internal fun sonaRenderersFactory(context: Context, soundDelayMs: (() -> Long)? = null): DefaultRenderersFactory =
+    SonaRenderersFactory(context, soundDelayMs)
         .setMediaCodecSelector(HardwarePictureCodecSelector)
         .setEnableDecoderFallback(true)
 
@@ -42,7 +44,12 @@ private val HardwarePictureCodecSelector = MediaCodecSelector { mimeType, requir
 
 /** Media3's renderers with FFmpeg's after them - leaving the subtitles to Media3's own, which the subtitles are read from. */
 @OptIn(UnstableApi::class)
-private class SonaRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+private class SonaRenderersFactory(context: Context, private val soundDelayMs: (() -> Long)?) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParameters: Boolean): AudioSink? {
+        val sink = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParameters)
+        return if (sink != null && soundDelayMs != null) DelayedAudioSink(sink, soundDelayMs) else sink
+    }
+
     override fun buildVideoRenderers(
         context: Context,
         extensionRendererMode: Int,

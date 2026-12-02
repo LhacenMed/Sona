@@ -1,5 +1,10 @@
 package com.lhacenmed.sona.feature.video
 
+import com.lhacenmed.sona.core.designsystem.player.playerAccentColors
+import com.lhacenmed.sona.core.designsystem.theme.isDark
+import com.lhacenmed.sona.core.designsystem.theme.colorScheme
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.isSystemInDarkTheme
 import android.app.ActivityOptions
 import android.content.ClipData
 import android.content.Context
@@ -8,6 +13,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.activity.viewModels
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +35,7 @@ import com.lhacenmed.sona.feature.tageditor.TagEditorScreen
 import com.lhacenmed.sona.feature.playback.VideoScreenRequest
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -67,7 +74,8 @@ fun Context.openVideoPlayer(request: VideoScreenRequest, sharedUri: Uri? = null)
  * straight away for a video looked at without leaving what is on screen.
  *
  * Its own activity rather than one of the app's pushed screens, which carry the music player over them: here the
- * picture is all there is. Left for another app, it pauses - nobody is watching the picture - unless it floats.
+ * picture is all there is. Left for another app, it pauses - nobody is watching the picture - unless it floats, which it
+ * does by itself only while the pop-up setting is on. The screen turned off, it plays on, as itself.
  *
  * Closing it closes the video there and then, in [finish], for the next one to start at once, while this one goes on showing
  * what it last showed on its way out. Whatever else ends the video - the Private Folder locked, music started, another video
@@ -119,13 +127,13 @@ class VideoPlayerActivity : SonaActivity() {
         }
         if (hasFloatingWindows()) {
             lifecycleScope.launch {
-                viewModel.playback.map { playback ->
+                combine(viewModel.playback, viewModel.autoPopup) { playback, autoPopup ->
                     FloatingWindow(
                         videoWidth = playback.videoWidth,
                         videoHeight = playback.videoHeight,
                         isPlaying = playback.isPlaying,
-                        // Never the Private Folder's, out over the app.
-                        canFloat = playback.current != null && !playback.isPrivate,
+                        // Never the Private Folder's, out over the app - nor any while the pop-up is turned off.
+                        canFloat = autoPopup && playback.current != null && !playback.isPrivate,
                     )
                 }.distinctUntilChanged().collect { window ->
                     floatingWindow = window
@@ -137,6 +145,11 @@ class VideoPlayerActivity : SonaActivity() {
             val themeConfig by appTheme.config.collectAsStateWithLifecycle()
             val coverStyle by appCoverStyle.style.collectAsStateWithLifecycle()
             val fastScrollTouchArea by appFastScrollTouchArea.touchArea.collectAsStateWithLifecycle()
+            // The music player's accent as it shows it - in the app's own mode, light or dark - not the dark scheme around the picture.
+            val isSystemDark = isSystemInDarkTheme()
+            val accentColors = remember(themeConfig, isSystemDark) {
+                themeConfig.colorScheme(this, themeConfig.isDark(isSystemDark)).playerAccentColors()
+            }
             SonaTheme(
                 // Dark around the picture, but in the user's own colours - black surfaces only if they chose them.
                 config = themeConfig.copy(mode = ThemeMode.DARK),
@@ -144,7 +157,7 @@ class VideoPlayerActivity : SonaActivity() {
                 fastScrollTouchArea = fastScrollTouchArea,
             ) {
                 // No Surface stands behind the player, and a button's ripple takes its colour from here: black otherwise.
-                CompositionLocalProvider(LocalContentColor provides VideoPlayerTokens.ContentColor) {
+                CompositionLocalProvider(LocalContentColor provides VideoPlayerTokens.ContentColor, LocalVideoAccentColors provides accentColors) {
                     VideoPlayerScreen(
                         viewModel = viewModel,
                         onClose = ::finish,
@@ -182,7 +195,9 @@ class VideoPlayerActivity : SonaActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isFinishing && !isChangingConfigurations && !isEqualizerOpen) viewModel.onScreenLeft()
+        // The screen turned off is not the player left: the video plays on, heard, until the screen is back.
+        val isScreenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (!isFinishing && !isChangingConfigurations && !isEqualizerOpen && isScreenOn) viewModel.onScreenLeft()
     }
 
     override fun finish() {

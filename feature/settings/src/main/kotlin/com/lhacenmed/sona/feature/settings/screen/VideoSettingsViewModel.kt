@@ -25,6 +25,7 @@ class VideoSettingsViewModel @Inject constructor(
     val showProgressLine: StateFlow<Boolean> = videoSettings.showProgressLine.stateIn(viewModelScope)
     val resume: StateFlow<Boolean> = videoSettings.resume.stateIn(viewModelScope)
     val gestures: StateFlow<Boolean> = videoSettings.gestures.stateIn(viewModelScope)
+    val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
     val doubleTapSeek: StateFlow<Boolean> = videoSettings.doubleTapSeek.stateIn(viewModelScope)
     val doubleTapSeekSeconds: StateFlow<Int> = videoSettings.doubleTapSeekSeconds.stateIn(viewModelScope)
     val longPressSpeedUp: StateFlow<Boolean> = videoSettings.longPressSpeedUp.stateIn(viewModelScope)
@@ -47,6 +48,8 @@ class VideoSettingsViewModel @Inject constructor(
     fun setResume(enabled: Boolean) = update { setResume(enabled) }
 
     fun setGestures(enabled: Boolean) = update { setGestures(enabled) }
+
+    fun setAutoPopup(enabled: Boolean) = update { setAutoPopup(enabled) }
 
 
     fun setDoubleTapSeek(enabled: Boolean) = update { setDoubleTapSeek(enabled) }

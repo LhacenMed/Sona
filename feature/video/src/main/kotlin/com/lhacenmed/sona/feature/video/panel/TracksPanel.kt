@@ -29,11 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
 import com.lhacenmed.sona.core.designsystem.R as DesignR
@@ -45,13 +46,13 @@ import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 import com.lhacenmed.sona.feature.video.VideoPlayerType
 import com.lhacenmed.sona.feature.video.displayName
-import com.lhacenmed.sona.feature.video.formatSubtitleOffset
+import com.lhacenmed.sona.feature.video.formatDelay
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleSource
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleUiState
 import kotlinx.coroutines.delay
 
 /**
- * What the video is heard and read in, side by side, and how its subtitles look and line up - each change seen at once
+ * What the video is heard and read in, side by side, and how its sound and subtitles line up and look - each change seen at once
  * on the video beside it, which is why the panel stays open as a choice is made.
  *
  * Only a file's lines can be moved in time: the player plays a file's own tracks at their own times.
@@ -68,6 +69,8 @@ internal fun ColumnScope.TracksPanel(
     onAddFile: () -> Unit,
     /** Null where subtitles cannot be added in a language - see [SubtitleUiState.canAddLanguage] - which leaves it out. */
     onAddLanguage: (() -> Unit)?,
+    soundDelayMs: Long,
+    onSoundDelayChange: (Long) -> Unit,
     onTextSizeChange: (SubtitleTextSize) -> Unit,
     onOffsetChange: (Long) -> Unit,
     onClose: () -> Unit,
@@ -94,18 +97,35 @@ internal fun ColumnScope.TracksPanel(
     FlowRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = 10.dp),
     ) {
         // Small on purpose, as the row is laid out: Material would otherwise widen each to its touch target.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            DelayControl(
+                label = stringResource(R.string.video_tracks_sound_delay),
+                delayMs = soundDelayMs,
+                stepMs = VideoPlayerTokens.SoundDelayStepMs,
+                decimals = 2,
+                isEnabled = audioTracks.isNotEmpty(),
+                onChange = onSoundDelayChange,
+            )
+            DelayControl(
+                label = stringResource(R.string.video_tracks_sync),
+                delayMs = subtitles.offsetMs,
+                stepMs = VideoPlayerTokens.SyncStepMs,
+                decimals = 1,
+                isEnabled = subtitles.source is SubtitleSource.FromFile,
+                onChange = onOffsetChange,
+            )
             SizeControl(textSize, onTextSizeChange)
-            SyncControl(subtitles.offsetMs, isEnabled = subtitles.source is SubtitleSource.FromFile, onOffsetChange)
         }
     }
 }
 
-/** Each subtitle there is to show, and Off - each but Off copied whole on a long press. */
+/**
+ * Each subtitle there is to show, and Off - each but Off copied whole on a long press: attached and beside the video, those
+ * added in a language, by their language, then the video's own.
+ */
 @Composable
 private fun SubtitleChoices(subtitles: SubtitleUiState, onSelect: (SubtitleSource) -> Unit, onCopy: (SubtitleSource) -> Unit) {
     val source = subtitles.source
@@ -143,10 +163,18 @@ private fun SubtitleChoices(subtitles: SubtitleUiState, onSelect: (SubtitleSourc
     }
 }
 
+/** One of the controls at the panel's foot, under its [label], which says what it is about. */
+@Composable
+private fun LabelledControl(label: String, control: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlayerText(label, VideoPlayerType.PanelLabel, color = VideoPlayerTokens.SecondaryContent)
+        control()
+    }
+}
+
 @Composable
 private fun SizeControl(textSize: SubtitleTextSize, onChange: (SubtitleTextSize) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PlayerText(stringResource(R.string.video_subtitle_size), VideoPlayerType.PanelLabel, color = VideoPlayerTokens.SecondaryContent)
+    LabelledControl(stringResource(R.string.video_subtitle_size)) {
         PanelSegmentGroup {
             SubtitleTextSize.entries.forEach { size ->
                 PanelSegmentButton(
@@ -166,29 +194,35 @@ private val SubtitleTextSize.shortLabel: Int
         SubtitleTextSize.LARGE -> R.string.video_subtitle_size_large
     }
 
+/** How much later than the picture something comes - earlier while negative - by steps of [stepMs]; a tap on it puts it back to none. */
 @Composable
-private fun SyncControl(offsetMs: Long, isEnabled: Boolean, onChange: (Long) -> Unit) {
-    val latestOffsetMs by rememberUpdatedState(offsetMs)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PlayerText(stringResource(R.string.video_tracks_sync), VideoPlayerType.PanelLabel, color = VideoPlayerTokens.SecondaryContent)
+private fun DelayControl(label: String, delayMs: Long, stepMs: Long, decimals: Int, isEnabled: Boolean, onChange: (Long) -> Unit) {
+    val latestDelayMs by rememberUpdatedState(delayMs)
+    val earlier = stringResource(R.string.video_subtitle_sync_earlier_symbol)
+    val later = stringResource(R.string.video_subtitle_sync_later_symbol)
+    LabelledControl(label) {
         PanelSegmentGroup {
             PanelSegmentButton(
-                label = stringResource(R.string.video_subtitle_sync_earlier_symbol),
+                label = earlier,
+                description = "$label $earlier",
                 isChosen = false,
                 isEnabled = isEnabled,
-                onHeldStep = { onChange(latestOffsetMs - VideoPlayerTokens.SyncStepMs) },
-            )
-            PlayerText(
-                text = formatSubtitleOffset(offsetMs),
-                style = VideoPlayerType.PanelSegment,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 44.dp),
+                onHeldStep = { onChange(latestDelayMs - stepMs) },
             )
             PanelSegmentButton(
-                label = stringResource(R.string.video_subtitle_sync_later_symbol),
+                label = formatDelay(delayMs, decimals),
                 isChosen = false,
                 isEnabled = isEnabled,
-                onHeldStep = { onChange(latestOffsetMs + VideoPlayerTokens.SyncStepMs) },
+                // As wide whatever it says, so the buttons stay under the finger.
+                minWidth = 68.dp,
+                onClick = { onChange(0L) },
+            )
+            PanelSegmentButton(
+                label = later,
+                description = "$label $later",
+                isChosen = false,
+                isEnabled = isEnabled,
+                onHeldStep = { onChange(latestDelayMs + stepMs) },
             )
         }
     }
@@ -203,6 +237,9 @@ private fun PanelSegmentButton(
     label: String,
     isChosen: Boolean,
     isEnabled: Boolean = true,
+    /** What a screen reader says, where [label] alone does not tell. */
+    description: String = label,
+    minWidth: Dp = 36.dp,
     onClick: () -> Unit = {},
     onHeldStep: (() -> Unit)? = null,
 ) {
@@ -238,7 +275,7 @@ private fun PanelSegmentButton(
             disabledContentColor = VideoPlayerTokens.DimmedContent,
         ),
         contentPadding = PaddingValues(horizontal = 10.dp),
-        modifier = Modifier.height(32.dp).widthIn(min = 36.dp),
+        modifier = Modifier.height(32.dp).widthIn(min = minWidth).semantics { contentDescription = description },
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium.merge(VideoPlayerType.PanelSegment))
     }

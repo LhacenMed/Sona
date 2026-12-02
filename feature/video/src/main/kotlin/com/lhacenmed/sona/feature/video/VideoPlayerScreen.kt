@@ -12,7 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -159,6 +159,7 @@ internal fun VideoPlayerScreen(
     val showProgressLine by viewModel.showProgressLine.collectAsStateWithLifecycle()
     val showsTotalDuration by viewModel.showsTotalDuration.collectAsStateWithLifecycle()
     val subtitles by viewModel.subtitles.state.collectAsStateWithLifecycle()
+    val soundDelayMs by viewModel.soundDelayMs.collectAsStateWithLifecycle()
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     // This opening's own, as the rest of what shows: kept as they last were while the screen leaves.
     val replayHeights = playback.replayHeights
@@ -304,7 +305,7 @@ internal fun VideoPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .then(if (isFloating) Modifier else Modifier.videoGestures(gestureActions)),
+            .then(if (isFloating) Modifier else Modifier.videoGestures(gestureActions, WindowInsets.systemGestures.union(videoSafeArea).only(WindowInsetsSides.Vertical))),
     ) {
         VideoFrame(
             aspect = session.aspect,
@@ -451,6 +452,7 @@ internal fun VideoPlayerScreen(
             )
         }
 
+        LaunchedEffect(panel) { if (panel == VideoPanel.TRACKS) viewModel.onSoundDelayShown() }
         PlayerPanelHost(panel, isLandscape) { shown ->
             val close = { panel = null }
             when (shown) {
@@ -466,6 +468,8 @@ internal fun VideoPlayerScreen(
                     onAddLanguage = { isAddingLanguage = true }.takeIf {
                         subtitles.canAddLanguage && (playback.sourceUrl != null || subtitles.attached != null || subtitles.sideFiles.isNotEmpty() || subtitles.tracks.isNotEmpty())
                     },
+                    soundDelayMs = soundDelayMs,
+                    onSoundDelayChange = viewModel::onSoundDelayChange,
                     onTextSizeChange = viewModel::onSubtitleTextSizeChange,
                     onOffsetChange = viewModel.subtitles::setOffset,
                     onClose = close,
@@ -568,7 +572,9 @@ private fun PlayerControls(
         VideoAction(SonaIcons.QueueMusic, stringResource(R.string.video_queue), { onOpenPanel(VideoPanel.QUEUE) }),
     )
     // Every control within it that is on - the subtitles shown, play while paused - in the player's own second accent.
-    val checkedColors = remember { PlayerCheckedColors(VideoPlayerTokens.CheckedContainer, VideoPlayerTokens.OnCheckedContainer) }
+    val checkedContainer = VideoPlayerTokens.CheckedContainer
+    val onCheckedContainer = VideoPlayerTokens.OnCheckedContainer
+    val checkedColors = remember(checkedContainer, onCheckedContainer) { PlayerCheckedColors(checkedContainer, onCheckedContainer) }
     CompositionLocalProvider(LocalPlayerCheckedColors provides checkedColors) {
         VideoControlsLayout(
             isLandscape = isLandscape,

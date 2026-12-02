@@ -184,6 +184,7 @@ internal fun ScrubPill(scrub: VideoScrubState, isVisible: Boolean, durationMs: L
             }
             chapterTitleAt(chapters, scrub.targetMs)?.let { PlayerText(it, VideoPlayerType.Pill) }
             val chapterStarts = remember(chapters, durationMs) { chapterStartsOf(chapters, durationMs) }
+            val playedColor = VideoPlayerTokens.Accent
             Canvas(Modifier.fillMaxWidth().height(VideoPlayerTokens.SeekTrackHeight)) {
                 drawSeekLine(
                     chapterStarts = chapterStarts,
@@ -193,6 +194,7 @@ internal fun ScrubPill(scrub: VideoScrubState, isVisible: Boolean, durationMs: L
                     thumb = null,
                     thumbWidth = 0f,
                     heightOf = { size.height },
+                    playedColor = playedColor,
                 )
             }
         }

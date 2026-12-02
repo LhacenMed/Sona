@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -55,14 +56,18 @@ private enum class DragMode { NONE, SEEK, LEVEL, TRANSFORM, IGNORED }
  * past - unless double taps are not being answered, when it acts as it lifts. See [TapSequence] for how a double tap
  * is told apart from it, and in which third of the screen.
  *
+ * A touch landing on [systemEdges] - the status bar's or the navigation bar's, shown or not - is Android's: pulling a bar out
+ * from there neither drags nor holds the video. A tap there is still the video's.
+ *
  * [actions] is read as each gesture arrives, so the screen hands over new ones without restarting anything.
  *
  * Compose starts this as the first touch arrives, and hands that touch out as soon as this first waits - so each
  * detector starts at once, already waiting: one dispatched to start a moment later would miss that first touch.
  */
-internal fun Modifier.videoGestures(actions: State<VideoGestureActions>): Modifier =
-    pointerInput(Unit) {
+internal fun Modifier.videoGestures(actions: State<VideoGestureActions>, systemEdges: WindowInsets): Modifier =
+    pointerInput(systemEdges) {
         var isHolding = false
+        fun isOnSystemEdge(y: Float) = y < systemEdges.getTop(this) || y > size.height - systemEdges.getBottom(this)
         coroutineScope {
             launch(start = CoroutineStart.UNDISPATCHED) {
                 // Seen before anything takes it, so every touch and movement - on a control too - keeps the controls up.
@@ -83,7 +88,7 @@ internal fun Modifier.videoGestures(actions: State<VideoGestureActions>): Modifi
                     // Touched again in time: this decides what the tap before it was - and a drag or a hold outranks it.
                     waitingTap?.cancel()
                     var isCancelled = false
-                    val up = if (actions.value.onHoldStart != null) {
+                    val up = if (actions.value.onHoldStart != null && !isOnSystemEdge(down.position.y)) {
                         withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                             waitForUpOrCancellation().also { if (it == null) isCancelled = true }
                         }
@@ -123,7 +128,7 @@ internal fun Modifier.videoGestures(actions: State<VideoGestureActions>): Modifi
                 awaitEachGesture {
                     // A control under the finger takes its own touch, and what follows it is no drag of the video's.
                     val down = awaitFirstDown()
-                    var mode = DragMode.NONE
+                    var mode = if (isOnSystemEdge(down.position.y)) DragMode.IGNORED else DragMode.NONE
                     var half = ScreenHalf.START
                     var travelled = Offset.Zero
                     var seekStartX = 0f

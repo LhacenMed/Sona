@@ -28,6 +28,7 @@ import com.lhacenmed.sona.feature.playback.MediaTrack
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.SonaEqualizer
 import com.lhacenmed.sona.feature.playback.QueueVideo
+import com.lhacenmed.sona.feature.playback.SoundDelay
 import com.lhacenmed.sona.feature.playback.StatsRefresh
 import com.lhacenmed.sona.feature.playback.VideoPlayback
 import com.lhacenmed.sona.feature.playback.VideoPlaybackState
@@ -93,6 +94,7 @@ class VideoPlayerViewModel @Inject constructor(
     private val playerStyleSettings: PlayerStyleSettings,
     private val equalizer: SonaEqualizer,
     librarySubtitles: LibrarySubtitleStore,
+    private val soundDelay: SoundDelay,
     videoCaptions: VideoCaptions,
     downloadSettings: DownloadSettings,
     @ApplicationContext private val context: Context,
@@ -141,6 +143,9 @@ class VideoPlayerViewModel @Inject constructor(
     }
 
     val showClock: StateFlow<Boolean> = videoSettings.showClock.stateIn(viewModelScope)
+
+    /** Whether the video goes on in its floating window by itself as the player is left - see [VideoSettings.autoPopup]. */
+    val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
     val showProgressLine: StateFlow<Boolean> = videoSettings.showProgressLine.stateIn(viewModelScope)
 
     /** Whether the seek bar's end says how long the video is rather than how much is left - every player's, see [PlayerStyleSettings.showsTotalDuration]. */
@@ -322,6 +327,14 @@ class VideoPlayerViewModel @Inject constructor(
     fun onAttachSubtitle(uri: Uri) = subtitles.attach(uri)
 
     /** Sets how large subtitles are - which only means anything as the app's own look, so that is what they then take. */
+    /** How much later than the picture the sound is heard - see [SoundDelay]. */
+    val soundDelayMs: StateFlow<Long> = soundDelay.delayMs
+
+    /** The delay shown is that of the output heard as it is shown. */
+    fun onSoundDelayShown() = soundDelay.refresh()
+
+    fun onSoundDelayChange(delayMs: Long) = soundDelay.set(delayMs)
+
     fun onSubtitleTextSizeChange(size: SubtitleTextSize) {
         viewModelScope.launch {
             videoSettings.setSubtitleTextSize(size)

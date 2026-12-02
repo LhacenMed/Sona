@@ -101,10 +101,11 @@ internal fun VideoSeekBar(
             enabled = durationMs > 0L,
             interactionSource = interactionSource,
             thumb = {
+                val accent = VideoPlayerTokens.Accent
                 Canvas(Modifier.size(VideoPlayerTokens.ScrubThumbSize)) {
                     val thumb = thumbSizeOf(scrubProgress.value, snapProgress.value).toSize()
                     drawRoundRect(
-                        color = VideoPlayerTokens.Accent,
+                        color = accent,
                         topLeft = Offset((size.width - thumb.width) / 2f, (size.height - thumb.height) / 2f),
                         size = thumb,
                         cornerRadius = CornerRadius(thumb.width / 2f),
@@ -112,6 +113,7 @@ internal fun VideoSeekBar(
                 }
             },
             track = { sliderState ->
+                val playedColor = VideoPlayerTokens.Accent
                 Canvas(
                     Modifier
                         .fillMaxWidth()
@@ -133,6 +135,7 @@ internal fun VideoSeekBar(
                         thumb = thumb,
                         thumbWidth = thumbSizeOf(progress, snapProgress.value).width.toPx(),
                         heightOf = { chapter -> if (chapter == raisedChapter) raisedHeight else chapterHeight },
+                        playedColor = playedColor,
                     )
                     if (bookmarksMs.isNotEmpty()) {
                         drawBookmarks(
@@ -217,7 +220,7 @@ internal fun chapterStartsOf(chapters: List<VideoChapter>, durationMs: Long): Li
  * whole line, for none - parted by a gap, and cleared around the [thumb], [thumbWidth] wide, where there is one: from every
  * piece it reaches, a chapter's end and the next one's start alike. Each piece, [heightOf] its chapter tall, is filled as far as
  * the video is [downloaded], where it plays as it downloads, then as far as a scrub has [scrubbed] to, then as far as it has
- * [played].
+ * [played], in [playedColor].
  */
 internal fun DrawScope.drawSeekLine(
     chapterStarts: List<Float>,
@@ -227,6 +230,7 @@ internal fun DrawScope.drawSeekLine(
     thumb: Float?,
     thumbWidth: Float,
     heightOf: (chapter: Int) -> Float,
+    playedColor: Color,
 ) {
     val width = size.width
     val gap = VideoPlayerTokens.ChapterGap.toPx()
@@ -244,13 +248,21 @@ internal fun DrawScope.drawSeekLine(
         }
         for ((pieceFrom, pieceTo) in pieces) {
             if (pieceTo - pieceFrom < 1f) continue
-            drawSeekPiece(pieceFrom, pieceTo, heightOf(chapter), played * width, downloaded?.times(width), scrubbed?.times(width))
+            drawSeekPiece(pieceFrom, pieceTo, heightOf(chapter), played * width, downloaded?.times(width), scrubbed?.times(width), playedColor)
         }
     }
 }
 
 /** One piece of the seek line, from [from] to [to] - pixels from where the line starts - filled to each place given. */
-private fun DrawScope.drawSeekPiece(from: Float, to: Float, height: Float, playedX: Float, downloadedX: Float?, scrubbedX: Float?) {
+private fun DrawScope.drawSeekPiece(
+    from: Float,
+    to: Float,
+    height: Float,
+    playedX: Float,
+    downloadedX: Float?,
+    scrubbedX: Float?,
+    playedColor: Color,
+) {
     val top = (size.height - height) / 2f
     fun fill(upTo: Float, color: Color) {
         val end = minOf(to, upTo)
@@ -263,7 +275,7 @@ private fun DrawScope.drawSeekPiece(from: Float, to: Float, height: Float, playe
         fill(to, VideoPlayerTokens.SegmentColor)
         downloadedX?.let { fill(it, VideoPlayerTokens.DownloadedColor) }
         scrubbedX?.let { fill(it, VideoPlayerTokens.ScrubbedColor) }
-        fill(playedX, VideoPlayerTokens.Accent)
+        fill(playedX, playedColor)
     }
 }
 
