@@ -8,12 +8,16 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.ViewConfiguration
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -219,6 +223,15 @@ class PlaybackService : MediaSessionService() {
         return tasteShuffle.order(items.map { item -> item.idInSpace?.takeIf { item.space == PlaybackSpace.Library } })
     }
 
+    // Through the session's player, and only where its commands allow, as media3's own answer to these taps is.
+    private val headsetTaps = HeadsetTaps(serviceScope, ViewConfiguration.getDoubleTapTimeout().toLong()) { taps ->
+        when (taps) {
+            1 -> Util.handlePlayPauseButtonAction(forwardingPlayer)
+            2 -> if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT)) forwardingPlayer.seekToNext()
+            else -> if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS)) forwardingPlayer.seekToPrevious()
+        }
+    }
+
     private val sessionCallback = object : MediaSession.Callback {
         override fun onSetMediaItems(
             mediaSession: MediaSession,
@@ -229,6 +242,22 @@ class PlaybackService : MediaSessionService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             arrivingQueue = mediaItems
             return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        }
+
+        // A wired headset's button: any other key is media3's to answer, as is a press with nothing in the queue - see
+        // onPlaybackResumption.
+        override fun onMediaButtonEvent(
+            session: MediaSession,
+            controllerInfo: MediaSession.ControllerInfo,
+            intent: Intent,
+        ): Boolean {
+            val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+            if (event.action != KeyEvent.ACTION_DOWN) return false
+            val isCounted = event.isWiredHeadsetTap && event.repeatCount == 0 &&
+                controllerInfo.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION &&
+                exoPlayer.mediaItemCount > 0
+            if (isCounted) headsetTaps.tap() else headsetTaps.flush()
+            return isCounted
         }
 
         override fun onConnect(
