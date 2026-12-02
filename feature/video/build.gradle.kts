@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(project(":core:data"))
+    // The translator of subtitles - the one captions are translated by as they download.
+    implementation(project(":core:downloader"))
     implementation(project(":core:datastore"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:vault"))

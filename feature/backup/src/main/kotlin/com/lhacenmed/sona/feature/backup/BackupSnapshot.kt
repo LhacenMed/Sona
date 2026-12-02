@@ -94,7 +94,23 @@ data class BackedUpResumePosition(
     val positionMs: Long,
 )
 
-/** What was settled on for a video's subtitles, with [attachedFile] the backup's own copy of the file attached to it. */
+@Serializable
+data class BackedUpWatchedVideo(
+    val path: String,
+    val watchedAt: Long,
+)
+
+/** A place marked in a video. */
+@Serializable
+data class BackedUpVideoBookmark(
+    val path: String,
+    val positionMs: Long,
+)
+
+/**
+ * What was settled on for a video's subtitles, with [attachedFile] the backup's own copy of the file attached to it, and
+ * [translations] those of its subtitles Sona translated: the backup's copy of each, by its language.
+ */
 @Serializable
 data class BackedUpVideoSubtitle(
     val path: String,
@@ -102,6 +118,7 @@ data class BackedUpVideoSubtitle(
     val attachedFile: String?,
     val offsetMs: Long,
     val choice: String?,
+    val translations: Map<String, String> = emptyMap(),
 )
 
 /** How often each moment of a video was watched - see `ReplayHeatmap` - its bytes [playedMs] in Base64. */

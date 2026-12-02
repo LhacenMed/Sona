@@ -7,7 +7,10 @@ import androidx.media3.common.text.Cue
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.datastore.VideoSettings
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
+import com.lhacenmed.sona.core.designsystem.component.dialog.displayLanguageName
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.downloader.CaptionLine
+import com.lhacenmed.sona.core.downloader.srtOf
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.VideoSubtitle
 import com.lhacenmed.sona.core.model.VideoSubtitleStore
@@ -38,14 +41,21 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The video being watched, the [store] its space keeps its subtitles in, and whether files beside it are looked for. */
-internal data class WatchedVideo(val track: Track, val store: VideoSubtitleStore, val looksBesideIt: Boolean)
+/**
+ * The video being watched, and the [store] its space keeps its subtitles in. A Private Folder video's - [isPrivate] - are
+ * neither looked for beside it, where its file no longer is, nor sent out to be translated.
+ */
+internal data class WatchedVideo(val track: Track, val store: VideoSubtitleStore, val isPrivate: Boolean)
 
 /** What the current video could show and shows of subtitles. */
 internal data class SubtitleUiState(
     val attached: SubtitleFile? = null,
     val sideFiles: List<SubtitleFile> = emptyList(),
+    /** Added in a language - got from the video's page, or translated - one to a language, by its name. */
+    val translations: List<SubtitleFile> = emptyList(),
     val tracks: List<MediaTrack> = emptyList(),
+    /** Whether subtitles can be added in a language - not to a Private Folder video. */
+    val canAddLanguage: Boolean = false,
     val source: SubtitleSource = SubtitleSource.Off,
     val offsetMs: Long = 0L,
     /** The lines of the file in [source], once read. */
@@ -58,14 +68,19 @@ private data class LoadedVideo(
     val stored: VideoSubtitle,
     val attached: SubtitleFile?,
     val sideFiles: List<SubtitleFile>,
+    val translations: List<SubtitleFile>,
 )
+
+/** How long a translated line with no end of its own is shown: the stretch of a subtitle file that runs to the video's end. */
+private const val OPEN_ENDED_LINE_US = 5_000_000L
 
 /** The lines read from [subtitle]. */
 private class ReadSubtitle(val subtitle: SubtitleFile, val timeline: SubtitleTimeline<Cue>?)
 
 /**
  * The subtitles of whichever video is watched: what it has, which of those it shows, and everything the user changes
- * about them - each kept with the video as it is changed.
+ * about them - each kept with the video as it is changed. [captionsIn] gets it subtitles in a language: from its page,
+ * else made from [its own][CaptionLine] it is handed - see `VideoCaptions`.
  *
  * Lines from a file are read here and shown against the player's position, leaving the player out of it - nothing
  * changes in the queue or stops the picture, whether a file is attached, chosen or moved in time. Only the file's own
@@ -79,6 +94,7 @@ internal class SubtitleSession(
     playback: Flow<VideoPlaybackState>,
     private val settings: VideoSettings,
     private val watched: Flow<WatchedVideo?>,
+    private val captionsIn: suspend (language: String, own: suspend () -> List<CaptionLine>?) -> List<CaptionLine>?,
 ) {
     private val loaded = MutableStateFlow<LoadedVideo?>(null)
 
@@ -102,8 +118,10 @@ internal class SubtitleSession(
         SubtitleUiState(
             attached = loaded.attached,
             sideFiles = loaded.sideFiles,
+            translations = loaded.translations,
             tracks = tracks,
-            source = chooseSubtitleSource(loaded.stored.choice, loaded.attached, loaded.sideFiles, tracks, isOn, language),
+            canAddLanguage = !loaded.video.isPrivate,
+            source = chooseSubtitleSource(loaded.stored.choice, loaded.attached, loaded.sideFiles, loaded.translations, tracks, isOn, language),
             offsetMs = loaded.stored.offsetMs,
         )
     }.stateIn(scope, SharingStarted.Eagerly, null)
@@ -180,19 +198,40 @@ internal class SubtitleSession(
     fun copy(source: SubtitleSource) {
         val current = loaded.value ?: return
         scope.launch {
-            val transcript = withContext(Dispatchers.IO) {
-                val stretches = when (source) {
-                    is SubtitleSource.FromFile -> timelineOf(source.subtitle)?.sorted
-                    is SubtitleSource.Embedded -> embeddedSubtitleOf(context, current.video.track.contentUri, source.track.indexInType)
-                    SubtitleSource.Off, SubtitleSource.PlayerDefault -> null
-                }
-                stretches?.let(::transcriptOf)?.ifEmpty { null }
-            }
+            val transcript = withContext(Dispatchers.IO) { stretchesOf(current, source)?.let(::transcriptOf)?.ifEmpty { null } }
             if (transcript == null) {
                 context.toast(R.string.video_subtitle_copy_failed)
             } else {
                 context.copyToClipboard(transcript, context.getString(R.string.video_subtitle_copied))
             }
+        }
+    }
+
+    /**
+     * Adds the video's subtitles in [language] and shows them - see [captionsIn] - every line at its time, made from the
+     * subtitle showing where one must be: kept with the video as a subtitle of its own, named by its language, in place of
+     * any added in it before. Said as it starts, and said where none can be had.
+     */
+    fun addLanguage(language: String) {
+        val current = loaded.value?.takeUnless { it.video.isPrivate } ?: return
+        val id = current.video.track.id
+        val own = state.value.let { it.source.takeIf { source -> source is SubtitleSource.FromFile || source is SubtitleSource.Embedded } ?: ownSourceOf(it) }
+        val name = displayLanguageName(language)
+        scope.launch {
+            context.toast(context.getString(R.string.video_subtitle_getting, name))
+            val made = withContext(Dispatchers.IO) {
+                captionsIn(language) { own?.let { captionLinesOf(current, it) } }?.let { lines -> write(current, language, lines) }
+            }
+            if (made == null) {
+                context.toast(context.getString(R.string.video_subtitle_get_failed, name))
+                return@launch
+            }
+            val now = loaded.updateAndGet { loaded ->
+                loaded?.takeIf { it.video.track.id == id }?.copy(translations = (loaded.translations.filter { it.language != language } + made).sortedBy { it.name })
+                    ?: loaded
+            }
+            // Shown only on the video it was made for, should the queue have moved on meanwhile.
+            if (now?.video?.track?.id == id) choose(SubtitleSource.FromFile(made))
         }
     }
 
@@ -221,8 +260,44 @@ internal class SubtitleSession(
             video = video,
             stored = stored,
             attached = stored.attachedName?.let { attachedFileOf(video, it) },
-            sideFiles = if (video.looksBesideIt) sideFilesOf(video.track) else emptyList(),
+            sideFiles = if (video.isPrivate) emptyList() else sideFilesOf(video.track),
+            translations = video.store.translationFiles(video.track.id).map { (language, file) -> translationFileOf(language, file) }.sortedBy { it.name },
         )
+    }
+
+    /** The lines of [source] - a file's, or one of the video's own tracks, read whole - or null where they cannot be read. Blocks. */
+    private fun stretchesOf(current: LoadedVideo, source: SubtitleSource): List<TimedCues<Cue>>? = when (source) {
+        is SubtitleSource.FromFile -> timelineOf(source.subtitle)?.sorted
+        is SubtitleSource.Embedded -> embeddedSubtitleOf(context, current.video.track.contentUri, source.track.indexInType)
+        SubtitleSource.Off, SubtitleSource.PlayerDefault -> null
+    }
+
+    /** The video's own subtitle a language is made from, while none shows: its attached file, one beside it, or its own track. */
+    private fun ownSourceOf(state: SubtitleUiState): SubtitleSource? =
+        (state.attached ?: state.sideFiles.firstOrNull())?.let(SubtitleSource::FromFile)
+            ?: state.tracks.firstOrNull { !it.isForced }?.let(SubtitleSource::Embedded)
+
+    /** [source]'s lines with their text - every stretch's at its times - none where it has no text, as a track of pictures. Blocks. */
+    private fun captionLinesOf(current: LoadedVideo, source: SubtitleSource): List<CaptionLine> =
+        stretchesOf(current, source).orEmpty().mapNotNull { stretch ->
+            val text = stretch.cues.mapNotNull { it.text?.toString()?.trim()?.ifEmpty { null } }.joinToString("\n")
+            // A last stretch running to the end of the video is shown, as it was, until a while after it starts.
+            val endUs = stretch.endUs ?: (stretch.startUs + OPEN_ENDED_LINE_US)
+            CaptionLine(stretch.startUs / 1000, endUs / 1000, text).takeIf { text.isNotEmpty() }
+        }
+
+    /** [lines], written as [current]'s video's subtitles in [language] - SubRip - in place of any before; null where they cannot be. Blocks. */
+    private fun write(current: LoadedVideo, language: String, lines: List<CaptionLine>): SubtitleFile? {
+        val target = current.video.store.translationFile(current.video.track.id, language)
+        val incoming = File(target.path + ".incoming")
+        return try {
+            incoming.writeText(srtOf(lines))
+            if (incoming.renameTo(target)) translationFileOf(language, target) else null
+        } catch (_: IOException) {
+            null
+        } finally {
+            incoming.delete()
+        }
     }
 
     /** The subtitles beside [track]'s file - none where the app may not list its folder, without all-files access. */
@@ -232,14 +307,17 @@ internal class SubtitleSession(
         val siblings = runCatching { folder.list() }.getOrNull()?.toList().orEmpty()
         return sideSubtitlesOf(videoFile.name, siblings).map { side ->
             val file = File(folder, side.fileName)
-            SubtitleFile(file, side.fileName, side.language, isAttached = false, modifiedAt = file.lastModified())
+            SubtitleFile(file, side.fileName, side.language, SubtitleFileKind.BESIDE, modifiedAt = file.lastModified())
         }
     }
 
     private fun attachedFileOf(video: WatchedVideo, name: String): SubtitleFile? {
         val file = video.store.attachedFile(video.track.id, name)
-        return SubtitleFile(file, name, language = null, isAttached = true, modifiedAt = file.lastModified()).takeIf { file.isFile }
+        return SubtitleFile(file, name, language = null, SubtitleFileKind.ATTACHED, modifiedAt = file.lastModified()).takeIf { file.isFile }
     }
+
+    private fun translationFileOf(language: String, file: File) =
+        SubtitleFile(file, displayLanguageName(language), language, SubtitleFileKind.TRANSLATION, modifiedAt = file.lastModified())
 
     private suspend fun readTimeline(subtitle: SubtitleFile): SubtitleTimeline<Cue>? {
         val timeline = withContext(Dispatchers.IO) { timelineOf(subtitle) }

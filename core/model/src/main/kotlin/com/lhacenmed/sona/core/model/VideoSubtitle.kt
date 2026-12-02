@@ -32,4 +32,27 @@ interface VideoSubtitleStore {
     fun deleteAttachedFile(videoId: Long) {
         directory.listFiles { file -> file.nameWithoutExtension == videoId.toString() }?.forEach(File::delete)
     }
+
+    /** The video [videoId]'s subtitles translated into [language], made by Sona - `7.fr.srt` - beside its attached file. */
+    fun translationFile(videoId: Long, language: String): File = File(directory, "$videoId.$language.$TRANSLATION_EXTENSION")
+
+    /** Every translation made for the video [videoId], by its language - see [translationFile]. */
+    fun translationFiles(videoId: Long): Map<String, File> =
+        directory.listFiles { file -> file.extension == TRANSLATION_EXTENSION }.orEmpty()
+            .mapNotNull { file ->
+                // `7.fr` - never `7`, the attached file's own name, nor another video's `17.fr`.
+                val language = file.nameWithoutExtension.takeIf { it.startsWith("$videoId.") }?.substringAfter('.')
+                language?.takeIf { it.isNotEmpty() && '.' !in it }?.let { it to file }
+            }
+            .toMap()
+
+    /** Removes every file kept for the video [videoId] - its attached file and its translations - as it is deleted. */
+    fun deleteFiles(videoId: Long) {
+        deleteAttachedFile(videoId)
+        translationFiles(videoId).values.forEach(File::delete)
+    }
+
+    private companion object {
+        const val TRANSLATION_EXTENSION = "srt"
+    }
 }

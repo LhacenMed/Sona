@@ -44,6 +44,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.dialog.TranslateDialog
 import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.feature.video.panel.AboutPanel
 import com.lhacenmed.sona.feature.video.panel.ChaptersPanel
@@ -182,6 +184,8 @@ internal fun VideoPlayerScreen(
     val brightness = rememberWindowBrightness()
     val volume = rememberDeviceMusicVolumeController()
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
+    // Which language to add subtitles in is being asked - see TranslateDialog.
+    var isAddingLanguage by remember { mutableStateOf(false) }
     val drag = remember { DragProgress() }
     // Held for the screenshot button and the scrubbing preview, which read the frame straight off it.
     val surface = remember { arrayOfNulls<SurfaceView>(1) }
@@ -437,6 +441,16 @@ internal fun VideoPlayerScreen(
             chapters = chapters,
         )
 
+        // Over the panel, in the app's own colours rather than the panel's.
+        if (isAddingLanguage) {
+            TranslateDialog(
+                title = stringResource(DesignR.string.action_add_language),
+                excluded = subtitles.translations.mapNotNullTo(HashSet()) { it.language },
+                onTranslate = viewModel.subtitles::addLanguage,
+                onDismiss = { isAddingLanguage = false },
+            )
+        }
+
         PlayerPanelHost(panel, isLandscape) { shown ->
             val close = { panel = null }
             when (shown) {
@@ -448,6 +462,10 @@ internal fun VideoPlayerScreen(
                     onSelectSubtitle = viewModel.subtitles::choose,
                     onCopySubtitle = viewModel.subtitles::copy,
                     onAddFile = { subtitleFilePicker.launch(arrayOf("*/*")) },
+                    // Something to get them from: the page the video came from, or a subtitle of its own.
+                    onAddLanguage = { isAddingLanguage = true }.takeIf {
+                        subtitles.canAddLanguage && (playback.sourceUrl != null || subtitles.attached != null || subtitles.sideFiles.isNotEmpty() || subtitles.tracks.isNotEmpty())
+                    },
                     onTextSizeChange = viewModel::onSubtitleTextSizeChange,
                     onOffsetChange = viewModel.subtitles::setOffset,
                     onClose = close,

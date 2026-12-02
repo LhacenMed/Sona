@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.SavedStateHandle
 import com.lhacenmed.sona.core.data.LibrarySubtitleStore
+import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
 import com.lhacenmed.sona.core.datastore.VideoAspect
 import com.lhacenmed.sona.core.datastore.VideoOrientation
@@ -21,6 +22,7 @@ import com.lhacenmed.sona.core.designsystem.theme.appTypefaceOf
 import android.graphics.Typeface
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.downloader.VideoCaptions
 import com.lhacenmed.sona.core.vault.VaultRepository
 import com.lhacenmed.sona.feature.playback.MediaTrack
 import com.lhacenmed.sona.feature.playback.PlaybackController
@@ -91,6 +93,8 @@ class VideoPlayerViewModel @Inject constructor(
     private val playerStyleSettings: PlayerStyleSettings,
     private val equalizer: SonaEqualizer,
     librarySubtitles: LibrarySubtitleStore,
+    videoCaptions: VideoCaptions,
+    downloadSettings: DownloadSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -169,9 +173,11 @@ class VideoPlayerViewModel @Inject constructor(
         settings = videoSettings,
         watched = playback.map { state ->
             state.current?.let { track ->
-                WatchedVideo(track, if (state.isPrivate) vault.videoSubtitles else librarySubtitles, looksBesideIt = !state.isPrivate)
+                WatchedVideo(track, if (state.isPrivate) vault.videoSubtitles else librarySubtitles, isPrivate = state.isPrivate)
             }
         },
+        // Got as its download would get them, from the page it came from - see VideoPlaybackState.sourceUrl.
+        captionsIn = { language, own -> videoCaptions.inLanguage(playback.value.sourceUrl, language, downloadSettings.preferences.value, own) },
     )
 
     /** The lines of the file's own subtitle track - see [VideoPlayback.subtitleCues]. */

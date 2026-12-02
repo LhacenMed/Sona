@@ -74,6 +74,8 @@
     <string name="video_track_forced">Forced</string>
     <string name="video_subtitle_failed">Couldn\'t read this subtitle file</string>
     <string name="video_subtitle_copy">Copy subtitles</string>
+    <string name="video_subtitle_getting">Getting subtitles in %1$s…</string>
+    <string name="video_subtitle_get_failed">Couldn\'t get subtitles in %1$s. Check your connection and try again.</string>
     <string name="video_subtitle_copied">Subtitles copied</string>
     <string name="video_subtitle_copy_failed">Couldn\'t copy these subtitles</string>
     <string name="video_subtitle_size">Size</string>

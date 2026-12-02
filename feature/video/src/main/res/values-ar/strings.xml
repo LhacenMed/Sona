@@ -83,6 +83,8 @@
     <string name="video_track_forced">إجباري</string>
     <string name="video_subtitle_failed">تعذّرت قراءة ملف الترجمة هذا</string>
     <string name="video_subtitle_copy">نسخ الترجمة</string>
+    <string name="video_subtitle_getting">جارٍ جلب الترجمة بـ%1$s…</string>
+    <string name="video_subtitle_get_failed">تعذّر جلب الترجمة بـ%1$s. تحقّق من اتصالك وحاول مرة أخرى.</string>
     <string name="video_subtitle_copied">تم نسخ الترجمة</string>
     <string name="video_subtitle_copy_failed">تعذّر نسخ هذه الترجمة</string>
     <string name="video_subtitle_size">الحجم</string>

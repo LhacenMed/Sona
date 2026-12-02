@@ -27,7 +27,7 @@ class LibrarySubtitleStore @Inject constructor(
     /** Lets go of everything kept for the videos [videoIds], which the user has deleted. */
     suspend fun forget(videoIds: Collection<Long>) {
         videoIds.chunked(MAX_BIND_ARGS).forEach { dao.deleteByIds(it) }
-        videoIds.forEach(::deleteAttachedFile)
+        videoIds.forEach(::deleteFiles)
     }
 
     private companion object {

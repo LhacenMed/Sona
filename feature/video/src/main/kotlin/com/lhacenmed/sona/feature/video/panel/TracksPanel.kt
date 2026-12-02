@@ -36,13 +36,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.feature.playback.MediaTrack
 import com.lhacenmed.sona.feature.video.PlayerText
 import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 import com.lhacenmed.sona.feature.video.VideoPlayerType
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.feature.video.displayName
 import com.lhacenmed.sona.feature.video.formatSubtitleOffset
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleSource
@@ -65,6 +66,8 @@ internal fun ColumnScope.TracksPanel(
     onSelectSubtitle: (SubtitleSource) -> Unit,
     onCopySubtitle: (SubtitleSource) -> Unit,
     onAddFile: () -> Unit,
+    /** Null where subtitles cannot be added in a language - see [SubtitleUiState.canAddLanguage] - which leaves it out. */
+    onAddLanguage: (() -> Unit)?,
     onTextSizeChange: (SubtitleTextSize) -> Unit,
     onOffsetChange: (Long) -> Unit,
     onClose: () -> Unit,
@@ -84,6 +87,7 @@ internal fun ColumnScope.TracksPanel(
             PanelSectionTitle(stringResource(R.string.video_tracks_subtitles))
             SubtitleChoices(subtitles, onSelectSubtitle, onCopySubtitle)
             PanelActionRow(SonaIcons.Add, stringResource(R.string.video_tracks_add_file), onAddFile, color = VideoPlayerTokens.TertiaryContent)
+            onAddLanguage?.let { PanelActionRow(SonaIcons.Translate, stringResource(DesignR.string.action_add_language), it, color = VideoPlayerTokens.TertiaryContent) }
         }
     }
     PanelDivider()
@@ -112,7 +116,7 @@ private fun SubtitleChoices(subtitles: SubtitleUiState, onSelect: (SubtitleSourc
         isChosen = source == SubtitleSource.Off || isDefaultShowingNothing,
         onClick = { onSelect(SubtitleSource.Off) },
     )
-    (listOfNotNull(subtitles.attached) + subtitles.sideFiles).forEach { file ->
+    (listOfNotNull(subtitles.attached) + subtitles.sideFiles + subtitles.translations).forEach { file ->
         val fileSource = SubtitleSource.FromFile(file)
         PanelChoiceRow(
             label = file.name,

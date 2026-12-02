@@ -119,7 +119,7 @@ class LibraryMergeTest {
     @Test
     fun `a video's subtitle comes from the backup only where the device has none, and only for a video it has`() {
         val here = BackedUpVideoSubtitle("/m/a.mp3", attachedName = "a.srt", attachedFile = "1", offsetMs = 500L, choice = "attached")
-        val fresh = BackedUpVideoSubtitle("/m/b.mp3", attachedName = "b.srt", attachedFile = "2", offsetMs = -100L, choice = "attached")
+        val fresh = BackedUpVideoSubtitle("/m/b.mp3", attachedName = "b.srt", attachedFile = "2", offsetMs = -100L, choice = "attached", translations = mapOf("fr" to "2.fr"))
         val absent = BackedUpVideoSubtitle("/m/gone.mp3", attachedName = "c.srt", attachedFile = "3", offsetMs = 0L, choice = null)
         val library = BackupLibrary(emptyList(), emptyList(), emptyList(), emptyList(), resumePositions = emptyList(), media = emptyList(), videoSubtitles = listOf(here, fresh, absent))
         val device = LocalLibrary(emptyList(), arrangedLists = emptySet(), playStats = emptyMap(), resumePositionTrackIds = emptySet(), videoSubtitleTrackIds = setOf(1L))
@@ -129,6 +129,7 @@ class LibraryMergeTest {
         assertEquals(2L, merged.subtitle.trackId)
         assertEquals(-100L, merged.subtitle.offsetMs)
         assertEquals("2", merged.attachedFile)
+        assertEquals(mapOf("fr" to "2.fr"), merged.translations)
     }
 
     @Test

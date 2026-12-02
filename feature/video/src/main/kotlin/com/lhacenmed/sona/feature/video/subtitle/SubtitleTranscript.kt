@@ -25,6 +25,7 @@ import java.io.EOFException
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 
 /**
  * Every line of [stretches] as text, in the order they are said: one to a line, and a line said again straight after
@@ -51,9 +52,7 @@ internal fun transcriptOf(stretches: List<TimedCues<Cue>>): String {
 internal fun embeddedSubtitleOf(context: Context, uri: Uri, indexInType: Int): List<TimedCues<Cue>>? = try {
     context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
         FileInputStream(descriptor.fileDescriptor).channel.use { channel ->
-            val reader = DataReader { buffer, offset, length ->
-                channel.read(ByteBuffer.wrap(buffer, offset, length)).let { if (it < 0) C.RESULT_END_OF_INPUT else it }
-            }
+            val reader = BufferedChannelReader(channel)
             val size = channel.size()
             var input: ExtractorInput = DefaultExtractorInput(reader, 0, size)
             val extractor = DefaultExtractorsFactory().setTextTrackTranscodingEnabled(true)
@@ -68,7 +67,7 @@ internal fun embeddedSubtitleOf(context: Context, uri: Uri, indexInType: Int): L
                     when (extractor.read(input, position)) {
                         Extractor.RESULT_END_OF_INPUT -> break
                         Extractor.RESULT_SEEK -> {
-                            channel.position(position.position)
+                            reader.seekTo(position.position)
                             input = DefaultExtractorInput(reader, position.position, size)
                         }
                     }
@@ -83,6 +82,41 @@ internal fun embeddedSubtitleOf(context: Context, uri: Uri, indexInType: Int): L
     null
 } catch (_: SecurityException) {
     null
+}
+
+/**
+ * [channel] read through a buffer of its own. The extractors pass over every byte of the tracks they do not keep - the
+ * video's and the sound's, nearly the whole file - a few kilobytes at a time; read straight from the file, each of those
+ * is a call into the system, which made reading a long video's subtitles take seconds. Read ahead in large steps instead.
+ */
+@OptIn(UnstableApi::class)
+internal class BufferedChannelReader(private val channel: FileChannel) : DataReader {
+    private val buffer = ByteBuffer.allocate(READ_AHEAD_BYTES).apply { limit(0) }
+
+    /** Goes on reading from [position] of the file, what was read ahead of the old one let go. */
+    fun seekTo(position: Long) {
+        channel.position(position)
+        buffer.limit(0)
+    }
+
+    override fun read(target: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        if (!buffer.hasRemaining()) {
+            // A read as large as the buffer gains nothing from it: straight into its place.
+            if (length >= READ_AHEAD_BYTES) return channel.read(ByteBuffer.wrap(target, offset, length)).let { if (it < 0) C.RESULT_END_OF_INPUT else it }
+            buffer.clear()
+            val read = channel.read(buffer)
+            buffer.flip()
+            if (read < 0) return C.RESULT_END_OF_INPUT
+        }
+        val count = minOf(length, buffer.remaining())
+        buffer.get(target, offset, count)
+        return count
+    }
+
+    internal companion object {
+        const val READ_AHEAD_BYTES = 512 * 1024
+    }
 }
 
 @OptIn(UnstableApi::class)

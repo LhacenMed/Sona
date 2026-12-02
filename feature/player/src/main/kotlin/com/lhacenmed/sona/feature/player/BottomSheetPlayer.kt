@@ -386,7 +386,10 @@ internal fun BottomSheetPlayer(
         }
     }
 
+    // Here, where it outlasts the menu that asks it: Android answers once the menu has closed.
+    val translateLyrics = rememberLyricsTranslation(lyricsViewModel)
     if (track != null && lyrics.isMenuShown) {
+        val lyricsText by remember(track) { lyricsViewModel.lyrics(track) }.collectAsStateWithLifecycle(initialValue = "")
         LyricsMenuSheet(
             track = track,
             isFavorite = uiState.isCurrentTrackFavorite,
@@ -402,6 +405,8 @@ internal fun BottomSheetPlayer(
             showPlayerControls = lyrics.showsPlayerControls,
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
             onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
+            // Sent out to be translated only where its words may go online - as the web is searched for them.
+            onTranslateLyrics = if (lyricsText.isNotBlank() && LocalLyricsWebSearch.current != null) ({ language -> translateLyrics(track, language) }) else null,
             onDismissRequest = lyrics::hideMenu,
         )
     }

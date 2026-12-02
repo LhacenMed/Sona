@@ -382,7 +382,7 @@ class VaultRepository @Inject internal constructor(
     suspend fun delete(item: VaultItem) = withContext(Dispatchers.IO) {
         itemDao.delete(item)
         files.delete(item)
-        videoSubtitles.deleteAttachedFile(item.id)
+        videoSubtitles.deleteFiles(item.id)
     }
 
     /** So an answer is told apart by its words alone, not by case or stray spaces. */

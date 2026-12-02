@@ -25,10 +25,14 @@ data class LocalLibrary(
     val replayHeatmapTrackIds: Set<Long> = emptySet(),
 )
 
-/** What a video has no subtitle settled on yet takes from a backup, with the backup's copy of its attached file, if any. */
+/**
+ * What a video has no subtitle settled on yet takes from a backup, with the backup's copy of its attached file, if any,
+ * and of each of its translations, by language.
+ */
 data class NewVideoSubtitle(
     val subtitle: VideoSubtitleEntity,
     val attachedFile: String?,
+    val translations: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -164,6 +168,7 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
                 NewVideoSubtitle(
                     subtitle = VideoSubtitleEntity(trackId, subtitle.attachedName, subtitle.offsetMs, subtitle.choice),
                     attachedFile = subtitle.attachedFile,
+                    translations = subtitle.translations,
                 )
             }
         }.distinctBy { it.subtitle.trackId },

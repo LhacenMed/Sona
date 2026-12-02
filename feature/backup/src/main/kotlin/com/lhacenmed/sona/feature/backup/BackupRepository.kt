@@ -214,6 +214,8 @@ class BackupRepository @Inject constructor(
             val file = row.attachedName?.let { librarySubtitles.attachedFile(row.trackId, it) }
             file?.takeIf { it.isFile }?.let { row.trackId to it }
         }.toMap()
+        // Each kept in the backup as `7.fr`, beside the attached file's `7`.
+        val translationFiles = videoSubtitleRows.associate { row -> row.trackId to librarySubtitles.translationFiles(row.trackId) }
         val library = BackupLibrary(
             playlists = playlists.map { playlist ->
                 BackedUpPlaylist(
@@ -249,6 +251,7 @@ class BackupRepository @Inject constructor(
                         attachedFile = row.trackId.toString().takeIf { row.trackId in subtitleFiles },
                         offsetMs = row.offsetMs,
                         choice = row.choice,
+                        translations = translationFiles[row.trackId].orEmpty().mapValues { (language, _) -> "${row.trackId}.$language" },
                     )
                 }
             },
@@ -261,6 +264,9 @@ class BackupRepository @Inject constructor(
         val files = buildMap<String, () -> InputStream?> {
             coverFiles.forEach { (playlistId, file) -> put(BackupEntries.cover(playlistId.toString())) { file.inputStream() } }
             subtitleFiles.forEach { (trackId, file) -> put(BackupEntries.subtitle(trackId.toString())) { file.inputStream() } }
+            translationFiles.forEach { (trackId, files) ->
+                files.forEach { (language, file) -> put(BackupEntries.subtitle("$trackId.$language")) { file.inputStream() } }
+            }
             playerStyleSettings.appearance.value.customBackground.imageUri?.let { uri ->
                 // An image picked before copies were kept is read through its grant, as long as that still holds.
                 put(BackupEntries.BACKGROUND) { runCatching { context.contentResolver.openInputStream(Uri.parse(uri)) }.getOrNull() }
@@ -618,6 +624,9 @@ class BackupRepository @Inject constructor(
         }
         // As with the covers: copied in first, and a subtitle whose file the backup does not hold is written without one.
         val videoSubtitles = plan.videoSubtitles.map { new ->
+            new.translations.forEach { (language, name) ->
+                contents.file(BackupEntries.subtitle(name))?.copyTo(librarySubtitles.translationFile(new.subtitle.trackId, language), overwrite = true)
+            }
             val copy = new.attachedFile?.let { contents.file(BackupEntries.subtitle(it)) }
             val name = new.subtitle.attachedName
             if (copy != null && name != null) {

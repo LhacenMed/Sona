@@ -9,9 +9,10 @@ import org.junit.Test
 
 class SubtitleSourceTest {
 
-    private val attached = SubtitleFile(File("7.srt"), "Film.srt", null, isAttached = true, modifiedAt = 0L)
-    private val beside = SubtitleFile(File("Film.srt"), "Film.srt", null, isAttached = false, modifiedAt = 0L)
-    private val besideArabic = SubtitleFile(File("Film.ar.srt"), "Film.ar.srt", "ar", isAttached = false, modifiedAt = 0L)
+    private val attached = SubtitleFile(File("7.srt"), "Film.srt", null, kind = SubtitleFileKind.ATTACHED, modifiedAt = 0L)
+    private val beside = SubtitleFile(File("Film.srt"), "Film.srt", null, kind = SubtitleFileKind.BESIDE, modifiedAt = 0L)
+    private val besideArabic = SubtitleFile(File("Film.ar.srt"), "Film.ar.srt", "ar", kind = SubtitleFileKind.BESIDE, modifiedAt = 0L)
+    private val french = SubtitleFile(File("7.fr.srt"), "French", "fr", kind = SubtitleFileKind.TRANSLATION, modifiedAt = 0L)
     private val english = track(trackIndex = 0, language = "en")
     private val arabic = track(trackIndex = 1, language = "ara")
     private val forcedArabic = track(trackIndex = 2, language = "ar", isForced = true)
@@ -23,16 +24,17 @@ class SubtitleSourceTest {
         choice: String? = null,
         attached: SubtitleFile? = null,
         sideFiles: List<SubtitleFile> = emptyList(),
+        translations: List<SubtitleFile> = emptyList(),
         tracks: List<MediaTrack> = emptyList(),
         isOn: Boolean = true,
         language: String? = null,
-    ) = chooseSubtitleSource(choice, attached, sideFiles, tracks, isOn, language)
+    ) = chooseSubtitleSource(choice, attached, sideFiles, translations, tracks, isOn, language)
 
     @Test
     fun `what the user picked for a video holds whatever else there is`() {
         assertEquals(SubtitleSource.Off, choose(SubtitleSource.Off.storedChoice, attached, listOf(beside), isOn = true))
         val picked = SubtitleSource.Embedded(english)
-        assertEquals(picked, choose(picked.storedChoice, attached, listOf(beside), listOf(english), isOn = false))
+        assertEquals(picked, choose(picked.storedChoice, attached, listOf(beside), tracks = listOf(english), isOn = false))
         val pickedFile = SubtitleSource.FromFile(besideArabic)
         assertEquals(pickedFile, choose(pickedFile.storedChoice, attached, listOf(beside, besideArabic), isOn = false))
     }
@@ -62,6 +64,18 @@ class SubtitleSourceTest {
         assertEquals(SubtitleSource.Embedded(arabic), choose(tracks = listOf(english, forcedArabic, arabic), language = "ar"))
         assertEquals(SubtitleSource.PlayerDefault, choose(tracks = listOf(english, arabic)))
         assertEquals(SubtitleSource.PlayerDefault, choose(tracks = listOf(forcedArabic), language = "ar"))
+    }
+
+    @Test
+    fun `a translation is kept by its language, and comes after a file beside the video in it, before any other`() {
+        val picked = SubtitleSource.FromFile(french)
+        assertEquals("translation:fr", picked.storedChoice)
+        assertEquals(picked, choose(picked.storedChoice, attached, listOf(beside), listOf(french)))
+        // Made again on another device, under another video id, it is still the one picked.
+        val restored = french.copy(file = File("42.fr.srt"))
+        assertEquals(SubtitleSource.FromFile(restored), choose(picked.storedChoice, translations = listOf(restored)))
+        assertEquals(SubtitleSource.FromFile(french), choose(sideFiles = listOf(beside), translations = listOf(french), language = "fr"))
+        assertEquals(SubtitleSource.FromFile(besideArabic), choose(sideFiles = listOf(besideArabic), translations = listOf(french), language = "ar"))
     }
 
     @Test

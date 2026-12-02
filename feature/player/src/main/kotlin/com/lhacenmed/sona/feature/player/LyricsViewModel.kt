@@ -8,6 +8,7 @@ import com.lhacenmed.sona.core.datastore.LyricsSettings
 import com.lhacenmed.sona.core.datastore.Setting
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.tageditor.TrackTagsRepository
+import com.lhacenmed.sona.feature.tageditor.lyrics.LyricsTranslator
 import com.lhacenmed.sona.feature.tageditor.lyrics.MissingLyricsFinder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -26,6 +27,7 @@ class LyricsViewModel @Inject constructor(
     private val lyricsSettings: LyricsSettings,
     japaneseDictionary: JapaneseDictionary,
     private val missingLyricsFinder: MissingLyricsFinder,
+    private val lyricsTranslator: LyricsTranslator,
 ) : ViewModel() {
 
     val lyricsClick: StateFlow<Boolean> = lyricsSettings.lyricsClick.state()
@@ -61,6 +63,9 @@ class LyricsViewModel @Inject constructor(
 
     /** Looks for [track]'s lyrics on the web again, as the user asks - once Sona may change its file. */
     fun findLyrics(track: Track) = missingLyricsFinder.findLyricsNow(track)
+
+    /** Writes [track]'s lyrics into its file in [language], every line at its time - once Sona may change its file. */
+    fun translateLyrics(track: Track, language: String) = lyricsTranslator.translate(track, language)
 
     fun setShowLyricsPlayerControls(enabled: Boolean) {
         viewModelScope.launch { lyricsSettings.setShowLyricsPlayerControls(enabled) }

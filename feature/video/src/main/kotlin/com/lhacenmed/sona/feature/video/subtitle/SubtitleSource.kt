@@ -4,13 +4,25 @@ import com.lhacenmed.sona.feature.playback.MediaTrack
 import java.io.File
 import java.util.Locale
 
-/** A subtitle file a video can show: the one attached to it, or one lying beside it. */
+/** Where a subtitle file a video can show comes from. */
+internal enum class SubtitleFileKind {
+    /** Picked by the user, its copy kept by Sona - one to a video. */
+    ATTACHED,
+
+    /** Lying beside the video, as `Film.ar.srt` beside `Film.mkv`. */
+    BESIDE,
+
+    /** Added by Sona in a language - got from the video's page, or translated from its own - one to a language, named by it. */
+    TRANSLATION,
+}
+
+/** A subtitle file a video can show - see [SubtitleFileKind]. */
 internal data class SubtitleFile(
     val file: File,
     /** What it is called to the user. */
     val name: String,
     val language: String?,
-    val isAttached: Boolean,
+    val kind: SubtitleFileKind,
     /** When it last changed, so a file replaced under the same name is read again. */
     val modifiedAt: Long,
 )
@@ -32,24 +44,33 @@ private const val CHOICE_ATTACHED = "attached"
 private const val CHOICE_FILE_PREFIX = "file:"
 private const val CHOICE_TRACK_PREFIX = "track:"
 
+/** A translation, by its language rather than its file: a video's id, in its file's name, is not the same on another device. */
+private const val CHOICE_TRANSLATION_PREFIX = "translation:"
+
 /** How this choice is kept with its video - see [com.lhacenmed.sona.core.model.VideoSubtitle.choice]. */
 internal val SubtitleSource.storedChoice: String?
     get() = when (this) {
         SubtitleSource.Off -> CHOICE_OFF
         SubtitleSource.PlayerDefault -> null
-        is SubtitleSource.FromFile -> if (subtitle.isAttached) CHOICE_ATTACHED else CHOICE_FILE_PREFIX + subtitle.file.name
+        is SubtitleSource.FromFile -> when (subtitle.kind) {
+            SubtitleFileKind.ATTACHED -> CHOICE_ATTACHED
+            SubtitleFileKind.BESIDE -> CHOICE_FILE_PREFIX + subtitle.file.name
+            SubtitleFileKind.TRANSLATION -> CHOICE_TRANSLATION_PREFIX + subtitle.language
+        }
         is SubtitleSource.Embedded -> "$CHOICE_TRACK_PREFIX${track.groupIndex}:${track.trackIndex}"
     }
 
 /**
  * What a video shows: what the user picked for it, while that is still there - a file can be gone since. Otherwise
  * decided the way a series should carry on, nothing while the user last turned them off, and else its attached file,
- * a file beside it in [language] or any, or its own track in [language] - the last two as they were last picked.
+ * a file beside it in [language], a translation into [language], any file beside it, or its own track in [language] -
+ * by the language last picked.
  */
 internal fun chooseSubtitleSource(
     choice: String?,
     attached: SubtitleFile?,
     sideFiles: List<SubtitleFile>,
+    translations: List<SubtitleFile>,
     tracks: List<MediaTrack>,
     isOn: Boolean,
     language: String?,
@@ -62,6 +83,10 @@ internal fun chooseSubtitleSource(
             val name = choice.removePrefix(CHOICE_FILE_PREFIX)
             sideFiles.firstOrNull { it.file.name == name }?.let(SubtitleSource::FromFile)
         }
+        choice.startsWith(CHOICE_TRANSLATION_PREFIX) -> {
+            val language = choice.removePrefix(CHOICE_TRANSLATION_PREFIX)
+            translations.firstOrNull { it.language == language }?.let(SubtitleSource::FromFile)
+        }
         choice.startsWith(CHOICE_TRACK_PREFIX) -> {
             val key = choice.removePrefix(CHOICE_TRACK_PREFIX)
             tracks.firstOrNull { "${it.groupIndex}:${it.trackIndex}" == key }?.let(SubtitleSource::Embedded)
@@ -72,6 +97,7 @@ internal fun chooseSubtitleSource(
     if (!isOn) return SubtitleSource.Off
     val file = attached
         ?: sideFiles.firstOrNull { isSameLanguage(it.language, language) }
+        ?: translations.firstOrNull { isSameLanguage(it.language, language) }
         ?: sideFiles.firstOrNull()
     if (file != null) return SubtitleSource.FromFile(file)
     val track = tracks.firstOrNull { !it.isForced && isSameLanguage(it.language, language) }

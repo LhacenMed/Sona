@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
+import com.lhacenmed.sona.core.designsystem.component.dialog.TranslateDialog
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionsSheetHeader
@@ -24,7 +26,8 @@ import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
  * every options sheet in the app is: the track's cover, what the menu is for, its name and artist, then its
  * options.
  *
- * Editing opens the lyrics editor - [onEditLyrics] - and is done with the menu. As with every options sheet, an
+ * Editing opens the lyrics editor - [onEditLyrics] - and is done with the menu; translating asks which language into
+ * first - [onTranslateLyrics]. As with every options sheet, an
  * option that opens a dialog takes the sheet out of sight, and the menu is done once the dialog is; the switch
  * changes in place. The menu is about the track it opened for: should another start playing meanwhile, it
  * closes, rather than edit or retime lyrics that are no longer the ones on screen.
@@ -43,6 +46,8 @@ internal fun LyricsMenuSheet(
     onShowPlayerControlsChange: (Boolean) -> Unit,
     /** Null for lyrics the editor cannot open - a Private Folder item's - which leaves Edit out. */
     onEditLyrics: (() -> Unit)?,
+    /** Null where there are none, or they may not be sent out - a Private Folder item's - which leaves Translate out. */
+    onTranslateLyrics: ((language: String) -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
     val openedForTrackId = rememberSaveable { track.id }
@@ -51,8 +56,11 @@ internal fun LyricsMenuSheet(
         return
     }
     var isSettingSyncOffset by rememberSaveable { mutableStateOf(false) }
+    var isPickingLanguage by rememberSaveable { mutableStateOf(false) }
 
-    if (!isSettingSyncOffset) {
+    if (isPickingLanguage && onTranslateLyrics != null) {
+        TranslateDialog(onTranslate = onTranslateLyrics, onDismiss = onDismissRequest)
+    } else if (!isSettingSyncOffset) {
         SonaBottomSheet(
             onDismissRequest = onDismissRequest,
             header = {
@@ -100,6 +108,13 @@ internal fun LyricsMenuSheet(
                         onEditLyrics()
                         onDismissRequest()
                     },
+                )
+            }
+            if (onTranslateLyrics != null) {
+                SonaOptionRow(
+                    label = stringResource(DesignR.string.action_translate),
+                    icon = SonaIcons.Translate,
+                    onClick = { isPickingLanguage = true },
                 )
             }
             SonaOptionRow(
