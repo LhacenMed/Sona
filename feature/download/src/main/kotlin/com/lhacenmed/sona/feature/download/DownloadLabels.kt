@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.dialog.displayLanguageName
 import com.lhacenmed.sona.core.downloader.AudioTrackKind
 import com.lhacenmed.sona.core.downloader.MediaFormat
 import com.lhacenmed.sona.core.downloader.TRANSCRIBED_CAPTIONS
@@ -15,7 +16,6 @@ import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.VideoFormat
 import com.lhacenmed.sona.core.model.VideoQuality
-import java.util.Locale
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /** The one place each of the downloader's choices is named - the download screen's and the Downloads settings' alike. */
@@ -132,26 +132,13 @@ internal val AudioTrackKind.summaryRes: Int
  * "en-desc", as its language's; and one its site leaves unnamed, "und", as the language spoken.
  */
 @Composable
-internal fun languageName(code: String): String = if (code == "und") stringResource(R.string.download_language_spoken) else displayName(code)
+internal fun languageName(code: String): String =
+    if (code == "und") stringResource(R.string.download_language_spoken) else displayLanguageName(code.removeSuffix("-desc"))
 
 /** A picked caption as the user reads it: its language - or, transcribed from the speech, that it is. */
 @Composable
 internal fun captionName(code: String): String =
     if (code == TRANSCRIBED_CAPTIONS) stringResource(R.string.download_subtitles_transcribed) else languageName(captionLanguageOf(code))
-
-/** [code]'s language named in the user's own - the code itself where it has no name. */
-private fun displayName(code: String): String {
-    val locale = Locale.forLanguageTag(code.removeSuffix("-desc"))
-    return locale.getDisplayName(Locale.getDefault()).takeIf { it.isNotBlank() && it != code }
-        ?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: code
-}
-
-/** The languages captions can be translated into, as their codes: the device's and English first, then the rest by name. */
-internal fun translatableLanguages(): List<String> {
-    val first = listOf(Locale.getDefault().language, "en").distinct()
-    val rest = Locale.getISOLanguages().filter { it !in first && displayName(it) != it }.sortedBy(::displayName)
-    return first + rest
-}
 
 /** "1080p60 · avc1 · 120 MB", "M4A · 128 kbps · 4 MB" - what tells one format from another. */
 internal fun MediaFormat.facts(context: Context): String = listOfNotNull(

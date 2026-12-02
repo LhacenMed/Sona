@@ -216,7 +216,7 @@ internal fun DownloadRow(
             supporting = { RowStatusLine(rowStatus(context, download, running, held, preferences, isMissing)) },
             trailing = if (selection.isActive) null else ({
                 DownloadRowButton(download, running, isMissing, viewModel, onFix = {
-                    applyFix(context, viewModel, download, onSignIn = { navigator.go(BrowserScreen(page = download.url)) })
+                    applyFix(context, viewModel, download, onOpenPage = { navigator.go(BrowserScreen(page = download.url)) })
                 })
             }),
             cover = { isSelected -> DownloadCover(download, isSelected) },

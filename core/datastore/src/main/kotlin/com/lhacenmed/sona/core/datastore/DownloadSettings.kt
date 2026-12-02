@@ -48,6 +48,7 @@ private val CAPTIONS = booleanPreferencesKey("download_captions")
 private val SKIP_SPONSORS = booleanPreferencesKey("download_skip_sponsors")
 private val AUDIO_LANGUAGE = stringPreferencesKey("download_audio_language")
 private val SUBTITLES_AS_FILE = booleanPreferencesKey("download_subtitles_as_file")
+private val TRANSCRIBES = booleanPreferencesKey("download_transcribes")
 private val SAVES_AS_SONG = booleanPreferencesKey("download_saves_as_song")
 private val SAVES_COVER = booleanPreferencesKey("download_saves_cover")
 
@@ -113,6 +114,7 @@ class DownloadSettings @Inject constructor(
             skipSponsors = preferences[SKIP_SPONSORS] ?: defaults.skipSponsors,
             audioLanguage = preferences[AUDIO_LANGUAGE] ?: defaults.audioLanguage,
             subtitlesAsFile = preferences[SUBTITLES_AS_FILE] ?: defaults.subtitlesAsFile,
+            transcribes = preferences[TRANSCRIBES] ?: defaults.transcribes,
             savesAsSong = preferences[SAVES_AS_SONG] ?: defaults.savesAsSong,
             savesCover = preferences[SAVES_COVER] ?: defaults.savesCover,
         )
@@ -233,6 +235,7 @@ class DownloadSettings @Inject constructor(
             it[SKIP_SPONSORS] = choices.skipSponsors
             choices.audioLanguage?.let { language -> it[AUDIO_LANGUAGE] = language } ?: it.remove(AUDIO_LANGUAGE)
             it[SUBTITLES_AS_FILE] = choices.subtitlesAsFile
+            it[TRANSCRIBES] = choices.transcribes
             it[SAVES_AS_SONG] = choices.savesAsSong
             it[SAVES_COVER] = choices.savesCover
         }

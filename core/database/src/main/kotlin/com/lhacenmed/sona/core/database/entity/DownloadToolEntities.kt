@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import com.lhacenmed.sona.core.model.DownloadCommand
 import com.lhacenmed.sona.core.model.DownloadCommandShortcut
+import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadWatch
 
 /** A saved set of yt-dlp arguments - see `DownloadCommand`. */
@@ -57,6 +58,11 @@ data class DownloadWatchEntity(
     /** The ids of the videos it held when last looked at, one a line. */
     val knownIds: String,
     val createdAt: Long,
+    /** What its new videos are downloaded as - a `DownloadKind`'s name. */
+    @ColumnInfo(defaultValue = "'VIDEO'") val kind: String = DownloadKind.VIDEO.name,
 )
 
-fun DownloadWatchEntity.toDomain() = DownloadWatch(id, url, title, knownIds.lines().filter(String::isNotEmpty).toSet(), createdAt)
+fun DownloadWatchEntity.toDomain() = DownloadWatch(
+    id, url, title, knownIds.lines().filter(String::isNotEmpty).toSet(), createdAt,
+    kind = DownloadKind.entries.firstOrNull { it.name == kind } ?: DownloadKind.VIDEO,
+)

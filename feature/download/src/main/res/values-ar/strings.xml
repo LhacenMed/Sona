@@ -169,7 +169,7 @@
         <item quantity="other">قد يكون %d في مكتبتك بالفعل</item>
     </plurals>
     <string name="download_copy_exact">لديك بالفعل: %1$s</string>
-    <string name="download_copy_similar">توجد أغنية مشابهة في مكتبتك: %1$s</string>
+    <string name="download_copy_likely">ربما في مكتبتك (تشابه %2$d%%): %1$s</string>
     <plurals name="download_copies_found">
         <item quantity="zero">%d في مكتبتك بالفعل. اخترها لتنزيلها مرة أخرى.</item>
         <item quantity="one">%d في مكتبتك بالفعل. اختره لتنزيله مرة أخرى.</item>
@@ -365,7 +365,6 @@
     <string name="browser_zoom_in">تكبير</string>
     <string name="browser_zoom_out">تصغير</string>
     <string name="browser_zoom_percent">%1$d%%</string>
-    <string name="browser_translate">ترجمة</string>
     <string name="browser_reading_mode">وضع القراءة</string>
     <string name="browser_reading_mode_unavailable">لا تحتوي هذه الصفحة على مقال للقراءة</string>
     <string name="browser_desktop_site">موقع سطح المكتب</string>
@@ -610,7 +609,7 @@
     <string name="download_subtitles_transcribe_needs_key">يحتاج إلى مفتاح مجاني من إعدادات التنزيل</string>
     <string name="download_subtitles_transcribe_unavailable">غير متاح لهذا الرابط</string>
     <string name="download_subtitles_translated_from">مترجمة من %1$s</string>
-    <string name="download_subtitles_add_language">إضافة لغة</string>
+    <string name="download_subtitles_translated_from_speech">مترجمة من الكلام المنسوخ</string>
     <string name="download_subtitles_add">إضافتها</string>
     <string name="download_subtitles_in_video">داخل الفيديو</string>
     <string name="download_subtitles_as_file">كملف</string>

@@ -151,6 +151,11 @@
     <string name="action_delete">Delete</string>
     <string name="action_clear">Clear</string>
     <string name="action_done">Done</string>
+    <string name="action_translate">Translate</string>
+    <string name="action_add_language">Add a language</string>
+    <string name="translate_into">Translate into</string>
+    <string name="translate_translating">Translating into %1$s…</string>
+    <string name="translate_failed">Couldn\'t translate. Check your connection and try again.</string>
     <string name="action_play">Play</string>
     <string name="action_pause">Pause</string>
     <string name="action_shuffle">Shuffle</string>

@@ -2,7 +2,6 @@ package com.lhacenmed.sona.feature.download
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -121,6 +120,7 @@ internal fun DownloadSheet(download: Download, viewModel: DownloadViewModel, onD
 @Composable
 private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val copiedLabel = stringResource(R.string.download_link_copied)
     val path = download.savedPaths.firstOrNull()
     val finishedAt = download.finishedAt ?: download.createdAt
@@ -186,7 +186,10 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                             trailing = {
                                 SonaIconButton(onClick = { context.copyToClipboard(download.url, copiedLabel) }, icon = SonaIcons.ContentCopy, contentDescription = stringResource(R.string.download_copy_link))
                             },
-                            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download.url))) } },
+                            onClick = {
+                                navigator.go(BrowserScreen(page = download.url))
+                                onDismiss()
+                            },
                         )
                     },
                     { shapes ->
@@ -276,20 +279,23 @@ private fun Unsaved(download: Download, viewModel: DownloadViewModel, onFixed: (
     val presentation = (download.failure ?: DownloadFailure.FAILED).presentation
     SheetMessage(presentation.icon, stringResource(presentation.titleRes), stringResource(presentation.messageRes))
     FixButton(presentation.fix.labelRes, presentation.fix.icon) {
-        if (presentation.fix == FailureFix.SIGN_IN) return@FixButton onSignIn()
+        // Its page opened in the app's browser - to sign in on, or to look at - takes the sheet away itself.
+        if (presentation.fix == FailureFix.SIGN_IN || presentation.fix == FailureFix.OPEN_LINK) return@FixButton onSignIn()
         applyFix(context, viewModel, download, onSignIn)
         onFixed()
     }
     download.error?.let { ErrorDetails(it) }
 }
 
-/** Does what fixes [download], failed - its row's button and its sheet's alike - [onSignIn] for one that needs the user signed in. */
-internal fun applyFix(context: Context, viewModel: DownloadViewModel, download: Download, onSignIn: () -> Unit) {
+/**
+ * Does what fixes [download], failed - its row's button and its sheet's alike - [onOpenPage] for one whose page is to be opened
+ * in the app's browser: to sign in on it, or to look at it.
+ */
+internal fun applyFix(context: Context, viewModel: DownloadViewModel, download: Download, onOpenPage: () -> Unit) {
     when ((download.failure ?: DownloadFailure.FAILED).presentation.fix) {
         FailureFix.TRY_AGAIN -> viewModel.onRetry(download)
         FailureFix.TRY_BEST_FORMAT -> viewModel.onRetryAtBestFormat(download)
-        FailureFix.OPEN_LINK -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(download.url))) }
-        FailureFix.SIGN_IN -> onSignIn()
+        FailureFix.OPEN_LINK, FailureFix.SIGN_IN -> onOpenPage()
         FailureFix.FREE_UP_SPACE -> runCatching { context.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
         // It downloads by itself once the downloader is here - see DownloadQueue.
         FailureFix.GET_DOWNLOADER -> viewModel.onGetDownloader()

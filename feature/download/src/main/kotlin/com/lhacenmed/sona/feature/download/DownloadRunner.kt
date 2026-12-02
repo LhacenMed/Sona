@@ -111,6 +111,8 @@ class DownloadRunner @Inject constructor(
 
     /** Runs [download] to its end, or until it is stopped. Whether it waits for the connection to come back. */
     private suspend fun run(download: Download): Boolean {
+        // The name the user gave it, where they gave one: what it is called everywhere, over its site's title.
+        val name = download.options.fileName
         // Resumed, it starts from as far as it had got - never from nothing until its first figure comes.
         val held = queue.heldOf(download.id)
         var running = RunningDownload(download.id, download.title, downloadedBytes = held?.first, totalBytes = held?.second)
@@ -130,16 +132,16 @@ class DownloadRunner @Inject constructor(
         log.append("[sona] Downloading ${download.url} as ${download.choices.kind.name.lowercase()}")
         val outcome = runCatching {
             pageHeatmap = download(download, settings.preferences.value, workspace, onFound = { found ->
-                show(running.copy(title = found.title))
+                show(running.copy(title = name ?: found.title))
                 // Named as it starts, where it was queued before its link was read: queued named, it was said then.
-                if (download.title == null) context.toast(context.getString(R.string.download_queued_one, found.title))
+                if (download.title == null) context.toast(context.getString(R.string.download_queued_one, name ?: found.title))
                 picture = found.thumbnailUrl ?: picture
                 kind = found.kindFor(kind)
             }) { event ->
                 when (event) {
                     // A playlist's next video counted from its start; one video alone, as far as it had got.
                     is DownloadEvent.Item -> show(
-                        if (event.count == null) running.copy(title = event.title)
+                        if (event.count == null) running.copy(title = name ?: event.title)
                         else running.copy(title = event.title, item = event.index, itemCount = event.count, downloadedBytes = null, totalBytes = null, isFetching = false),
                     )
                     is DownloadEvent.Progress -> {
@@ -166,7 +168,7 @@ class DownloadRunner @Inject constructor(
                 log.append("[sona] Tagging as the song it is")
                 // The song as it stands now - picked, or found as it began.
                 val song = dao.byId(download.id)?.song
-                saved.forEach { runCatching { SongTagging.tag(context, it.file, song) } }
+                saved.forEach { runCatching { SongTagging.tag(context, it.file, song, title = name) } }
             }
             // Its cover - the one now in each file, the song's where it was saved as one - as a picture of its own beside it.
             val covers = if (download.choices.savesCover && kind.isMedia) saved.mapNotNull { SavedCovers.saveBeside(it.file, picture) } else emptyList()
@@ -248,7 +250,7 @@ class DownloadRunner @Inject constructor(
         val kind = info.kindFor(queued.choices.kind)
         val download = if (kind == queued.choices.kind) queued else queued.copy(choices = queued.choices.copy(kind = kind)).also { dao.setKind(it.id, kind.name) }
         val outputDir = downloadFolderOf(preferences, kind, runsCommand = download.options.commandArguments != null)
-        dao.setFound(download.id, info.title, info.thumbnailUrl, info.uploader, info.site, info.durationSeconds)
+        dao.setFound(download.id, download.options.fileName ?: info.title, info.thumbnailUrl, info.uploader, info.site, info.durationSeconds)
         onFound(info)
         // A sound is found as the song it is first - picked, or looked for now: kept with it where it is saved as that song, so
         // it is shown as one as it downloads and tagged as the very one shown; and looked for in the library as that song.
@@ -262,7 +264,11 @@ class DownloadRunner @Inject constructor(
                 download.url, info.id ?: videoIdOf(download.url), download.choices.kind, info.title,
                 song?.title ?: info.track ?: info.title, song?.artist ?: info.artist ?: info.uploader, info.durationSeconds,
             )
-            libraryCopies.of(listOf(query))[download.url]?.let { throw AlreadySavedException(it.first().path) }
+            // Only a copy in the form asked for - and, for what is queued many at once, a playlist's or a watched channel's, only
+            // a certain one: no one is there to be asked about one merely like it.
+            libraryCopies.of(listOf(query))[download.url].orEmpty()
+                .firstOrNull { it.isOf(formOf(download.choices, download.options)) && (download.batch == null || it.isExact) }
+                ?.let { throw AlreadySavedException(it.path) }
         }
         // One video's page, read as no one - not where the user goes by way of a proxy.
         val pageHeatmap = info.durationSeconds?.takeIf { !info.isPlaylist && preferences.activeProxy == null && download.choices.kind.isMedia }?.let { duration ->
@@ -299,13 +305,21 @@ class DownloadRunner @Inject constructor(
             null
         }
         try {
-            ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
-        } catch (e: YtDlpException) {
-            if (infoFile == null || !isStaleRead(e)) throw e
-            // The read was the failure, not the link: its streams were no longer served. Read again - the way it was read, so
-            // a YouTube video is not left to yt-dlp's own read, which YouTube can refuse - it downloads.
-            infoFile.writeText(resolver.readAgain(download.url, preferences).json)
-            ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
+            try {
+                ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
+            } catch (e: YtDlpException) {
+                if (infoFile == null || !isStaleRead(e)) throw e
+                // The read was the failure, not the link: its streams were no longer served. Read again - the way it was read, so
+                // a YouTube video is not left to yt-dlp's own read, which YouTube can refuse - it downloads.
+                infoFile.writeText(resolver.readAgain(download.url, preferences).json)
+                ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
+            }
+        } catch (_: DownloadedBeforeException) {
+            // yt-dlp's archive keeps every video it ever saved, deleted since or not: the library, just looked through - see
+            // download - holds no copy of it, so it is gone, and downloaded again. A playlist's videos are not looked for.
+            if (info.isPlaylist) throw DownloadedBeforeException()
+            onEvent(DownloadEvent.Log("[sona] Downloaded before, but no longer on the device: downloading it again"))
+            ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options.copy(downloadsAgain = true), preferences, workspace, outputDir, onEvent)
         } finally {
             infoFile?.delete()
         }

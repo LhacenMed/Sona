@@ -40,15 +40,20 @@ fun MediaInfo.suggestedCaptions(preferences: DownloaderPreferences): List<String
 
 /**
  * The captions a download of this video takes with [choices] and [options]: those picked, else those suggested - none for a
- * video downloaded without captions. Downloading the captions alone, they are always taken - and where it has none, its
- * speech is transcribed, where the user [transcribes] - see [CaptionTranscription].
+ * video downloaded without captions - with its speech transcribed too where it last was, [DownloadChoices.transcribes], and it
+ * [transcribes] - see [CaptionTranscription]. Downloading the captions alone, they are always taken - and where it has none,
+ * its speech is transcribed.
  */
-fun MediaInfo.pickedCaptions(choices: DownloadChoices, options: DownloadOptions, preferences: DownloaderPreferences, transcribes: Boolean): List<String> =
-    options.subtitleLanguages ?: when {
-        choices.kind == DownloadKind.SUBTITLES -> suggestedCaptions(preferences).ifEmpty { listOfNotNull(TRANSCRIBED_CAPTIONS.takeIf { transcribes }) }
-        choices.captions -> suggestedCaptions(preferences)
+fun MediaInfo.pickedCaptions(choices: DownloadChoices, options: DownloadOptions, preferences: DownloaderPreferences, transcribes: Boolean): List<String> {
+    options.subtitleLanguages?.let { return it }
+    val transcribed = listOfNotNull(TRANSCRIBED_CAPTIONS.takeIf { transcribes })
+    val remembered = transcribed.takeIf { choices.transcribes }.orEmpty()
+    return when {
+        choices.kind == DownloadKind.SUBTITLES -> suggestedCaptions(preferences).ifEmpty { transcribed } + remembered
+        choices.captions -> suggestedCaptions(preferences) + remembered
         else -> emptyList()
-    }
+    }.distinct()
+}
 
 /**
  * A video's captions as a picker lists them, each by the code that picks it - see [captionGroups] - and the one a
@@ -108,6 +113,6 @@ private fun comparable(code: String): String {
 }
 
 /** The language [code] is of - "pt" of "pt-BR", "fr" of "fr-en". */
-private fun primaryOf(code: String): String = comparable(code).substringBefore('-')
+internal fun primaryOf(code: String): String = comparable(code).substringBefore('-')
 
 internal fun JSONObject.keysOf(name: String): List<String> = optJSONObject(name)?.keys()?.asSequence()?.toList().orEmpty()

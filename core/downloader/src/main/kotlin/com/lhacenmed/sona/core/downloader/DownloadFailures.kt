@@ -29,7 +29,8 @@ private val StaleReadWords = listOf("HTTP Error 403", "HTTP Error 410", "JSONDec
 /** Why [error] failed a download. */
 fun failureOf(error: Throwable): DownloadFailure = when (error) {
     is DownloaderMissingException -> DownloadFailure.NO_DOWNLOADER
-    is UnknownHostException, is ConnectException, is SocketTimeoutException -> DownloadFailure.NO_NETWORK
+    // Stuck with nothing coming in: the connection, almost always - carried on once it is back.
+    is UnknownHostException, is ConnectException, is SocketTimeoutException, is DownloadStalledException -> DownloadFailure.NO_NETWORK
     else -> {
         val message = error.message.orEmpty()
         FailureWords.firstOrNull { (_, words) -> words.any { message.contains(it, ignoreCase = true) } }?.first ?: DownloadFailure.FAILED

@@ -53,7 +53,7 @@ private val SupadataSites = Regex("""(?:^|\.)(?:youtube\.com|youtu\.be|tiktok\.c
 private val GroqExtensions = setOf("flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "wav", "webm")
 
 /** A video's speech, written down: its [lines], in [language] - a language tag, "und" where unknown. */
-private class Transcript(val lines: List<CaptionLine>, val language: String)
+internal class Transcript(val lines: List<CaptionLine>, val language: String)
 
 /**
  * Captions transcribed from a video's speech, where it has none of its own - by the user's own free keys to two services, the one
@@ -72,7 +72,8 @@ internal object CaptionTranscription {
     /**
      * [picked], with [TRANSCRIBED_CAPTIONS] among them made into [folder] and listed in [read] under the language spoken - left
      * out where no service makes it, each one's failure said to [log]; what each service's answer says of its allowance kept in
-     * [usage].
+     * [usage]. A translation picked from them is made from them in turn - see [CaptionTranslation] - transcribed for it alone
+     * where they are not picked themselves.
      */
     suspend fun make(
         read: JSONObject?,
@@ -82,12 +83,18 @@ internal object CaptionTranscription {
         usage: TranscriptionUsage,
         log: (String) -> Unit,
     ): List<String> {
-        if (TRANSCRIBED_CAPTIONS !in picked) return picked
+        if (picked.none { it == TRANSCRIBED_CAPTIONS || translationSourceOf(it) == TRANSCRIBED_CAPTIONS }) return picked
         val code = read?.let { transcribe(it, preferences, usage, log) }?.let { read.listMadeCaptions(it.language, it.lines, folder) }
-        return picked.mapNotNull { if (it == TRANSCRIBED_CAPTIONS) code else it }
+        return picked.mapNotNull {
+            when {
+                it == TRANSCRIBED_CAPTIONS -> code
+                translationSourceOf(it) == TRANSCRIBED_CAPTIONS -> code?.let { from -> translatedCaptionCode(captionLanguageOf(it), from) }
+                else -> it
+            }
+        }
     }
 
-    private suspend fun transcribe(read: JSONObject, preferences: DownloaderPreferences, usage: TranscriptionUsage, log: (String) -> Unit): Transcript? = withContext(Dispatchers.IO) {
+    suspend fun transcribe(read: JSONObject, preferences: DownloaderPreferences, usage: TranscriptionUsage, log: (String) -> Unit): Transcript? = withContext(Dispatchers.IO) {
         val page = read.stringOrNull("webpage_url")
         val sound = soundOf(read)
         val attempts = preferences.transcribers.mapNotNull { service ->

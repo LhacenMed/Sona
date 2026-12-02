@@ -12,7 +12,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +83,7 @@ import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.iconButton
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -786,7 +786,7 @@ private fun MenuSheet(
             MenuRow(SonaIcons.FindInPage, stringResource(R.string.browser_find_in_page), onFindInPage)
             MenuRow(SonaIcons.ZoomIn, stringResource(R.string.browser_zoom), onZoom)
             if (url != null) {
-                MenuRow(SonaIcons.Translate, stringResource(R.string.browser_translate), onTranslate)
+                MenuRow(SonaIcons.Translate, stringResource(DesignR.string.action_translate), onTranslate)
                 MenuRow(SonaIcons.Article, stringResource(R.string.browser_reading_mode), onReadingMode)
             }
             SonaOptionRow(
@@ -965,7 +965,7 @@ private fun BookmarksSheet(
                         SonaIconButton(onClick = { onRemove(bookmark) }, icon = SonaIcons.Delete, contentDescription = stringResource(R.string.browser_remove_from_bookmarks))
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.combinedClickable(onLongClick = { onEdit(bookmark) }, onClick = { onOpen(bookmark) }),
+                    modifier = Modifier.pressable(onClick = { onOpen(bookmark) }, onLongClick = { onEdit(bookmark) }),
                 )
             }
         }

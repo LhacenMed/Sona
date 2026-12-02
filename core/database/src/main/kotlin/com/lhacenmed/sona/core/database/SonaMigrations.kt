@@ -634,3 +634,10 @@ val MIGRATION_39_40 = object : Migration(39, 40) {
         )
     }
 }
+
+/** What each watched channel downloads its new videos as - see `DownloadWatch.kind` - videos for those watched before. */
+val MIGRATION_40_41 = object : Migration(40, 41) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `download_watches` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'VIDEO'")
+    }
+}

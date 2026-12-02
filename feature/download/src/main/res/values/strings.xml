@@ -145,7 +145,7 @@
         <item quantity="other">%d may be in your library already</item>
     </plurals>
     <string name="download_copy_exact">You have it already: %1$s</string>
-    <string name="download_copy_similar">A song like it is in your library: %1$s</string>
+    <string name="download_copy_likely">Maybe in your library (%2$d%% alike): %1$s</string>
     <plurals name="download_copies_found">
         <item quantity="one">%d is in your library already. Pick it to download it again.</item>
         <item quantity="other">%d are in your library already. Pick those to download again.</item>
@@ -306,7 +306,6 @@
     <string name="browser_zoom_in">Zoom in</string>
     <string name="browser_zoom_out">Zoom out</string>
     <string name="browser_zoom_percent">%1$d%%</string>
-    <string name="browser_translate">Translate</string>
     <string name="browser_reading_mode">Reading mode</string>
     <string name="browser_reading_mode_unavailable">This page has no article to read</string>
     <string name="browser_desktop_site">Desktop site</string>
@@ -529,7 +528,7 @@
     <string name="download_subtitles_transcribe_needs_key">Needs a free key, in Downloads settings</string>
     <string name="download_subtitles_transcribe_unavailable">Not available for this link</string>
     <string name="download_subtitles_translated_from">Translated from %1$s</string>
-    <string name="download_subtitles_add_language">Add a language</string>
+    <string name="download_subtitles_translated_from_speech">Translated from the speech</string>
     <string name="download_subtitles_add">Add them</string>
     <string name="download_subtitles_in_video">In the video</string>
     <string name="download_subtitles_as_file">As a file</string>

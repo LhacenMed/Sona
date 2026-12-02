@@ -245,6 +245,26 @@ class YtDlpArgumentsTest {
         assertEquals(DownloadFailure.NO_DOWNLOADER, failureOf(DownloaderMissingException()))
         assertEquals(DownloadFailure.FAILED, failureOf(YtDlpException("Something else")))
         assertTrue(isStaleRead(YtDlpException("HTTP Error 403: Forbidden")))
+        assertEquals(DownloadFailure.NO_NETWORK, failureOf(DownloadStalledException()))
+    }
+
+    @Test
+    fun `an extra that fails is told by the step it failed at, and the media alone is never one`() {
+        assertEquals(DownloadExtra.COVER, DownloadExtra.failedIn("[EmbedThumbnail]", "Postprocessing: Conversion failed!"))
+        assertEquals(DownloadExtra.SPONSOR_CUTS, DownloadExtra.failedIn("[SponsorBlock]", "Unable to communicate with SponsorBlock API"))
+        assertEquals(DownloadExtra.CAPTIONS, DownloadExtra.failedIn("[download]", "Unable to download video subtitles for 'en': HTTP Error 429"))
+        assertNull(DownloadExtra.failedIn("[download]", "fragment 3 not found, unable to continue"))
+        assertNull(DownloadExtra.failedIn("[Merger]", "Postprocessing: Conversion failed!"))
+    }
+
+    @Test
+    fun `an extra left out is not asked of yt-dlp, and the rest still are`() {
+        val video = DownloadChoices(kind = DownloadKind.VIDEO)
+        val leftOut = video.toArguments(DownloadOptions(), DownloaderPreferences(), "en", false, setOf(DownloadExtra.COVER, DownloadExtra.CAPTIONS))
+        assertFalse("--embed-thumbnail" in leftOut)
+        assertFalse("--embed-subs" in leftOut)
+        assertTrue("--embed-metadata" in leftOut)
+        assertTrue("--embed-thumbnail" in video.arguments(captionLanguages = "en"))
     }
 
     @Test

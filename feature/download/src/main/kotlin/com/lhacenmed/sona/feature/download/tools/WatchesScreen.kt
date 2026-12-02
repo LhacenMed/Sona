@@ -51,6 +51,10 @@ import com.lhacenmed.sona.core.model.DownloadWatch
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.download.DownloadScreen
+import com.lhacenmed.sona.feature.download.icon
+import com.lhacenmed.sona.feature.download.labelRes
+import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
+import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.feature.download.R
 import com.lhacenmed.sona.feature.download.WatchChecker
 import com.lhacenmed.sona.feature.download.linkIn
@@ -126,7 +130,7 @@ data object WatchesScreen : Screen {
                     items(watches, key = DownloadWatch::id) { watch ->
                         SonaListRow(
                             title = watch.title,
-                            subtitle = listOf(watch.url, context.resources.getQuantityString(R.plurals.download_watches_known, watch.knownIds.size, watch.knownIds.size)).joinToString(InfoSeparator),
+                            subtitle = listOf(stringResource(watch.kind.labelRes), watch.url, context.resources.getQuantityString(R.plurals.download_watches_known, watch.knownIds.size, watch.knownIds.size)).joinToString(InfoSeparator),
                             selection = selection,
                             selectionKey = watch.id,
                             // Its videos, opened on the download screen - to pick from as any playlist's.
@@ -141,8 +145,8 @@ data object WatchesScreen : Screen {
 
         if (isAdding) {
             AddWatchDialog(
-                onAdd = { url, latest ->
-                    viewModel.add(url, latest) { failure -> context.toast(failure ?: context.getString(R.string.download_watches_added)) }
+                onAdd = { url, latest, kind ->
+                    viewModel.add(url, latest, kind) { failure -> context.toast(failure ?: context.getString(R.string.download_watches_added)) }
                 },
                 onDismiss = { isAdding = false },
             )
@@ -170,14 +174,15 @@ data object WatchesScreen : Screen {
 /** How many of a channel's videos it can be watched from: none - only what comes after - or its latest few. */
 private val LatestToDownload = listOf(0, 5, 10, 25)
 
-/** A link to watch, and whether its latest videos are downloaded now too, or only what comes after. */
+/** A link to watch, what its videos are downloaded as, and whether its latest are downloaded now too, or only what comes after. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AddWatchDialog(onAdd: (url: String, latest: Int) -> Unit, onDismiss: () -> Unit) {
+private fun AddWatchDialog(onAdd: (url: String, latest: Int, kind: DownloadKind) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val link = rememberTextFieldState()
     val url = linkIn(link.text.toString())
     var latest by rememberSaveable { mutableIntStateOf(0) }
+    var kind by rememberSaveable { mutableStateOf(DownloadKind.VIDEO) }
     val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val addLabel = stringResource(R.string.download_watches_add)
     SonaDialog(
@@ -186,7 +191,7 @@ private fun AddWatchDialog(onAdd: (url: String, latest: Int) -> Unit, onDismiss:
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = addLabel, enabled = url != null, onClick = {
-                url?.let { onAdd(it, latest) }
+                url?.let { onAdd(it, latest, kind) }
                 onDismiss()
             })
         },
@@ -199,10 +204,18 @@ private fun AddWatchDialog(onAdd: (url: String, latest: Int) -> Unit, onDismiss:
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             onKeyboardAction = {
                 url?.let {
-                    onAdd(it, latest)
+                    onAdd(it, latest, kind)
                     onDismiss()
                 }
             },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SonaConnectedChoice(
+            options = listOf(DownloadKind.VIDEO, DownloadKind.AUDIO),
+            selected = kind,
+            onSelect = { kind = it },
+            label = { stringResource(it.labelRes) },
+            icon = { it.icon },
             modifier = Modifier.fillMaxWidth(),
         )
         Column(modifier = Modifier.selectableGroup()) {
@@ -229,11 +242,14 @@ internal class WatchesViewModel @Inject constructor(
     /** Whether a channel is being read - added, or every one looked at. */
     val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
 
-    /** Watches [url] - its [latest] videos downloaded now - saying why not to [onDone] where it cannot be - null once it is watched. */
-    fun add(url: String, latest: Int, onDone: (String?) -> Unit) = busy {
+    /**
+     * Watches [url] - its [latest] videos downloaded now, each as [kind] - saying why not to [onDone] where it cannot be - null once
+     * it is watched.
+     */
+    fun add(url: String, latest: Int, kind: DownloadKind, onDone: (String?) -> Unit) = busy {
         onDone(
             try {
-                checker.add(url, latest)
+                checker.add(url, latest, kind)
                 null
             } catch (e: CancellationException) {
                 throw e

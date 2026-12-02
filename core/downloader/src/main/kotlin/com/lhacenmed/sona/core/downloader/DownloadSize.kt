@@ -32,6 +32,17 @@ val MediaInfo.videoQualities: List<VideoQuality>
         return VideoQuality.entries.filter { quality -> quality.height?.let { height -> heights.any { it in (height * 9 / 10)..height } } ?: heights.isNotEmpty() }
     }
 
+/**
+ * The quality a video downloaded with [choices] comes to: the one chosen, or - where it has no picture that tall - the best it
+ * has under it, else its lowest. The one chosen where its qualities are not known.
+ */
+fun MediaInfo.videoQualityFor(choices: DownloadChoices): VideoQuality {
+    val qualities = videoQualities.ifEmpty { return choices.videoQuality }
+    if (choices.videoQuality in qualities) return choices.videoQuality
+    val limit = choices.videoQuality.height ?: Int.MAX_VALUE
+    return qualities.firstOrNull { (it.height ?: Int.MAX_VALUE) <= limit } ?: qualities.last()
+}
+
 /** The picture yt-dlp takes for [choices]: the tallest within the quality, in the codec its format prefers where it has it. */
 private fun MediaInfo.pictureFor(choices: DownloadChoices): MediaFormat? {
     val limit = choices.videoQuality.height ?: Int.MAX_VALUE

@@ -30,6 +30,7 @@ import com.lhacenmed.sona.core.downloader.MediaInfo
 import com.lhacenmed.sona.core.downloader.MediaResolver
 import com.lhacenmed.sona.core.downloader.PlaylistEntry
 import com.lhacenmed.sona.core.downloader.RuntimeState
+import com.lhacenmed.sona.core.downloader.TRANSCRIBED_CAPTIONS
 import com.lhacenmed.sona.core.downloader.failureOf
 import com.lhacenmed.sona.core.model.ClipRange
 import com.lhacenmed.sona.core.model.Download
@@ -80,10 +81,10 @@ sealed interface LinkSheet {
     data class Found(val info: MediaInfo) : LinkSheet
 
     /**
-     * [requests], as [kind], asked for while some may be in the library already - as the check of it goes, see [LibraryCheck]:
+     * [requests], as [kind] in [form], asked for while some may be in the library already - as the check of it goes, see [LibraryCheck]:
      * those found are downloaded again only where picked, the rest as they were asked - to start at [startAt].
      */
-    data class AlreadySaved(val requests: List<DownloadRequest>, val kind: DownloadKind, val startAt: Long?) : LinkSheet
+    data class AlreadySaved(val requests: List<DownloadRequest>, val kind: DownloadKind, val form: DownloadForm, val startAt: Long?) : LinkSheet
 
     /** [url] could not be read - by the app, or by yt-dlp, which is here - for [failure], [detail] in yt-dlp's own words. */
     data class Unreadable(val url: String, val failure: DownloadFailure, val detail: String?) : LinkSheet
@@ -379,19 +380,22 @@ class DownloadViewModel @Inject constructor(
             audioLanguages = _options.value.audioLanguages.takeIf { kind == DownloadKind.VIDEO }.orEmpty(),
             formatId = _pickedFormat.value?.takeIf { kind.isMedia && it.hasVideo == (kind == DownloadKind.VIDEO) }?.selector,
             song = _song.value?.takeIf { kind == DownloadKind.AUDIO && chosen.savesAsSong }?.plan,
-            // Captions alone are taken as the sheet showed them - its speech transcribed among them where it has none.
-            subtitleLanguages = _options.value.subtitleLanguages ?: info?.takeIf { kind == DownloadKind.SUBTITLES && !it.isPlaylist }
+            // Captions alone are taken as the sheet showed them - its speech transcribed among them where it has none - and a
+            // video's where its speech is transcribed too: yt-dlp alone picks only the video's own.
+            subtitleLanguages = _options.value.subtitleLanguages ?: info?.takeIf { !it.isPlaylist && (kind == DownloadKind.SUBTITLES || kind == DownloadKind.VIDEO && chosen.transcribes) }
                 ?.let { it.pickedCaptions(chosen, _options.value, settings.preferences.value, it.transcribersFor(settings.preferences.value).isNotEmpty()) },
         )
         // A playlist's videos listed as one, under its own name.
         val batch = entries?.let { DownloadBatch("playlist:${System.currentTimeMillis()}", info?.title ?: hostOf(url)) }
         val requests = entries?.map { DownloadRequest(it.url, it.title, it.thumbnailUrl, it.uploader, chosen, options.copy(formatId = null, fileName = null, audioLanguages = emptyList()), batch) }
-            ?: listOf(DownloadRequest(url, info?.title, info?.thumbnailUrl, info?.uploader, chosen, options))
+            // Named as the user named it, where they did: one name for its file, its title, its toast and its notification.
+            ?: listOf(DownloadRequest(url, options.fileName ?: info?.title, info?.thumbnailUrl, info?.uploader, chosen, options))
         val startAt = _startAt.value
         // Nothing in the library is downloaded again untold: what the check has found of it by now is shown, to pick from.
         // What it has not found yet, the download finds as it starts.
-        if (kind.isMedia && requests.any { it.url in _check.value?.of(kind).orEmpty() }) {
-            _linkSheet.value = LinkSheet.AlreadySaved(requests, kind, startAt)
+        val form = formOf(chosen, options)
+        if (kind.isMedia && requests.any { it.url in _check.value?.of(kind, form).orEmpty() }) {
+            _linkSheet.value = LinkSheet.AlreadySaved(requests, kind, form, startAt)
         } else {
             queueRequests(requests, startAt)
         }
@@ -402,7 +406,7 @@ class DownloadViewModel @Inject constructor(
      * all the same.
      */
     fun onDownloadAgain(sheet: LinkSheet.AlreadySaved, againUrls: Set<String>) {
-        val copies = _check.value?.of(sheet.kind).orEmpty()
+        val copies = _check.value?.of(sheet.kind, sheet.form).orEmpty()
         val requests = sheet.requests.mapNotNull { request ->
             when {
                 request.url !in copies -> request
@@ -506,13 +510,16 @@ class DownloadViewModel @Inject constructor(
 
     /**
      * The captions [codes] picked for this download - none while empty - saved as files beside it where [asFile]. Whether to
-     * take captions, and how, is kept for every download.
+     * take captions, how, and whether the speech is transcribed among them, is kept for every download.
      */
     fun onSubtitlesChange(codes: List<String>, asFile: Boolean) {
         _options.value = _options.value.copy(subtitleLanguages = codes)
-        // Picked to save alone, they say nothing of how a video is downloaded.
+        val transcribes = TRANSCRIBED_CAPTIONS in codes
+        // Picked to save alone, they say nothing of how a video's are added.
         if (_sheetChoices.value.kind == DownloadKind.VIDEO) {
-            onSheetChoicesChange(forEveryDownload = true) { it.copy(captions = codes.isNotEmpty(), subtitlesAsFile = asFile) }
+            onSheetChoicesChange(forEveryDownload = true) { it.copy(captions = codes.isNotEmpty(), subtitlesAsFile = asFile, transcribes = transcribes) }
+        } else {
+            onSheetChoicesChange(forEveryDownload = true) { it.copy(transcribes = transcribes) }
         }
     }
 
@@ -541,9 +548,13 @@ class DownloadViewModel @Inject constructor(
         _options.value = _options.value.copy(audioLanguages = if (language in languages) languages - language else languages + language)
     }
 
-    /** Names the next download's file [name], its extension its own - a playlist's videos are each named as their template says. */
+    /**
+     * Names the next download [name] - its file, its extension its own, and its title - a playlist's videos are each named as their
+     * template says. Its own title kept, it is named as any other: by the template, its title as its site gives it.
+     */
     fun onFileNameChange(name: String) {
-        _options.value = _options.value.copy(fileName = name.toFileName())
+        val own = (_linkSheet.value as? LinkSheet.Found)?.info?.title?.toFileName()
+        _options.value = _options.value.copy(fileName = name.toFileName().takeIf { it != own })
     }
 
     /**

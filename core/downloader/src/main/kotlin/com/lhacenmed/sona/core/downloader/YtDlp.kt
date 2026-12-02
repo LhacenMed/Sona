@@ -1,8 +1,11 @@
 package com.lhacenmed.sona.core.downloader
 
 import android.content.Context
+import android.os.SystemClock
 import android.webkit.WebSettings
+import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.model.DownloadChoices
+import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloaderPreferences
@@ -10,12 +13,15 @@ import com.lhacenmed.sona.core.model.YtDlpChannel
 import com.lhacenmed.sona.core.model.FILE_NAME_EXTENSION
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +67,20 @@ fun fractionOf(downloadedBytes: Long?, totalBytes: Long?): Float? =
 /** The downloader is not on this device: it has to be downloaded first - see [DownloaderRuntime]. */
 class DownloaderMissingException : Exception("The downloader is not downloaded")
 
+/** yt-dlp wrote nothing, and fetched nothing, for [StallMillis]: ended, as stuck. */
+class DownloadStalledException : Exception("Nothing downloaded for ${StallMillis / 60_000} minutes")
+
+/** How long a run may go writing nothing and fetching nothing before it is taken as stuck - and how often that is looked at. */
+private const val StallMillis = 120_000L
+private const val StallCheckMillis = 10_000L
+
+/** How many times a run cut off is tried again while online, the wait growing by [RetryDelayMillis] each time. */
+private const val ConnectionRetries = 3
+private const val RetryDelayMillis = 5_000L
+
+/** All [folder] holds, in bytes. */
+private fun sizeOf(folder: File): Long = folder.walkTopDown().filter(File::isFile).sumOf(File::length)
+
 /** yt-dlp failed - with its own words why. */
 class YtDlpException(message: String) : Exception(message)
 
@@ -84,6 +104,7 @@ class YtDlp @Inject constructor(
     private val runtime: DownloaderRuntime,
     private val transcriptionUsage: TranscriptionUsage,
     private val browserCookies: BrowserCookies,
+    private val networkMonitor: NetworkMonitor,
 ) {
     /**
      * Runs [block] signed in to [url]'s site as the app's browser is, where downloads read sites signed in: with the cookies
@@ -169,8 +190,8 @@ class YtDlp @Inject constructor(
         // Whether yt-dlp let a video go as downloaded before, by the archive - and whether it saved anything at all.
         var isInArchive = false
         var hasSaved = false
-        suspend fun runWith(languages: String?, target: List<String>) = withCookies(source.url, preferences) { cookies ->
-            val arguments = choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height)) +
+        suspend fun runOnce(languages: String?, target: List<String>, leftOut: Set<DownloadExtra>, onStep: (String) -> Unit) = withCookies(source.url, preferences) { cookies ->
+            val arguments = choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut) +
                 // The archive is of what was saved as sound or picture: captions alone are neither held back by it nor kept in it -
                 // and one asked for again anyway is downloaded, as it is recorded there already.
                 preferences.networkArguments(runtime, archives = choices.kind.isMedia && !options.downloadsAgain) + cookies +
@@ -182,7 +203,8 @@ class YtDlp @Inject constructor(
                 target
             // Its errors among the rest, in the order it wrote them: its log is all it said.
             val progress = WholeProgress(countsStreamsOnly = !subtitlesAlone)
-            run(arguments, mergesErrors = true, onLine = { line ->
+            run(arguments, mergesErrors = true, watched = workspace, onLine = { line ->
+                onStep(line)
                 progress.read(line)
                 parseLine(line)?.let(progress::of)?.let { event ->
                     if (event is DownloadEvent.Saved) hasSaved = true
@@ -192,6 +214,36 @@ class YtDlp @Inject constructor(
                 if (line.endsWith(ArchivedLine)) isInArchive = true
                 if (subtitlesAlone && line.contains("subtitle", ignoreCase = true) && (line.startsWith("WARNING") || line.startsWith("ERROR"))) captionNotes += line
             })
+        }
+        // Each extra yt-dlp fails at is left out and the run tried again - from what it fetched, so only what is left runs: the media
+        // saved without it rather than not at all. A run cut off - stalled, or its connection lost - is tried again while online.
+        var leftOut = emptySet<DownloadExtra>()
+        var retries = 0
+        suspend fun runWith(languages: String?, target: List<String>) {
+            while (true) {
+                // The step yt-dlp last named, which its failure is of.
+                var lastStep: String? = null
+                try {
+                    runOnce(languages, target, leftOut) { line -> if (line.startsWith('[')) lastStep = line.substringBefore(']') + "]" }
+                    return
+                } catch (e: Exception) {
+                    if (e !is YtDlpException && e !is DownloadStalledException) throw e
+                    // Captions alone have nothing to save without them.
+                    val extra = if (subtitlesAlone) null else DownloadExtra.failedIn(lastStep, e.message.orEmpty())
+                    when {
+                        extra != null && extra !in leftOut -> {
+                            leftOut += extra
+                            onEvent(DownloadEvent.Log("[sona] Saving without its ${extra.name.lowercase().replace('_', ' ')}: yt-dlp failed at them"))
+                        }
+                        retries < ConnectionRetries && failureOf(e) == DownloadFailure.NO_NETWORK && networkMonitor.isOnline.value -> {
+                            retries++
+                            onEvent(DownloadEvent.Log("[sona] ${e.message?.lineSequence()?.first()} - trying again from where it stopped ($retries of $ConnectionRetries)"))
+                            delay(RetryDelayMillis * retries)
+                        }
+                        else -> throw e
+                    }
+                }
+            }
         }
         if (!subtitlesAlone || captionLanguages != null) runWith(captionLanguages, target)
         if (!subtitlesAlone) {
@@ -255,6 +307,7 @@ class YtDlp @Inject constructor(
         mergesErrors: Boolean = false,
         workingDir: File? = null,
         onErrors: (String) -> Unit = {},
+        watched: File? = null,
     ): String = withContext(Dispatchers.IO) {
         val files = runtime.files() ?: throw DownloaderMissingException()
         val command = listOf(files.python.path, files.ytDlp.path) + commonArguments(files) + arguments
@@ -262,24 +315,51 @@ class YtDlp @Inject constructor(
             .apply { environment().putAll(environmentOf(context, files)) }
             .start()
         val output = StringBuilder()
+        // Ended, its streams are closed too: a program it started, outliving it, could hold them open.
+        fun end() {
+            process.destroy()
+            runCatching { process.inputStream.close() }
+            runCatching { process.errorStream.close() }
+        }
+        val activeAt = AtomicLong(SystemClock.uptimeMillis())
+        val hasStalled = AtomicBoolean(false)
         try {
             val errors = coroutineScope {
                 // Read beside the output, so neither fills and stalls the process. A stream the process's end closes
                 // mid-read is simply over: what it said by then is all it said.
                 val errors = async { runCatching { process.errorStream.bufferedReader().readText() }.getOrDefault("") }
                 // Cancelled, the process goes: its output ends, and the read below with it.
-                val killer = launch { try { awaitCancellation() } finally { process.destroy() } }
+                val killer = launch { try { awaitCancellation() } finally { end() } }
+                // Doing something while it writes, or what it writes into grows - FFmpeg says nothing as it works: stuck otherwise.
+                val watchdog = watched?.let { folder ->
+                    launch {
+                        var size = sizeOf(folder)
+                        while (SystemClock.uptimeMillis() - activeAt.get() < StallMillis) {
+                            delay(StallCheckMillis)
+                            val grown = sizeOf(folder)
+                            if (grown != size) {
+                                size = grown
+                                activeAt.set(SystemClock.uptimeMillis())
+                            }
+                        }
+                        hasStalled.set(true)
+                        end()
+                    }
+                }
                 runCatching {
                     process.inputStream.bufferedReader().forEachLine { line ->
+                        activeAt.set(SystemClock.uptimeMillis())
                         output.appendLine(line)
                         onLine(line)
                     }
                 }
                 killer.cancel()
+                watchdog?.cancel()
                 errors.await()
             }
             val exitCode = process.waitFor()
             ensureActive()
+            if (hasStalled.get()) throw DownloadStalledException()
             onErrors(errors)
             if (exitCode != 0) throw YtDlpException(failureOf(if (mergesErrors) output.toString() else errors))
             output.toString()

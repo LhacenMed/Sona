@@ -81,6 +81,8 @@ data class DownloadChoices(
     val audioLanguage: String? = null,
     /** Captions saved as files beside the video, rather than as tracks in it. */
     val subtitlesAsFile: Boolean = false,
+    /** The speech transcribed into captions too, where it can be - see `CaptionTranscription` - as last picked. */
+    val transcribes: Boolean = false,
     /** Sound saved as the song it is - found in the music catalogues, and tagged, covered and given lyrics as that song. */
     val savesAsSong: Boolean = true,
     /**
@@ -415,4 +417,6 @@ data class DownloadWatch(
     /** The ids of the videos it held when last looked at - only one not among them is new. */
     val knownIds: Set<String>,
     val createdAt: Long,
+    /** What its new videos are downloaded as - its own, never what the download sheet was last left at. */
+    val kind: DownloadKind = DownloadKind.VIDEO,
 )

@@ -54,12 +54,12 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 private enum class OptionsDialog { VIDEO_FORMAT, EXACT_FORMAT, CLIP, COMMAND, START_AT }
 
 /**
- * Every choice the download sheet does not show, for [info]: what this download alone asks - a part of it, a file per chapter,
+ * Every choice the download sheet does not show, for [info] - null while the link is read: what this download alone asks - a part of it, a file per chapter,
  * a time to start - then the user's own, kept for every download after it, then a format of the link's own and a saved
  * command (offered only once one is saved). What needs the downloader says so while it is not here.
  */
 @Composable
-internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo, onDismiss: () -> Unit) {
+internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val choices by viewModel.sheetChoices.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
@@ -88,14 +88,19 @@ internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo,
                         )
                     },
                     { shapes ->
-                        val chapters = info.chapterCount
+                        // Picked while the link is read, it is kept - and shown off once the video turns out to have none.
+                        val chapters = info?.chapterCount
                         SwitchRow(
                             label = stringResource(R.string.download_option_split_chapters),
                             icon = SonaIcons.FormatListNumbered,
                             shapes = shapes,
-                            checked = options.splitChapters && chapters > 0,
-                            value = if (chapters > 0) pluralStringResource(R.plurals.download_chapters, chapters, chapters) else stringResource(R.string.download_no_chapters),
-                            enabled = chapters > 0,
+                            checked = options.splitChapters && chapters != 0,
+                            value = when {
+                                chapters == null -> null
+                                chapters > 0 -> pluralStringResource(R.plurals.download_chapters, chapters, chapters)
+                                else -> stringResource(R.string.download_no_chapters)
+                            },
+                            enabled = chapters != 0,
                         ) { viewModel.onSplitChaptersChange(it) }
                     },
                     { shapes ->
@@ -161,7 +166,7 @@ internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo,
                             shapes = shapes,
                             icon = SonaIcons.Tune,
                             value = pickedFormat?.kindLabel(context) ?: stringResource(R.string.download_option_format_summary),
-                            enabled = info.formats.isNotEmpty(),
+                            enabled = info?.formats?.isNotEmpty() == true,
                             onClick = { dialog = OptionsDialog.EXACT_FORMAT },
                         )
                     },
@@ -191,8 +196,8 @@ internal fun DownloadOptionsSheet(viewModel: DownloadViewModel, info: MediaInfo,
             onSelect = { format -> viewModel.onSheetChoicesChange(forEveryDownload = true) { it.copy(videoFormat = format) } },
             onDismiss = close,
         )
-        OptionsDialog.EXACT_FORMAT -> ExactFormatDialog(viewModel, info, onDismiss = close)
-        OptionsDialog.CLIP -> ClipDialog(clip = options.clip, durationSeconds = info.durationSeconds, onConfirm = viewModel::onClipChange, onDismiss = close)
+        OptionsDialog.EXACT_FORMAT -> info?.let { ExactFormatDialog(viewModel, it, onDismiss = close) }
+        OptionsDialog.CLIP -> ClipDialog(clip = options.clip, durationSeconds = info?.durationSeconds, onConfirm = viewModel::onClipChange, onDismiss = close)
         OptionsDialog.COMMAND -> OptionDialog(
             title = stringResource(R.string.download_option_command),
             options = listOf(null) + commands,

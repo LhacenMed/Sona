@@ -16,6 +16,27 @@ internal object YtDlpLines {
     const val SIZE = "SONA_SIZE"
 }
 
+/**
+ * What a download adds to its sound and picture - each of which can fail on its own as yt-dlp and the sites change, and is then
+ * left out, so the media is saved without it rather than not at all: see [YtDlp.download]. Told apart by the [steps] yt-dlp
+ * names it by in its log, or the [words] it fails with.
+ */
+internal enum class DownloadExtra(private val steps: List<String>, private val words: List<String> = emptyList()) {
+    CAPTIONS(listOf("[EmbedSubtitle]", "[SubtitlesConvertor]"), listOf("video subtitles")),
+    COVER(listOf("[EmbedThumbnail]", "[ThumbnailsConvertor]"), listOf("thumbnail")),
+    /** Its tags and chapters, which yt-dlp embeds in one step. */
+    TAGS(listOf("[Metadata]", "[MetadataParser]")),
+    SPONSOR_CUTS(listOf("[SponsorBlock]", "[ModifyChapters]")),
+    CHAPTER_FILES(listOf("[SplitChapters]")),
+    ;
+
+    companion object {
+        /** The extra a run failed at, by the [lastStep] it named before failing or its [errors] - null where the media itself failed. */
+        fun failedIn(lastStep: String?, errors: String): DownloadExtra? =
+            entries.firstOrNull { lastStep in it.steps } ?: entries.firstOrNull { extra -> extra.words.any { errors.contains(it, ignoreCase = true) } }
+    }
+}
+
 /** A music cover cut to a square from the middle of a video's wide frame. */
 private const val SquareCover = "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
 
@@ -23,14 +44,18 @@ private const val SquareCover = "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf cro
  * What yt-dlp is told to download with these choices, [options] and [preferences] - the one place each becomes yt-dlp's, so a
  * choice added is a line added here. [captionLanguages] is which of a video's captions are embedded - see
  * [captionLanguagesOf] - null for none. [decodesAv1InHardware] is whether the device decodes AV1 in hardware at the quality
- * chosen, which a video's format asks.
+ * chosen, which a video's format asks. [leftOut] are the extras it goes without.
  */
 internal fun DownloadChoices.toArguments(
     options: DownloadOptions,
     preferences: DownloaderPreferences,
     captionLanguages: String?,
     decodesAv1InHardware: Boolean,
+    leftOut: Set<DownloadExtra> = emptySet(),
 ): List<String> = buildList {
+    // The name the user gave it is its title too - in its tags, and in what it says as it goes: first, so all that is read of
+    // its title after reads it. A file's name holds no `\`, which a replacement would read as its own.
+    options.fileName?.let { addAll(listOf("--replace-in-metadata", "title,track", "(?s).+", it)) }
     when (kind) {
         DownloadKind.VIDEO -> {
             val formatId = options.formatId
@@ -53,7 +78,7 @@ internal fun DownloadChoices.toArguments(
                 addAll(listOf("-f", "${sound}ba+bv/bv*+ba/b", "-S", videoSorter(decodesAv1InHardware)))
             }
             addAll(listOf("--merge-output-format", "mp4"))
-            captionLanguages?.let { languages ->
+            captionLanguages?.takeIf { DownloadExtra.CAPTIONS !in leftOut }?.let { languages ->
                 addAll(preferences.captionArguments(languages))
                 // In the video itself, as tracks of its own, which every player reads - and then only there, unless they are kept
                 // too: yt-dlp keeps the files it embedded beside the video where it is told to write them, unless told otherwise.
@@ -68,9 +93,11 @@ internal fun DownloadChoices.toArguments(
             addAll(listOf("-f", options.formatId ?: inLanguage("ba", "ba/b"), "-x", "--audio-quality", "0"))
             audioFormat.extension?.let { addAll(listOf("--audio-format", it)) }
             // A song's cover is cut square, as covers are; a video keeps its picture as wide as it is.
-            addAll(listOf("--ppa", SquareCover))
+            if (DownloadExtra.COVER !in leftOut) addAll(listOf("--ppa", SquareCover))
             // A song's own title and artist where the site knows them - YouTube Music's - the video's and its channel's otherwise.
-            addAll(listOf("--parse-metadata", "%(track,title)s:%(meta_title)s", "--parse-metadata", "%(artist,uploader)s:%(meta_artist)s"))
+            if (DownloadExtra.TAGS !in leftOut) {
+                addAll(listOf("--parse-metadata", "%(track,title)s:%(meta_title)s", "--parse-metadata", "%(artist,uploader)s:%(meta_artist)s"))
+            }
         }
 
         // The video read, never fetched: its captions written alone - and nothing else here is for them.
@@ -84,15 +111,19 @@ internal fun DownloadChoices.toArguments(
     }
     // The cover inside the file, so the file shows it wherever it goes - in the library, Android's own, a song's and a video's
     // alike: Android reads a file's own picture before ever taking a frame of a video.
-    addAll(listOf("--embed-thumbnail", "--convert-thumbnails", "jpg"))
-    // Kept beside it too, as a file of its own - yt-dlp deletes what it embedded unless told to write it.
-    if (preferences.savesThumbnail) add("--write-thumbnail")
-    addAll(listOf("--embed-metadata", "--embed-chapters", "--parse-metadata", "%(release_year,upload_date)s:%(meta_date)s"))
-    if (skipSponsors && preferences.sponsorSegments.isNotEmpty()) {
+    if (DownloadExtra.COVER !in leftOut) {
+        addAll(listOf("--embed-thumbnail", "--convert-thumbnails", "jpg"))
+        // Kept beside it too, as a file of its own - yt-dlp deletes what it embedded unless told to write it.
+        if (preferences.savesThumbnail) add("--write-thumbnail")
+    }
+    if (DownloadExtra.TAGS !in leftOut) {
+        addAll(listOf("--embed-metadata", "--embed-chapters", "--parse-metadata", "%(release_year,upload_date)s:%(meta_date)s"))
+    }
+    if (skipSponsors && preferences.sponsorSegments.isNotEmpty() && DownloadExtra.SPONSOR_CUTS !in leftOut) {
         addAll(listOf("--sponsorblock-remove", preferences.sponsorSegments.joinToString(",") { it.id }))
     }
     options.clip?.let { addAll(listOf("--download-sections", "*${it.startSeconds}-${it.endSeconds}", "--force-keyframes-at-cuts")) }
-    if (options.splitChapters) add("--split-chapters")
+    if (options.splitChapters && DownloadExtra.CHAPTER_FILES !in leftOut) add("--split-chapters")
 }
 
 /**

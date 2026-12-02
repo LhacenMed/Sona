@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,12 +32,13 @@ import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.DownloadKind
 
 /**
- * What the library holds of the link open, as it is looked for - see [LibraryCheck] - for [kind], among [urls]: looking, with what
- * it may have found already; then what it found, or that it holds none. Always there, so a sheet stays still as it is answered.
+ * What the library holds of the link open, as it is looked for - see [LibraryCheck] - for [kind] in [form], among [urls]: looking,
+ * with what it may have found already; then what it found, or that it holds none. Always there, so a sheet stays still as it is
+ * answered.
  */
 @Composable
-internal fun LibraryCheckLine(check: LibraryCheck?, kind: DownloadKind, urls: Set<String>, modifier: Modifier = Modifier) {
-    val found = check?.of(kind).orEmpty().filterKeys { it in urls }
+internal fun LibraryCheckLine(check: LibraryCheck?, kind: DownloadKind, form: DownloadForm, urls: Set<String>, modifier: Modifier = Modifier) {
+    val found = check?.of(kind, form).orEmpty().filterKeys { it in urls }
     val first = found.values.firstOrNull()?.firstOrNull()
     val isLooking = check != null && !check.isDone
     Row(modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -50,7 +50,7 @@ internal fun LibraryCheckLine(check: LibraryCheck?, kind: DownloadKind, urls: Se
         Text(
             text = when {
                 first != null && urls.size > 1 -> pluralStringResource(R.plurals.download_copies_some, found.size, found.size)
-                first != null -> stringResource(if (first.isExact) R.string.download_copy_exact else R.string.download_copy_similar, first.title)
+                first != null -> copyLine(first)
                 isLooking -> stringResource(R.string.download_checking_library)
                 else -> stringResource(R.string.download_copy_none)
             },
@@ -63,6 +63,11 @@ internal fun LibraryCheckLine(check: LibraryCheck?, kind: DownloadKind, urls: Se
     }
 }
 
+/** What [copy] is, said: the very one - or one like it, and how sure that is. */
+@Composable
+private fun copyLine(copy: LibraryCopy): String =
+    if (copy.isExact) stringResource(R.string.download_copy_exact, copy.title) else stringResource(R.string.download_copy_likely, copy.title, copy.confidence)
+
 /**
  * What was asked that the library holds already - opened as Download is pressed, where the look through the library has found
  * some of it: each copy found, picked to be downloaded again, none to begin with; then Download, of the rest and those picked.
@@ -70,10 +75,9 @@ internal fun LibraryCheckLine(check: LibraryCheck?, kind: DownloadKind, urls: Se
  */
 @Composable
 internal fun AlreadySavedSheet(sheet: LinkSheet.AlreadySaved, viewModel: DownloadViewModel) {
-    val context = LocalContext.current
     val check by viewModel.libraryCheck.collectAsStateWithLifecycle()
     val picks = rememberSelectionState()
-    val copies = check?.of(sheet.kind).orEmpty()
+    val copies = check?.of(sheet.kind, sheet.form).orEmpty()
     val urls = sheet.requests.map(DownloadRequest::url).toSet()
     val found = sheet.requests.filter { it.url in copies }
     val count = sheet.requests.size - found.size + found.count { picks.isSelected(it.url) }
@@ -84,7 +88,7 @@ internal fun AlreadySavedSheet(sheet: LinkSheet.AlreadySaved, viewModel: Downloa
         pluralStringResource(R.plurals.download_download_count, count, count)
     }
     SonaColumnBottomSheet(onDismissRequest = viewModel::onDismissLink, title = stringResource(R.string.download_failure_already_saved)) { scope ->
-        LibraryCheckLine(check, sheet.kind, urls, Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp))
+        LibraryCheckLine(check, sheet.kind, sheet.form, urls, Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp))
         if (found.isNotEmpty()) {
             Text(
                 pluralStringResource(R.plurals.download_copies_found, found.size, found.size),
@@ -98,7 +102,7 @@ internal fun AlreadySavedSheet(sheet: LinkSheet.AlreadySaved, viewModel: Downloa
                 val copy = copies.getValue(request.url).first()
                 SonaListRow(
                     title = request.title ?: hostOf(request.url),
-                    subtitle = context.getString(if (copy.isExact) R.string.download_copy_exact else R.string.download_copy_similar, copy.title),
+                    subtitle = copyLine(copy),
                     selection = picks,
                     selectionKey = request.url,
                     // Picking is all this list is for: a tap picks.

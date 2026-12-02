@@ -1,7 +1,6 @@
 package com.lhacenmed.sona.feature.download
 
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
@@ -117,7 +116,8 @@ private enum class MediaPicker { SONG, QUALITY, AUDIO_TRACK, SUBTITLES, MORE_OPT
 
 /**
  * One video - [info], or while it is read what [preview] shows of it already, a skeleton for the rest. Every row is there
- * from the start, showing the choices it will download with, so nothing moves once the read is in: Download alone waits on it.
+ * from the start, showing the choices it will download with, so nothing moves once the read is in - its kind, quality and
+ * further choices picked meanwhile, and checked against the read once it is in.
  */
 @Composable
 private fun MediaSheet(info: MediaInfo?, preview: LinkPreview?, viewModel: DownloadViewModel) {
@@ -170,10 +170,10 @@ private fun MediaSheet(info: MediaInfo?, preview: LinkPreview?, viewModel: Downl
                         },
                     )
                 }
-                SonaRowGroup(listOf(moreOptionsRow(enabled = info != null) { picker = MediaPicker.MORE_OPTIONS }), modifier = Modifier.padding(top = 12.dp))
+                SonaRowGroup(listOf(moreOptionsRow { picker = MediaPicker.MORE_OPTIONS }), modifier = Modifier.padding(top = 12.dp))
             }
             SheetReveal(visible = info != null && kind.isMedia) {
-                LibraryCheckLine(check, kind, setOfNotNull(viewModel.openLink), Modifier.padding(top = 16.dp))
+                LibraryCheckLine(check, kind, formOf(choices.copy(kind = kind), options), setOfNotNull(viewModel.openLink), Modifier.padding(top = 16.dp))
             }
             // Pressed while the link is read, it downloads all the same: the download reads what is left - see onDownload.
             DownloadButton(
@@ -186,16 +186,17 @@ private fun MediaSheet(info: MediaInfo?, preview: LinkPreview?, viewModel: Downl
             )
         }
     }
-    if (info == null) return
-    if (isNaming) RenameFileDialog(name = options.fileName ?: info.title.toFileName(), onRename = viewModel::onFileNameChange, onDismiss = { isNaming = false })
+    if (isNaming && info != null) RenameFileDialog(name = options.fileName ?: info.title.toFileName(), onRename = viewModel::onFileNameChange, onDismiss = { isNaming = false })
     val close = { picker = null }
+    // The quality and the rest of the choices are picked while the link is read - checked against it once it is in; what needs
+    // the read itself waits for it.
     when (picker) {
-        MediaPicker.SONG -> song?.let {
+        MediaPicker.SONG -> song?.takeIf { info != null }?.let {
             SongSheet(it, onSaveAsFile = { viewModel.onSheetChoicesChange { choices -> choices.copy(savesAsSong = false) } }, onDismiss = close)
         }
         MediaPicker.QUALITY -> QualitySheet(viewModel, info, onDismiss = close)
-        MediaPicker.AUDIO_TRACK -> AudioTrackSheet(viewModel, info, onDismiss = close)
-        MediaPicker.SUBTITLES -> SubtitlesSheet(viewModel, info, onDismiss = close)
+        MediaPicker.AUDIO_TRACK -> info?.let { AudioTrackSheet(viewModel, it, onDismiss = close) }
+        MediaPicker.SUBTITLES -> info?.let { SubtitlesSheet(viewModel, it, onDismiss = close) }
         MediaPicker.MORE_OPTIONS -> DownloadOptionsSheet(viewModel, info, onDismiss = close)
         null -> Unit
     }
@@ -375,7 +376,6 @@ private fun qualityRow(info: MediaInfo?, choices: DownloadChoices, onClick: () -
         shapes = shapes,
         icon = if (choices.kind == DownloadKind.VIDEO) SonaIcons.HighQuality else SonaIcons.GraphicEq,
         value = qualityValue(info, choices),
-        enabled = info != null,
         onClick = onClick,
     )
 }
@@ -426,14 +426,13 @@ private fun subtitlesRow(info: MediaInfo?, choices: DownloadChoices, options: Do
     )
 }
 
-/** The row to everything the sheet does not show. */
-private fun moreOptionsRow(enabled: Boolean, onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
+/** The row to everything the sheet does not show - open while the link is read, as the quality is. */
+private fun moreOptionsRow(onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
     SonaValueRow(
         label = stringResource(DesignR.string.list_row_more_options),
         shapes = shapes,
         icon = SonaIcons.Tune,
         value = stringResource(R.string.download_more_options_summary),
-        enabled = enabled,
         onClick = onClick,
     )
 }
@@ -510,6 +509,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
     val picks = remember(entries) { SelectionState().apply { selectAll(entries.map(PlaylistEntry::id)) } }
     val isAllPicked = picks.count == entries.size
     val check by viewModel.libraryCheck.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
     var picker by remember { mutableStateOf<MediaPicker?>(null) }
     SonaColumnBottomSheet(onDismissRequest = viewModel::onDismissLink, header = { MediaHeader(info, preview = null, showsThumbnail = !viewModel.preferences.collectAsStateWithLifecycle().value.hidesPreview) }) {
         Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)) {
@@ -520,7 +520,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
                     saveAsRow(choices.savesAsSong, isMany = true) { savesAsSong -> viewModel.onSheetChoicesChange(forEveryDownload = true) { it.copy(savesAsSong = savesAsSong) } }
                         .takeIf { choices.kind == DownloadKind.AUDIO },
                     qualityRow(info, choices) { picker = MediaPicker.QUALITY }.takeIf { choices.kind.isMedia },
-                    moreOptionsRow(enabled = true) { picker = MediaPicker.MORE_OPTIONS },
+                    moreOptionsRow { picker = MediaPicker.MORE_OPTIONS },
                 ),
                 modifier = Modifier.padding(top = 16.dp),
             )
@@ -555,6 +555,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
             LibraryCheckLine(
                 check,
                 choices.kind,
+                formOf(choices, options),
                 entries.filter { picks.isSelected(it.id) }.map(PlaylistEntry::url).toSet(),
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
             )
@@ -597,8 +598,7 @@ private fun UnreadableSheet(sheet: LinkSheet.Unreadable, viewModel: DownloadView
         FixButton(presentation.fix.labelRes, presentation.fix.icon) {
             when (presentation.fix) {
                 FailureFix.TRY_AGAIN, FailureFix.TRY_BEST_FORMAT, FailureFix.DOWNLOAD_ANYWAY -> viewModel.open(sheet.url)
-                FailureFix.OPEN_LINK -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sheet.url))) }
-                FailureFix.SIGN_IN -> {
+                FailureFix.OPEN_LINK, FailureFix.SIGN_IN -> {
                     navigator.go(BrowserScreen(page = sheet.url))
                     dismiss()
                 }

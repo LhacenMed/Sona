@@ -142,6 +142,11 @@
     <string name="action_delete">حذف</string>
     <string name="action_clear">مسح</string>
     <string name="action_done">تم</string>
+    <string name="action_translate">ترجمة</string>
+    <string name="action_add_language">إضافة لغة</string>
+    <string name="translate_into">الترجمة إلى</string>
+    <string name="translate_translating">جارٍ الترجمة إلى %1$s…</string>
+    <string name="translate_failed">تعذّرت الترجمة. تحقّق من اتصالك وحاول مرة أخرى.</string>
     <string name="action_play">تشغيل</string>
     <string name="action_pause">إيقاف مؤقت</string>
     <string name="action_shuffle">ترتيب عشوائي</string>

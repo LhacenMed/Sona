@@ -1,11 +1,11 @@
 package com.lhacenmed.sona.core.downloader
 
 import java.io.File
+import java.net.URI
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,11 +15,8 @@ import org.json.JSONObject
 /** How a caption translated by Sona is picked: "fr@en", French translated from the captions "en" names. */
 private const val TranslatedFrom = '@'
 
-/** The most text one translation request carries - well within what the endpoint takes. */
-private const val MaxBatchChars = 4_000
-
 /** A line of captions: from [startMs] to [endMs], saying [text]. */
-internal data class CaptionLine(val startMs: Long, val endMs: Long, val text: String)
+data class CaptionLine(val startMs: Long, val endMs: Long, val text: String)
 
 /** The code that picks [language] translated from the captions [from] names - see [CaptionTranslation]. */
 fun translatedCaptionCode(language: String, from: String): String = "$language$TranslatedFrom$from"
@@ -27,10 +24,13 @@ fun translatedCaptionCode(language: String, from: String): String = "$language$T
 /** The language a picked caption [code] is in - its own, or the one it is translated into. */
 fun captionLanguageOf(code: String): String = code.substringBefore(TranslatedFrom)
 
+/** The captions a picked caption [code] is translated from - null for one not translated. */
+internal fun translationSourceOf(code: String): String? = code.substringAfter(TranslatedFrom, "").ifEmpty { null }
+
 /**
  * Captions translated by Sona into another language, from the video's own - YouTube refuses its own translations to every
  * reader now. Picked as [translatedCaptionCode]; made before yt-dlp downloads, from the read it is handed: each source's text
- * fetched, translated by Google Translate's free endpoint - a whole file in a request or two - and written as a caption file
+ * fetched, translated by [TextTranslator] - a whole file in a request or two - and written as a caption file
  * the read then lists under its language, so yt-dlp embeds it as it embeds any other.
  */
 internal object CaptionTranslation {
@@ -42,20 +42,25 @@ internal object CaptionTranslation {
      */
     suspend fun make(read: JSONObject?, picked: List<String>, folder: File): List<String> = withContext(Dispatchers.IO) {
         picked.mapNotNull { code ->
-            if (TranslatedFrom !in code) return@mapNotNull code
+            val from = translationSourceOf(code) ?: return@mapNotNull code
             val language = captionLanguageOf(code)
-            val from = code.substringAfter(TranslatedFrom)
             val lines = read?.let { runCatching { translate(it, from, language) }.getOrNull() } ?: return@mapNotNull null
             read.listMadeCaptions(language, lines, folder)
         }
     }
 
     /** The captions [from] names in [read], translated into [language] - null where it has none. */
-    private fun translate(read: JSONObject, from: String, language: String): List<CaptionLine>? {
-        val formats = (read.optJSONObject("subtitles")?.optJSONArray(from) ?: read.optJSONObject("automatic_captions")?.optJSONArray(from)) ?: return null
+    private suspend fun translate(read: JSONObject, from: String, language: String): List<CaptionLine>? {
+        val lines = linesOf(read, from) ?: return null
+        val texts = TextTranslator.translate(lines.map { it.text }, language) ?: return null
+        return lines.zip(texts) { line, text -> line.copy(text = text) }
+    }
+
+    /** The lines of the captions [code] names in [read] - people's, else its site's - null where it has none, or they cannot be fetched. */
+    fun linesOf(read: JSONObject, code: String): List<CaptionLine>? {
+        val formats = (read.optJSONObject("subtitles")?.optJSONArray(code) ?: read.optJSONObject("automatic_captions")?.optJSONArray(code)) ?: return null
         val url = formats.objects().firstNotNullOfOrNull { it.stringOrNull("url") } ?: return null
-        val lines = linesOf(url)?.takeIf { it.isNotEmpty() } ?: return null
-        return lines.chunkedByLength().flatMap { batch -> translated(batch, language) ?: return null }
+        return runCatching { linesOf(url) }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -63,30 +68,12 @@ internal object CaptionTranslation {
      * speech's captions in WebVTT roll over line by line.
      */
     private fun linesOf(url: String): List<CaptionLine>? {
+        // Captions Sona made itself - transcribed from the speech - are a file of its own, in SubRip, which reads as WebVTT does.
+        if (url.startsWith("file:")) return vttLinesOf(File(URI(url)).readText())
         val youTube = url.toHttpUrlOrNull()?.takeIf { it.encodedPath == "/api/timedtext" }
         val address = youTube?.newBuilder()?.removeAllQueryParameters("fmt")?.build()?.toString() ?: url
         val text = client.newCall(Request.Builder().url(address).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return null
         return if (youTube != null) sentencesOf(text) else vttLinesOf(text)
-    }
-
-    /** [lines] translated into [language] - one request for them all, each line kept apart; null where the endpoint fails. */
-    private fun translated(lines: List<CaptionLine>, language: String): List<CaptionLine>? {
-        val request = Request.Builder()
-            .url("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=$language")
-            .post(FormBody.Builder().add("q", lines.joinToString("\n") { it.text }).build())
-            .build()
-        val answer = client.newCall(request).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return null
-        val texts = JSONArray(answer).optJSONArray(0)?.let { parts -> (0 until parts.length()).joinToString("") { parts.optJSONArray(it)?.optString(0).orEmpty() } }
-            ?.split('\n')?.map(String::trim) ?: return null
-        // A line the endpoint ran into the next is asked for again, alone.
-        if (texts.size != lines.size) return lines.map { line -> if (lines.size == 1) return null else translated(listOf(line), language)?.single() ?: return null }
-        return lines.zip(texts) { line, text -> line.copy(text = text) }
-    }
-
-    private fun List<CaptionLine>.chunkedByLength(): List<List<CaptionLine>> = fold(mutableListOf(mutableListOf<CaptionLine>())) { batches, line ->
-        if (batches.last().sumOf { it.text.length + 1 } + line.text.length > MaxBatchChars) batches += mutableListOf<CaptionLine>()
-        batches.last() += line
-        batches
     }
 }
 
@@ -132,8 +119,8 @@ private fun millisOf(time: String): Long? {
 private fun unescaped(text: String): String =
     text.replace("&amp;#39;", "'").replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 
-/** [lines] as SubRip. */
-internal fun srtOf(lines: List<CaptionLine>): String = lines.mapIndexed { index, line ->
+/** [lines] as SubRip - how Sona writes every caption file it makes. */
+fun srtOf(lines: List<CaptionLine>): String = lines.mapIndexed { index, line ->
     "${index + 1}\n${srtTime(line.startMs)} --> ${srtTime(line.endMs)}\n${line.text}\n"
 }.joinToString("\n")
 

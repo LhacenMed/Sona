@@ -27,6 +27,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaValueRow
+import com.lhacenmed.sona.core.designsystem.component.dialog.TranslateDialog
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.downloader.AudioTrack
@@ -42,6 +43,7 @@ import com.lhacenmed.sona.core.downloader.estimatedSizeBytes
 import com.lhacenmed.sona.core.downloader.pickedCaptions
 import com.lhacenmed.sona.core.downloader.transcribersFor
 import com.lhacenmed.sona.core.downloader.videoQualities
+import com.lhacenmed.sona.core.downloader.videoQualityFor
 import com.lhacenmed.sona.core.model.AudioFormat
 import com.lhacenmed.sona.core.model.DownloadChoices
 import com.lhacenmed.sona.core.model.DownloadKind
@@ -73,11 +75,11 @@ private fun RadioRow(label: String, value: String?, selected: Boolean, shapes: L
 }
 
 /**
- * How good the download is, for [info]: a video's qualities, each with what it comes to for this video - or a song's formats -
+ * How good the download is, for [info] - null while the link is read, every quality offered: a video's qualities, each with what it comes to for this video - or a song's formats -
  * kept for every download while "Use for every download" is on; and, for the few who want one, a format of the video's own.
  */
 @Composable
-internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo, onDismiss: () -> Unit) {
+internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val choices by viewModel.sheetChoices.collectAsStateWithLifecycle()
     var forEveryDownload by remember { mutableStateOf(true) }
@@ -98,12 +100,14 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo, onDismi
             SonaRowGroup(
                 if (isVideo) {
                     // A playlist's videos are read as they download: every quality is offered for them.
-                    info.videoQualities.ifEmpty { VideoQuality.entries }.map<VideoQuality, SonaGroupRow> { quality ->
+                    // The one it comes to marked: a quality the video lacks falls back to the best it has under it.
+                    val shown = info?.videoQualityFor(choices) ?: choices.videoQuality
+                    info?.videoQualities.orEmpty().ifEmpty { VideoQuality.entries }.map<VideoQuality, SonaGroupRow> { quality ->
                         { shapes ->
                             RadioRow(
                                 label = stringResource(quality.labelRes),
-                                value = sizeOf(info.estimatedSizeBytes(choices.copy(videoQuality = quality))),
-                                selected = quality == choices.videoQuality,
+                                value = sizeOf(info?.estimatedSizeBytes(choices.copy(videoQuality = quality))),
+                                selected = quality == shown,
                                 shapes = shapes,
                                 onClick = { pick { it.copy(videoQuality = quality) } },
                             )
@@ -114,7 +118,7 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo, onDismi
                         { shapes ->
                             RadioRow(
                                 label = stringResource(format.labelRes),
-                                value = sizeOf(info.estimatedSizeBytes(choices.copy(audioFormat = format))),
+                                value = sizeOf(info?.estimatedSizeBytes(choices.copy(audioFormat = format))),
                                 selected = format == choices.audioFormat,
                                 shapes = shapes,
                                 onClick = { pick { it.copy(audioFormat = format) } },
@@ -139,7 +143,7 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo, onDismi
                             label = stringResource(R.string.download_option_format),
                             shapes = shapes,
                             icon = SonaIcons.Tune,
-                            enabled = info.formats.isNotEmpty(),
+                            enabled = info?.formats?.isNotEmpty() == true,
                             onClick = { isPickingFormat = true },
                         )
                     },
@@ -148,7 +152,7 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo, onDismi
             )
         }
     }
-    if (isPickingFormat) ExactFormatDialog(viewModel, info, onDismiss = { isPickingFormat = false })
+    if (isPickingFormat && info != null) ExactFormatDialog(viewModel, info, onDismiss = { isPickingFormat = false })
 }
 
 /**
@@ -237,6 +241,7 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
     var picked by remember { mutableStateOf(info.pickedCaptions(choices, options, preferences, transcribers.isNotEmpty())) }
     var asFile by remember { mutableStateOf(choices.subtitlesAsFile) }
     var isAddingLanguage by remember { mutableStateOf(false) }
+    val translationSource = groups.translationSource ?: TRANSCRIBED_CAPTIONS.takeIf { transcribers.isNotEmpty() }
     fun pickRow(code: String, label: String, value: String? = null): SonaGroupRow = { shapes ->
         val isPicked = code in picked
         SonaValueRow(
@@ -259,13 +264,17 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
                 val autoLabel = stringResource(R.string.download_subtitles_auto_language)
                 SonaRowGroup(groups.spoken.map { pickRow(it, autoLabel.format(languageName(it))) })
             }
-            // Translated by Sona from the video's own - see CaptionTranslation.
-            groups.translationSource?.let { source ->
+            // Translated by Sona from the video's own - see CaptionTranslation - or, with none, from its speech transcribed.
+            translationSource?.let { source ->
                 SectionLabel(stringResource(R.string.download_subtitles_translated))
-                val translatedFrom = stringResource(R.string.download_subtitles_translated_from, languageName(source))
+                val translatedFrom = if (source == TRANSCRIBED_CAPTIONS) {
+                    stringResource(R.string.download_subtitles_translated_from_speech)
+                } else {
+                    stringResource(R.string.download_subtitles_translated_from, languageName(source))
+                }
                 val addLanguage: SonaGroupRow = { shapes ->
                     SonaValueRow(
-                        label = stringResource(R.string.download_subtitles_add_language),
+                        label = stringResource(DesignR.string.action_add_language),
                         shapes = shapes,
                         icon = SonaIcons.Add,
                         onClick = { isAddingLanguage = true },
@@ -334,25 +343,27 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
             }
         }
     }
-    val source = groups.translationSource
+    val source = translationSource
     if (isAddingLanguage && source != null) {
         val pickedLanguages = picked.map(::captionLanguageOf)
-        OptionDialog<String>(
-            title = stringResource(R.string.download_subtitles_add_language),
-            options = translatableLanguages().filter { it != captionLanguageOf(source) && it !in pickedLanguages },
-            selected = null,
-            label = { languageName(it) },
-            onSelect = { language -> picked = picked + translatedCaptionCode(language, source) },
+        TranslateDialog(
+            title = stringResource(DesignR.string.action_add_language),
+            excluded = (pickedLanguages + captionLanguageOf(source)).toSet(),
+            onTranslate = { language -> picked = picked + translatedCaptionCode(language, source) },
             onDismiss = { isAddingLanguage = false },
         )
     }
 }
 
-/** The quality row's value: the quality chosen - a song's format - and what it comes to, where that is known. */
+/**
+ * The quality row's value: the quality it comes to - the one chosen, or the best the video has under it - a song's format, and
+ * what it comes to, where that is known.
+ */
 @Composable
 internal fun qualityValue(info: MediaInfo?, choices: DownloadChoices): String {
     val context = LocalContext.current
-    val label = stringResource(if (choices.kind == DownloadKind.VIDEO) choices.videoQuality.labelRes else choices.audioFormat.labelRes)
+    val quality = info?.videoQualityFor(choices) ?: choices.videoQuality
+    val label = stringResource(if (choices.kind == DownloadKind.VIDEO) quality.labelRes else choices.audioFormat.labelRes)
     val size = info?.estimatedSizeBytes(choices)?.let { Formatter.formatShortFileSize(context, it) }
     return listOfNotNull(label, size).joinToString(" · ")
 }

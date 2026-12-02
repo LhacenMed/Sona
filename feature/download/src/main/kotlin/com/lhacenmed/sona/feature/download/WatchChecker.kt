@@ -8,6 +8,7 @@ import com.lhacenmed.sona.core.downloader.MediaInfo
 import com.lhacenmed.sona.core.downloader.MediaResolver
 import com.lhacenmed.sona.core.downloader.PlaylistEntry
 import com.lhacenmed.sona.core.model.DownloadBatch
+import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadWatch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,16 +35,16 @@ class WatchChecker @Inject constructor(
 
     /**
      * Watches [url], which must lead to a playlist or a channel's videos, downloading its [latest] videos now - none for only
-     * what comes after. Fails as reading it does.
+     * what comes after - and each after it, as [kind]. Fails as reading it does.
      */
-    suspend fun add(url: String, latest: Int) {
+    suspend fun add(url: String, latest: Int, kind: DownloadKind) {
         val info = read(url)
         require(info.isPlaylist) { "Not a channel or a playlist" }
         val entries = info.entries.orEmpty()
         // The latest are left unknown, so they are queued as new - now, as any new video is.
         val known = entries.drop(latest).map { it.id }.toSet()
-        val id = dao.insertWatch(DownloadWatchEntity(url = url, title = info.title, knownIds = known.joinToString("\n"), createdAt = System.currentTimeMillis()))
-        queueNew(id, info.title, known, entries)
+        val id = dao.insertWatch(DownloadWatchEntity(url = url, title = info.title, knownIds = known.joinToString("\n"), createdAt = System.currentTimeMillis(), kind = kind.name))
+        queueNew(id, info.title, kind, known, entries)
     }
 
     suspend fun remove(ids: Collection<Long>) = dao.deleteWatches(ids)
@@ -68,14 +69,17 @@ class WatchChecker @Inject constructor(
             dao.setKnownIds(watch.id, entries.joinToString("\n") { it.id })
             return
         }
-        queueNew(watch.id, watch.title, watch.knownIds, entries)
+        queueNew(watch.id, watch.title, watch.kind, watch.knownIds, entries)
     }
 
-    /** Queues every one of [entries] the watch [id] has not [known], the oldest first, and knows them from then on. */
-    private suspend fun queueNew(id: Long, title: String, known: Set<String>, entries: List<PlaylistEntry>) {
+    /**
+     * Queues every one of [entries] the watch [id] has not [known] as its [kind], the oldest first, and knows them from then on -
+     * the user's own choices otherwise, the quality among them.
+     */
+    private suspend fun queueNew(id: Long, title: String, kind: DownloadKind, known: Set<String>, entries: List<PlaylistEntry>) {
         val new = entries.filter { it.id !in known }
         if (new.isEmpty()) return
-        val choices = settings.choices.value
+        val choices = settings.choices.value.copy(kind = kind)
         // Listed as one, under the channel's name, with whatever else it has queued.
         val batch = DownloadBatch("$WatchBatchPrefix$id", title)
         queue.add(new.reversed().map { DownloadRequest(it.url, it.title, it.thumbnailUrl, it.uploader, choices, batch = batch) })

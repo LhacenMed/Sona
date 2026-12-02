@@ -95,10 +95,10 @@ object SongTagging {
     /**
      * Tags [file], a song just downloaded, as [plan] - [VideoSong.plan] - or, null, as the song its own title and artist surely
      * are - with every tag the song has, its cover, and lyrics timed to a recording of its length where none
-     * were picked. What the file holds that the song does not name is kept. Whether it was tagged: a song not surely found
-     * leaves it as it is.
+     * were picked. What the file holds that the song does not name is kept, and [title] - the name the user gave it - over the
+     * song's. Whether it was tagged: a song not surely found leaves it as it is.
      */
-    suspend fun tag(context: Context, file: File, plan: String?): Boolean = withContext(Dispatchers.IO) {
+    suspend fun tag(context: Context, file: File, plan: String?, title: String? = null): Boolean = withContext(Dispatchers.IO) {
         val uri = Uri.fromFile(file)
         val own = TagFile.read(context, uri, file.path).tags
         val song = plan?.let(SongPlan::of) ?: foundFor(own, file) ?: return@withContext false
@@ -111,6 +111,7 @@ object SongTagging {
                 lyrics.await() to cover.await()
             }
             val tags = own.overlaidWith(song.tags).let { if (lyrics.isBlank()) it else it.with(TagField.LYRICS, lyrics) }
+                .let { if (title == null) it else it.with(TagField.TITLE, title) }
             runCatching { TagFile.write(context, uri, file.path, tags, cover) }.isSuccess
         } finally {
             (song.cover as? CoverChoice.Device)?.let { picture -> Uri.parse(picture.uri).path?.let(::File)?.delete() }
