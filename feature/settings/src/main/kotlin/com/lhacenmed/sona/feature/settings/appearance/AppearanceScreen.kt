@@ -337,7 +337,8 @@ private fun themeModeLabel(mode: ThemeMode): String =
 private fun fontLabel(font: AppFont): String =
     stringResource(
         when (font) {
-            AppFont.POPPINS -> R.string.font_poppins
+            AppFont.BRICOLAGE_GROTESQUE -> R.string.font_bricolage_grotesque
+            AppFont.POPPINS_REGULAR -> R.string.font_poppins
             AppFont.SYSTEM -> R.string.font_system
             AppFont.INTER -> R.string.font_inter
             AppFont.CUSTOM -> R.string.font_custom

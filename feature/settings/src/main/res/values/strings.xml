@@ -72,6 +72,7 @@
     <string name="app_icon_original">Original</string>
     <string name="app_icon_monochrome">Monochrome</string>
     <string name="font_title">Font</string>
+    <string name="font_bricolage_grotesque">Bricolage Grotesque</string>
     <string name="font_poppins">Poppins</string>
     <string name="font_system">System</string>
     <string name="font_inter">Inter</string>

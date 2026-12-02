@@ -2,10 +2,14 @@ package com.lhacenmed.sona.core.model
 
 /**
  * The typeface the app's text is set in: ArchiveTune's `AppFontPreference`, with Auxio's typeface beside it.
- * [DEFAULT] is ArchiveTune's own, Poppins; [INTER] is Auxio's; [CUSTOM] is a `.ttf` the user picked.
+ * [POPPINS_REGULAR] is ArchiveTune's own; [INTER] is Auxio's; [CUSTOM] is a `.ttf` the user picked.
+ *
+ * Stored by name. `POPPINS` must never be a name again: up to 1.9.1 it was what choosing "Default" stored, so anyone
+ * holding it is read as having the default.
  */
 enum class AppFont {
-    POPPINS,
+    BRICOLAGE_GROTESQUE,
+    POPPINS_REGULAR,
     SYSTEM,
     INTER,
     CUSTOM,
@@ -13,6 +17,6 @@ enum class AppFont {
 
     companion object {
         /** What it is until the user chooses otherwise. */
-        val Default = POPPINS
+        val Default = BRICOLAGE_GROTESQUE
     }
 }

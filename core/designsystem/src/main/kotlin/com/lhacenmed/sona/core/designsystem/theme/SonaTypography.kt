@@ -13,7 +13,15 @@ import androidx.core.content.res.ResourcesCompat
 import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.model.AppFont
 
-/** ArchiveTune's own typeface - what [AppFont.POPPINS] sets text in. */
+/** The default font, in each weight the app sets text in. */
+private val BricolageGrotesqueFontFamily = FontFamily(
+    Font(R.font.bricolage_grotesque_regular, FontWeight.Normal),
+    Font(R.font.bricolage_grotesque_medium, FontWeight.Medium),
+    Font(R.font.bricolage_grotesque_semibold, FontWeight.SemiBold),
+    Font(R.font.bricolage_grotesque_bold, FontWeight.Bold),
+)
+
+/** ArchiveTune's own typeface - what [AppFont.POPPINS_REGULAR] sets text in. */
 private val PoppinsFontFamily = FontFamily(Font(R.font.poppins))
 
 /**
@@ -34,10 +42,11 @@ private val SystemTypography = Typography()
 internal fun rememberTypography(font: AppFont, customFontFamily: FontFamily?): Typography =
     remember(font, customFontFamily) {
         when (font) {
-            AppFont.POPPINS -> typographyFor(PoppinsFontFamily)
+            AppFont.BRICOLAGE_GROTESQUE -> typographyFor(BricolageGrotesqueFontFamily)
+            AppFont.POPPINS_REGULAR -> typographyFor(PoppinsFontFamily)
             AppFont.SYSTEM -> SystemTypography
             AppFont.INTER -> typographyFor(InterFontFamily)
-            AppFont.CUSTOM -> typographyFor(customFontFamily ?: PoppinsFontFamily)
+            AppFont.CUSTOM -> typographyFor(customFontFamily ?: BricolageGrotesqueFontFamily)
         }
     }
 
@@ -86,8 +95,11 @@ private fun typographyFor(fontFamily: FontFamily): Typography {
  * [AppFont.CUSTOM], and null for the device's own.
  */
 suspend fun appTypefaceOf(context: Context, font: AppFont, customFontUri: String?): android.graphics.Typeface? = when (font) {
-    AppFont.POPPINS -> ResourcesCompat.getFont(context, R.font.poppins)
+    AppFont.BRICOLAGE_GROTESQUE -> defaultTypeface(context)
+    AppFont.POPPINS_REGULAR -> ResourcesCompat.getFont(context, R.font.poppins)
     AppFont.SYSTEM -> null
     AppFont.INTER -> ResourcesCompat.getFont(context, R.font.inter_semibold)
-    AppFont.CUSTOM -> customFontUri?.let { CustomFontLoader.loadTypeface(context, it, CustomFontLoader.Use.APP) } ?: ResourcesCompat.getFont(context, R.font.poppins)
+    AppFont.CUSTOM -> customFontUri?.let { CustomFontLoader.loadTypeface(context, it, CustomFontLoader.Use.APP) } ?: defaultTypeface(context)
 }
+
+private fun defaultTypeface(context: Context) = ResourcesCompat.getFont(context, R.font.bricolage_grotesque_semibold)
