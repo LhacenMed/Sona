@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.search
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.download.R as DownloadR
 import com.lhacenmed.sona.feature.library.R as LibraryR
 import com.lhacenmed.sona.feature.settings.R
@@ -17,7 +18,7 @@ private val FeatureSettingsSources = listOf(File("../download/src/main/kotlin/co
 private val NotScreens = setOf("component", "search")
 
 /** A settings row, as a screen writes it: its kind of row, then its title. */
-private val SettingsRow = Regex("""Settings(?:Switch|SwitchSplit|SwitchContainer|Navigation|Choice|Slider|Action|Download|TextField|Link)Item\(\s*title = stringResource\(R\.string\.(\w+)\)""")
+private val SettingsRow = Regex("""Settings(?:Switch|SwitchSplit|SwitchContainer|Navigation|Choice|Slider|Action|Download|TextField|Link)Item\(\s*title = stringResource\((?:Design)?R\.string\.(\w+)\)""")
 
 /** Rows no search needs to find: shown only after something failed, they set nothing. */
 private val Unsearched = setOf("restore_drive_failed")
@@ -32,8 +33,8 @@ class SettingsSearchEntriesTest {
             FeatureSettingsSources.asSequence().flatMap { it.walkTopDown().filter { file -> file.isFile && file.extension == "kt" } }
         val titles = screenFiles.flatMap { file -> SettingsRow.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
         // The settings' own strings, those of the screens features keep of their own - the Downloads settings - and the
-        // library's, whose names a settings row may share.
-        val namesById = (R.string::class.java.fields + DownloadR.string::class.java.fields + LibraryR.string::class.java.fields).associate { it.getInt(null) to it.name }
+        // library's and the design system's, whose names a settings row may share.
+        val namesById = (R.string::class.java.fields + DownloadR.string::class.java.fields + LibraryR.string::class.java.fields + DesignR.string::class.java.fields).associate { it.getInt(null) to it.name }
         val searchable = SettingsSearchEntries.mapTo(HashSet()) { namesById.getValue(it.titleRes) }
 
         assertEquals(emptySet<String>(), titles - searchable - Unsearched)
