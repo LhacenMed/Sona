@@ -93,112 +93,143 @@ Thirteen crash reports and four written reports. Every crash is now fixed.
 - [ ] **R2 Spanish** (1.8.0). **Feature.** A translation request, which goes through `docs/TRANSLATING.md`.
 - [ ] **R3 Skipping while paused starts playback** (1.8.0). **Behavior.** On the player, moving to the next song while
   paused should stay paused, and play only if playback was on.
-- [ ] **R4 Play counts in the track list, and listening stats that don't update** (1.9.1, Android 16). **Feature + Bug.**
-  Show the play count on rows. Stats don't update although sorting by play count works, so the stats screen probably
-  reads a different source or doesn't observe it.
+- [x] **R4 Play counts in the track list, and listening stats that don't update** (1.9.1, Android 16). **Feature + Bug.**
+  Show the play count on rows. **Done:** Stats now come from real listens, on the Listening stats screen,
+  which shows each item's plays. Not on rows, by choice: a list can be sorted by play count, and a number on every row
+  would be in the way.
 - [ ] **R5 Player style and lyrics** (1.8.0, Samsung, Android 17). **Bug + Behavior.** The song repeat button is gone.
   Immersive and default styles barely differ ("bring the og back"). Static lyrics don't start centred, so the top half is
   faded.
 
 ## Phase 2 - Download reliability
 
-- [ ] **2.1 A download hangs after the subtitles and thumbnail are written** (lines 23-37). **Bug.** The log shows
-  `[sona] Stopped`, a restart, subtitles downloaded and converted, the thumbnail written, and then nothing: the
-  `140-en-US.4+299` streams never start, and the download neither fails nor resumes. Needed: a stall watchdog in
-  `YtDlp.kt` that ends a run that has written no progress for a set time and retries it, so no download can sit stuck.
-  Also check that the stop before it left no half-written state (`.part` files, a lock) behind for the restart to
-  stall on.
-- [ ] **2.2 Extras never fail the media** (line 7). **Bug + Behavior.** A video that downloads fully but fails at the end
-  over chapters, heatmap, subtitles, tags, the thumbnail or SponsorBlock must still be saved. The extras come from
-  `YtDlpArguments.kt:61-106` (`--embed-subs`, `--embed-thumbnail`, `--embed-metadata`, `--embed-chapters`,
-  `--sponsorblock-remove`). When a run fails after the media file exists, keep the file and retry or skip only the step
-  that failed. yt-dlp changes often, so each extra must be allowed to fail on its own.
-- [ ] **2.3 Resume after a failure** (line 22). **Feature.** A download cut off by the network or another error picks up
-  where it stopped (yt-dlp's `--continue` with the `.part` file kept) instead of starting over, retried when the network
-  comes back (`NetworkMonitor` exists in `core/common`).
+- [x] **2.1 A download hangs after the subtitles and thumbnail are written** (lines 23-37). **Bug.** **Fixed:** a
+  watchdog in `YtDlp.run` ends a run once yt-dlp has written nothing and its download's folder has not grown for two
+  minutes (FFmpeg writes as it works but says nothing). The run is tried again from what it fetched, up to three times
+  while online, and waits for the connection otherwise. A run that is ended now also closes its output, so a program it
+  started cannot keep the stop from finishing. A stop leaves only `.part` and `.ytdl` files behind, which yt-dlp
+  carries on from.
+- [x] **2.2 Extras never fail the media** (line 7). **Bug + Behavior.** **Fixed:** `DownloadExtra` names each extra
+  (captions, cover, tags and chapters, SponsorBlock cuts, chapter files) by the yt-dlp steps and words it fails with.
+  When a run fails at one, it is left out of the arguments and the run tried again. yt-dlp finds the media already
+  fetched, so only the remaining steps run, and the file is saved without that extra. Sona's own tagging, covers and
+  chapters are still written afterwards.
+- [x] **2.3 Resume after a failure** (line 22). **Feature.** Most of it was already there: yt-dlp and the direct
+  download carry on from their `.part` files, a failed download keeps its folder for Retry, and one cut off while offline
+  is queued again for when the connection returns. **Added:** a connection lost or a stall while still online is tried
+  again at once, from where it stopped, with a growing wait, instead of failing.
 
 ## Phase 3 - Download options and naming consistency
 
-- [ ] **3.1 Options can be changed while the link is read** (line 6). **Behavior.** The download sheet keeps its controls
-  enabled while the info loads. Choices made early are kept and checked against the formats once they arrive. Ones the
-  link cannot honour fall back visibly, not silently.
-- [ ] **3.2 Subtitle and transcription choices are remembered** (lines 6, 17). **Bug.** The Supadata subtitles and
-  transcription toggles reset on each download for video and audio, while the subtitles download keeps its choice. One
-  rule for all three: the last choice is saved and restored.
-- [ ] **3.3 Transcribed downloads can be translated** (line 17). **Bug.** Transcribing with Supadata offers no
-  translation languages, unlike subtitles. It should offer the same choices.
-- [ ] **3.4 A watched channel's automatic download uses its own format** (line 4). **Bug.** The background download of a
-  channel's newest video takes whatever the download sheet last used, so a song downloaded earlier makes the next video
-  arrive as audio. The automatic download needs its own saved format (per channel, or a default), never the sheet's
-  last state.
-- [ ] **3.5 The name typed before downloading is used everywhere** (lines 20-21). **Bug.** A renamed download changes the
-  file name but not the toast, the notification or the title tag. The chosen name is one value used for the file, the
-  title tag, the toast, the notification and the queue row, for audio, music, video and subtitles alike.
+- [x] **3.1 Options can be changed while the link is read** (line 6). **Behavior.** **Fixed:** the quality and More
+  options rows open while the link is read, offering every quality and keeping what is picked. Once the read is in, a
+  quality the video lacks shows as the one it falls back to (`videoQualityFor`), and splitting by chapters turns off for
+  a video without them. The audio track, subtitles and song need the read itself, so they still wait for it.
+- [x] **3.2 Subtitle and transcription choices are remembered** (lines 6, 17). **Bug.** **Fixed:** whether the speech is
+  transcribed is now one of the user's choices (`DownloadChoices.transcribes`), saved whenever the subtitles are picked,
+  for videos and subtitles alike. Every later download adds the transcription where the link can be transcribed. Audio
+  downloads have no subtitles to pick.
+- [x] **3.3 Transcribed downloads can be translated** (line 17). **Bug.** **Fixed:** a video without captions of its own
+  offers translations of its transcribed speech. The transcription is made once, then translated from its file, even
+  when only the translation is picked.
+- [x] **3.4 A watched channel's automatic download uses its own format** (line 4). **Bug.** **Fixed:** each watched
+  channel has its own kind, Video or Audio, picked when it is added and shown on its row. Its downloads use that kind
+  with the user's other choices, never the kind the sheet was last left at. Database 40 to 41 adds the column, and
+  channels watched before become Video.
+- [x] **3.5 The name typed before downloading is used everywhere** (lines 20-21). **Bug.** **Fixed:** the name is the
+  download's title from the moment it is queued. It is used for the toast, the queue row, the notification and what
+  yt-dlp writes as its title tag (`--replace-in-metadata`), and over the found song's title when a sound is saved as a
+  song. Keeping the video's own title leaves the name to the template.
 
 ## Phase 4 - Recognising what was already downloaded
 
-- [ ] **4.1 "Already downloaded" for a deleted file** (line 9). **Bug.** The cause is confirmed: yt-dlp's archive
-  (`--download-archive`, `YtDlpArguments.kt:136`) remembers every id it has fetched, deleted or not. Keep the archive as
-  history, but check whether the file still exists (on the library or `DownloadDao`) before calling it a duplicate.
-- [ ] **4.2 A duplicate is the same content in the same form** (line 10). **Feature.** Store with each download what it
-  was saved as: video or audio, quality, subtitles, sections. A request that differs in any of these is a new download,
-  not a duplicate. `AlreadySavedSheet.kt` shows what matched and how.
-- [ ] **4.3 Match by similarity, not exact title** (lines 9, 11). **Feature.** Score a candidate against the library on
-  several signals: source id and link first (certain), then normalised title, artist, duration, file fingerprint
-  (`MediaFingerprints` in `core/data/fingerprint` exists) and tags. The result is a confidence percentage, and the sheet
-  acts on it: certain means it is saved, likely means it asks, low means it downloads. This needs tests over real
-  near-duplicate titles before it ships.
+- [x] **4.1 "Already downloaded" for a deleted file** (line 9). **Bug.** **Fixed:** when yt-dlp's archive skips a video
+  that the library check just found no copy of, its file is gone, so it is downloaded again. The archive stays as
+  history.
+- [x] **4.2 A duplicate is the same content in the same form** (line 10). **Feature.** **Fixed:** what Sona saved before
+  is compared in the form it was saved in (`DownloadForm`: quality or audio format, part, captions), read from the
+  download history it already keeps. A request in another form is a new download. A file Sona did not save counts only
+  as a copy of a whole download, never of a part.
+- [x] **4.3 Match by similarity, not exact title** (lines 9, 11). **Feature.** **Fixed:** each candidate gets a
+  confidence from 0 to 100. Sona's own saved file, the video id in a file's name or its tags are certain. Otherwise
+  `likeness` scores how many words the titles, artist and file name share (noise like "(Official Video)" ignored), with
+  the video's title or the song found for it, weighted with how close the lengths are. 90 or more is certain, 60 to 89
+  is likely and is asked about with its percentage, and below 60 downloads. Playlists and watched channels stop only on
+  certain copies. Tests cover real near-duplicate titles, including Arabic.
 
 ## Phase 5 - Video player fixes
 
-- [ ] **5.1 A swipe from the system bars triggers the player's gestures** (line 38). **Bug.** With the controls hidden,
-  pulling down the status bar or up the navigation bar changes brightness, volume or position. Gestures that start
-  inside the system gesture insets must be ignored.
-- [ ] **5.2 The "repeat once, then stop" icon is stale** (line 47). **Bug.** Choosing it shows the "repeat once" icon
-  until the player is reopened. The icon reads a value that is not observed. It should follow the live repeat mode
-  (`RepeatMode.kt`).
-- [ ] **5.3 The popup setting is ignored** (line 48). **Bug.** Turning the popup off in `VideoSettings` does not stop
-  the player shrinking to a popup when leaving the app or closing the video.
-- [ ] **5.4 Playback carries on with the screen off** (line 48). **Behavior.** Today a video only keeps playing with the
-  screen off when the user went through the equalizer screen. That should be the normal case: screen off, the video
-  keeps playing as itself, never switching to a track.
-- [ ] **5.5 Progress is exact at the start and end** (line 42). **Bug.** Progress snaps to 0 or the end near the edges.
-  It should be drawn and stored to the exact position, with no rounding.
-- [ ] **5.6 Seeking pauses the video, and the snap to where it is lasts three seconds** (line 50). **Behavior.**
-  Today the video plays on while the user scrubs (`VideoScrubState.kt`), and the snap back to where it is gets released
-  when the finger trembles further than `ScrubSnapReleaseRadius`. Instead, seeking by swipe or by dragging the thumb
-  pauses the video at that very frame, and playback resumes on release if it was playing. The movement-measuring
-  release is dropped: the thumb snaps to where the video is whenever it comes near, until it has been held for three
-  seconds, after which it moves freely past that point, as YouTube's player does.
+- [x] **5.1 A swipe from the system bars triggers the player's gestures** (line 38). **Bug.** **Fixed:** a touch that
+  lands on the status or navigation bar's edge (`systemGestures` and the bars, shown or not) neither drags nor holds the
+  video. A tap there still shows the controls.
+- [x] **5.2 The "repeat once, then stop" icon is stale** (line 47). **Bug.** **Cause:** both modes are the player's
+  `REPEAT_MODE_ONE`, so switching between them fired no player event and the state was never published. **Fixed:** the
+  repeat mode setting is pushed into the video state the moment it changes.
+- [x] **5.3 The popup setting is ignored** (line 48). **Bug.** **Cause:** the "Auto pop-up play" switch was a
+  placeholder that stored nothing. **Fixed:** it is now `VideoSettings.autoPopup` (on by default, as the player
+  behaved). Off, the player never floats by itself when left; the floating window button still works.
+- [x] **5.4 Playback carries on with the screen off** (line 48). **Behavior.** **Fixed:** the player pauses only when it
+  is left while the screen is on. Turning the screen off keeps the video playing, as the equalizer path did.
+- [x] **5.5 Progress is exact at the start and end** (line 42). **Bug.** **Cause:** a position under 5 s, or within
+  10 s of the end, was thrown away. **Fixed:** the exact position is kept. It is forgotten only at the very start, at
+  the end, or when the video plays to its end.
+- [x] **5.6 Seeking pauses the video, and the snap to where it is lasts three seconds** (line 50). **Behavior.**
+  **Fixed:** a scrub, by the thumb or by a swipe, pauses the video at its frame and plays on from where it lets go if
+  it was playing. The rest-and-tremble release is gone: the thumb snaps to where the video is, or to a bookmark,
+  whenever it comes near. Pulled past the release radius it leaves, to snap again on its way back. Held there three
+  seconds, it moves freely past that point until it has left the release radius, and snaps again as it comes back.
+  The pause replaces the old hold at the end.
 
 ## Phase 6 - Gestures and playback controls
 
-- [ ] **6.1 One swipe-action system** (line 2). **Behavior.** Every row swipe in the app goes through one definition.
-  A swipe right means "play next" while something is playing and "play" when nothing is, including in playlists. Other
-  swipe actions follow the same rules, so they are easier to control and to extend.
-- [ ] **6.2 Long-press repeat to repeat N times** (line 1). **Feature.** Long-pressing the repeat button asks how many
-  times to repeat the current song, then returns to the previous repeat mode. Needs a new value beside `RepeatMode` in
-  the player, shown on the button as a count.
-- [ ] **6.3 Mini player skip hints sit beside it** (line 14). **Behavior.** The skip buttons revealed by swiping the
-  mini player appear in the space between the mini player and the screen edge, not on top of it.
+- [x] **6.1 One swipe-action system** (line 2). **Behavior.** **Fixed:** `OptionsSwipe` already was the one definition
+  every library row swipes through. Its swipe right is now one rule for all rows, collections and playlists included:
+  play next while anything is in the player, play when nothing is. The icon follows. The player's queue and the
+  lyrics editor swipe actions of their own (remove, edit) on the same `SwipeActions` component, so they are left as
+  they are.
+- [x] **6.2 Long-press repeat to repeat N times** (line 1). **Feature.** **Fixed:** holding repeat, in the full player
+  or the queue, opens a dialog with the app's number stepper (`SonaNumberStepper`: tap to step, hold to step faster) for
+  1 to 999 more times, and what happens after the last time: pause at the end of the song, or keep playing as the
+  repeat mode says. Both are remembered for the next count. The count lives in `RepeatCounter`, which the playback
+  service counts down and enforces (pausing with media3's pause at the end). The controller only starts it, ends it
+  and shows it. The count is drawn in the repeat glyph's place (`CountGlyph`), and the last time before a pause shows
+  the stop-after-this glyph. Changing the repeat mode from anywhere, the notification included, ends a count. Stop in
+  the dialog ends it and keeps the mode. Holding the button no longer also taps it: `Modifier.longPress` is a modifier
+  node now, so a recomposition during the press no longer restarts it.
+- [x] **6.3 Mini player skip hints sit beside it** (line 14). **Behavior.** **Fixed:** the skip indicator is drawn
+  under the mini player, so it shows only in the room the swipe opens between the player and the screen's edge.
 
 ## Phase 7 - Library, playlists and lists
 
-- [ ] **7.1 Playlists screen layouts** (line 40). **Feature.** A "List" and "Grid" layout for the playlists screen, the
-  same names and switch the other screens use.
-- [ ] **7.2 Pin and reorder playlists** (line 40). **Feature.** Pinned playlists stay on top. A custom order is set by
-  dragging (`ArrangementDao` already stores hand-made orders). This needs an additive migration if a pinned column is
-  added.
-- [ ] **7.3 Watched and unwatched videos** (line 41). **Feature.** A video is marked watched when it finishes, without
-  changing playback or its saved position. Watched videos are drawn faded. They can be marked by hand from the selection
-  bar. Playing a playlist offers to resume from the first unwatched video in its current order. This needs an additive
-  migration.
-- [ ] **7.4 Choose what counts in Most played on its own screen** (lines 43-44). **Behavior.** Drop the "Count / Don't
-  count in Most played" option from the sheets. Most played gets a screen that lists every kind it can include (artists,
-  albums, folders, playlists) with search and selection, simple by default and detailed when wanted (`PlayStatsDao`).
-- [ ] **7.5 Renaming moves into Edit metadata** (line 39). **Behavior.** Remove "Rename" from the options sheet for
-  tracks and videos. Edit metadata gains a File section where the name and extension are edited in place, with
-  validation for names that are empty, taken or have an unsupported extension.
+- [x] **7.1 Playlists screen layouts** (line 40). **Feature.** **Done:** the playlists screen's bar switches between
+  List and Grid (`ListLayout`, stored in `LibrarySettings.playlistsLayout`). No other screen had a grid to share, so the
+  grid is tiles in rows of the same lazy list (`PlaylistTile`): the fast scroller, sections and the playing button work
+  the same. Tiles select one by one with a long press; dragging across selects in the list only.
+- [x] **7.2 Pin and reorder playlists** (line 40). **Feature.** **Done:** `playlists` gained `isPinned` and `position`
+  (`MIGRATION_41_42`). Pinned playlists sit under Favorites whatever the sort, marked with a pin. Pin and Unpin are in
+  the playlist's options and on the selection bar. The playlists' sort now offers Custom through the same `Arrangement`
+  the track lists use, and `LibrarySortOrders.arrange` is the one drop path for both. While playlists are selected in
+  the list, not searched, each row has a drag handle. Backups carry the pin and the order.
+- [x] **7.3 Watched and unwatched videos** (line 41). **Feature.** **Done:** a `watched_videos` table (same migration).
+  `ResumePositions.watched` marks a library video where it already knew it played to its end: an auto-advance, the
+  queue's end, or a repeat. The saved position is cleared as before, and playback is untouched. Watched rows are drawn
+  at half opacity (not the one playing) with a "Watched" state for screen readers. Mark as watched or unwatched is in a
+  video's options and in a selection's options. Play in any list part watched offers to continue from the first
+  unwatched video in its current order (`continueFrom`). The dialog's "Don't ask again" keeps the answer; Settings,
+  Video, "Playing a list part watched" changes it (Ask, Continue, Play from the start). A row's swipe or options play
+  continues without asking (`ContinueWatching`, the one rule). Watched state and video bookmarks follow a moved file
+  and are backed up.
+- [x] **7.4 Choose what counts in Most played on its own screen** (lines 43-44). **Behavior.** **Done:** the options
+  sheets no longer offer it. `CountedCollectionsScreen` replaces the "Not counted" list. It shows every artist, album,
+  genre, folder and playlist on tabs (the `CollectionTab`s the collection picker uses), each with a switch. Search
+  narrows every tab, and a selection across tabs has Select all, Count and Don't count. Most played's bar opens it, and
+  so does the Settings row.
+- [x] **7.5 Renaming moves into Edit metadata** (line 39). **Behavior.** **Done:** the options sheet's name no longer
+  renames a song or video. Edit metadata's File section has the whole name, extension included, as a field applied
+  with Done or its tick. `fileNameProblem` checks it as it is typed (empty, taken, or an extension Sona cannot make).
+  A new extension of another format of the same kind converts the file under the new name
+  (`TrackFileChanges.changeName`), once the downloader is installed. A change of letter case only is no longer taken
+  for a clash.
 
 ## Phase 8 - Smoothness and speed
 
@@ -212,7 +243,13 @@ Thirteen crash reports and four written reports. Every crash is now fixed.
 
 ## Phase 9 - Translation
 
-- [ ] **9.1 Translate a video's subtitles** (line 18). **Feature.** In the captions panel, each subtitle in the list
-  (embedded or from a file) gets a translate action that makes a translated track.
-- [ ] **9.2 Translate a song's lyrics** (line 18). **Feature.** The lyrics sheet's options offer translation the same
-  way, through the same translator as 9.1.
+- [x] **9.1 Translate a video's subtitles** (line 18). **Feature.** **Done:** the captions panel's Add a language gets
+  a video's subtitles in a language as its download would (`VideoCaptions`): its page's own in that language first,
+  else its own subtitle (the one showing) translated, else the page's in another language translated, else, for a
+  video with none anywhere, its speech transcribed with the user's Supadata or Groq key. Kept by Sona as a subtitle
+  of its own, named by its language, timed as its source, shown at once, and backed up. Not offered in the Private
+  Folder.
+- [x] **9.2 Translate a song's lyrics** (line 18). **Feature.** **Done:** the lyrics sheet's options offer Translate,
+  which rewrites the lyrics in the file in the chosen language, every line at its time (`LyricsTranslator`). Both
+  use one translator (`TextTranslator`, which the download captions use too) and one language picker
+  (`TranslateDialog`).
