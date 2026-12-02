@@ -23,6 +23,9 @@
     <string name="tag_editor_bitrate">Bitrate</string>
     <string name="tag_editor_path">Location</string>
     <string name="tag_editor_name">Name</string>
+    <string name="tag_editor_name_empty">Enter a name</string>
+    <string name="tag_editor_name_unsupported">Sona can\'t make a .%1$s file</string>
+    <string name="tag_editor_name_converts">Turned into %1$s as it is renamed</string>
     <string name="tag_editor_rename_title">Rename file</string>
     <string name="tag_editor_convert_title">Convert to</string>
     <string name="tag_editor_convert_needs_downloader">Get the downloader to convert files</string>

@@ -37,6 +37,9 @@ data class PlaylistWithCount(
     val coverTrackId: Long?,
     val coverImageUri: String?,
     val coverTrackArtUri: String?,
+    val isPinned: Boolean,
+    /** Its place in the playlists' hand-made order - null for one made since it was arranged. */
+    val position: Int?,
 )
 
 /** How many of a playlist's tracks share one cover, which is what ranks a playlist's composed cover. */
@@ -64,6 +67,7 @@ interface PlaylistDao {
         SELECT p.id AS id, p.name AS name, p.isBuiltIn AS isBuiltIn, p.modifiedAt AS modifiedAt,
                p.createdAt AS createdAt, p.coverSource AS coverSource, p.coverTrackId AS coverTrackId,
                p.coverImageUri AS coverImageUri, ct.coverArtUri AS coverTrackArtUri,
+               p.isPinned AS isPinned, p.position AS position,
                COUNT(pt.trackId) AS trackCount, COALESCE(SUM(t.isVideo), 0) AS videoCount,
                COALESCE(SUM(t.durationMs), 0) AS durationMs, COALESCE(SUM(s.playCount), 0) AS playCount
         FROM playlists p
@@ -179,6 +183,22 @@ interface PlaylistDao {
 
     @Query("UPDATE playlists SET modifiedAt = :modifiedAt WHERE id = :playlistId")
     suspend fun setModifiedAt(playlistId: Long, modifiedAt: Long)
+
+    @Query("UPDATE playlists SET isPinned = :pinned WHERE id IN (:playlistIds)")
+    suspend fun setPinned(playlistIds: Collection<Long>, pinned: Boolean)
+
+    @Query("UPDATE playlists SET position = NULL")
+    suspend fun clearPositions()
+
+    @Query("UPDATE playlists SET position = :position WHERE id = :playlistId")
+    suspend fun setPosition(playlistId: Long, position: Int)
+
+    /** Makes [playlistIds] - every playlist listed, in the order a drag left them - the playlists' hand-made order. */
+    @Transaction
+    suspend fun arrange(playlistIds: List<Long>) {
+        clearPositions()
+        playlistIds.distinct().forEachIndexed { position, playlistId -> setPosition(playlistId, position) }
+    }
 
     /** The row id of each inserted membership, or -1 for one that was already there. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

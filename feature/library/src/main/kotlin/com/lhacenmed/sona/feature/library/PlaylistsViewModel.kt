@@ -8,8 +8,11 @@ import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.database.dao.MostPlayedCount
+import com.lhacenmed.sona.core.datastore.LibrarySettings
+import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.coverSeed
 import com.lhacenmed.sona.core.model.BuiltInList
+import com.lhacenmed.sona.core.model.ListLayout
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.PlaylistCover
 import com.lhacenmed.sona.core.model.Track
@@ -34,7 +37,16 @@ class PlaylistsViewModel @Inject constructor(
     private val repository: LibraryRepository,
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
+    private val librarySettings: LibrarySettings,
 ) : ViewModel() {
+
+    /** How the playlists are laid out: a row each, or covers side by side. */
+    val layout: StateFlow<ListLayout> = librarySettings.playlistsLayout.stateIn(viewModelScope)
+
+    fun setLayout(layout: ListLayout) {
+        viewModelScope.launch { librarySettings.setPlaylistsLayout(layout) }
+    }
+
 
     /** Already shared from the application scope, so this only hands it on. */
     val playlists: StateFlow<LibraryContent<Playlist>> = repository.playlists

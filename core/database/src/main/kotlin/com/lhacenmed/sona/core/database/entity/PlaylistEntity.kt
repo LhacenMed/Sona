@@ -20,6 +20,9 @@ import androidx.room.PrimaryKey
  * The cover is [coverSource], with [coverTrackId] or [coverImageUri] for the sources that name one.
  * The track is not a foreign key: a track that leaves the library - an unmounted card - falls back
  * to the stacked cover while it is gone, and is the cover again once it is back.
+ *
+ * [isPinned] holds it above the rest of the playlists whatever they are sorted by, and [position] is its place in the
+ * order the user dragged the playlists into - null for one made since, placed as a new one is: see `Arrangement`.
  */
 @Entity(
     tableName = "playlists",
@@ -36,6 +39,8 @@ data class PlaylistEntity(
     @ColumnInfo(defaultValue = "STACKED") val coverSource: PlaylistCoverSource = PlaylistCoverSource.STACKED,
     val coverTrackId: Long? = null,
     val coverImageUri: String? = null,
+    @ColumnInfo(defaultValue = "0") val isPinned: Boolean = false,
+    val position: Int? = null,
 )
 
 /** Where a playlist's cover comes from - stored by name. */

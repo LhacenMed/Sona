@@ -176,6 +176,9 @@ class LibraryViewModel @Inject constructor(
     /** Where each video was left - see [LibraryRepository.resumePositionsMs]. */
     val resumePositionsMs: StateFlow<Map<Long, Long>> = repository.resumePositionsMs
 
+    /** The videos watched, which their rows draw faded. */
+    val watchedVideoIds: StateFlow<Set<Long>> = repository.watchedVideoIds
+
     /** The section each tab's rows sit in under its sort - what the fast scroller's popup names - see [whileNotSearched]. */
     val trackSections: StateFlow<((Track) -> String?)?> = repository.trackSections.shownWhileNotSearched()
     val videoSections: StateFlow<((Track) -> String?)?> = repository.videoSections.shownWhileNotSearched()

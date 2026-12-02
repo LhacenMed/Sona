@@ -9,8 +9,10 @@ import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
+import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.coverSeed
 import com.lhacenmed.sona.core.designsystem.component.title
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.BuiltInList
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -19,6 +21,7 @@ import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.options.OptionsTarget
 import com.lhacenmed.sona.feature.library.options.PlaylistOptionsContext
 import com.lhacenmed.sona.feature.library.options.RemovableTrackList
+import com.lhacenmed.sona.feature.library.uncounted.CountedCollectionsScreen
 
 /**
  * One playlist's tracks, in the order they are sorted - the ones added last first, until the user picks
@@ -82,7 +85,7 @@ data object RecentlyPlayedScreen : Screen {
     }
 }
 
-/** The tracks listened to right through, most often first. */
+/** Every track played, the most played first. */
 data object MostPlayedScreen : Screen {
 
     @Composable
@@ -99,6 +102,9 @@ data object MostPlayedScreen : Screen {
             emptyMessage = stringResource(R.string.most_played_empty),
             collection = null,
             removableList = RemovableTrackList.MostPlayed,
+            barActions = listOf(
+                TopBarAction(label = stringResource(R.string.most_played_choose), icon = SonaIcons.Tune) { navigator.go(CountedCollectionsScreen) },
+            ),
         )
     }
 }

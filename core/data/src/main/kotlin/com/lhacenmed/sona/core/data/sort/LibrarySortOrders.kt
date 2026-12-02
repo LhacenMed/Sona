@@ -75,17 +75,21 @@ class LibrarySortOrders @Inject constructor(
     }
 
     /**
-     * Makes [trackIds] - every track [target] shows, in the order a drag left them - its hand-made
-     * order, and puts it in that order: see [customOrderFrom]. The arrangement is stored first, so the
-     * switch can only ever land on the order this drag just made. A playlist counts as changed, as a
+     * Makes [ids] - every item [target] shows, in the order a drag left them: a collection's tracks, or the playlists
+     * themselves - its hand-made order, and puts it in that order: see [customOrderFrom]. The arrangement is stored
+     * first, so the switch can only ever land on the order this drag just made. A playlist counts as changed, as a
      * playlist does whenever its tracks move.
      */
-    fun arrange(target: SortTarget, trackIds: List<Long>) {
-        val instanceId = checkNotNull(target.instanceId) { "Only a collection's tracks can be arranged" }
+    fun arrange(target: SortTarget, ids: List<Long>) {
         applicationScope.launch {
-            arrangementDao.replace(target.list, instanceId, trackIds)
-            if (target.list == SortableList.PLAYLIST_TRACKS) {
-                playlistDao.setModifiedAt(instanceId.toLong(), System.currentTimeMillis())
+            if (target.list == SortableList.PLAYLISTS) {
+                playlistDao.arrange(ids)
+            } else {
+                val instanceId = checkNotNull(target.instanceId) { "Only a collection's tracks, or the playlists, can be arranged" }
+                arrangementDao.replace(target.list, instanceId, ids)
+                if (target.list == SortableList.PLAYLIST_TRACKS) {
+                    playlistDao.setModifiedAt(instanceId.toLong(), System.currentTimeMillis())
+                }
             }
             sortSettings.setOrder(target, customOrderFrom(currentOrder(target)), SortScope.THIS_LIST)
         }
@@ -111,5 +115,6 @@ class LibrarySortOrders @Inject constructor(
     suspend fun reset() {
         sortSettings.resetOrders()
         arrangementDao.deleteAll()
+        playlistDao.clearPositions()
     }
 }

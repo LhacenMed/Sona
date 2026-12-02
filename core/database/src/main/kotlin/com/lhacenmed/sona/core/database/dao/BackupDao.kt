@@ -16,7 +16,9 @@ import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.ReplayHeatmapEntity
 import com.lhacenmed.sona.core.database.entity.ResumePositionEntity
+import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
+import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 
 /** A library track's file. */
 data class TrackFile(
@@ -57,6 +59,12 @@ interface BackupDao {
 
     @Query("SELECT * FROM resume_positions")
     suspend fun resumePositions(): List<ResumePositionEntity>
+
+    @Query("SELECT * FROM watched_videos")
+    suspend fun watchedVideos(): List<WatchedVideoEntity>
+
+    @Query("SELECT * FROM video_bookmarks")
+    suspend fun videoBookmarks(): List<VideoBookmarkEntity>
 
     @Query("SELECT * FROM video_subtitles")
     suspend fun videoSubtitles(): List<VideoSubtitleEntity>
@@ -104,6 +112,12 @@ interface BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertResumePositions(rows: List<ResumePositionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertWatchedVideos(rows: List<WatchedVideoEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertVideoBookmarks(rows: List<VideoBookmarkEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVideoSubtitles(rows: List<VideoSubtitleEntity>)

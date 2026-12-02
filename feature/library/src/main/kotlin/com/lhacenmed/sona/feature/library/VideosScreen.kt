@@ -34,6 +34,7 @@ fun VideosScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val videoSections by viewModel.videoSections.collectAsStateWithLifecycle()
     val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()
+    val watchedVideoIds = viewModel.watchedVideoIds.collectAsStateWithLifecycle()
     var optionsTarget by remember { mutableStateOf<OptionsTarget.ForTrack?>(null) }
 
     LibraryList(
@@ -59,6 +60,7 @@ fun VideosScreen(
             selection = selection,
             onClick = { viewModel.onVideoClick(video) },
             resumePositionMs = { resumePositionsMs.value[video.id] ?: 0L },
+            isWatched = { video.id in watchedVideoIds.value },
             onOpenOptions = {
                 optionsTarget = OptionsTarget.ForTrack(
                     video,

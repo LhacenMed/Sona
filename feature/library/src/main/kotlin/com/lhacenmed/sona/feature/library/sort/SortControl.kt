@@ -16,7 +16,7 @@ class SortControl internal constructor(
 ) {
     val criteria: List<SortCriterion> = sortOrders.criteria(target.list)
 
-    /** Whether the list can be dragged into an order of its own - every collection's tracks can. */
+    /** Whether the list can be dragged into an order of its own - every collection's tracks can, and the playlists. */
     val canArrange: Boolean = SortCriterion.CUSTOM in criteria
 
     fun currentOrder(): SortOrder = sortOrders.currentOrder(target)
@@ -32,8 +32,8 @@ class SortControl internal constructor(
 
     fun apply(order: SortOrder, scope: SortScope) = sortOrders.setOrder(target, order, scope)
 
-    /** Keeps [trackIds] as this list's own order and puts it in it - what a drag's drop does. */
-    fun arrange(trackIds: List<Long>) = sortOrders.arrange(target, trackIds)
+    /** Keeps [ids] as this list's own order and puts it in it - what a drag's drop does. */
+    fun arrange(ids: List<Long>) = sortOrders.arrange(target, ids)
 }
 
 internal fun LibrarySortOrders.control(list: SortableList, instanceId: String? = null): SortControl =

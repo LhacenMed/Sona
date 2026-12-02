@@ -13,6 +13,10 @@ import com.lhacenmed.sona.feature.backup.BackedUpPlaylistTrack
 import com.lhacenmed.sona.feature.backup.BackedUpReplayHeatmap
 import com.lhacenmed.sona.feature.backup.BackedUpVideoSubtitle
 import com.lhacenmed.sona.feature.backup.BackupLibrary
+import com.lhacenmed.sona.feature.backup.BackedUpWatchedVideo
+import com.lhacenmed.sona.feature.backup.BackedUpVideoBookmark
+import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
+import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -161,5 +165,32 @@ class LibraryMergeTest {
 
         val device = LocalLibrary(emptyList(), emptySet(), emptyMap(), emptySet(), replayHeatmapTrackIds = setOf(heatmap.trackId))
         assertEquals(0, planLibraryMerge(backup, device, trackIds::get).replayHeatmaps.size)
+    }
+
+    @Test
+    fun `a new playlist keeps its pin, and its place only where the device's playlists were never arranged`() {
+        val backedUp = playlist(7, "Road").copy(isPinned = true, position = 2)
+        val fresh = planLibraryMerge(backup(listOf(backedUp)), local(listOf(localPlaylist(3, "Mine"))), trackIds::get).newPlaylists.single().playlist
+        assertEquals(true, fresh.isPinned)
+        assertEquals(2, fresh.position)
+
+        val arranged = local(listOf(localPlaylist(3, "Mine").copy(position = 0)))
+        assertEquals(null, planLibraryMerge(backup(listOf(backedUp)), arranged, trackIds::get).newPlaylists.single().playlist.position)
+    }
+
+    @Test
+    fun `a video watched in the backup is watched here, once, and one this device lacks is left out`() {
+        val library = backup().copy(
+            watchedVideos = listOf(BackedUpWatchedVideo("/m/a.mp3", 5L), BackedUpWatchedVideo("/m/a.mp3", 6L), BackedUpWatchedVideo("/m/gone.mp4", 7L)),
+        )
+        assertEquals(listOf(WatchedVideoEntity(1L, 5L)), planLibraryMerge(library, local(), trackIds::get).watchedVideos)
+    }
+
+    @Test
+    fun `a place marked in a video comes back with it, each once, and one this device lacks is left out`() {
+        val library = backup().copy(
+            videoBookmarks = listOf(BackedUpVideoBookmark("/m/a.mp3", 5L), BackedUpVideoBookmark("/m/a.mp3", 5L), BackedUpVideoBookmark("/m/gone.mp4", 7L)),
+        )
+        assertEquals(listOf(VideoBookmarkEntity(1L, 5L)), planLibraryMerge(library, local(), trackIds::get).videoBookmarks)
     }
 }

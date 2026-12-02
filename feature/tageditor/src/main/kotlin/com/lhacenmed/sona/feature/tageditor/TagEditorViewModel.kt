@@ -102,7 +102,8 @@ class TagEditorViewModel @AssistedInject constructor(
     /** Downloads the downloader, which converting needs - see [DownloaderRuntime]. */
     fun onGetConverter() = downloaderRuntime.download()
 
-    fun rename(name: String) = changeFile { fileChanges.rename(it, name) }
+    /** Gives the track's file the whole [fileName] typed - see [TrackFileChanges.changeName]. */
+    fun changeFileName(fileName: String) = changeFile { fileChanges.changeName(it, fileName) }
 
     fun moveTo(folder: File) = changeFile { fileChanges.move(it, folder) }
 

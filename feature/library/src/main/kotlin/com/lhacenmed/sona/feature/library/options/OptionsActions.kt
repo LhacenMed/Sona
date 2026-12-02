@@ -20,6 +20,7 @@ import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
@@ -35,7 +36,6 @@ import com.lhacenmed.sona.feature.library.M3U_MIME_TYPE
 import com.lhacenmed.sona.feature.library.M3U_PICKER_MIME_TYPES
 import com.lhacenmed.sona.feature.library.PlaylistDetailScreen
 import com.lhacenmed.sona.feature.library.PlaylistNameDialog
-import java.io.File
 import com.lhacenmed.sona.feature.library.PlaylistPickerDialog
 import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.operation.AddToPrivateDialog
@@ -61,7 +61,7 @@ internal sealed interface FollowUp {
     data class Properties(override val target: OptionsTarget.ForTrack) : FollowUp
     data class Rename(override val target: OptionsTarget) : FollowUp
     data class ExcludeFolder(override val target: OptionsTarget.ForFolder) : FollowUp
-    data class DeletePlaylist(override val target: OptionsTarget.ForPlaylist) : FollowUp
+    data class DeletePlaylists(override val target: OptionsTarget, val playlists: List<Playlist>) : FollowUp
     data class RemoveFromList(override val target: OptionsTarget.ForTrack, val list: RemovableTrackList) : FollowUp
     data class AddToPrivate(override val target: OptionsTarget) : FollowUp
     data class DeleteFromDevice(override val target: OptionsTarget) : FollowUp
@@ -118,22 +118,18 @@ internal class OptionsActions(
             } else {
                 viewModel.loadTracks(target) { tracks -> navigator.go(AutoTagScreen(tracks.map { it.id })) }
             }
-            OptionsAction.STOP_COUNTING_PLAYS -> {
-                viewModel.setPlaysCounted(target, counted = false)
-                context.toast(context.getString(R.string.options_plays_uncounted))
-            }
-            OptionsAction.COUNT_PLAYS -> {
-                viewModel.setPlaysCounted(target, counted = true)
-                context.toast(context.getString(R.string.options_plays_counted))
-            }
+            OptionsAction.MARK_WATCHED -> viewModel.setWatched(target, watched = true)
+            OptionsAction.MARK_UNWATCHED -> viewModel.setWatched(target, watched = false)
             OptionsAction.VIEW_DETAILS -> navigator.go(detailScreenOf(target))
             OptionsAction.BROWSE_FOLDER -> navigator.go(FolderExplorerScreen((target as OptionsTarget.ForFolder).folder.path))
             OptionsAction.ADD_TRACKS -> navigator.go(AddTracksScreen(PickDestination.Playlist(playlistOf(target).playlist.id)))
             OptionsAction.ADD_COLLECTIONS -> navigator.go(AddCollectionsScreen(playlistOf(target).playlist.id))
             OptionsAction.EDIT -> navigator.go(EditPlaylistScreen(playlistOf(target).playlist.id))
+            OptionsAction.PIN -> viewModel.setPinned(target.userPlaylists.map { it.id }, pinned = true)
+            OptionsAction.UNPIN -> viewModel.setPinned(target.userPlaylists.map { it.id }, pinned = false)
             OptionsAction.IMPORT -> followUp = FollowUp.ImportFile(playlistOf(target))
             OptionsAction.EXPORT -> followUp = FollowUp.ExportFile(target)
-            OptionsAction.DELETE -> followUp = FollowUp.DeletePlaylist(playlistOf(target))
+            OptionsAction.DELETE -> followUp = FollowUp.DeletePlaylists(target, target.userPlaylists)
             OptionsAction.REMOVE_FROM_PLAYLIST,
             OptionsAction.REMOVE_FROM_RECENTLY_PLAYED,
             OptionsAction.REMOVE_FROM_MOST_PLAYED,
@@ -151,17 +147,21 @@ internal class OptionsActions(
 
     /**
      * Carries out [action] on the collection [parent] names, for a row with no [OptionsTarget] of its own -
-     * Most played. Playing it whole, or shuffled, is all such a row offers.
+     * Most played. Playing it whole, next, or shuffled, is all such a row offers.
      */
     fun perform(parent: PlaybackParent, action: OptionsAction) {
         when (action) {
             OptionsAction.PLAY -> viewModel.playCollection(parent, shuffled = false)
             OptionsAction.SHUFFLE -> viewModel.playCollection(parent, shuffled = true)
+            OptionsAction.PLAY_NEXT -> {
+                viewModel.playCollectionNext(parent)
+                context.toast(context.getString(R.string.options_played_next))
+            }
             else -> error("$parent offers no $action")
         }
     }
 
-    /** Asks for [target]'s new name - a track's or a video's file, a playlist - where it [isRenamable]. */
+    /** Asks for [target]'s new name - a playlist the user made - where it [isRenamable]. */
     fun rename(target: OptionsTarget) {
         if (target.isRenamable) followUp = FollowUp.Rename(target)
     }
@@ -219,20 +219,6 @@ internal fun OptionsFollowUps(
                     },
                 )
             }
-
-            // The file's whole name, its extension with it: what is typed is what it is called.
-            is OptionsTarget.ForTrack -> PlaylistNameDialog(
-                dialogTitle = stringResource(R.string.options_rename_file_title),
-                confirmLabel = stringResource(DesignR.string.action_rename),
-                initialName = File(target.track.path).name,
-                takenNames = emptyList(),
-                onDismiss = finish,
-                onConfirm = { name ->
-                    onActionDone()
-                    viewModel.renameFile(target.track, name)
-                    finish()
-                },
-            )
 
             else -> finish()
         }
@@ -296,8 +282,8 @@ internal fun OptionsFollowUps(
             onConfirmed = onActionDone,
         )
 
-        is FollowUp.DeletePlaylist -> DeletePlaylistsDialog(
-            playlists = listOf(followUp.target.playlist),
+        is FollowUp.DeletePlaylists -> DeletePlaylistsDialog(
+            playlists = followUp.playlists,
             onDismiss = finish,
             onConfirmed = onActionDone,
             onDeleted = onCollectionDeleted,

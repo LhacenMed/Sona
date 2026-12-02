@@ -27,6 +27,7 @@ import com.lhacenmed.sona.core.database.dao.VideoBookmarkDao
 import com.lhacenmed.sona.core.database.dao.VideoChapterDao
 import com.lhacenmed.sona.core.database.dao.VideoExtrasDao
 import com.lhacenmed.sona.core.database.dao.VideoSubtitleDao
+import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.AddedDateEntity
 import com.lhacenmed.sona.core.database.entity.FileYearEntity
 import com.lhacenmed.sona.core.database.entity.HeldLyricsEntity
@@ -53,6 +54,7 @@ import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.VideoChapterEntity
 import com.lhacenmed.sona.core.database.entity.VideoExtraReadEntity
 import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
+import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 
 @Database(
     entities = [
@@ -82,8 +84,9 @@ import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
         DownloadCommandShortcutEntity::class,
         DownloadWatchEntity::class,
         VideoBookmarkEntity::class,
+        WatchedVideoEntity::class,
     ],
-    version = 41,
+    version = 42,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)
@@ -113,6 +116,7 @@ abstract class SonaDatabase : RoomDatabase() {
     abstract fun videoChapterDao(): VideoChapterDao
     abstract fun videoExtrasDao(): VideoExtrasDao
     abstract fun videoBookmarkDao(): VideoBookmarkDao
+    abstract fun watchedVideoDao(): WatchedVideoDao
 
     companion object {
         const val FILE_NAME = "sona.db"

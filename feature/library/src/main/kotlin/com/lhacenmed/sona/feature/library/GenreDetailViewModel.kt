@@ -27,7 +27,8 @@ class GenreDetailViewModel @AssistedInject constructor(
     repository: LibraryRepository,
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
-) : TrackListDetailViewModel(playbackController, repository) {
+    continueWatching: ContinueWatching,
+) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
 
     @AssistedFactory
     interface Factory {

@@ -1,6 +1,5 @@
 package com.lhacenmed.sona.feature.library.playlist
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +32,7 @@ import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.AlbumDetailScreen
 import com.lhacenmed.sona.feature.library.AlbumRow
+import com.lhacenmed.sona.feature.library.CollectionTab
 import com.lhacenmed.sona.feature.library.ArtistDetailScreen
 import com.lhacenmed.sona.feature.library.ArtistRow
 import com.lhacenmed.sona.feature.library.FolderDetailScreen
@@ -55,15 +55,6 @@ import com.lhacenmed.sona.feature.library.searchedFor
 import com.lhacenmed.sona.feature.library.whileNotSearched
 import com.lhacenmed.sona.feature.library.selection.SelectionKey
 import kotlinx.coroutines.launch
-
-/** The kinds of collection a playlist can take tracks from, in the library's own tab order. */
-private enum class CollectionTab(@StringRes val labelRes: Int) {
-    ARTISTS(R.string.library_artists_title),
-    ALBUMS(R.string.library_albums_title),
-    GENRES(R.string.library_genres_title),
-    FOLDERS(R.string.library_folders_title),
-    PLAYLISTS(R.string.playlists_title),
-}
 
 /** Every tab's rows as they stand on screen - narrowed by the search, and without the playlist being added to. */
 private class VisibleCollections(

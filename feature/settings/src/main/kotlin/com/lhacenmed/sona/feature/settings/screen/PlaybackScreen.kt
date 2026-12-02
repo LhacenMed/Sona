@@ -18,7 +18,7 @@ import com.lhacenmed.sona.feature.equalizer.EqualizerScreen
 import com.lhacenmed.sona.feature.library.quickplay.QuickPlaySourceKind
 import com.lhacenmed.sona.feature.library.quickplay.QuickPlaySourcePickerScreen
 import com.lhacenmed.sona.feature.library.quickplay.quickPlaySourceKind
-import com.lhacenmed.sona.feature.library.uncounted.UncountedCollectionsScreen
+import com.lhacenmed.sona.feature.library.uncounted.CountedCollectionsScreen
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
@@ -118,7 +118,7 @@ data object PlaybackScreen : Screen {
                 SettingsNavigationItem(
                     title = stringResource(R.string.uncounted_collections_title),
                     summary = stringResource(R.string.uncounted_collections_summary),
-                    onClick = { navigator.go(UncountedCollectionsScreen) },
+                    onClick = { navigator.go(CountedCollectionsScreen) },
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.counts_videos_in_most_played_title),

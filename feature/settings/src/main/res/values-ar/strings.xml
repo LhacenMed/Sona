@@ -208,9 +208,9 @@
     <string name="quick_play_note">زر المكتبة واختصار المشغّل كلاهما يشغّلان بهذه الطريقة. اضغط مطولًا على الزر لتشغيل شيء آخر.</string>
     <string name="playback_queue_section">قائمة الانتظار</string>
     <string name="playback_history_section">السجل</string>
-    <string name="uncounted_collections_title">غير محتسبة في «الأكثر تشغيلًا»</string>
-    <string name="uncounted_collections_summary">المجموعات التي يُستبعد تشغيلها من «الأكثر تشغيلًا»</string>
-    <string name="counts_videos_in_most_played_title">احتساب الفيديوهات في «الأكثر تشغيلًا»</string>
+    <string name="uncounted_collections_title">المحتسبة في «الأفضل لديك»</string>
+    <string name="uncounted_collections_summary">اختيار المجموعات التي يُحتسب تشغيلها</string>
+    <string name="counts_videos_in_most_played_title">احتساب الفيديوهات في «الأفضل لديك»</string>
     <string name="counts_videos_in_most_played_summary">عرض الفيديوهات الأكثر تشغيلًا إلى جانب الموسيقى</string>
     <string name="persisted_playback_notification_title">إشعار التشغيل الدائم</string>
     <string name="persisted_playback_notification_summary">إبقاء آخر أغنية في إشعار عند إغلاق Sona، جاهزة للاستئناف من السماعات وBluetooth</string>
@@ -559,6 +559,10 @@
     <string name="video_subtitle_position_high">مرتفع</string>
     <string name="video_resume_title">الاستئناف</string>
     <string name="video_resume_summary">المتابعة من حيث توقفت</string>
+    <string name="video_continue_watching_title">تشغيل قائمة شوهد جزء منها</string>
+    <string name="video_continue_watching_ask">السؤال</string>
+    <string name="video_continue_watching_continue">المتابعة من أول فيديو لم يُشاهد</string>
+    <string name="video_continue_watching_from_start">التشغيل من البداية</string>
     <string name="video_gestures_title">التحكم بالإيماءات</string>
     <string name="video_gestures_summary">اسحب أفقيًا للتقديم، وعموديًا على أي جانب للسطوع ومستوى الصوت</string>
     <string name="video_auto_popup_title">التشغيل في نافذة منبثقة تلقائيًا</string>

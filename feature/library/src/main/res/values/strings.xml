@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- What a song, a collection or a selection offers - see OptionsAction -->
-    <string name="options_rename_file_title">Rename file</string>
-    <string name="options_rename_file_exists">A file of that name is there already</string>
-    <string name="options_rename_file_failed">Couldn\'t rename the file</string>
     <string name="options_play_next">Play next</string>
     <string name="options_queue_add">Add to queue</string>
     <string name="options_playlist_add">Add to playlist</string>
@@ -19,6 +16,8 @@
     <string name="options_add_tracks">Add songs and videos</string>
     <string name="options_add_collections">Add from collections</string>
     <string name="options_edit">Edit playlist</string>
+    <string name="options_pin">Pin</string>
+    <string name="options_unpin">Unpin</string>
     <string name="options_import">Import</string>
     <string name="options_export">Export</string>
     <string name="options_remove_from_playlist">Remove from playlist</string>
@@ -66,8 +65,6 @@
     <string name="options_type_selection">Selection</string>
     <string name="options_played_next">Plays next</string>
     <string name="options_queued">Added to queue</string>
-    <string name="options_plays_uncounted">Plays from here won\'t count in Most played</string>
-    <string name="options_plays_counted">Plays from here count in Most played</string>
     <string name="options_added_to_playlist">Added to playlist</string>
     <string name="options_playlist_imported">Playlist imported</string>
     <string name="options_playlist_import_failed">Could not import playlist</string>
@@ -190,6 +187,16 @@
     <string name="listening_history">Listening history</string>
     <string name="recently_played_empty">Nothing has been played yet.</string>
     <string name="most_played_empty">Nothing has been played right through yet.</string>
+    <string name="options_mark_watched">Mark as watched</string>
+    <string name="options_mark_unwatched">Mark as unwatched</string>
+    <string name="playlists_show_grid">Show as grid</string>
+    <string name="playlists_show_list">Show as list</string>
+    <string name="most_played_choose">Choose what counts</string>
+    <string name="most_played_counted_title">Counted in Your top</string>
+    <string name="continue_watching_title">Continue watching?</string>
+    <string name="continue_watching_message">Pick up at %1$s, the first video not watched yet, or play from the start?</string>
+    <string name="continue_watching_from_start">From the start</string>
+    <string name="continue_watching_dont_ask">Don\'t ask again</string>
     <string name="edit_playlist_save_failed">Could not save playlist</string>
     <string name="edit_playlist_name">Name</string>
     <string name="edit_playlist_name_fixed">%1$s keeps its name</string>
@@ -227,10 +234,6 @@
     <string name="shortcuts_more">More shortcuts</string>
     <string name="library_tabs_title">Library tabs</string>
     <string name="library_tabs_opened_at_launch">Opened at launch</string>
-    <string name="uncounted_title">Not counted in Most played</string>
-    <string name="uncounted_count_again">Count again</string>
-    <string name="uncounted_empty_title">Every collection counts</string>
-    <string name="uncounted_empty_message">Choose Don\'t count in Most played from a playlist\'s, album\'s, artist\'s, genre\'s or folder\'s options to keep plays from it out of Most played. Played from anywhere else, they still count.</string>
     <!-- Where a sort applies - see SortSheet -->
     <string name="sort_this_album">This album</string>
     <string name="sort_all_albums">All albums</string>

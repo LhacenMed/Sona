@@ -641,3 +641,19 @@ val MIGRATION_40_41 = object : Migration(40, 41) {
         db.execSQL("ALTER TABLE `download_watches` ADD COLUMN `kind` TEXT NOT NULL DEFAULT 'VIDEO'")
     }
 }
+
+/**
+ * Playlists pinned above the rest, and the order they were dragged into - see `PlaylistEntity` - and the videos watched, a
+ * table of its own starting empty.
+ */
+val MIGRATION_41_42 = object : Migration(41, 42) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `isPinned` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `position` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `watched_videos` (`trackId` INTEGER NOT NULL, `watchedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`trackId`), " +
+                "FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+    }
+}

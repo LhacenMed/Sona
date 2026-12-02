@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import com.lhacenmed.sona.core.model.FolderView
+import com.lhacenmed.sona.core.model.ListLayout
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,6 +42,7 @@ private val HIDES_COLLABORATORS = booleanPreferencesKey("hides_collaborators")
 private val AUTOMATIC_RELOADING = booleanPreferencesKey("automatic_reloading")
 
 private val FOLDER_VIEW = stringPreferencesKey("folder_view")
+private val PLAYLISTS_LAYOUT = stringPreferencesKey("playlists_layout")
 
 
 @Singleton
@@ -154,6 +156,15 @@ class LibrarySettings @Inject constructor(
 
     suspend fun setFolderView(view: FolderView) {
         dataStore.edit { it[FOLDER_VIEW] = view.name }
+    }
+
+    /** How the playlists screen lays its playlists out. */
+    val playlistsLayout: Setting<ListLayout> = cache.setting { preferences ->
+        preferences[PLAYLISTS_LAYOUT]?.let { name -> runCatching { ListLayout.valueOf(name) }.getOrNull() } ?: ListLayout.LIST
+    }
+
+    suspend fun setPlaylistsLayout(layout: ListLayout) {
+        dataStore.edit { it[PLAYLISTS_LAYOUT] = layout.name }
     }
 }
 

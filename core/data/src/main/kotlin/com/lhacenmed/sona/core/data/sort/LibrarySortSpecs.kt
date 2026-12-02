@@ -275,11 +275,12 @@ internal object LibrarySortSpecs {
 
     /**
      * "Date" is when the playlist last changed - made, renamed, or its tracks added, removed or moved - and
-     * "Date added" when it was made.
+     * "Date added" when it was made. Custom is the order they were dragged into, one made since placed by when it was made.
      */
     val playlists = SortSpec(
         list = SortableList.PLAYLISTS,
         default = SortOrder(SortCriterion.DATE, SortDirection.DESCENDING),
+        arrangement = Arrangement(position = { it.position }, addedAt = { it.createdAt }),
         orderings = mapOf(
             SortCriterion.NAME to listOf(playlistName),
             SortCriterion.TRACK_COUNT to

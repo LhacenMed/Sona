@@ -67,6 +67,7 @@ data class AddTracksScreen(val destination: PickDestination, val startsOnVideos:
         val trackSections by viewModel.trackSections.collectAsStateWithLifecycle()
         val videoSections by viewModel.videoSections.collectAsStateWithLifecycle()
         val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()
+        val watchedVideoIds = viewModel.watchedVideoIds.collectAsStateWithLifecycle()
         val selection = rememberSelectionState()
         var searchQuery by remember { mutableStateOf<String?>(null) }
         val pagerState = rememberPagerState(initialPage = (if (startsOnVideos) MediaTab.VIDEOS else MediaTab.TRACKS).ordinal) { MediaTab.entries.size }
@@ -129,6 +130,7 @@ data class AddTracksScreen(val destination: PickDestination, val startsOnVideos:
                         selection = selection,
                         onClick = { viewModel.onTrackClick(track) },
                         resumePositionMs = { resumePositionsMs.value[track.id] ?: 0L },
+                        isWatched = { track.id in watchedVideoIds.value },
                         onOpenOptions = {
                             optionsTarget = OptionsTarget.ForTrack(
                                 track,

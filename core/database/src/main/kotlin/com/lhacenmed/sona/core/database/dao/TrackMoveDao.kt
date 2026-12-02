@@ -18,9 +18,11 @@ interface TrackMoveDao {
         movePlaylistEntries(fromTrackId, toTrackId)
         movePlayStats(fromTrackId, toTrackId)
         moveResumePosition(fromTrackId, toTrackId)
+        moveWatched(fromTrackId, toTrackId)
         moveReplayHeatmap(fromTrackId, toTrackId)
         moveOnlineHeatmap(fromTrackId, toTrackId)
         moveChapters(fromTrackId, toTrackId)
+        moveBookmarks(fromTrackId, toTrackId)
         moveArrangements(fromTrackId, toTrackId)
         moveQueueItems(fromTrackId, toTrackId)
         movePlaylistCovers(fromTrackId, toTrackId)
@@ -35,6 +37,9 @@ interface TrackMoveDao {
     @Query("UPDATE OR IGNORE resume_positions SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveResumePosition(fromTrackId: Long, toTrackId: Long)
 
+    @Query("UPDATE OR IGNORE watched_videos SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun moveWatched(fromTrackId: Long, toTrackId: Long)
+
     @Query("UPDATE OR IGNORE replay_heatmaps SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveReplayHeatmap(fromTrackId: Long, toTrackId: Long)
 
@@ -43,6 +48,9 @@ interface TrackMoveDao {
 
     @Query("UPDATE OR IGNORE video_chapters SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveChapters(fromTrackId: Long, toTrackId: Long)
+
+    @Query("UPDATE OR IGNORE video_bookmarks SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun moveBookmarks(fromTrackId: Long, toTrackId: Long)
 
     @Query("UPDATE OR IGNORE arrangements SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveArrangements(fromTrackId: Long, toTrackId: Long)

@@ -311,10 +311,13 @@ fun SonaTrackRow(
     }
 }
 
+/** How faded a watched video's row is drawn: still read, as one done with. */
+private const val WatchedRowAlpha = 0.5f
+
 /**
  * A video row: its 16:9 cover - its length, and how far it was watched - title over its frame and file size,
  * "1080p • 111.6 MB". Laid out as every row is, so a video reads as one of the library's own wherever it
- * is listed.
+ * is listed. One [isWatched] is drawn faded, unless it is the one playing.
  *
  * [resumePositionMs] is where it was left, 0 for none: a lambda, as [isCurrent] is, read only as the cover's
  * line is drawn - see [SonaTrackRow].
@@ -333,8 +336,11 @@ fun SonaVideoRow(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     optionsIcon: ImageVector = SonaIcons.MoreVert,
     optionsLabel: String = stringResource(R.string.list_row_more_options),
+    isWatched: () -> Boolean = { false },
 ) {
     val current = isCurrent()
+    val isFaded = isWatched() && !current
+    val watchedLabel = stringResource(R.string.list_row_watched)
     SonaListRow(
         title = video.title,
         subtitle = video.videoFacts(),
@@ -342,7 +348,9 @@ fun SonaVideoRow(
         selectionKey = selectionKey,
         onClick = onClick,
         onOpenOptions = onOpenOptions,
-        modifier = modifier,
+        modifier = modifier
+            .graphicsLayer { alpha = if (isFaded) WatchedRowAlpha else 1f }
+            .semantics { if (isFaded) stateDescription = watchedLabel },
         isCurrent = current,
         containerColor = containerColor,
         optionsIcon = optionsIcon,

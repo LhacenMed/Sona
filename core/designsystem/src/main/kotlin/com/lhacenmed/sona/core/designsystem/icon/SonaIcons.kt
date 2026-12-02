@@ -125,6 +125,7 @@ object SonaIcons {
     val GoToAlbum: ImageVector by icon { Glyphs.Album }
     val GoToArtist: ImageVector by icon { Glyphs.Person }
     val GraphicEq: ImageVector by icon { Glyphs.GraphicEq }
+    val GridLayout: ImageVector by icon { Glyphs.GridView }
     val Group: ImageVector by icon { Glyphs.Group }
     val Help: ImageVector by icon { MirroredGlyphs.HelpOutline }
     val HighQuality: ImageVector by icon { Glyphs.HighQuality }
@@ -249,6 +250,7 @@ object SonaIcons {
     val Video: ImageVector by icon { Glyphs.Movie }
     val VideoFile: ImageVector by icon { Glyphs.VideoFile }
     val VideoLibrary: ImageVector by icon { Glyphs.VideoLibrary }
+    val ListLayout: ImageVector by icon { MirroredGlyphs.ViewList }
     val Visibility: ImageVector by icon { Glyphs.Visibility }
     val VisibilityOff: ImageVector by icon { Glyphs.VisibilityOff }
     val Volume: ImageVector by icon { MirroredGlyphs.VolumeUp }

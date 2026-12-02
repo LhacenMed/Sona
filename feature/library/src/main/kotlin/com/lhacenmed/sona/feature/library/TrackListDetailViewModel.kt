@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 abstract class TrackListDetailViewModel(
     private val playbackController: PlaybackController,
     private val repository: LibraryRepository,
+    private val continueWatching: ContinueWatching,
 ) : ViewModel() {
 
     abstract val tracks: StateFlow<LibraryContent<Track>>
@@ -62,6 +63,9 @@ abstract class TrackListDetailViewModel(
     /** Where each video was left - see [LibraryRepository.resumePositionsMs]. */
     val resumePositionsMs: StateFlow<Map<Long, Long>> = repository.resumePositionsMs
 
+    /** The videos watched, which their rows draw faded. */
+    val watchedVideoIds: StateFlow<Set<Long>> = repository.watchedVideoIds
+
     /** What this list marks as playing - see [LibraryPlayback]. */
     val playback: StateFlow<LibraryPlayback> = libraryPlayback(playbackController, repository)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryPlayback())
@@ -90,6 +94,25 @@ abstract class TrackListDetailViewModel(
         val all = tracks.value.itemsOrEmpty
         if (all.isEmpty()) return
         playbackController.playTracks(all, if (shuffled) all.indices.random() else 0, playbackParent, shuffled)
+    }
+
+    /**
+     * Plays the list from its top - or, part watched, from its first video not watched: at once, or with [ask] for the user to
+     * choose, as [ContinueWatching] says.
+     */
+    fun onPlayAll(ask: (continueFrom: Track) -> Unit) {
+        val point = continueWatching.pointIn(tracks.value.itemsOrEmpty)
+        when {
+            point == null -> onPlayAll(shuffled = false)
+            continueWatching.asks -> ask(point)
+            else -> onTrackClick(point)
+        }
+    }
+
+    /** The user's answer to [onPlayAll]'s question: carry on from [point], or play from the top - and, [remembers], from now on. */
+    fun onContinueWatchingAnswer(point: Track, continues: Boolean, remembers: Boolean) {
+        if (remembers) continueWatching.remember(continues)
+        if (continues) onTrackClick(point) else onPlayAll(shuffled = false)
     }
 
     /**

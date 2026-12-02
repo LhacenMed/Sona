@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.model.ContinueWatchingChoice
 import com.lhacenmed.sona.core.datastore.SubtitleBackdrop
 import com.lhacenmed.sona.core.datastore.SubtitleFont
 import com.lhacenmed.sona.core.datastore.SubtitlePosition
@@ -39,6 +40,7 @@ data object VideoScreen : Screen {
         val showClock by viewModel.showClock.collectAsStateWithLifecycle()
         val showProgressLine by viewModel.showProgressLine.collectAsStateWithLifecycle()
         val resume by viewModel.resume.collectAsStateWithLifecycle()
+        val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
         val gestures by viewModel.gestures.collectAsStateWithLifecycle()
         val autoPopup by viewModel.autoPopup.collectAsStateWithLifecycle()
         val doubleTapSeek by viewModel.doubleTapSeek.collectAsStateWithLifecycle()
@@ -140,13 +142,23 @@ data object VideoScreen : Screen {
                     checked = resume,
                     onCheckedChange = viewModel::setResume,
                 )
+                SettingsChoiceItem(
+                    title = stringResource(R.string.video_continue_watching_title),
+                    // In ContinueWatchingChoice's order, so an option's index is its choice.
+                    options = listOf(
+                        stringResource(R.string.video_continue_watching_ask),
+                        stringResource(R.string.video_continue_watching_continue),
+                        stringResource(R.string.video_continue_watching_from_start),
+                    ),
+                    selectedIndex = continueWatching.ordinal,
+                    onSelect = { viewModel.setContinueWatching(ContinueWatchingChoice.entries[it]) },
+                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_gestures_title),
                     summary = stringResource(R.string.video_gestures_summary),
                     checked = gestures,
                     onCheckedChange = viewModel::setGestures,
                 )
-                // Not stored yet: the floating window is still to come.
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_auto_popup_title),
                     summary = stringResource(R.string.video_auto_popup_summary),

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
+import com.lhacenmed.sona.core.model.ContinueWatchingChoice
 import com.lhacenmed.sona.core.model.RepeatMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -20,6 +21,7 @@ private val MUTED = booleanPreferencesKey("muted")
 private val SHOW_CLOCK = booleanPreferencesKey("show_clock")
 private val SHOW_PROGRESS_LINE = booleanPreferencesKey("show_progress_line")
 private val RESUME = booleanPreferencesKey("resume")
+private val CONTINUE_WATCHING = stringPreferencesKey("continue_watching")
 private val GESTURES = booleanPreferencesKey("gestures")
 private val AUTO_POPUP = booleanPreferencesKey("auto_popup")
 private val REPEAT_MODE = stringPreferencesKey("repeat_mode")
@@ -97,6 +99,15 @@ class VideoSettings @Inject constructor(
 
     suspend fun setResume(enabled: Boolean) {
         dataStore.edit { it[RESUME] = enabled }
+    }
+
+    /** What playing a list part watched does - see [ContinueWatchingChoice]. */
+    val continueWatching: Setting<ContinueWatchingChoice> = cache.setting { preferences ->
+        preferences[CONTINUE_WATCHING]?.let { name -> runCatching { ContinueWatchingChoice.valueOf(name) }.getOrNull() } ?: ContinueWatchingChoice.ASK
+    }
+
+    suspend fun setContinueWatching(choice: ContinueWatchingChoice) {
+        dataStore.edit { it[CONTINUE_WATCHING] = choice.name }
     }
 
     /** Whether dragging over the video seeks, and changes the brightness and the volume. */

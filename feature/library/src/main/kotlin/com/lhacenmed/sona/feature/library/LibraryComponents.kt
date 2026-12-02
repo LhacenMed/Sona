@@ -690,12 +690,14 @@ internal fun TrackListDetail(
     groupsByDisc: Boolean = false,
     trackSubtitle: ((Track) -> String)? = null,
     removableList: RemovableTrackList? = (collection as? OptionsTarget.ForPlaylist)?.let { RemovableTrackList.Playlist(it.playlist) },
+    barActions: List<TopBarAction> = emptyList(),
 ) {
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val trackSections by viewModel.trackSections.collectAsStateWithLifecycle()
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()
+    val watchedVideoIds = viewModel.watchedVideoIds.collectAsStateWithLifecycle()
     val selection = rememberSelectionState()
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -707,6 +709,10 @@ internal fun TrackListDetail(
     var isCollectionOptionsOpen by remember { mutableStateOf(false) }
     // The selected tracks waiting on the user to confirm removing them, in the order they were selected.
     var removingTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+    // The video Play offered to carry on from, waiting on the user's answer.
+    var continuingFrom by remember { mutableStateOf<Track?>(null) }
+    // Play from the top - or, in a list part watched, from where it was left, asking first where the user wants that.
+    val playAll = { viewModel.onPlayAll(ask = { continuingFrom = it }) }
     val sort = viewModel.sort
     val favorites by collectionActions.viewModel.favorites.collectAsStateWithLifecycle()
     // Known from the screen itself rather than its collection, so the heart takes its place on the first frame.
@@ -789,16 +795,14 @@ internal fun TrackListDetail(
     val collapse = remember(headerState, hasTracks, playLabel, shuffleLabel) {
         TopBarCollapse(
             progress = { headerState.collapse },
-            play = TopBarAction(label = playLabel, icon = SonaIcons.Play, enabled = hasTracks) {
-                viewModel.onPlayAll(shuffled = false)
-            },
+            play = TopBarAction(label = playLabel, icon = SonaIcons.Play, enabled = hasTracks, onClick = playAll),
             shuffle = TopBarAction(label = shuffleLabel, icon = SonaIcons.Shuffle, enabled = hasTracks) {
                 viewModel.onPlayAll(shuffled = true)
             },
         )
     }
 
-    // Every row swipes to play next or join the queue - see [OptionsSwipe.QUEUE].
+    // Every row swipes to play - next, while something plays - or join the queue: see [OptionsSwipe.QUEUE].
     val trackRow: @Composable (Track) -> Unit = { track ->
         CompositionLocalProvider(
             LocalSwipeActions provides rememberOptionsSwipeActions(OptionsSwipe.QUEUE, collectionActions, OptionsTarget.ForTrack(track)),
@@ -820,6 +824,7 @@ internal fun TrackListDetail(
                 },
                 subtitle = trackSubtitle?.invoke(track),
                 resumePositionMs = { resumePositionsMs.value[track.id] ?: 0L },
+                isWatched = { track.id in watchedVideoIds.value },
             )
         }
     }
@@ -842,6 +847,7 @@ internal fun TrackListDetail(
                             }
                             // The collection's options in its sheet, as its row offers them - never a menu of its own.
                             if (collection != null) add(optionsSheetAction { isCollectionOptionsOpen = true })
+                            addAll(barActions)
                         },
                         search = searchQuery?.let { query ->
                             TopBarSearch(
@@ -873,7 +879,7 @@ internal fun TrackListDetail(
                         name = title,
                         subhead = header.subhead,
                         info = header.info,
-                        onPlay = { viewModel.onPlayAll(shuffled = false) },
+                        onPlay = playAll,
                         onShuffle = { viewModel.onPlayAll(shuffled = true) },
                         playLabel = stringResource(DesignR.string.action_play),
                         shuffleLabel = stringResource(DesignR.string.action_shuffle),
@@ -1047,6 +1053,14 @@ internal fun TrackListDetail(
         OptionsSheet(target = collection, onDismissRequest = { isCollectionOptionsOpen = false }, onCollectionDeleted = onBack)
     }
     OptionsFollowUps(actions = collectionActions, onCollectionDeleted = onBack)
+
+    continuingFrom?.let { video ->
+        ContinueWatchingDialog(
+            video = video,
+            onAnswer = { continues, remembers -> viewModel.onContinueWatchingAnswer(video, continues, remembers) },
+            onDismiss = { continuingFrom = null },
+        )
+    }
 
     if (removableList != null && removingTracks.isNotEmpty()) {
         RemoveFromListDialog(

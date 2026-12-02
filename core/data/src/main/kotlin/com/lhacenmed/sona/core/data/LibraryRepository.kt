@@ -20,6 +20,7 @@ import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.database.dao.MostPlayedCount
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
+import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.FolderRow
@@ -27,6 +28,7 @@ import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.TrackEntity
 import com.lhacenmed.sona.core.database.dao.TrackDao
+import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
@@ -103,6 +105,7 @@ class LibraryRepository @Inject constructor(
     private val favoriteCollectionDao: FavoriteCollectionDao,
     private val playStatsDao: PlayStatsDao,
     resumePositionDao: ResumePositionDao,
+    private val watchedVideoDao: WatchedVideoDao,
     private val playlistCoverImages: PlaylistCoverImages,
     private val sortOrders: LibrarySortOrders,
     librarySettings: LibrarySettings,
@@ -154,6 +157,17 @@ class LibraryRepository @Inject constructor(
     val resumePositionsMs: StateFlow<Map<Long, Long>> = resumePositionDao.observeAll()
         .map { rows -> rows.associate { it.trackId to it.positionMs } }
         .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** The videos watched - played to their end, or marked so - drawn faded wherever they are listed. */
+    val watchedVideoIds: StateFlow<Set<Long>> = watchedVideoDao.observeIds()
+        .map { it.toSet() }
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    /** Marks the videos [trackIds] watched, or unwatched - where they were left kept either way. */
+    suspend fun setWatched(trackIds: Collection<Long>, watched: Boolean) {
+        if (trackIds.isEmpty()) return
+        if (watched) watchedVideoDao.insert(trackIds, System.currentTimeMillis()) else watchedVideoDao.delete(trackIds)
+    }
 
     val albums: StateFlow<LibraryContent<Album>> = albumDao.observeAll()
         .withStatsBy { track -> listOf(track.albumId) }
@@ -346,8 +360,8 @@ class LibraryRepository @Inject constructor(
         val coversByPlaylist = coverRows.groupBy { it.playlistId }
         rows
             // Stable, so the chosen order holds among the rest. Favorites is the one playlist
-            // every user has, and it keeps the top whatever playlists are sorted by.
-            .sortedByDescending { it.isBuiltIn }
+            // every user has, and it keeps the top whatever playlists are sorted by; the pinned come next.
+            .sortedWith(compareByDescending<PlaylistWithCount> { it.isBuiltIn }.thenByDescending { it.isPinned })
             .map { row ->
                 val cover = row.cover()
                 Playlist(
@@ -356,6 +370,7 @@ class LibraryRepository @Inject constructor(
                     isBuiltIn = row.isBuiltIn,
                     trackCount = row.trackCount,
                     videoCount = row.videoCount,
+                    isPinned = row.isPinned,
                     cover = cover,
                     coverArtUris = cover.coverArtUris(
                         stackedCoverArtUris = rankedCoverArtUris(
@@ -449,6 +464,11 @@ class LibraryRepository @Inject constructor(
                 PlaylistEntity(name = name.trim(), createdAt = createdAt, modifiedAt = createdAt),
             )
         }.getOrNull()
+    }
+
+    /** Holds [playlistIds] above the other playlists, or lets them go back among them. */
+    suspend fun setPinned(playlistIds: Collection<Long>, pinned: Boolean) {
+        playlistDao.setPinned(playlistIds, pinned)
     }
 
     /** Renames a playlist. Built-in ones are refused by the query itself, not by the caller. */

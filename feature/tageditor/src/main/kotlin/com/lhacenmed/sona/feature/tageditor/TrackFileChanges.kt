@@ -22,6 +22,38 @@ private val NotInAName = Regex("""[\\/:*?"<>|\x00-\x1f]""")
 /** A file of that name is there already: nothing is written over. */
 class FileExistsException(val file: File) : Exception("${file.name} is there already")
 
+/** [this] as a file name: what a name cannot hold made `_`, trimmed. */
+private fun String.asFileName(): String = replace(NotInAName, "_").trim()
+
+/** Why a file name typed for a file cannot be given it - see [fileNameProblem]. */
+enum class FileNameProblem {
+    /** No name - or only an extension. */
+    EMPTY,
+
+    /** Another file in its folder has it. */
+    TAKEN,
+
+    /** An extension that is neither the file's own nor one of its kind it can be turned into - see [FileFormat]. */
+    UNSUPPORTED_EXTENSION,
+}
+
+/** The [FileFormat] of [isVideo]'s kind that [extension] names - null for none. */
+private fun formatOf(extension: String, isVideo: Boolean): FileFormat? =
+    FileFormat.entries.firstOrNull { it.extension == extension.lowercase() && it.isVideo == isVideo }
+
+/**
+ * Why [typed] - a whole file name, its extension with it - cannot be [file]'s, a video's where [isVideo]; null where it can. Its
+ * own name again is no problem, nor the same in other letter case.
+ */
+fun fileNameProblem(file: File, typed: String, isVideo: Boolean): FileNameProblem? {
+    val name = typed.asFileName()
+    if (name.isEmpty() || name.startsWith(".")) return FileNameProblem.EMPTY
+    val extension = name.substringAfterLast('.', missingDelimiterValue = "")
+    if (!extension.equals(file.extension, ignoreCase = true) && formatOf(extension, isVideo) == null) return FileNameProblem.UNSUPPORTED_EXTENSION
+    val target = File(file.parentFile, name)
+    return FileNameProblem.TAKEN.takeIf { target.exists() && !target.path.equals(file.path, ignoreCase = true) }
+}
+
 /**
  * A track's file renamed, moved to another folder, or turned into another format - and the track still the very track: its id,
  * its playlists, play counts, lyrics and downloads follow it to its new file, which the library reads at once. The one way the
@@ -34,15 +66,22 @@ class TrackFileChanges @Inject constructor(
     private val mediaScanner: MediaScanner,
     private val converter: MediaConverter,
 ) {
-    /** Renames [track]'s file [name] - its extension kept. */
-    suspend fun rename(track: Track, name: String) {
-        val extension = File(track.path).extension
-        renameWhole(track, if (extension.isEmpty()) name.trim() else "${name.trim()}.$extension")
+    /**
+     * Gives [track]'s file the whole [fileName], as typed: renamed - or, its extension another [FileFormat] of its kind, turned
+     * into that format under the name. One [fileNameProblem] finds with is refused.
+     */
+    suspend fun changeName(track: Track, fileName: String) {
+        val file = File(track.path)
+        require(fileNameProblem(file, fileName, track.isVideo) == null) { "$fileName cannot be its name" }
+        val name = fileName.asFileName()
+        val extension = name.substringAfterLast('.', missingDelimiterValue = "")
+        if (extension.equals(file.extension, ignoreCase = true)) return renameWhole(track, name)
+        convert(track, checkNotNull(formatOf(extension, track.isVideo)), name.substringBeforeLast('.'))
     }
 
     /** Renames [track]'s file [fileName], whole - its extension with it, as it is typed. */
     suspend fun renameWhole(track: Track, fileName: String) {
-        val cleanName = fileName.replace(NotInAName, "_").trim()
+        val cleanName = fileName.asFileName()
         require(cleanName.isNotEmpty() && !cleanName.startsWith(".")) { "A name is needed" }
         relocate(track, File(File(track.path).parentFile, cleanName)) { from, to -> moveFile(from, to) }
     }
@@ -50,10 +89,10 @@ class TrackFileChanges @Inject constructor(
     /** Moves [track]'s file into [folder], under its own name. */
     suspend fun move(track: Track, folder: File) = relocate(track, File(folder, File(track.path).name)) { from, to -> moveFile(from, to) }
 
-    /** Turns [track]'s file into [format], beside it under its own name - in place of the file it was. */
-    suspend fun convert(track: Track, format: FileFormat) {
+    /** Turns [track]'s file into [format], beside it under [name] - its own, unless given another - in place of the file it was. */
+    suspend fun convert(track: Track, format: FileFormat, name: String = File(track.path).nameWithoutExtension) {
         val file = File(track.path)
-        relocate(track, File(file.parentFile, "${file.nameWithoutExtension}.${format.extension}")) { from, to ->
+        relocate(track, File(file.parentFile, "$name.${format.extension}")) { from, to ->
             converter.convert(from, to, format)
             from.delete()
         }
@@ -66,7 +105,8 @@ class TrackFileChanges @Inject constructor(
     private suspend fun relocate(track: Track, to: File, change: suspend (from: File, to: File) -> Unit) = withContext(Dispatchers.IO) {
         val from = File(track.path)
         if (to.path == from.path) return@withContext
-        if (to.exists()) throw FileExistsException(to)
+        // The same file, its name's letter case changed, is no other file there already.
+        if (to.exists() && !to.path.equals(from.path, ignoreCase = true)) throw FileExistsException(to)
         to.parentFile?.mkdirs()
         change(from, to)
         libraryWriter.expectMove(from.path, to.path)

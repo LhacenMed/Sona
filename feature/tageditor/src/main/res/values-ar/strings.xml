@@ -21,6 +21,9 @@
     <string name="tag_editor_bitrate">معدل البت</string>
     <string name="tag_editor_path">الموقع</string>
     <string name="tag_editor_name">الاسم</string>
+    <string name="tag_editor_name_empty">أدخل اسمًا</string>
+    <string name="tag_editor_name_unsupported">لا يستطيع Sona إنشاء ملف ‎.%1$s</string>
+    <string name="tag_editor_name_converts">يُحوَّل إلى %1$s عند إعادة تسميته</string>
     <string name="tag_editor_rename_title">إعادة تسمية الملف</string>
     <string name="tag_editor_convert_title">التحويل إلى</string>
     <string name="tag_editor_convert_needs_downloader">نزّل أداة التنزيل لتحويل الملفات</string>

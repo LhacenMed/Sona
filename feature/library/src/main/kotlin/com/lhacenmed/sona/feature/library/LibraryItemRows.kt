@@ -25,6 +25,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.component.selectableRow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaAlbumCover
@@ -71,7 +77,7 @@ private val DragHandleTouchSize = 48.dp
 
 /**
  * A track row: cover art, title over "artist - album" - or, for a video, the video row, its cover showing
- * how far it was watched from [resumePositionMs].
+ * how far it was watched from [resumePositionMs], faded once [isWatched].
  *
  * [isCurrent] and [isPlaying] are lambdas, not values, on purpose. Passed as `Boolean`s, every row in
  * the list recomposes whenever the playing track changes, because each row's parameters changed.
@@ -89,11 +95,13 @@ internal fun TrackRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     resumePositionMs: () -> Long = { 0L },
+    isWatched: () -> Boolean = { false },
 ) {
     if (track.isVideo) {
         SonaVideoRow(
             video = track,
             resumePositionMs = resumePositionMs,
+            isWatched = isWatched,
             isCurrent = isCurrent,
             isPlaying = isPlaying,
             selection = selection,
@@ -129,6 +137,7 @@ internal fun AlbumRow(
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String = album.artistName,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
@@ -140,6 +149,7 @@ internal fun AlbumRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        trailing = trailing,
     ) { isSelected ->
         SonaAlbumCover(
             coverArtUri = album.coverArtUri,
@@ -160,6 +170,7 @@ internal fun ArtistRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
@@ -172,6 +183,7 @@ internal fun ArtistRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        trailing = trailing,
     ) { isSelected ->
         SonaArtistCover(
             coverArtUris = artist.coverArtUris,
@@ -193,6 +205,7 @@ internal fun GenreRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
@@ -205,6 +218,7 @@ internal fun GenreRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        trailing = trailing,
     ) { isSelected ->
         SonaGenreCover(
             coverArtUris = genre.coverArtUris,
@@ -226,6 +240,7 @@ internal fun PlaylistRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
@@ -237,6 +252,8 @@ internal fun PlaylistRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        isPinned = playlist.isPinned,
+        trailing = trailing,
     ) { isSelected ->
         SonaPlaylistCover(
             coverArtUris = playlist.coverArtUris,
@@ -258,6 +275,7 @@ internal fun FolderRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
@@ -269,6 +287,7 @@ internal fun FolderRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        trailing = trailing,
     ) { isSelected ->
         SonaFolderCover(
             coverArtUris = folder.coverArtUris,
@@ -367,3 +386,76 @@ internal fun Folder.itemCountLabel(): String = mediaCountLabel(trackCount, video
 
 /** A folder row's key: one path can hold music and videos alike, and is then listed once for each. */
 internal val Folder.rowKey: String get() = if (isVideo) "video:$path" else path
+
+/** The space around a grid tile's cover and lines, which with the screen's own makes its edge [SonaComponentStyle.ContentHorizontalPadding]. */
+internal val GridTilePadding = 8.dp
+
+/**
+ * A playlist - or Most played - in a grid: its cover as wide as the tile, title over [subtitle], beside its pin and its options
+ * button. It is selected, opened and marked playing as its row is - see [SonaListRow] - only laid out as a cover first.
+ * [selection] is null for a tile that cannot join one, as Most played cannot.
+ */
+@Composable
+internal fun PlaylistTile(
+    title: String,
+    subtitle: String,
+    coverArtUris: List<String>,
+    seed: Int,
+    isPinned: Boolean,
+    selection: SelectionState?,
+    selectionKey: Any?,
+    isCurrent: () -> Boolean,
+    isPlaying: () -> Boolean,
+    onClick: () -> Unit,
+    onOpenOptions: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val current = isCurrent()
+    val isSelected = selectionKey != null && selection?.isSelected(selectionKey) == true
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(SonaComponentStyle.CornerRadius))
+            .then(if (selection != null) Modifier.selectableRow(selection, selectionKey, dragSelection = null, onClick = onClick) else Modifier.clickable(onClick = onClick))
+            .padding(GridTilePadding),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            SonaPlaylistCover(
+                coverArtUris = coverArtUris,
+                seed = seed,
+                isCurrent = current,
+                isPlaying = isPlaying(),
+                isSelected = isSelected,
+                size = maxWidth,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f).padding(top = GridTilePadding)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isPinned) {
+                Icon(
+                    imageVector = SonaIcons.PushPin,
+                    contentDescription = stringResource(DesignR.string.list_row_pinned),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = GridTilePadding).size(16.dp),
+                )
+            }
+            onOpenOptions?.let { open ->
+                SonaIconButton(onClick = open, icon = SonaIcons.MoreVert, contentDescription = stringResource(DesignR.string.list_row_more_options))
+            }
+        }
+    }
+}

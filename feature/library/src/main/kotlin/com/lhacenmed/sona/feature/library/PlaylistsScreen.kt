@@ -1,6 +1,9 @@
 package com.lhacenmed.sona.feature.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,19 +41,18 @@ import com.lhacenmed.sona.core.designsystem.component.rememberDragSelection
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.BuiltInList
+import com.lhacenmed.sona.core.model.ListLayout
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.R
-import com.lhacenmed.sona.feature.library.operation.DeletePlaylistsDialog
-import com.lhacenmed.sona.feature.library.options.OptionsAction
 import com.lhacenmed.sona.feature.library.options.OptionsFollowUps
 import com.lhacenmed.sona.feature.library.options.OptionsSheet
 import com.lhacenmed.sona.feature.library.options.OptionsSwipe
 import com.lhacenmed.sona.feature.library.options.OptionsTarget
-import com.lhacenmed.sona.feature.library.options.label
 import com.lhacenmed.sona.feature.library.options.rememberOptionsActions
 import com.lhacenmed.sona.feature.library.options.rememberOptionsSwipeActions
 import com.lhacenmed.sona.feature.library.playlist.NewPlaylistFlow
@@ -57,9 +60,8 @@ import com.lhacenmed.sona.feature.library.selection.SelectionKey
 import com.lhacenmed.sona.feature.library.selection.SelectionOptionsHost
 import com.lhacenmed.sona.feature.library.selection.selectionKeyOf
 import com.lhacenmed.sona.feature.library.selection.toLibraryTopBarSelection
+import com.lhacenmed.sona.feature.library.sort.SortControl
 import com.lhacenmed.sona.feature.library.sort.SortSheet
-
-/** Most played's title, which is also what a search matches it on. */
 
 /** A row of the list: Most played pinned first, then the playlists. */
 private sealed interface PlaylistsRow {
@@ -67,6 +69,15 @@ private sealed interface PlaylistsRow {
 
     data class OfPlaylist(val playlist: Playlist) : PlaylistsRow
 }
+
+/** What tells [row] apart in the list - its key, wherever it is laid out. */
+private fun keyOf(row: PlaylistsRow): String = when (row) {
+    PlaylistsRow.MostPlayed -> "most-played"
+    is PlaylistsRow.OfPlaylist -> "playlist-${row.playlist.id}"
+}
+
+/** The narrowest a grid's tile is: as many fit across as this allows, two at the least. */
+private const val GridTileMinWidthDp = 168
 
 /** Whether [row] is the one playing - the one rule its row and the scroll button to it both go by. */
 private fun LibraryPlayback.marks(row: PlaylistsRow): Boolean = when (row) {
@@ -87,6 +98,10 @@ private fun LibraryPlayback.marks(row: PlaylistsRow): Boolean = when (row) {
  *
  * Reached from the Playlists shortcut rather than a tab - the tabs browse the library by one of its
  * own dimensions, and a playlist is not one of those, it is something the user made.
+ *
+ * Laid out as a list or a grid, as the user switches it from the bar. Pinned playlists stay on top whatever the sort, and
+ * while playlists are selected in the list - not searched - each row has a handle that drags it into an order of the
+ * user's own: the Custom sort, see [SortControl.arrange].
  */
 data object PlaylistsScreen : Screen {
 
@@ -99,6 +114,9 @@ data object PlaylistsScreen : Screen {
         val mostPlayedCoverArtUris by viewModel.mostPlayedCoverArtUris.collectAsStateWithLifecycle()
         val playback by viewModel.playback.collectAsStateWithLifecycle()
         val playlistSections by viewModel.playlistSections.collectAsStateWithLifecycle()
+        val layout by viewModel.layout.collectAsStateWithLifecycle()
+        val isGrid = layout == ListLayout.GRID
+        val gridColumns = maxOf(2, LocalConfiguration.current.screenWidthDp / GridTileMinWidthDp)
         val selection = rememberSelectionState()
         val listState = rememberLazyListState()
         // What a row's swipe carries out - the options sheet's own actions.
@@ -107,7 +125,6 @@ data object PlaylistsScreen : Screen {
         var searchQuery by remember { mutableStateOf<String?>(null) }
         var isCreatingPlaylist by remember { mutableStateOf(false) }
         var renamingPlaylist by remember { mutableStateOf<Playlist?>(null) }
-        var confirmingDelete by remember { mutableStateOf<List<Playlist>>(emptyList()) }
         var isSortSheetOpen by remember { mutableStateOf(false) }
         var optionsTarget by remember { mutableStateOf<OptionsTarget.ForPlaylist?>(null) }
 
@@ -133,6 +150,11 @@ data object PlaylistsScreen : Screen {
                         TopBarAction(label = stringResource(R.string.library_search), icon = SonaIcons.Search) { searchQuery = "" },
                         sortAction { isSortSheetOpen = true },
                         TopBarAction(label = stringResource(R.string.library_new_playlist), icon = SonaIcons.Add) { isCreatingPlaylist = true },
+                        if (isGrid) {
+                            TopBarAction(label = stringResource(R.string.playlists_show_list), icon = SonaIcons.ListLayout) { viewModel.setLayout(ListLayout.LIST) }
+                        } else {
+                            TopBarAction(label = stringResource(R.string.playlists_show_grid), icon = SonaIcons.GridLayout) { viewModel.setLayout(ListLayout.GRID) }
+                        },
                     ),
                     search = searchQuery?.let { current ->
                         TopBarSearch(
@@ -141,7 +163,7 @@ data object PlaylistsScreen : Screen {
                             onClose = { searchQuery = null },
                         )
                     },
-                    // Rename needs exactly one playlist to rename.
+                    // Rename needs exactly one playlist to rename; pinning and deleting them are the selection's sheet's.
                     selection = selection.toLibraryTopBarSelection(
                         listKeys = {
                             visiblePlaylists.itemsOrEmpty.filter { it.trackCount > 0 }.map { SelectionKey.Playlist(it.id) }
@@ -152,14 +174,6 @@ data object PlaylistsScreen : Screen {
                                 add(
                                     TopBarAction(label = stringResource(DesignR.string.action_rename), icon = SonaIcons.DriveFileRenameOutline) {
                                         renamingPlaylist = playlist
-                                    },
-                                )
-                            }
-                            if (selectedPlaylists.isNotEmpty()) {
-                                add(
-                                    // The playlist's own Delete, as its options sheet draws it.
-                                    TopBarAction(label = OptionsAction.DELETE.label, icon = OptionsAction.DELETE.icon) {
-                                        confirmingDelete = selectedPlaylists
                                     },
                                 )
                             }
@@ -191,12 +205,89 @@ data object PlaylistsScreen : Screen {
                         items.mapNotNull { (it as? PlaylistsRow.OfPlaylist)?.playlist?.let(::selectionKeyOf) }
                     }
                     val dragSelection = rememberDragSelection(selection, listState, selectableKeys)
-                    // Every row is one item of the list, so a row's place among them is its place in the list.
-                    val playingRow = remember(items) {
+                    // A grid's list holds a row of tiles at each index; a list, one playlist.
+                    val perIndex = if (isGrid) gridColumns else 1
+                    val playingRow = remember(items, perIndex) {
                         derivedStateOf {
                             items.indexOfFirst { row -> playback.marks(row) }
                                 .takeIf { it >= 0 }
-                                ?.let { index -> PlayingRow(index, playback.isPlaying) }
+                                ?.let { index -> PlayingRow(index / perIndex, playback.isPlaying) }
+                        }
+                    }
+                    // Dragged into order in the list, its whole: a search has narrowed it, and a grid's rows are no single playlists.
+                    val reorderableRows = if (!isGrid && selection.isActive && searchQuery == null) {
+                        rememberReorderableRows(items.filterIsInstance<PlaylistsRow.OfPlaylist>(), ::keyOf, listState) { reordered ->
+                            viewModel.sort.arrange(reordered.map { it.playlist.id })
+                        }
+                    } else {
+                        null
+                    }
+                    val playlistRow: @Composable (PlaylistsRow) -> Unit = { row ->
+                        // Every row swipes to play it whole - next, while something plays - or shuffle it: see [OptionsSwipe.PLAYBACK] -
+                        // and holds still while a selection runs: Most played too, though it is never selected itself.
+                        val swipeActions = when (row) {
+                            PlaylistsRow.MostPlayed ->
+                                rememberOptionsSwipeActions(OptionsSwipe.PLAYBACK, rowActions, PlaybackParent.MostPlayed)
+                            is PlaylistsRow.OfPlaylist ->
+                                rememberOptionsSwipeActions(OptionsSwipe.PLAYBACK, rowActions, OptionsTarget.ForPlaylist(row.playlist))
+                        }
+                        CompositionLocalProvider(
+                            LocalSwipeActions provides swipeActions.takeUnless { selection.isActive },
+                        ) {
+                            when (row) {
+                                PlaylistsRow.MostPlayed -> TrackCollectionRow(
+                                    title = BuiltInList.MOST_PLAYED.title,
+                                    seed = BuiltInList.MOST_PLAYED.coverSeed,
+                                    trackCount = mostPlayedCount.trackCount,
+                                    videoCount = mostPlayedCount.videoCount,
+                                    coverArtUris = mostPlayedCoverArtUris,
+                                    isCurrent = { playback.marks(row) },
+                                    isPlaying = { playback.isPlaying },
+                                    onClick = { navigator.go(MostPlayedScreen) },
+                                )
+
+                                is PlaylistsRow.OfPlaylist -> PlaylistRow(
+                                    playlist = row.playlist,
+                                    selection = selection,
+                                    isCurrent = { playback.marks(row) },
+                                    isPlaying = { playback.isPlaying },
+                                    onClick = { navigator.go(PlaylistDetailScreen(row.playlist.id)) },
+                                    onOpenOptions = { optionsTarget = OptionsTarget.ForPlaylist(row.playlist) },
+                                )
+                            }
+                        }
+                    }
+                    val playlistTile: @Composable (PlaylistsRow, Modifier) -> Unit = { row, modifier ->
+                        when (row) {
+                            PlaylistsRow.MostPlayed -> PlaylistTile(
+                                title = BuiltInList.MOST_PLAYED.title,
+                                subtitle = mediaCountLabel(mostPlayedCount.trackCount, mostPlayedCount.videoCount),
+                                coverArtUris = mostPlayedCoverArtUris,
+                                seed = BuiltInList.MOST_PLAYED.coverSeed,
+                                isPinned = true,
+                                selection = null,
+                                selectionKey = null,
+                                isCurrent = { playback.marks(row) },
+                                isPlaying = { playback.isPlaying },
+                                onClick = { navigator.go(MostPlayedScreen) },
+                                onOpenOptions = null,
+                                modifier = modifier,
+                            )
+
+                            is PlaylistsRow.OfPlaylist -> PlaylistTile(
+                                title = row.playlist.title,
+                                subtitle = mediaCountLabel(row.playlist.trackCount, row.playlist.videoCount),
+                                coverArtUris = row.playlist.coverArtUris,
+                                seed = row.playlist.id.hashCode(),
+                                isPinned = row.playlist.isPinned,
+                                selection = selection,
+                                selectionKey = selectionKeyOf(row.playlist),
+                                isCurrent = { playback.marks(row) },
+                                isPlaying = { playback.isPlaying },
+                                onClick = { navigator.go(PlaylistDetailScreen(row.playlist.id)) },
+                                onOpenOptions = { optionsTarget = OptionsTarget.ForPlaylist(row.playlist) },
+                                modifier = modifier,
+                            )
                         }
                     }
                     FastScroller(
@@ -204,64 +295,43 @@ data object PlaylistsScreen : Screen {
                         modifier = Modifier.fillMaxSize(),
                         // Most played, on top, has no section of its own: it stands in the one of the playlist under it.
                         sectionAt = { index ->
-                            items.asSequence().drop(index)
+                            items.asSequence().drop(index * perIndex)
                                 .firstNotNullOfOrNull { (it as? PlaylistsRow.OfPlaylist)?.playlist?.id }
                                 ?.let(playlistSections)
                         },
                         playingRow = { playingRow.value },
                     ) { overscrollEffect ->
-                        CompositionLocalProvider(LocalDragSelection provides dragSelection) {
+                        // A long press selects one tile at a time: dragging across them selects in a list's rows only.
+                        CompositionLocalProvider(LocalDragSelection provides dragSelection.takeUnless { isGrid }) {
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .dragSelection(dragSelection),
+                                    .then(if (isGrid) Modifier else Modifier.dragSelection(dragSelection)),
                                 contentPadding = PaddingValues(bottom = LocalBottomContentPadding.current),
                                 overscrollEffect = overscrollEffect,
                             ) {
-                                items(
-                                    items = items,
-                                    key = { row ->
-                                        when (row) {
-                                            PlaylistsRow.MostPlayed -> "most-played"
-                                            is PlaylistsRow.OfPlaylist -> "playlist-${row.playlist.id}"
+                                when {
+                                    isGrid -> items(items = items.chunked(gridColumns), key = { tiles -> keyOf(tiles.first()) }) { tiles ->
+                                        Row(
+                                            modifier = Modifier.padding(
+                                                horizontal = SonaComponentStyle.ContentHorizontalPadding - GridTilePadding,
+                                            ),
+                                        ) {
+                                            tiles.forEach { row -> playlistTile(row, Modifier.weight(1f)) }
+                                            // The last row's gaps keep each tile as wide as the rest.
+                                            repeat(gridColumns - tiles.size) { Spacer(modifier = Modifier.weight(1f)) }
                                         }
-                                    },
-                                ) { row ->
-                                    // Every row swipes to play or shuffle it whole - see [OptionsSwipe.PLAYBACK] -
-                                    // and holds still while a selection runs: Most played too, though it is
-                                    // never selected itself.
-                                    val swipeActions = when (row) {
-                                        PlaylistsRow.MostPlayed ->
-                                            rememberOptionsSwipeActions(OptionsSwipe.PLAYBACK, rowActions, PlaybackParent.MostPlayed)
-                                        is PlaylistsRow.OfPlaylist ->
-                                            rememberOptionsSwipeActions(OptionsSwipe.PLAYBACK, rowActions, OptionsTarget.ForPlaylist(row.playlist))
                                     }
-                                    CompositionLocalProvider(
-                                        LocalSwipeActions provides swipeActions.takeUnless { selection.isActive },
-                                    ) {
-                                        when (row) {
-                                            PlaylistsRow.MostPlayed -> TrackCollectionRow(
-                                                title = BuiltInList.MOST_PLAYED.title,
-                                                seed = BuiltInList.MOST_PLAYED.coverSeed,
-                                                trackCount = mostPlayedCount.trackCount,
-                                                videoCount = mostPlayedCount.videoCount,
-                                                coverArtUris = mostPlayedCoverArtUris,
-                                                isCurrent = { playback.marks(row) },
-                                                isPlaying = { playback.isPlaying },
-                                                onClick = { navigator.go(MostPlayedScreen) },
-                                            )
 
-                                            is PlaylistsRow.OfPlaylist -> PlaylistRow(
-                                                playlist = row.playlist,
-                                                selection = selection,
-                                                isCurrent = { playback.marks(row) },
-                                                isPlaying = { playback.isPlaying },
-                                                onClick = { navigator.go(PlaylistDetailScreen(row.playlist.id)) },
-                                                onOpenOptions = { optionsTarget = OptionsTarget.ForPlaylist(row.playlist) },
-                                            )
+                                    reorderableRows != null -> {
+                                        items.filterIsInstance<PlaylistsRow.MostPlayed>().forEach { row ->
+                                            item(key = keyOf(row)) { playlistRow(row) }
                                         }
+                                        reorderableRows(reorderableRows, ::keyOf) { row -> playlistRow(row) }
                                     }
+
+                                    else -> items(items = items, key = ::keyOf) { row -> playlistRow(row) }
                                 }
                             }
                         }
@@ -301,12 +371,5 @@ data object PlaylistsScreen : Screen {
 
         OptionsFollowUps(actions = rowActions)
 
-        if (confirmingDelete.isNotEmpty()) {
-            DeletePlaylistsDialog(
-                playlists = confirmingDelete,
-                onDismiss = { confirmingDelete = emptyList() },
-                onConfirmed = { selection.clear() },
-            )
-        }
     }
 }

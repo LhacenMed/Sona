@@ -2,6 +2,7 @@ package com.lhacenmed.sona.feature.settings.screen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.model.ContinueWatchingChoice
 import com.lhacenmed.sona.core.datastore.CustomFont
 import com.lhacenmed.sona.core.datastore.SubtitleBackdrop
 import com.lhacenmed.sona.core.datastore.SubtitleFont
@@ -24,6 +25,7 @@ class VideoSettingsViewModel @Inject constructor(
     val showClock: StateFlow<Boolean> = videoSettings.showClock.stateIn(viewModelScope)
     val showProgressLine: StateFlow<Boolean> = videoSettings.showProgressLine.stateIn(viewModelScope)
     val resume: StateFlow<Boolean> = videoSettings.resume.stateIn(viewModelScope)
+    val continueWatching: StateFlow<ContinueWatchingChoice> = videoSettings.continueWatching.stateIn(viewModelScope)
     val gestures: StateFlow<Boolean> = videoSettings.gestures.stateIn(viewModelScope)
     val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
     val doubleTapSeek: StateFlow<Boolean> = videoSettings.doubleTapSeek.stateIn(viewModelScope)
@@ -46,6 +48,8 @@ class VideoSettingsViewModel @Inject constructor(
     fun setShowProgressLine(enabled: Boolean) = update { setShowProgressLine(enabled) }
 
     fun setResume(enabled: Boolean) = update { setResume(enabled) }
+
+    fun setContinueWatching(choice: ContinueWatchingChoice) = update { setContinueWatching(choice) }
 
     fun setGestures(enabled: Boolean) = update { setGestures(enabled) }
 

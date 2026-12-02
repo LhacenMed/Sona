@@ -21,4 +21,6 @@ data class Playlist(
      * for the choice - every distinct cover among the playlist's tracks, the most shared first.
      */
     val coverArtUris: List<String>,
+    /** Held above the other playlists, whatever they are sorted by. */
+    val isPinned: Boolean = false,
 )

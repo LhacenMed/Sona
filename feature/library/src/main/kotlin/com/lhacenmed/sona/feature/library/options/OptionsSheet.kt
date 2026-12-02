@@ -2,6 +2,7 @@ package com.lhacenmed.sona.feature.library.options
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +51,9 @@ fun OptionsSheet(
     val disabledActions = target.disabledActions()
     val favorites by actions.viewModel.favorites.collectAsStateWithLifecycle()
     val offersAddToPrivate by actions.viewModel.offersAddToPrivate.collectAsStateWithLifecycle()
-    val uncountedParents by actions.viewModel.uncountedParents.collectAsStateWithLifecycle()
+    val watchedVideoIds by actions.viewModel.watchedVideoIds.collectAsStateWithLifecycle()
+    // A collection's are read from its tracks, its sheet open meanwhile: Mark as watched joins it once they are known.
+    val videoIds by produceState(target.videoIds, target) { value = actions.viewModel.videoIdsOf(target) }
     val favoriteItems = remember(target) { target.favoriteItems() }
 
     if (!actions.isFollowingUp) {
@@ -74,7 +77,7 @@ fun OptionsSheet(
                 )
             },
         ) {
-            (target.actions(offersAddToPrivate, uncountedParents) - hiddenActions).forEach { action ->
+            (target.actions(offersAddToPrivate, videoIds, watchedVideoIds) - hiddenActions).forEach { action ->
                 SonaOptionRow(
                     label = action.label,
                     icon = action.icon,

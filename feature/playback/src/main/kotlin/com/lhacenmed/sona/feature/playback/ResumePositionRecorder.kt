@@ -21,11 +21,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** How far into a video it has to be left to be resumed - less, and it starts over. */
-private const val MinimumResumeMs = 5_000L
-
-/** How close to its end a video can be left and still count as watched, so it starts over next time. */
-private const val WatchedMarginMs = 10_000L
+/** How far a video coming up is already where whoever started it took it somewhere: it is not moved to where it was left. */
+private const val AlreadyMovedMs = 1_000L
 
 /** How often a video playing has where it is written down - so the app closing, or stopped, loses no more of it. */
 private const val CheckpointMs = 10_000L
@@ -115,7 +112,7 @@ class ResumePositions @Inject constructor(
     private val videoSettings: VideoSettings,
     private val liveDownloads: LiveDownloads,
     private val library: LibraryRepository,
-    @ApplicationScope writeScope: CoroutineScope,
+    @ApplicationScope private val writeScope: CoroutineScope,
 ) {
     private val books = mapOf(
         PlaybackSpace.Library to ResumeBook(resumePositionDao.asResumePositionStore(), writeScope),
@@ -163,25 +160,32 @@ class ResumePositions @Inject constructor(
         return book[id] ?: 0L
     }
 
-    /** Writes down where the video of [item] was left - or forgets it, barely begun or as good as watched. */
+    /** Writes down exactly where the video of [item] was left - or forgets it, at its very beginning; at its end, it was [watched]. */
     internal fun record(item: MediaItem, positionMs: Long) {
-        val (book, id) = item.place ?: return
         val durationMs = item.mediaMetadata.durationMs?.takeIf { it > 0L }
-        val isWatched = durationMs != null && durationMs - positionMs < WatchedMarginMs
-        if (positionMs < MinimumResumeMs || isWatched) book.forget(id) else book.save(id, positionMs)
+        if (durationMs != null && positionMs >= durationMs) return watched(item)
+        val (book, id) = item.place ?: return
+        if (positionMs <= 0L) book.forget(id) else book.save(id, positionMs)
     }
 
-    /** [item] has been watched to its end. */
-    internal fun forget(item: MediaItem) {
-        val (book, id) = item.place ?: return
-        book.forget(id)
+    /**
+     * [item] has been watched to its end: where it was left is forgotten, so it starts over, and a library video is marked
+     * watched - whether or not positions are kept - nothing else about how it plays changed.
+     */
+    internal fun watched(item: MediaItem) {
+        item.place?.let { (book, id) -> book.forget(id) }
+        if (!item.isVideo || item.space != PlaybackSpace.Library) return
+        val downloadId = item.liveDownloadId
+        // One still downloading is no track of the library's yet.
+        val trackId = (if (downloadId != null) savedTrackOf(downloadId) else item.idInSpace) ?: return
+        writeScope.launch { library.setWatched(listOf(trackId), watched = true) }
     }
 }
 
 /**
  * Keeps [positions] as [player] plays, attached to the player itself so it holds however the video was played and left. A
- * video is written down as it plays, and as it is left - paused, skipped, replaced or stopped - and forgotten once watched to
- * its end. As one comes up from its beginning, it is moved straight to where it was left. Music is never touched.
+ * video is written down as it plays, and as it is left - paused, skipped, replaced or stopped - and forgotten, and marked
+ * watched, once watched to its end. As one comes up from its beginning, it is moved straight to where it was left. Music is never touched.
  *
  * Runs on the player's thread, the main one, as its listener callbacks do.
  */
@@ -207,12 +211,16 @@ internal class ResumePositionRecorder(
     }
 
     private fun recordCurrent() {
+        // At its end, it is forgotten - see onPlaybackStateChanged - never written down there.
+        if (player.playbackState == Player.STATE_ENDED) return
         player.currentMediaItem?.let { positions.record(it, player.currentPosition) }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (mediaItem == null || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
-        if (player.currentPosition >= MinimumResumeMs) return
+        if (mediaItem == null) return
+        // Repeating, it played to its end and starts over: watched, as one played to its end and left is.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return positions.watched(mediaItem)
+        if (player.currentPosition >= AlreadyMovedMs) return
         positions.startPositionOf(mediaItem).takeIf { it > 0L }?.let(player::seekTo)
     }
 
@@ -221,10 +229,15 @@ internal class ResumePositionRecorder(
         if (isPlaying) checkpoints.postDelayed(checkpoint, CheckpointMs) else recordCurrent()
     }
 
+    // Played to its very end, the last of the queue - no other taking its place, which forgets it - it starts over next time.
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) player.currentMediaItem?.let(positions::watched)
+    }
+
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         val left = oldPosition.mediaItem ?: return
         val isLeft = reason == Player.DISCONTINUITY_REASON_REMOVE || oldPosition.mediaItemIndex != newPosition.mediaItemIndex
         if (!isLeft) return
-        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) positions.forget(left) else positions.record(left, oldPosition.positionMs)
+        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) positions.watched(left) else positions.record(left, oldPosition.positionMs)
     }
 }

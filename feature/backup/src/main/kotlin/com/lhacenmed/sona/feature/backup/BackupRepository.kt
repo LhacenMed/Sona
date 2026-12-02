@@ -230,6 +230,8 @@ class BackupRepository @Inject constructor(
                     tracks = playlistTracks[playlist.id].orEmpty().mapNotNull { row ->
                         pathOf[row.trackId]?.let { BackedUpPlaylistTrack(it, row.addedAt) }
                     },
+                    isPinned = playlist.isPinned,
+                    position = playlist.position,
                 )
             },
             favoriteCollections = backupDao.favoriteCollections().map { BackedUpFavoriteCollection(it.collection, it.favoritedAt) },
@@ -241,6 +243,12 @@ class BackupRepository @Inject constructor(
             },
             resumePositions = backupDao.resumePositions().mapNotNull { row ->
                 pathOf[row.trackId]?.let { BackedUpResumePosition(it, row.positionMs) }
+            },
+            watchedVideos = backupDao.watchedVideos().mapNotNull { row ->
+                pathOf[row.trackId]?.let { BackedUpWatchedVideo(it, row.watchedAt) }
+            },
+            videoBookmarks = backupDao.videoBookmarks().mapNotNull { row ->
+                pathOf[row.trackId]?.let { BackedUpVideoBookmark(it, row.positionMs) }
             },
             media = media,
             videoSubtitles = videoSubtitleRows.mapNotNull { row ->
@@ -645,6 +653,8 @@ class BackupRepository @Inject constructor(
             backupDao.insertArrangements(plan.arrangements)
             backupDao.upsertPlayStats(plan.playStats)
             backupDao.insertResumePositions(plan.resumePositions)
+            backupDao.insertWatchedVideos(plan.watchedVideos)
+            backupDao.insertVideoBookmarks(plan.videoBookmarks)
             backupDao.insertVideoSubtitles(videoSubtitles)
             backupDao.insertReplayHeatmaps(plan.replayHeatmaps)
             backupDao.insertDownloads(downloads.history)

@@ -45,9 +45,14 @@ data class BackupLibrary(
     val videoSubtitles: List<BackedUpVideoSubtitle> = emptyList(),
     val replayHeatmaps: List<BackedUpReplayHeatmap> = emptyList(),
     val downloads: BackedUpDownloads = BackedUpDownloads(),
+    val watchedVideos: List<BackedUpWatchedVideo> = emptyList(),
+    val videoBookmarks: List<BackedUpVideoBookmark> = emptyList(),
 )
 
-/** A playlist, with [coverImage] the backup's own copy of its cover image, when it has one. */
+/**
+ * A playlist, with [coverImage] the backup's own copy of its cover image, when it has one - and whether it was pinned, and
+ * its place in the order the playlists were dragged into: none in a backup made before either was kept.
+ */
 @Serializable
 data class BackedUpPlaylist(
     val id: Long,
@@ -59,6 +64,8 @@ data class BackedUpPlaylist(
     val coverTrackPath: String?,
     val coverImage: String?,
     val tracks: List<BackedUpPlaylistTrack>,
+    val isPinned: Boolean = false,
+    val position: Int? = null,
 )
 
 @Serializable

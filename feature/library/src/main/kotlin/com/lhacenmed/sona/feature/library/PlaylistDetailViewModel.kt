@@ -32,7 +32,8 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     private val repository: LibraryRepository,
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
-) : TrackListDetailViewModel(playbackController, repository) {
+    continueWatching: ContinueWatching,
+) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
 
     override val sort: SortControl = sortOrders.control(SortableList.PLAYLIST_TRACKS, playlistId.toString())
 
@@ -90,7 +91,8 @@ class PlaylistDetailViewModel @AssistedInject constructor(
 class RecentlyPlayedViewModel @Inject constructor(
     repository: LibraryRepository,
     playbackController: PlaybackController,
-) : TrackListDetailViewModel(playbackController, repository) {
+    continueWatching: ContinueWatching,
+) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
 
     override val playbackParent: PlaybackParent = PlaybackParent.RecentlyPlayed
 
@@ -102,7 +104,8 @@ class RecentlyPlayedViewModel @Inject constructor(
 class MostPlayedViewModel @Inject constructor(
     repository: LibraryRepository,
     playbackController: PlaybackController,
-) : TrackListDetailViewModel(playbackController, repository) {
+    continueWatching: ContinueWatching,
+) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
 
     override val playbackParent: PlaybackParent = PlaybackParent.MostPlayed
 

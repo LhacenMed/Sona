@@ -219,9 +219,9 @@
     <string name="quick_play_note">The library button and the launcher shortcut both play this way. Hold the button to play something else.</string>
     <string name="playback_queue_section">Queue</string>
     <string name="playback_history_section">History</string>
-    <string name="uncounted_collections_title">Not counted in Most played</string>
-    <string name="uncounted_collections_summary">Collections whose plays are kept out of Most played</string>
-    <string name="counts_videos_in_most_played_title">Count videos in Most played</string>
+    <string name="uncounted_collections_title">Counted in Your top</string>
+    <string name="uncounted_collections_summary">Choose which collections\' plays count</string>
+    <string name="counts_videos_in_most_played_title">Count videos in Your top</string>
     <string name="counts_videos_in_most_played_summary">List the videos played most beside the music</string>
     <string name="persisted_playback_notification_title">Persisted playback notification</string>
     <string name="persisted_playback_notification_summary">Keep the last song in a notification when Sona is closed, ready for headphones and Bluetooth to resume</string>
@@ -578,6 +578,10 @@
     <string name="video_subtitle_position_high">High</string>
     <string name="video_resume_title">Resume</string>
     <string name="video_resume_summary">Carry on from where you stopped</string>
+    <string name="video_continue_watching_title">Playing a list part watched</string>
+    <string name="video_continue_watching_ask">Ask</string>
+    <string name="video_continue_watching_continue">Continue from the first unwatched video</string>
+    <string name="video_continue_watching_from_start">Play from the start</string>
     <string name="video_gestures_title">Gesture operation</string>
     <string name="video_gestures_summary">Drag across to seek, and down either side for brightness and volume</string>
     <string name="video_auto_popup_title">Auto pop-up play</string>

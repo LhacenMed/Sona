@@ -53,6 +53,9 @@ class PlaylistPickerViewModel @Inject constructor(
     /** Where each video was left - see [LibraryRepository.resumePositionsMs]. */
     val resumePositionsMs: StateFlow<Map<Long, Long>> = repository.resumePositionsMs
 
+    /** The videos watched, which their rows draw faded. */
+    val watchedVideoIds: StateFlow<Set<Long>> = repository.watchedVideoIds
+
     /** What the rows mark as playing - see [LibraryPlayback]. */
     val playback: StateFlow<LibraryPlayback> = libraryPlayback(playbackController, repository)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryPlayback())

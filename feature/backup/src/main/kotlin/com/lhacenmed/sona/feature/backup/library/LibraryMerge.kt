@@ -9,7 +9,9 @@ import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.ResumePositionEntity
+import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
+import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.core.model.withRenamedPlaylist
 import com.lhacenmed.sona.feature.backup.BackedUpPlaylist
@@ -71,6 +73,8 @@ data class LibraryMergePlan(
     val videoSubtitles: List<NewVideoSubtitle> = emptyList(),
     val replayHeatmaps: List<ReplayHeatmapEntity> = emptyList(),
     val playlistCovers: List<PlaylistCover> = emptyList(),
+    val watchedVideos: List<WatchedVideoEntity> = emptyList(),
+    val videoBookmarks: List<VideoBookmarkEntity> = emptyList(),
 )
 
 /**
@@ -80,11 +84,13 @@ data class LibraryMergePlan(
  *   its tracks are added to whichever, each keeping the date it was added first; the device's keeps its cover, unless
  *   that is still the default, when it takes the backup's;
  * - a favorite is added where it is not one already;
- * - a list's hand-made order is the device's where it has one, else the backup's;
+ * - a list's hand-made order is the device's where it has one, else the backup's - the playlists' own too, a new
+ *   playlist keeping its place among them only where the device's were never arranged; a new one keeps its pin;
  * - a play count is the higher of the two, and a last play the later - adding counts up would count the same
  *   listens twice when a backup comes back to the device it was made on;
  * - a resume position, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
- *   device's where it has one, else the backup's.
+ *   device's where it has one, else the backup's;
+ * - a video watched on either is watched, and a place marked in a video on either is marked.
  *
  * Tracks are named in a backup by path; [trackIdOf] gives the id of the library track each now is, or null for
  * one this device does not have, which is left out.
@@ -93,6 +99,7 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
     val localByName = local.playlists.associateBy { it.name }
     val takenIds = local.playlists.mapTo(HashSet()) { it.id }
     var nextFreeId = (takenIds + backup.playlists.map { it.id }).maxOrNull()?.plus(1) ?: 1L
+    val arePlaylistsArranged = local.playlists.any { it.position != null }
 
     val playlistIds = HashMap<Long, Long>()
     val newPlaylists = mutableListOf<NewPlaylist>()
@@ -119,6 +126,8 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
                 // Only with its image: one the backup could not carry falls back to the playlist's own tracks.
                 coverSource = if (playlist.coverSource == PlaylistCoverSource.IMAGE && !hasImage) PlaylistCoverSource.STACKED else playlist.coverSource,
                 coverTrackId = playlist.coverTrackPath?.let(trackIdOf),
+                isPinned = playlist.isPinned,
+                position = playlist.position.takeUnless { arePlaylistsArranged },
             ),
             coverImage = playlist.coverImage.takeIf { hasImage },
         )

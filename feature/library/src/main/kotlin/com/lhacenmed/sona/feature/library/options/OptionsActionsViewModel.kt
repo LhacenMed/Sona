@@ -1,9 +1,5 @@
 package com.lhacenmed.sona.feature.library.options
 
-import com.lhacenmed.sona.feature.tageditor.FileExistsException
-import com.lhacenmed.sona.feature.tageditor.TrackFileChanges
-import com.lhacenmed.sona.core.designsystem.component.toast
-import com.lhacenmed.sona.feature.library.R
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModel
@@ -14,8 +10,6 @@ import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.datastore.LibrarySettings
-import com.lhacenmed.sona.core.datastore.PlaybackSettings
-import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
@@ -23,6 +17,7 @@ import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.vault.VaultRepository
 import com.lhacenmed.sona.core.vault.VaultState
 import com.lhacenmed.sona.core.vault.data.VaultItem
+import com.lhacenmed.sona.feature.library.ContinueWatching
 import com.lhacenmed.sona.feature.library.favorite.FavoriteItems
 import com.lhacenmed.sona.feature.library.favorite.Favorites
 import com.lhacenmed.sona.feature.library.readPlaylistFile
@@ -65,30 +60,14 @@ class OptionsActionsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: LibraryRepository,
     private val playbackController: PlaybackController,
+    private val continueWatching: ContinueWatching,
     private val librarySettings: LibrarySettings,
     private val mediaScanner: MediaScanner,
     private val vaultRepository: VaultRepository,
-    private val playbackSettings: PlaybackSettings,
-    private val fileChanges: TrackFileChanges,
 ) : ViewModel() {
 
     internal fun renamePlaylist(playlistId: Long, name: String) {
         viewModelScope.launch { repository.renamePlaylist(playlistId, name) }
-    }
-
-    /** Renames [track]'s file [fileName], whole - saying why not, where a file of that name is there already or it cannot be. */
-    internal fun renameFile(track: Track, fileName: String) {
-        viewModelScope.launch {
-            try {
-                fileChanges.renameWhole(track, fileName)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: FileExistsException) {
-                context.toast(R.string.options_rename_file_exists)
-            } catch (_: Exception) {
-                context.toast(R.string.options_rename_file_failed)
-            }
-        }
     }
 
     /** Every playlist there is to add to. */
@@ -112,13 +91,30 @@ class OptionsActionsViewModel @Inject constructor(
         viewModelScope.launch { repository.setFavorites(items.trackIds, items.collections, isFavorite) }
     }
 
-    /** The collections whose plays are kept out of Most played - what a collection's options offer to change. */
-    val uncountedParents: StateFlow<Set<PlaybackParent>> = playbackSettings.uncountedParents.stateIn(viewModelScope)
+    /** The videos watched - what a video's options offer to change. */
+    val watchedVideoIds: StateFlow<Set<Long>> = repository.watchedVideoIds
 
-    /** Has plays from [target] count towards Most played where [counted], or keeps them out of it otherwise. */
-    fun setPlaysCounted(target: OptionsTarget, counted: Boolean) {
-        val parent = target.playbackParent ?: return
-        viewModelScope.launch { playbackSettings.setPlaysCounted(listOf(parent), counted) }
+    /** Marks [target]'s videos watched, or unwatched. */
+    fun setWatched(target: OptionsTarget, watched: Boolean) {
+        viewModelScope.launch { repository.setWatched(videoIdsOf(target), watched) }
+    }
+
+    /**
+     * [target]'s videos - what its sheet offers to mark watched: a track's or a selection's as they are, a collection's read
+     * from its tracks - none for one known to hold music alone: an album, an artist, a genre, a playlist or a folder of music.
+     */
+    suspend fun videoIdsOf(target: OptionsTarget): List<Long> = when (target) {
+        is OptionsTarget.ForTrack, is OptionsTarget.ForSelection -> target.videoIds
+        is OptionsTarget.ForPlaylist -> if (target.playlist.videoCount == 0) emptyList() else entityVideoIds(target)
+        is OptionsTarget.ForFolder -> if (!target.folder.isVideo) emptyList() else entityVideoIds(target)
+        is OptionsTarget.ForAlbum, is OptionsTarget.ForArtist, is OptionsTarget.ForGenre -> emptyList()
+    }
+
+    private suspend fun entityVideoIds(target: OptionsTarget): List<Long> = entityTracks(target).filter { it.isVideo }.map { it.id }
+
+    /** Holds the playlists [playlistIds] above the rest, or lets them go back among them. */
+    fun setPinned(playlistIds: Collection<Long>, pinned: Boolean) {
+        viewModelScope.launch { repository.setPinned(playlistIds, pinned) }
     }
 
     /**
@@ -180,20 +176,42 @@ class OptionsActionsViewModel @Inject constructor(
         startPlayback(target, shuffled = true)
     }
 
-    /** Plays [target]'s own tracks right after the current one. */
+    /** Plays [target]'s own tracks right after the current one - see [queuedTracks]. */
     fun playNext(target: OptionsTarget) {
         viewModelScope.launch {
-            val tracks = entityTracks(target)
+            val tracks = queuedTracks(target)
             if (tracks.isNotEmpty()) playbackController.playNext(tracks)
         }
     }
 
-    /** Plays [target]'s own tracks after everything else queued. */
+    /** Plays [target]'s own tracks after everything else queued - see [queuedTracks]. */
     fun addToQueue(target: OptionsTarget) {
         viewModelScope.launch {
-            val tracks = entityTracks(target)
+            val tracks = queuedTracks(target)
             if (tracks.isNotEmpty()) playbackController.addToQueue(tracks)
         }
+    }
+
+    /**
+     * Whether playing [target] whole - from where [ContinueWatching] carries it on - starts a video, which is watched in the
+     * video player rather than queued behind the music: what a row's swipe plays it by. Known from the row itself where it
+     * can be - see [OptionsTarget.startsWithVideo] - and from its tracks otherwise.
+     */
+    suspend fun startsWithVideo(target: OptionsTarget): Boolean = target.startsWithVideo ?: startsWithVideo(entityTracks(target))
+
+    /** Whether playing the collection [parent] names whole starts a video - for a row with no target of its own: Most played. */
+    suspend fun startsWithVideo(parent: PlaybackParent): Boolean = startsWithVideo(readyTracks(repository.collectionTracks(parent)))
+
+    private fun startsWithVideo(tracks: List<Track>): Boolean = (continueWatching.pointIn(tracks) ?: tracks.firstOrNull())?.isVideo == true
+
+    /**
+     * What queueing [target] adds to the music playing: a collection's songs - its videos are watched, not queued behind the
+     * music; all of it, for one of videos alone - and a track or a selection as it is, each picked by hand.
+     */
+    private suspend fun queuedTracks(target: OptionsTarget): List<Track> {
+        val tracks = entityTracks(target)
+        if (target is OptionsTarget.ForTrack || target is OptionsTarget.ForSelection) return tracks
+        return tracks.filterNot { it.isVideo }.ifEmpty { tracks }
     }
 
     /** Adds [target]'s own tracks to an existing playlist. */
@@ -321,7 +339,8 @@ class OptionsActionsViewModel @Inject constructor(
     fun resolveSelection(keys: List<SelectionKey>, onResolved: (OptionsTarget.ForSelection) -> Unit) {
         viewModelScope.launch {
             val tracks = repository.tracksOf(keys)
-            if (tracks.isNotEmpty()) onResolved(OptionsTarget.ForSelection(tracks, keys))
+            val playlists = playlists.value.itemsOrEmpty.filter { SelectionKey.Playlist(it.id) in keys }
+            if (tracks.isNotEmpty()) onResolved(OptionsTarget.ForSelection(tracks, keys, playlists))
         }
     }
 
@@ -331,6 +350,18 @@ class OptionsActionsViewModel @Inject constructor(
         return playlists.value.itemsOrEmpty
             .filter { playlist -> readyTracks(repository.playlistTracks(playlist.id)).map { it.id }.containsAll(trackIds) }
             .mapTo(HashSet()) { it.id }
+    }
+
+    /** Whether anything is in the player - playing or paused - so a row's swipe plays it next rather than now: see [OptionsSwipe]. */
+    val hasPlayback: StateFlow<Boolean> = playbackController.playbackState.map { it.currentTrackId != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, playbackController.playbackState.value.currentTrackId != null)
+
+    /** Plays the collection [parent] names right after the current track - Most played's row swiped while something plays. */
+    fun playCollectionNext(parent: PlaybackParent) {
+        viewModelScope.launch {
+            val tracks = readyTracks(repository.collectionTracks(parent)).let { all -> all.filterNot { it.isVideo }.ifEmpty { all } }
+            if (tracks.isNotEmpty()) playbackController.playNext(tracks)
+        }
     }
 
     /**
@@ -355,9 +386,18 @@ class OptionsActionsViewModel @Inject constructor(
     }
 
     /** Plays [tracks] from the first, or [shuffled] from a random one - a collection started as a whole. */
+    /**
+     * Plays [tracks] whole - [shuffled], from a random one; otherwise from their top or, a collection part watched, from where
+     * it was left, as [ContinueWatching] says: a row's swipe and its options never stop to ask.
+     */
     private fun playWhole(tracks: List<Track>, parent: PlaybackParent?, shuffled: Boolean) {
         if (tracks.isEmpty()) return
-        playbackController.playTracks(tracks, if (shuffled) tracks.indices.random() else 0, parent, shuffled)
+        val startIndex = when {
+            shuffled -> tracks.indices.random()
+            parent == null -> 0
+            else -> continueWatching.pointIn(tracks)?.let(tracks::indexOf) ?: 0
+        }
+        playbackController.playTracks(tracks, startIndex, parent, shuffled)
     }
 
     /** [target] on its own - a track by itself, or a collection's tracks. Never the track's surrounding list. */
