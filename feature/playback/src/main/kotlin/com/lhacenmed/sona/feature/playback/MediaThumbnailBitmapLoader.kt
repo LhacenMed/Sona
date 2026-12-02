@@ -3,6 +3,7 @@ package com.lhacenmed.sona.feature.playback
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Size
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
@@ -34,7 +35,7 @@ internal class MediaThumbnailBitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         if (uri.isMediaFile) {
-            executor.submit<Bitmap> { checkNotNull(mediaThumbnailOf(context, uri, THUMBNAIL_SIZE_PX)) { "$uri has no thumbnail" } }
+            executor.submit<Bitmap> { checkNotNull(mediaThumbnailOf(context, uri, Size(THUMBNAIL_SIZE_PX, THUMBNAIL_SIZE_PX))) { "$uri has no thumbnail" } }
         } else {
             images.loadBitmap(uri)
         }

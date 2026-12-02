@@ -2,17 +2,20 @@ package com.lhacenmed.sona.core.designsystem.component.cover
 
 import android.content.ContentResolver
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
+import android.util.Size
 import coil3.ImageLoader
 import coil3.Uri
 import coil3.asImage
 import coil3.decode.DataSource
-import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
-import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import coil3.request.bitmapConfig
+import coil3.request.maxBitmapSize
+import coil3.size.Dimension
 import coil3.size.pxOrElse
 import coil3.toAndroidUri
 import com.lhacenmed.sona.core.common.cover.isMediaFile
@@ -45,36 +48,49 @@ class MediaThumbnailFetcher private constructor(
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult {
-        val sizePx = min(options.size.width.pxOrElse { FALLBACK_SIZE_PX }, options.size.height.pxOrElse { FALLBACK_SIZE_PX })
-            .coerceAtLeast(1)
+        val size = Size(
+            side(options.size.width, options.maxBitmapSize.width),
+            side(options.size.height, options.maxBitmapSize.height),
+        )
         val isFile = uri.scheme == ContentResolver.SCHEME_FILE
         val isVideo = uri.isVideo
         val diskCache = imageLoader.diskCache.takeIf { isFile || isVideo || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q }
-            ?: return ImageFetchResult(image = thumbnail(sizePx).asImage(), isSampled = true, dataSource = DataSource.DISK)
+            ?: return resultOf(thumbnail(size), size, isVideo)
 
         // A file by its last change; an address MediaStore gave carries its own - see withCoverVersion. A video's under a
-        // key of its own, so none kept by the frame chosen before is shown again.
-        val kind = if (isVideo) "video-cover" else "thumbnail"
+        // key of its own, so none kept blurred, as they were made before, is shown again.
+        val kind = if (isVideo) "video-picture" else "thumbnail"
+        val sizePx = "${size.width}x${size.height}"
         val cacheKey = if (isFile) "$kind:${uri.path}:${File(checkNotNull(uri.path)).lastModified()}:$sizePx" else "$kind:$uri:$sizePx"
-        diskCache.openSnapshot(cacheKey)?.let { snapshot ->
-            return SourceFetchResult(
-                source = ImageSource(snapshot.data, diskCache.fileSystem, cacheKey, snapshot),
-                mimeType = "image/jpeg",
-                dataSource = DataSource.DISK,
-            )
+        // Decoded here rather than by Coil, which would take the copy kept for a small cover for the whole picture, and show it
+        // enlarged wherever a large one is drawn.
+        val kept = diskCache.openSnapshot(cacheKey)?.use { snapshot ->
+            BitmapFactory.decodeFile(snapshot.data.toString(), BitmapFactory.Options().apply { inPreferredConfig = options.bitmapConfig })
         }
-        val thumbnail = thumbnail(sizePx)
+        if (kept != null) return resultOf(kept, size, isVideo)
+        val thumbnail = thumbnail(size)
         diskCache.openEditor(cacheKey)?.let { editor ->
             runCatching {
                 diskCache.fileSystem.write(editor.data) { thumbnail.compress(Bitmap.CompressFormat.JPEG, CACHED_THUMBNAIL_QUALITY, outputStream()) }
                 editor.commit()
             }.onFailure { editor.abort() }
         }
-        return ImageFetchResult(image = thumbnail.asImage(), isSampled = true, dataSource = DataSource.DISK)
+        return resultOf(thumbnail, size, isVideo)
     }
 
-    private fun thumbnail(sizePx: Int): Bitmap =
-        checkNotNull(mediaThumbnailOf(options.context, uri, sizePx)) { "$uri has no thumbnail" }
+    /** A side [asked] for, no longer than [most]. */
+    private fun side(asked: Dimension, most: Dimension): Int =
+        min(asked.pxOrElse { FALLBACK_SIZE_PX }, most.pxOrElse { Int.MAX_VALUE }).coerceAtLeast(1)
+
+    /** A video's picture too small to fill [size] is all there is of it, so nothing larger is asked for again. */
+    private fun resultOf(bitmap: Bitmap, size: Size, isVideo: Boolean): FetchResult = ImageFetchResult(
+        image = bitmap.asImage(),
+        isSampled = !isVideo || (bitmap.width >= size.width && bitmap.height >= size.height),
+        dataSource = DataSource.DISK,
+    )
+
+    private fun thumbnail(size: Size): Bitmap =
+        checkNotNull(mediaThumbnailOf(options.context, uri, size)) { "$uri has no thumbnail" }
 
     /** Takes every track's and video's own address, and leaves any other to the fetchers after it. */
     object Factory : Fetcher.Factory<Uri> {

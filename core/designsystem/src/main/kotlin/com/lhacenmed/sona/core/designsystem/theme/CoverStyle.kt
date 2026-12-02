@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class CoverStyle(
     /** False when covers are turned off, which leaves every cover showing its placeholder. */
     val showsCovers: Boolean,
-    /** The largest either side of a cover is decoded at, in pixels, or null for no limit. */
+    /** The largest either side of a cover is decoded at, in pixels - of a video's, the shorter side - or null for no limit. */
     val maxResolutionPx: Int?,
     /** Crop covers to a square instead of fitting the whole image inside one. */
     val isForcedSquare: Boolean,

@@ -97,7 +97,8 @@ internal class CoverCompositionFetcher(
 
         // Kept once composed, so a launch shows it at once rather than loading and composing its four covers again.
         val diskCache = imageLoader.diskCache
-        val cacheKey = "composition:${composition.memoryCacheKey(size)}"
+        // Named anew when the covers composed came out blurred before, so none of those is shown again.
+        val cacheKey = "cover-composition:${composition.memoryCacheKey(size)}"
         diskCache?.openSnapshot(cacheKey)?.let { snapshot ->
             return SourceFetchResult(
                 source = ImageSource(snapshot.data, diskCache.fileSystem, cacheKey, snapshot),
