@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
@@ -52,6 +53,14 @@ data object BrowserSettingsScreen : Screen {
                     onSelect = { index -> update { it.copy(adBlock = AdBlockMode.entries[index]) } },
                     icon = SonaIcons.Shield,
                 )
+                FoldingColumn(visible = shields.adBlock != AdBlockMode.OFF) {
+                    SettingsNavigationItem(
+                        title = stringResource(R.string.browser_shields_content_filtering),
+                        summary = stringResource(R.string.browser_shields_content_filtering_summary),
+                        onClick = { navigator.go(ContentFilteringScreen) },
+                        icon = SonaIcons.FilterList,
+                    )
+                }
                 SettingsChoiceItem(
                     title = stringResource(R.string.browser_shields_https_upgrade),
                     options = listOf(stringResource(R.string.browser_shields_strict), standard, disabled),
@@ -77,6 +86,15 @@ data object BrowserSettingsScreen : Screen {
                     summary = stringResource(R.string.browser_shields_fingerprinting_summary),
                     icon = SonaIcons.Fingerprint,
                 )
+                FoldingColumn(visible = shields.fingerprinting != FingerprintMode.OFF) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.browser_shields_language),
+                        summary = stringResource(R.string.browser_shields_language_summary),
+                        checked = shields.reduceLanguage,
+                        onCheckedChange = { checked -> update { it.copy(reduceLanguage = checked) } },
+                        icon = SonaIcons.Language,
+                    )
+                }
                 // Every cookie setting in the one place - the browser's own and its sign-ins downloads read.
                 SettingsNavigationItem(
                     title = stringResource(R.string.downloads_settings_cookies_title),
@@ -92,14 +110,6 @@ data object BrowserSettingsScreen : Screen {
                     icon = SonaIcons.AutoDelete,
                 )
                 SettingsSwitchItem(
-                    title = stringResource(R.string.browser_shields_language),
-                    summary = stringResource(R.string.browser_shields_language_summary),
-                    checked = shields.reduceLanguage,
-                    onCheckedChange = { checked -> update { it.copy(reduceLanguage = checked) } },
-                    icon = SonaIcons.Language,
-                    enabled = shields.fingerprinting != FingerprintMode.OFF,
-                )
-                SettingsSwitchItem(
                     title = stringResource(R.string.browser_shields_de_amp),
                     summary = stringResource(R.string.browser_shields_de_amp_summary),
                     checked = shields.deAmp,
@@ -112,13 +122,6 @@ data object BrowserSettingsScreen : Screen {
                     checked = shields.debounce,
                     onCheckedChange = { checked -> update { it.copy(debounce = checked) } },
                     icon = SonaIcons.LinkOff,
-                )
-                SettingsNavigationItem(
-                    title = stringResource(R.string.browser_shields_content_filtering),
-                    summary = stringResource(R.string.browser_shields_content_filtering_summary),
-                    onClick = { navigator.go(ContentFilteringScreen) },
-                    icon = SonaIcons.FilterList,
-                    enabled = shields.adBlock != AdBlockMode.OFF,
                 )
             }
         }

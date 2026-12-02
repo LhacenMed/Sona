@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
@@ -84,14 +85,15 @@ data object SubtitleSettingsScreen : Screen {
                     checked = !choices.subtitlesAsFile,
                     onCheckedChange = { embeds -> viewModel.updateChoices { it.copy(subtitlesAsFile = !embeds) } },
                 )
-                // Only embedded subtitles are kept or not beside the video: saved as files, they are nothing but.
-                SettingsSwitchItem(
-                    title = stringResource(R.string.downloads_settings_keep_subtitle_files),
-                    icon = SonaIcons.Save,
-                    checked = preferences.keepsSubtitleFiles,
-                    onCheckedChange = { keeps -> viewModel.updatePreferences { it.copy(keepsSubtitleFiles = keeps) } },
-                    enabled = !choices.subtitlesAsFile,
-                )
+                FoldingColumn(visible = !choices.subtitlesAsFile) {
+                    // Only embedded subtitles are kept or not beside the video: saved as files, they are nothing but.
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.downloads_settings_keep_subtitle_files),
+                        icon = SonaIcons.Save,
+                        checked = preferences.keepsSubtitleFiles,
+                        onCheckedChange = { keeps -> viewModel.updatePreferences { it.copy(keepsSubtitleFiles = keeps) } },
+                    )
+                }
             }
 
             SettingsSectionDivider()

@@ -35,6 +35,7 @@ import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceIte
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsLinkItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
@@ -115,41 +116,45 @@ data object AppearanceScreen : Screen {
                     onSelect = { viewModel.setThemeMode(ThemeMode.entries[it]) },
                 )
                 // ArchiveTune's: only a dark theme has surfaces to turn black.
-                SettingsSwitchItem(
-                    title = stringResource(R.string.black_theme_title),
-                    summary = stringResource(R.string.black_theme_summary),
-                    checked = theme.pureBlack,
-                    onCheckedChange = viewModel::setPureBlack,
-                    enabled = isDarkTheme,
-                )
+                FoldingColumn(visible = isDarkTheme) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.black_theme_title),
+                        summary = stringResource(R.string.black_theme_summary),
+                        checked = theme.pureBlack,
+                        onCheckedChange = viewModel::setPureBlack,
+                    )
+                }
                 SettingsSwitchItem(
                     title = stringResource(R.string.dynamic_colors_title),
                     summary = stringResource(R.string.dynamic_colors_summary),
                     checked = theme.dynamicColors,
                     onCheckedChange = viewModel::setDynamicColors,
                 )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.wallpaper_colors_title),
-                    summary = stringResource(
-                        if (hasWallpaperColors) R.string.wallpaper_colors_summary else R.string.wallpaper_colors_unavailable,
-                    ),
-                    checked = usesWallpaperColors,
-                    onCheckedChange = viewModel::setWallpaperColors,
-                    enabled = hasWallpaperColors && !theme.dynamicColors,
-                )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.cover_colors_title),
-                    summary = stringResource(R.string.cover_colors_summary),
-                    checked = usesCoverColors,
-                    onCheckedChange = viewModel::setCoverColors,
-                    enabled = !theme.dynamicColors,
-                )
-                SettingsNavigationItem(
-                    title = stringResource(R.string.color_palette_title),
-                    summary = colorPaletteLabel(theme.colorPalette),
-                    onClick = { navigator.go(ColorPaletteScreen) },
-                    enabled = !theme.dynamicColors && !usesWallpaperColors,
-                )
+                // Dynamic colours are every other colour choice at once, so those open only once it is off.
+                FoldingColumn(visible = !theme.dynamicColors) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.wallpaper_colors_title),
+                        summary = stringResource(
+                            if (hasWallpaperColors) R.string.wallpaper_colors_summary else R.string.wallpaper_colors_unavailable,
+                        ),
+                        checked = usesWallpaperColors,
+                        onCheckedChange = viewModel::setWallpaperColors,
+                        enabled = hasWallpaperColors,
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.cover_colors_title),
+                        summary = stringResource(R.string.cover_colors_summary),
+                        checked = usesCoverColors,
+                        onCheckedChange = viewModel::setCoverColors,
+                    )
+                    FoldingColumn(visible = !usesWallpaperColors) {
+                        SettingsNavigationItem(
+                            title = stringResource(R.string.color_palette_title),
+                            summary = colorPaletteLabel(theme.colorPalette),
+                            onClick = { navigator.go(ColorPaletteScreen) },
+                        )
+                    }
+                }
                 SettingsChoiceItem(
                     title = stringResource(R.string.app_icon_title),
                     options = listOf(
@@ -169,12 +174,13 @@ data object AppearanceScreen : Screen {
                         if (font == AppFont.CUSTOM && theme.customFont == null) pickFont() else viewModel.setFont(font)
                     },
                 )
-                SettingsNavigationItem(
-                    title = stringResource(R.string.custom_font_title),
-                    summary = theme.customFont?.name?.ifBlank { null } ?: stringResource(R.string.custom_font_summary),
-                    onClick = pickFont,
-                    enabled = theme.font == AppFont.CUSTOM,
-                )
+                FoldingColumn(visible = theme.font == AppFont.CUSTOM) {
+                    SettingsNavigationItem(
+                        title = stringResource(R.string.custom_font_title),
+                        summary = theme.customFont?.name?.ifBlank { null } ?: stringResource(R.string.custom_font_summary),
+                        onClick = pickFont,
+                    )
+                }
             }
 
             SettingsSectionDivider()
@@ -201,12 +207,13 @@ data object AppearanceScreen : Screen {
                     defaultIndex = playerBackgroundOptions.indexOf(PlayerBackgroundStyle.Default),
                     onSelect = { viewModel.setPlayerBackground(playerBackgroundOptions[it]) },
                 )
-                SettingsNavigationItem(
-                    title = stringResource(R.string.customized_background_title),
-                    summary = stringResource(R.string.customized_background_summary),
-                    onClick = { navigator.go(CustomBackgroundScreen) },
-                    enabled = player.background == PlayerBackgroundStyle.CUSTOM,
-                )
+                FoldingColumn(visible = player.background == PlayerBackgroundStyle.CUSTOM) {
+                    SettingsNavigationItem(
+                        title = stringResource(R.string.customized_background_title),
+                        summary = stringResource(R.string.customized_background_summary),
+                        onClick = { navigator.go(CustomBackgroundScreen) },
+                    )
+                }
                 SettingsChoiceItem(
                     title = stringResource(R.string.mini_player_background_title),
                     options = MiniPlayerBackgroundStyle.entries.map { miniPlayerBackgroundLabel(it) },

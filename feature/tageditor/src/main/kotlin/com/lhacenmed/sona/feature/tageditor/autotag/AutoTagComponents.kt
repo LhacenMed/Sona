@@ -4,11 +4,6 @@ package com.lhacenmed.sona.feature.tageditor.autotag
 
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +36,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaChoiceRow
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaFolderCover
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
-import com.lhacenmed.sona.core.designsystem.component.section.SectionMotion
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
@@ -103,12 +98,7 @@ internal fun AdvancedChoices(choices: AutoTagChoices, onChange: (AutoTagChoices)
             Text(stringResource(R.string.autotag_advanced), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Icon(if (isExpanded) SonaIcons.ExpandLess else SonaIcons.ExpandMore, contentDescription = null)
         }
-        val fade = SectionMotion.fade()
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically(SectionMotion.size, expandFrom = Alignment.Top) + fadeIn(fade),
-            exit = shrinkVertically(SectionMotion.size, shrinkTowards = Alignment.Top) + fadeOut(fade),
-        ) {
+        FoldingColumn(visible = isExpanded) {
             Column {
                 Text(
                     stringResource(R.string.autotag_existing_values),
@@ -188,12 +178,7 @@ internal fun RunProgress(session: AutoTagSession, onStop: () -> Unit, onFinish: 
                 Text(stringResource(if (phase == AutoTagPhase.REVIEWING) R.string.autotag_finish else DesignR.string.action_stop))
             }
         }
-        val fade = SectionMotion.fade()
-        AnimatedVisibility(
-            visible = isWorking,
-            enter = expandVertically(SectionMotion.size, expandFrom = Alignment.Top) + fadeIn(fade),
-            exit = shrinkVertically(SectionMotion.size, shrinkTowards = Alignment.Top) + fadeOut(fade),
-        ) {
+        FoldingColumn(visible = isWorking) {
             // Glides to each track done rather than stepping.
             val progress by animateProgressAsState(if (session.total == 0) 0f else session.done.toFloat() / session.total)
             LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))

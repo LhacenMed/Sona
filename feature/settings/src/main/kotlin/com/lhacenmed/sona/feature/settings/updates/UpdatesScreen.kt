@@ -32,6 +32,7 @@ import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.feature.settings.component.SettingsHero
 import com.lhacenmed.sona.feature.settings.component.SettingsHeroAction
@@ -156,13 +157,15 @@ data object UpdatesScreen : Screen {
                     onCheckedChange = viewModel::setAutoUpdate,
                     enabled = installedBuild.isUpdatable,
                 )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.updates_mobile_data_title),
-                    summary = stringResource(R.string.updates_mobile_data_summary),
-                    checked = usesMobileData,
-                    onCheckedChange = viewModel::setUsesMobileData,
-                    enabled = autoUpdate && installedBuild.isUpdatable,
-                )
+                FoldingColumn(visible = autoUpdate) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.updates_mobile_data_title),
+                        summary = stringResource(R.string.updates_mobile_data_summary),
+                        checked = usesMobileData,
+                        onCheckedChange = viewModel::setUsesMobileData,
+                        enabled = installedBuild.isUpdatable,
+                    )
+                }
                 SettingsSwitchItem(
                     title = stringResource(R.string.updates_auto_prompt_title),
                     summary = stringResource(R.string.updates_auto_prompt_summary),

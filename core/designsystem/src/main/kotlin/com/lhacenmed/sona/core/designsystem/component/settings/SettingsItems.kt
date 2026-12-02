@@ -62,10 +62,12 @@ import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 
 /*
  * A row that only means something while another setting is set some way - black surfaces while the theme
- * is dark, a custom font's file while the font is custom - is never taken off the screen: it stays where it
- * is, not [enabled], faded and inert, and comes back to life the moment it applies. A screen keeps one shape
- * whatever it is set to, so nothing jumps under the finger, and what a setting would unlock can be seen
- * before it is. Every row that can be pressed takes `enabled`, and every one shows it the same way.
+ * is dark, a custom font's file while the font is custom - sits right under that setting in a
+ * [com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn]: folded away while it does not apply,
+ * opening beneath it the moment it does, so what a setting brings with it appears where the finger already is.
+ * A row that waits on the device or on the app's state instead - colours the wallpaper cannot give, an update
+ * this build cannot take - stays where it is, not [enabled], faded and inert, since nothing nearby turns it on.
+ * Every row that can be pressed takes `enabled`, and every one shows it the same way.
  *
  * Every row can be arrived at by its title - a settings search's result opened - see [settingsScrollTarget].
  *

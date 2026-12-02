@@ -18,6 +18,7 @@ import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.feature.settings.appearance.pickCustomFont
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
@@ -95,44 +96,43 @@ data object VideoScreen : Screen {
                     checked = subtitleCustomization,
                     onCheckedChange = viewModel::setSubtitleCustomization,
                 )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_subtitle_text_size_title),
-                    options = SubtitleTextSize.entries.map { it.label() },
-                    selectedIndex = subtitleTextSize.ordinal,
-                    onSelect = { viewModel.setSubtitleTextSize(SubtitleTextSize.entries[it]) },
-                    enabled = subtitleCustomization,
-                )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_subtitle_backdrop_title),
-                    options = SubtitleBackdrop.entries.map { it.label() },
-                    selectedIndex = subtitleBackdrop.ordinal,
-                    onSelect = { viewModel.setSubtitleBackdrop(SubtitleBackdrop.entries[it]) },
-                    enabled = subtitleCustomization,
-                )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_subtitle_position_title),
-                    options = SubtitlePosition.entries.map { it.label() },
-                    selectedIndex = subtitlePosition.ordinal,
-                    onSelect = { viewModel.setSubtitlePosition(SubtitlePosition.entries[it]) },
-                    enabled = subtitleCustomization,
-                )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_subtitle_font_title),
-                    options = SubtitleFont.entries.map { it.label() },
-                    selectedIndex = subtitleFont.ordinal,
-                    onSelect = { index ->
-                        val font = SubtitleFont.entries[index]
-                        // The custom font becomes the font once one is picked, so it is never custom without one.
-                        if (font == SubtitleFont.CUSTOM && subtitleCustomFont == null) pickSubtitleFont() else viewModel.setSubtitleFont(font)
-                    },
-                    enabled = subtitleCustomization,
-                )
-                SettingsNavigationItem(
-                    title = stringResource(R.string.video_subtitle_custom_font_title),
-                    summary = subtitleCustomFont?.name?.ifBlank { null } ?: stringResource(R.string.custom_font_summary),
-                    onClick = pickSubtitleFont,
-                    enabled = subtitleCustomization && subtitleFont == SubtitleFont.CUSTOM,
-                )
+                FoldingColumn(visible = subtitleCustomization) {
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_subtitle_text_size_title),
+                        options = SubtitleTextSize.entries.map { it.label() },
+                        selectedIndex = subtitleTextSize.ordinal,
+                        onSelect = { viewModel.setSubtitleTextSize(SubtitleTextSize.entries[it]) },
+                    )
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_subtitle_backdrop_title),
+                        options = SubtitleBackdrop.entries.map { it.label() },
+                        selectedIndex = subtitleBackdrop.ordinal,
+                        onSelect = { viewModel.setSubtitleBackdrop(SubtitleBackdrop.entries[it]) },
+                    )
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_subtitle_position_title),
+                        options = SubtitlePosition.entries.map { it.label() },
+                        selectedIndex = subtitlePosition.ordinal,
+                        onSelect = { viewModel.setSubtitlePosition(SubtitlePosition.entries[it]) },
+                    )
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_subtitle_font_title),
+                        options = SubtitleFont.entries.map { it.label() },
+                        selectedIndex = subtitleFont.ordinal,
+                        onSelect = { index ->
+                            val font = SubtitleFont.entries[index]
+                            // The custom font becomes the font once one is picked, so it is never custom without one.
+                            if (font == SubtitleFont.CUSTOM && subtitleCustomFont == null) pickSubtitleFont() else viewModel.setSubtitleFont(font)
+                        },
+                    )
+                    FoldingColumn(visible = subtitleFont == SubtitleFont.CUSTOM) {
+                        SettingsNavigationItem(
+                            title = stringResource(R.string.video_subtitle_custom_font_title),
+                            summary = subtitleCustomFont?.name?.ifBlank { null } ?: stringResource(R.string.custom_font_summary),
+                            onClick = pickSubtitleFont,
+                        )
+                    }
+                }
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_resume_title),
                     summary = stringResource(R.string.video_resume_summary),
@@ -156,33 +156,34 @@ data object VideoScreen : Screen {
                     checked = doubleTapSeek,
                     onCheckedChange = viewModel::setDoubleTapSeek,
                 )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_double_tap_seek_time_title),
-                    options = VideoSettings.DoubleTapSeekSecondsChoices.map { secondsFormat.format(it) },
-                    selectedIndex = VideoSettings.DoubleTapSeekSecondsChoices.indexOf(doubleTapSeekSeconds).coerceAtLeast(0),
-                    onSelect = { viewModel.setDoubleTapSeekSeconds(VideoSettings.DoubleTapSeekSecondsChoices[it]) },
-                    enabled = doubleTapSeek,
-                )
+                FoldingColumn(visible = doubleTapSeek) {
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_double_tap_seek_time_title),
+                        options = VideoSettings.DoubleTapSeekSecondsChoices.map { secondsFormat.format(it) },
+                        selectedIndex = VideoSettings.DoubleTapSeekSecondsChoices.indexOf(doubleTapSeekSeconds).coerceAtLeast(0),
+                        onSelect = { viewModel.setDoubleTapSeekSeconds(VideoSettings.DoubleTapSeekSecondsChoices[it]) },
+                    )
+                }
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_long_press_speed_up_title),
                     summary = stringResource(R.string.video_long_press_speed_up_summary),
                     checked = longPressSpeedUp,
                     onCheckedChange = viewModel::setLongPressSpeedUp,
                 )
-                SettingsChoiceItem(
-                    title = stringResource(R.string.video_long_press_speed_title),
-                    options = VideoSettings.LongPressSpeedChoices.map { speedFormat.format(it.toBigDecimal().stripTrailingZeros().toPlainString()) },
-                    selectedIndex = VideoSettings.LongPressSpeedChoices.indexOf(longPressSpeed).coerceAtLeast(0),
-                    onSelect = { viewModel.setLongPressSpeed(VideoSettings.LongPressSpeedChoices[it]) },
-                    enabled = longPressSpeedUp,
-                )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.video_long_press_vibration_title),
-                    summary = stringResource(R.string.video_long_press_vibration_summary),
-                    checked = longPressVibration,
-                    onCheckedChange = viewModel::setLongPressVibration,
-                    enabled = longPressSpeedUp,
-                )
+                FoldingColumn(visible = longPressSpeedUp) {
+                    SettingsChoiceItem(
+                        title = stringResource(R.string.video_long_press_speed_title),
+                        options = VideoSettings.LongPressSpeedChoices.map { speedFormat.format(it.toBigDecimal().stripTrailingZeros().toPlainString()) },
+                        selectedIndex = VideoSettings.LongPressSpeedChoices.indexOf(longPressSpeed).coerceAtLeast(0),
+                        onSelect = { viewModel.setLongPressSpeed(VideoSettings.LongPressSpeedChoices[it]) },
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.video_long_press_vibration_title),
+                        summary = stringResource(R.string.video_long_press_vibration_summary),
+                        checked = longPressVibration,
+                        onCheckedChange = viewModel::setLongPressVibration,
+                    )
+                }
                 SettingsSwitchItem(
                     title = stringResource(R.string.video_zoom_pan_title),
                     summary = stringResource(R.string.video_zoom_pan_summary),

@@ -77,6 +77,7 @@ import com.lhacenmed.sona.core.datastore.EqualizerControlMode
 import com.lhacenmed.sona.core.datastore.EqualizerProfile
 import com.lhacenmed.sona.core.datastore.EqualizerSelection
 import com.lhacenmed.sona.core.datastore.EqualizerSound
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.actionButton
@@ -567,7 +568,7 @@ private fun ToggleSlider(
     onValueChangeFinished: () -> Unit,
 ) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
@@ -575,16 +576,22 @@ private fun ToggleSlider(
                 }
                 SonaSwitch(checked = enabled, onCheckedChange = onEnabledChange, enabled = controlsEnabled)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Slider(
-                    value = value.toFloat(),
-                    onValueChange = { onValueChange(it.roundToInt()) },
-                    onValueChangeFinished = onValueChangeFinished,
-                    enabled = controlsEnabled && enabled,
-                    valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-                    modifier = Modifier.weight(1f),
-                )
-                ValuePill(valueLabel)
+            FoldingColumn(visible = enabled) {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Slider(
+                        value = value.toFloat(),
+                        onValueChange = { onValueChange(it.roundToInt()) },
+                        onValueChangeFinished = onValueChangeFinished,
+                        enabled = controlsEnabled,
+                        valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    ValuePill(valueLabel)
+                }
             }
         }
     }

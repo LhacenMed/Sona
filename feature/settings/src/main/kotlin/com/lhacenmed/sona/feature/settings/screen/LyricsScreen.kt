@@ -11,6 +11,7 @@ import com.lhacenmed.sona.core.data.lyrics.DictionaryState
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsDownload
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsDownloadItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
@@ -145,14 +146,15 @@ data object LyricsScreen : Screen {
                     checked = romanizeOtherLanguages,
                     onCheckedChange = viewModel::setRomanizeOtherLanguages,
                 )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.lyrics_romanization_only_title),
-                    summary = stringResource(R.string.lyrics_romanization_only_summary),
-                    checked = showsRomanizationOnly,
-                    onCheckedChange = viewModel::setShowsRomanizationOnly,
-                    // Nothing is romanized for it to apply to while every language is off.
-                    enabled = romanizesAnyLanguage,
-                )
+                // Nothing is romanized for it to apply to while every language is off.
+                FoldingColumn(visible = romanizesAnyLanguage) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.lyrics_romanization_only_title),
+                        summary = stringResource(R.string.lyrics_romanization_only_summary),
+                        checked = showsRomanizationOnly,
+                        onCheckedChange = viewModel::setShowsRomanizationOnly,
+                    )
+                }
             }
 
             SettingsSectionDivider()

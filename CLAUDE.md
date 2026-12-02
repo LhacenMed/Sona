@@ -19,6 +19,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | Where a browser is | `SonaPathBar` | a title showing the path |
 | A list of rows | `SonaListRow`, in `section` where they are grouped | a hand-made `Row` |
 | A settings-style row | `core/designsystem/.../component/settings/SettingsItems.kt`, in a `SettingsList` | a hand-made `ListItem` |
+| Rows that only apply while the setting above them is on, or anything that opens and folds | `FoldingColumn`, right under what it depends on | `enabled = false` rows, or a hand-made `AnimatedVisibility` |
 | A list's end clear of the mini player | `LocalBottomContentPadding` | a fixed padding |
 | A screen's scrolling list or column | `FastScroller` around it, with `sectionAt` where it is sorted | a bare `LazyColumn` or `verticalScroll` |
 | An icon | `SonaIcons` by meaning, a new one added there - the players' too | `Icons.Filled.X` in a screen, or a drawable drawn by hand |
