@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [VaultItem::class, VaultResumePosition::class, VaultVideoSubtitle::class, VaultReplayHeatmap::class, VaultVideoBookmark::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class VaultDatabase : RoomDatabase() {
@@ -20,6 +20,13 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun videoSubtitleDao(): VaultVideoSubtitleDao
     abstract fun replayHeatmapDao(): VaultReplayHeatmapDao
     abstract fun videoBookmarkDao(): VaultVideoBookmarkDao
+}
+
+/** How far each item's lyrics are shifted against its sound - not at all for every item already there. */
+internal val VAULT_MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `vault_items` ADD COLUMN `lyricsOffsetMs` INTEGER NOT NULL DEFAULT 0")
+    }
 }
 
 /** The places marked in each video. A table of its own, starting empty. */

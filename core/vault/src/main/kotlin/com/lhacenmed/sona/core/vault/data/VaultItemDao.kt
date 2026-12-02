@@ -23,4 +23,7 @@ interface VaultItemDao {
 
     @Query("UPDATE vault_items SET playCount = playCount + 1 WHERE id = :id")
     suspend fun countPlay(id: Long)
+
+    @Query("UPDATE vault_items SET lyricsOffsetMs = :offsetMs WHERE id = :id")
+    suspend fun setLyricsOffset(id: Long, offsetMs: Int)
 }

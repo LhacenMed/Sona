@@ -274,6 +274,11 @@ class VaultRepository @Inject internal constructor(
     /** Every item, by its id. */
     val itemsById: Flow<Map<Long, VaultItem>> = itemDao.observeAll().map { items -> items.associateBy(VaultItem::id) }
 
+    /** How far each item's lyrics are shifted against its sound, by its id. */
+    val lyricsOffsetsMs: Flow<Map<Long, Int>> = itemsById.map { items -> items.mapValues { (_, item) -> item.lyricsOffsetMs } }
+
+    suspend fun setLyricsOffset(itemId: Long, offsetMs: Int) = itemDao.setLyricsOffset(itemId, offsetMs)
+
     /** Every item as the Track the players show it as - see [trackOf] - by its id. */
     val tracksById: Flow<Map<Long, Track>> = itemsById.map { items -> items.mapValues { (_, item) -> trackOf(item) } }
 

@@ -26,4 +26,6 @@ data class VaultItem(
     @ColumnInfo(defaultValue = "0") val height: Int = 0,
     /** How many times it was played, counted as the library's tracks and videos are - see `PlayHistoryRecorder`. */
     @ColumnInfo(defaultValue = "0") val playCount: Int = 0,
+    /** How far its lyrics are shifted against its sound. */
+    @ColumnInfo(defaultValue = "0") val lyricsOffsetMs: Int = 0,
 )
