@@ -20,6 +20,7 @@ import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.data.stats.Listen
 import com.lhacenmed.sona.core.data.stats.ListeningRecord
 import com.lhacenmed.sona.core.database.dao.MostPlayedCount
+import com.lhacenmed.sona.core.database.dao.LyricsOffsetDao
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
@@ -110,6 +111,7 @@ class LibraryRepository @Inject constructor(
     private val playStatsDao: PlayStatsDao,
     resumePositionDao: ResumePositionDao,
     private val watchedVideoDao: WatchedVideoDao,
+    private val lyricsOffsetDao: LyricsOffsetDao,
     private val playlistCoverImages: PlaylistCoverImages,
     private val sortOrders: LibrarySortOrders,
     librarySettings: LibrarySettings,
@@ -161,6 +163,14 @@ class LibraryRepository @Inject constructor(
     val resumePositionsMs: StateFlow<Map<Long, Long>> = resumePositionDao.observeAll()
         .map { rows -> rows.associate { it.trackId to it.positionMs } }
         .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** How far each track's lyrics are shifted against its sound, by its id - none for one whose lyrics are not. */
+    val lyricsOffsetsMs: StateFlow<Map<Long, Int>> = lyricsOffsetDao.observeAll()
+        .map { rows -> rows.associate { it.trackId to it.offsetMs } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    suspend fun setLyricsOffset(trackId: Long, offsetMs: Int) =
+        if (offsetMs == 0) lyricsOffsetDao.delete(trackId) else lyricsOffsetDao.save(trackId, offsetMs)
 
     /** The videos watched - played to their end, or marked so - drawn faded wherever they are listed. */
     val watchedVideoIds: StateFlow<Set<Long>> = watchedVideoDao.observeIds()

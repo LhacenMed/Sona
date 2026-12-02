@@ -48,6 +48,7 @@ data class BackupLibrary(
     val watchedVideos: List<BackedUpWatchedVideo> = emptyList(),
     val videoBookmarks: List<BackedUpVideoBookmark> = emptyList(),
     val listens: List<BackedUpListen> = emptyList(),
+    val lyricsOffsets: List<BackedUpLyricsOffset> = emptyList(),
 )
 
 /**
@@ -120,6 +121,13 @@ data class BackedUpResumePosition(
 data class BackedUpWatchedVideo(
     val path: String,
     val watchedAt: Long,
+)
+
+/** How far a track's lyrics were shifted against its sound. */
+@Serializable
+data class BackedUpLyricsOffset(
+    val path: String,
+    val offsetMs: Int,
 )
 
 /** A place marked in a video. */

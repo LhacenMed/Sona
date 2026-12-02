@@ -14,6 +14,7 @@ import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.database.dao.LyricsIndexDao
+import com.lhacenmed.sona.core.database.dao.LyricsOffsetDao
 import com.lhacenmed.sona.core.database.dao.MediaHashDao
 import com.lhacenmed.sona.core.database.dao.OnlineHeatmapDao
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
@@ -41,6 +42,7 @@ import com.lhacenmed.sona.core.database.entity.DownloadWatchEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.GenreEntity
 import com.lhacenmed.sona.core.database.entity.LyricsIndexEntity
+import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.MediaHashEntity
 import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.database.entity.OnlineHeatmapEntity
@@ -87,8 +89,9 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         VideoBookmarkEntity::class,
         WatchedVideoEntity::class,
         ListenEntity::class,
+        LyricsOffsetEntity::class,
     ],
-    version = 44,
+    version = 45,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)
@@ -104,6 +107,7 @@ abstract class SonaDatabase : RoomDatabase() {
     abstract fun arrangementDao(): ArrangementDao
     abstract fun favoriteCollectionDao(): FavoriteCollectionDao
     abstract fun lyricsIndexDao(): LyricsIndexDao
+    abstract fun lyricsOffsetDao(): LyricsOffsetDao
     abstract fun trackMoveDao(): TrackMoveDao
 
     abstract fun mediaHashDao(): MediaHashDao

@@ -255,6 +255,9 @@ class BackupRepository @Inject constructor(
             videoBookmarks = backupDao.videoBookmarks().mapNotNull { row ->
                 pathOf[row.trackId]?.let { BackedUpVideoBookmark(it, row.positionMs) }
             },
+            lyricsOffsets = backupDao.lyricsOffsets().mapNotNull { row ->
+                pathOf[row.trackId]?.let { BackedUpLyricsOffset(it, row.offsetMs) }
+            },
             media = media,
             videoSubtitles = videoSubtitleRows.mapNotNull { row ->
                 pathOf[row.trackId]?.let { path ->
@@ -661,6 +664,7 @@ class BackupRepository @Inject constructor(
             backupDao.insertResumePositions(plan.resumePositions)
             backupDao.insertWatchedVideos(plan.watchedVideos)
             backupDao.insertVideoBookmarks(plan.videoBookmarks)
+            backupDao.insertLyricsOffsets(plan.lyricsOffsets)
             backupDao.insertVideoSubtitles(videoSubtitles)
             backupDao.insertReplayHeatmaps(plan.replayHeatmaps)
             backupDao.insertDownloads(downloads.history)

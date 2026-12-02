@@ -12,6 +12,7 @@ import com.lhacenmed.sona.core.database.entity.DownloadEntity
 import com.lhacenmed.sona.core.database.entity.DownloadWatchEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
@@ -70,6 +71,9 @@ interface BackupDao {
     @Query("SELECT * FROM video_bookmarks")
     suspend fun videoBookmarks(): List<VideoBookmarkEntity>
 
+    @Query("SELECT * FROM lyrics_offsets")
+    suspend fun lyricsOffsets(): List<LyricsOffsetEntity>
+
     @Query("SELECT * FROM video_subtitles")
     suspend fun videoSubtitles(): List<VideoSubtitleEntity>
 
@@ -125,6 +129,9 @@ interface BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVideoBookmarks(rows: List<VideoBookmarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLyricsOffsets(rows: List<LyricsOffsetEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVideoSubtitles(rows: List<VideoSubtitleEntity>)

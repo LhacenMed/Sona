@@ -5,6 +5,7 @@ import java.util.Base64
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
@@ -77,6 +78,7 @@ data class LibraryMergePlan(
     val watchedVideos: List<WatchedVideoEntity> = emptyList(),
     val videoBookmarks: List<VideoBookmarkEntity> = emptyList(),
     val listens: List<ListenEntity> = emptyList(),
+    val lyricsOffsets: List<LyricsOffsetEntity> = emptyList(),
 )
 
 /**
@@ -91,7 +93,7 @@ data class LibraryMergePlan(
  * - a play count is the higher of the two, and a last play the later - adding counts up would count the same
  *   listens twice when a backup comes back to the device it was made on;
  * - a listen is added where the device has none from that track at that moment;
- * - a resume position, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
+ * - a resume position, a track's lyrics offset, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
  *   device's where it has one, else the backup's;
  * - a video watched on either is watched, and a place marked in a video on either is marked.
  *
@@ -195,6 +197,10 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
         videoBookmarks = backup.videoBookmarks.mapNotNull { bookmark ->
             trackIdOf(bookmark.path)?.let { VideoBookmarkEntity(it, bookmark.positionMs) }
         }.distinct(),
+        // The device's own is kept as the rows are written.
+        lyricsOffsets = backup.lyricsOffsets.mapNotNull { offset ->
+            trackIdOf(offset.path)?.let { LyricsOffsetEntity(it, offset.offsetMs) }
+        }.distinctBy { it.trackId },
         listens = backup.listens.mapNotNull { listen ->
             trackIdOf(listen.path)?.let {
                 ListenEntity(it, listen.startedAt, listen.utcOffsetSeconds, listen.listenedMs, listen.isPlay, listen.isVideo, listen.heardShare, listen.isChosen, listen.isSkipped)

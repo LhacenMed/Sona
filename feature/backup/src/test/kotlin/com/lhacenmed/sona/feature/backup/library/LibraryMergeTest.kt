@@ -1,12 +1,14 @@
 package com.lhacenmed.sona.feature.backup.library
 
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
+import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.feature.backup.BackedUpArrangement
 import com.lhacenmed.sona.feature.backup.BackedUpFavoriteCollection
+import com.lhacenmed.sona.feature.backup.BackedUpLyricsOffset
 import com.lhacenmed.sona.feature.backup.BackedUpPlayStats
 import com.lhacenmed.sona.feature.backup.BackedUpPlaylist
 import com.lhacenmed.sona.feature.backup.BackedUpPlaylistTrack
@@ -184,6 +186,14 @@ class LibraryMergeTest {
             watchedVideos = listOf(BackedUpWatchedVideo("/m/a.mp3", 5L), BackedUpWatchedVideo("/m/a.mp3", 6L), BackedUpWatchedVideo("/m/gone.mp4", 7L)),
         )
         assertEquals(listOf(WatchedVideoEntity(1L, 5L)), planLibraryMerge(library, local(), trackIds::get).watchedVideos)
+    }
+
+    @Test
+    fun `a song's lyrics offset comes back with it, once, and one this device lacks is left out`() {
+        val library = backup().copy(
+            lyricsOffsets = listOf(BackedUpLyricsOffset("/m/a.mp3", -325), BackedUpLyricsOffset("/m/a.mp3", 50), BackedUpLyricsOffset("/m/gone.mp3", 75)),
+        )
+        assertEquals(listOf(LyricsOffsetEntity(1L, -325)), planLibraryMerge(library, local(), trackIds::get).lyricsOffsets)
     }
 
     @Test

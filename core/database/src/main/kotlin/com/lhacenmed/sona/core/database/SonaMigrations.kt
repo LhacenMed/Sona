@@ -683,3 +683,14 @@ val MIGRATION_43_44 = object : Migration(43, 44) {
         db.execSQL("DROP TABLE IF EXISTS `loves`")
     }
 }
+
+/** How far each track's lyrics were shifted against its sound. A table of its own, starting empty. */
+val MIGRATION_44_45 = object : Migration(44, 45) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `lyrics_offsets` (`trackId` INTEGER NOT NULL, `offsetMs` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`trackId`), " +
+                "FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+    }
+}

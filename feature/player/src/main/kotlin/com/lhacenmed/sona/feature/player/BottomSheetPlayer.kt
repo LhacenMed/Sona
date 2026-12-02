@@ -8,12 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
@@ -89,7 +87,8 @@ internal fun BottomSheetPlayer(
     val duration = track?.durationMs?.takeIf { it > 0L } ?: playback.durationMs
     val latestDuration by rememberUpdatedState(duration)
     var position by remember(track?.id) { mutableLongStateOf(viewModel.currentPositionMs()) }
-    var lyricsSyncOffset by rememberSaveable(track?.id) { mutableIntStateOf(0) }
+    val lyricsOffsetsMs by viewModel.lyricsOffsetsMs.collectAsStateWithLifecycle()
+    val lyricsSyncOffset = track?.let { lyricsOffsetsMs[it.id] } ?: 0
     var sliderPosition by remember(track?.id) { mutableStateOf<Long?>(null) }
     var isUserSeeking by remember(track?.id) { mutableStateOf(false) }
 
@@ -401,7 +400,7 @@ internal fun BottomSheetPlayer(
             },
             onSleepTimerClick = onSleepTimerClick,
             lyricsSyncOffset = lyricsSyncOffset,
-            onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+            onLyricsSyncOffsetChange = { viewModel.onLyricsOffsetChange(track.id, it) },
             showPlayerControls = lyrics.showsPlayerControls,
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
             onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },

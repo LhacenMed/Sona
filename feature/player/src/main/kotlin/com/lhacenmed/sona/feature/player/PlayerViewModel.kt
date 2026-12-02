@@ -196,6 +196,21 @@ class PlayerViewModel @AssistedInject constructor(
     val artistsById: StateFlow<Map<Long, Artist>> =
         if (space == PlaybackSpace.Private) MutableStateFlow(emptyMap()) else repository.artistsById
 
+    /** How far each track's lyrics are shifted against its sound, by its id in this [space]. */
+    val lyricsOffsetsMs: StateFlow<Map<Long, Int>> = when (space) {
+        PlaybackSpace.Library -> repository.lyricsOffsetsMs
+        PlaybackSpace.Private -> vault.lyricsOffsetsMs.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    fun onLyricsOffsetChange(trackId: Long, offsetMs: Int) {
+        viewModelScope.launch {
+            when (space) {
+                PlaybackSpace.Library -> repository.setLyricsOffset(trackId, offsetMs)
+                PlaybackSpace.Private -> vault.setLyricsOffset(trackId, offsetMs)
+            }
+        }
+    }
+
     val appearance: StateFlow<PlayerAppearance> = playerStyleSettings.appearance.stateIn(viewModelScope)
 
     /** Whether the seek bar's end says how long the track is rather than how much is left - see [PlayerStyleSettings.showsTotalDuration]. */

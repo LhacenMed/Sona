@@ -7,7 +7,7 @@ import androidx.room.Transaction
 /**
  * Hands everything the user made of one track to another - a copy of the same file, gone in with the track it is:
  * its playlist entries, its plays, its listens, where it was left, whether it was watched, how often each moment of it was watched - by the device and by the
- * site it came from - its chapters, its bookmarks, its place in every hand-made order, its queue entries, and the playlist covers it is.
+ * site it came from - its chapters, its bookmarks, its lyrics' offset, its place in every hand-made order, its queue entries, and the playlist covers it is.
  * A row the new track already has is kept, and the old one goes with its track.
  */
 @Dao
@@ -24,6 +24,7 @@ interface TrackMoveDao {
         moveOnlineHeatmap(fromTrackId, toTrackId)
         moveChapters(fromTrackId, toTrackId)
         moveBookmarks(fromTrackId, toTrackId)
+        moveLyricsOffset(fromTrackId, toTrackId)
         moveArrangements(fromTrackId, toTrackId)
         moveQueueItems(fromTrackId, toTrackId)
         movePlaylistCovers(fromTrackId, toTrackId)
@@ -55,6 +56,9 @@ interface TrackMoveDao {
 
     @Query("UPDATE OR IGNORE video_bookmarks SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveBookmarks(fromTrackId: Long, toTrackId: Long)
+
+    @Query("UPDATE OR IGNORE lyrics_offsets SET trackId = :toTrackId WHERE trackId = :fromTrackId")
+    suspend fun moveLyricsOffset(fromTrackId: Long, toTrackId: Long)
 
     @Query("UPDATE OR IGNORE arrangements SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun moveArrangements(fromTrackId: Long, toTrackId: Long)
