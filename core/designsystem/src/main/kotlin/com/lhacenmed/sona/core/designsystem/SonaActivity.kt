@@ -1,6 +1,8 @@
 package com.lhacenmed.sona.core.designsystem
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
@@ -66,6 +68,17 @@ abstract class SonaActivity : AppCompatActivity() {
 
     /** Whether this window shows the Private Folder, and is kept out of screenshots and previews whatever the user set. */
     protected var showsPrivateContent by mutableStateOf(false)
+
+    // Android clears a language picked for the app without working out the direction again: the system's Arabic comes
+    // back laid out left to right until the process restarts. So the direction is always the language's own, in the
+    // resources every view and composable reads from, from the first frame - and the manifest's `layoutDirection` keeps
+    // that lone wrong change from recreating the screen.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // The base AppCompat gave, so the language read is the one picked in Settings on every Android version.
+        val language = baseContext.resources.configuration.locales[0]
+        applyOverrideConfiguration(Configuration().apply { setLayoutDirection(language) })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

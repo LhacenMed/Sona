@@ -7,7 +7,7 @@
         -->
         <activity
             android:name=".VideoPlayerActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection"
             android:exported="false"
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.Sona.Video" />

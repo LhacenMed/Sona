@@ -45,8 +45,8 @@
     <string name="appearance_language_section">اللغة</string>
     <string name="language_title">لغة التطبيق</string>
     <string name="language_system">لغة النظام (%1$s)</string>
-    <string name="language_help_translate">ساعد في ترجمة Sona إلى %1$s</string>
-    <string name="language_help_translate_summary">حتى ذلك الحين، يستخدم Sona %1$s</string>
+    <string name="language_system_untranslated">لغة النظام</string>
+    <string name="language_help_translate">ساعد في ترجمة Sona إلى «%1$s»</string>
     <string name="appearance_theme_section">السمة</string>
     <string name="theme_title">السمة</string>
     <string name="theme_system">النظام</string>

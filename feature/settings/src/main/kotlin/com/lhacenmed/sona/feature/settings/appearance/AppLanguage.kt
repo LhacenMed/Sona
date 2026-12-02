@@ -41,6 +41,20 @@ internal fun pickAppLanguage(language: Locale?) {
     )
 }
 
+/**
+ * [this] - one of [languages] - as the device already uses it, where one of [system] reads in this same translation:
+ * Arabic as Egypt's on a phone set to Egypt's. Its dates and numbers stay the device's, and picking the language the app
+ * already reads in changes nothing, so redraws nothing.
+ */
+internal fun Locale.inRegionOf(system: List<Locale>, languages: List<Locale>): Locale =
+    system.firstOrNull { languages.bestMatchOf(it) == this } ?: this
+
+/** Which of [this] - the app's languages - reads [wanted]: the same in its region where there is one, else in any. */
+internal fun List<Locale>.bestMatchOf(wanted: Locale): Locale? {
+    val sameLanguage = filter { it.language == wanted.language }
+    return sameLanguage.firstOrNull { it.country == wanted.country } ?: sameLanguage.firstOrNull()
+}
+
 /** Where Sona is translated, for a language it is not in yet - see docs/TRANSLATING.md. */
 internal const val TranslateUrl = "https://translate.codeberg.org/projects/sona/"
 
@@ -51,17 +65,14 @@ internal fun systemLanguages(context: Context): List<Locale> {
 }
 
 /**
- * The language the app is in while it follows the system, as Android chooses its resources: the first of [system] it is
- * translated into - in that region where it has one, else in any - and English, its own, where it is in none of them.
+ * The device's language the app is in while it follows the system, as Android chooses its resources: the first of
+ * [system] it is translated into - in that region where it has one, else in any. Null where it is in none of them: the
+ * app then reads in English, its own, which is none of the device's.
  */
 // shortcut: matches by language and region only, not by script (zh-Hans/zh-Hant); add scripts with a Chinese translation.
-internal fun followedLanguage(system: List<Locale>, languages: List<Locale>): Locale {
-    for (wanted in system) {
-        val sameLanguage = languages.filter { it.language == wanted.language }
-        (sameLanguage.firstOrNull { it.country == wanted.country } ?: sameLanguage.firstOrNull())?.let { return it }
-    }
-    return languages.firstOrNull { it.language == Locale.ENGLISH.language } ?: Locale.ENGLISH
-}
+internal fun followedLanguage(system: List<Locale>, languages: List<Locale>): Locale? =
+    system.firstNotNullOfOrNull { languages.bestMatchOf(it) }
+
 
 /** [language]'s name in itself, its region named only where [this] offers that language in another region too. */
 internal fun List<Locale>.nameOf(language: Locale): String =

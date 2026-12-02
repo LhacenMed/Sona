@@ -81,7 +81,9 @@ data object AppearanceScreen : Screen {
         val pickFont = { customFontPicker.launch(CustomFontLoader.supportedMimeTypes) }
 
         val languages = remember(context) { appLanguages(context) }
-        val pickedLanguage = remember { pickedAppLanguage() }
+        // Kept here as well as by Android: a pick that reads the same as before - English on an English phone - changes
+        // nothing in the configuration, so nothing recreates the screen to show it picked.
+        var pickedLanguage by remember { mutableStateOf(pickedAppLanguage()) }
         val systemLanguages = remember(context) { systemLanguages(context) }
         val followed = remember(systemLanguages, languages) { followedLanguage(systemLanguages, languages) }
         // The device's own language, where Sona is not in it yet - English, or a later choice of the user's, stands in.
@@ -91,16 +93,24 @@ data object AppearanceScreen : Screen {
             SettingsSection(stringResource(R.string.appearance_language_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.language_title),
-                    // Following the system names the language that gives, which need not be the device's own.
-                    options = listOf(stringResource(R.string.language_system, languages.nameOf(followed))) + languages.map(languages::nameOf),
+                    // Following the system names the device's language that gives, which need not be its first - and
+                    // none where Sona is in none of them, as English then is no choice of the device's.
+                    options = listOf(
+                        followed?.let { stringResource(R.string.language_system, languages.nameOf(it)) }
+                            ?: stringResource(R.string.language_system_untranslated),
+                    ) + languages.map(languages::nameOf),
                     // The system's while none is picked, or the one picked is no longer among them.
-                    selectedIndex = languages.indexOfFirst { it.toLanguageTag() == pickedLanguage?.toLanguageTag() } + 1,
-                    onSelect = { index -> pickAppLanguage(languages.getOrNull(index - 1)) },
+                    // Picked in the device's region, so matched as it reads rather than by its exact tag.
+                    selectedIndex = pickedLanguage?.let { languages.indexOf(languages.bestMatchOf(it)) + 1 } ?: 0,
+                    onSelect = { index ->
+                        pickedLanguage = languages.getOrNull(index - 1)
+                        pickAppLanguage(pickedLanguage?.inRegionOf(systemLanguages, languages))
+                    },
                 )
                 if (untranslated != null && pickedLanguage == null) {
                     SettingsLinkItem(
                         title = stringResource(R.string.language_help_translate, emptyList<Locale>().nameOf(untranslated)),
-                        summary = stringResource(R.string.language_help_translate_summary, languages.nameOf(followed)),
+                        summary = null,
                         url = TranslateUrl,
                     )
                 }

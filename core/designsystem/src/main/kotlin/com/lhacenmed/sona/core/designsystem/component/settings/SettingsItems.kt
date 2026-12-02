@@ -215,7 +215,7 @@ private val BusyIndicatorSize = 24.dp
 @Composable
 fun SettingsLinkItem(
     title: String,
-    summary: String,
+    summary: String?,
     url: String,
     modifier: Modifier = Modifier,
     leadingContent: (@Composable () -> Unit)? = null,

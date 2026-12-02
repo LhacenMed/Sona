@@ -50,8 +50,8 @@
     <string name="appearance_language_section">Language</string>
     <string name="language_title">App language</string>
     <string name="language_system">System language (%1$s)</string>
-    <string name="language_help_translate">Help translate Sona into %1$s</string>
-    <string name="language_help_translate_summary">Until then, Sona uses %1$s</string>
+    <string name="language_system_untranslated">System language</string>
+    <string name="language_help_translate">Help translate Sona into \"%1$s\"</string>
     <string name="appearance_theme_section">Theme</string>
     <string name="theme_title">Theme</string>
     <string name="theme_system">System</string>
