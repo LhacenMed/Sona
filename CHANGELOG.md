@@ -6,6 +6,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-02
+
+### Added
+
+- Install updates once Sona is closed, and play on after.
+- Name the language the system setting gives.
+- Translate Sona into Arabic, and lay it out right to left.
+- Show one-time tips on features people might miss.
+- Make Bricolage Grotesque the default font.
+- Repeat a song a set number of times.
+- Recover failed downloads and find copies by likeness.
+- Translate a video's subtitles and a song's lyrics.
+- Add a sound delay, and fix seeking, gestures and popup.
+- Pin and arrange playlists, and mark videos watched.
+- Add listening stats from dated listens, and taste shuffle.
+- Add the Spanish translation.
+- Add the French translation.
+
+### Changed
+
+- Give each thing one name and every screen one edge.
+- Wrap a grid layout in LeftToRight.
+- Fold dependent settings away under what they depend on.
+
+### Fixed
+
+- Stop crashes on Android 10 and on removed items.
+- Stop Genius pages from running out of memory.
+- Carry the folder choice in backups, and restore with file access.
+- Say updates install once Sona is closed.
+- Keep media playback left to right in every language.
+- Keep the layout direction and the picked language steady.
+- Keep the covers picked from videos sharp.
+- Keep each song's sync offset.
+- Go to the previous song on a wired headset's triple press.
+
 ## [1.9.1] - 2026-11-20
 
 ### Added

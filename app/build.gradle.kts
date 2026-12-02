@@ -65,8 +65,8 @@ sealed class Version(
 /** The last stable release - written by the release pipeline, and what a local build is versioned as. */
 val lastStableVersion: Version = Version.Stable(
     versionMajor = 1,
-    versionMinor = 9,
-    versionPatch = 1,
+    versionMinor = 10,
+    versionPatch = 0,
 )
 
 /**
