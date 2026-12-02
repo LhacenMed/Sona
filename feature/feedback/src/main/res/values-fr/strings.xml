@@ -1,0 +1,18 @@
+<resources>
+    <string name="feedback_title">Envoyer un commentaire</string>
+    <string name="feedback_intro">Quelque chose ne marche pas, est trop petit ou peu clair ? Ou une idée pour améliorer Sona ? Dites-le avec vos mots.</string>
+    <string name="feedback_message_hint">Par exemple : les boutons du lecteur sont trop petits à toucher</string>
+    <string name="feedback_add_media">Ajouter des captures ou des vidéos</string>
+    <string name="feedback_include_diagnostics">Inclure les infos du téléphone et le journal de l’appli</string>
+    <string name="feedback_include_diagnostics_summary">Aide à trouver le problème : %1$s</string>
+    <string name="feedback_send">Envoyer</string>
+    <string name="feedback_send_with">Envoyer le commentaire avec</string>
+    <string name="feedback_no_email_app">Aucune appli de messagerie pour l’envoyer. Essayez plutôt de le publier sur GitHub.</string>
+    <string name="feedback_post_on_github">Publier plutôt sur GitHub</string>
+    <string name="feedback_github_note">Public, avec un compte GitHub. Ajoutez vos captures sur la page qui s’ouvre.</string>
+    <string name="feedback_crash_title">Sona a cessé de fonctionner</string>
+    <string name="feedback_crash_message">L’appli s’est fermée de façon inattendue la dernière fois. Voulez-vous nous le signaler ? Une touche suffit : les détails sont ajoutés pour vous.</string>
+    <string name="feedback_crash_not_now">Pas maintenant</string>
+    <string name="feedback_crash_report">Signaler</string>
+    <string name="feedback_crash_message_prefill">Sona s’est fermée de façon inattendue.</string>
+</resources>

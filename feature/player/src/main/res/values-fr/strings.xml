@@ -1,0 +1,74 @@
+<resources>
+    <string name="player_now_playing">En cours de lecture</string>
+    <string name="player_collapse">Réduire le lecteur</string>
+    <string name="player_equalizer">Égaliseur</string>
+    <string name="player_hidden_thumbnail">Pochette masquée</string>
+    <string name="player_playing_from_detail">%1$s · %2$s</string>
+    <plurals name="player_song_count">
+        <item quantity="one">1 chanson</item>
+        <item quantity="many">%d chansons</item>
+        <item quantity="other">%d chansons</item>
+    </plurals>
+    <plurals name="player_video_count">
+        <item quantity="one">1 vidéo</item>
+        <item quantity="many">%d vidéos</item>
+        <item quantity="other">%d vidéos</item>
+    </plurals>
+    <string name="player_playing_from_all_tracks">Toutes les chansons</string>
+    <string name="player_playing_from_videos">Vidéos</string>
+    <string name="player_collection_kind_album">Album</string>
+    <string name="player_collection_kind_artist">Artiste</string>
+    <string name="player_collection_kind_genre">Genre</string>
+    <string name="player_collection_kind_playlist">Playlist</string>
+    <string name="player_collection_kind_folder">Dossier</string>
+    <string name="player_queue">File d’attente</string>
+    <string name="player_lyrics">Paroles</string>
+    <string name="player_sleep_timer">Minuteur de veille</string>
+    <string name="player_end_of_song">Fin de la chanson</string>
+    <plurals name="player_minute">
+        <item quantity="one">1 minute</item>
+        <item quantity="many">%d minutes</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="player_like">J’aime</string>
+    <string name="player_shuffle_on">Aléatoire activé</string>
+    <string name="player_repeat">Répéter</string>
+    <string name="player_repeat_times_title">Répéter cette chanson</string>
+    <string name="player_repeat_times_field">Fois</string>
+    <plurals name="player_repeat_times_more">
+        <item quantity="one">fois, celle-ci comprise</item>
+        <item quantity="many">fois, celle-ci comprise</item>
+        <item quantity="other">fois, celle-ci comprise</item>
+    </plurals>
+    <string name="player_repeat_count_end_title">Après la dernière fois</string>
+    <string name="player_repeat_count_end_pause">Pause</string>
+    <string name="player_repeat_count_end_pause_summary">Arrêter à la fin de la chanson</string>
+    <string name="player_repeat_count_end_play_on">Continuer la lecture</string>
+    <string name="player_repeat_count_end_play_on_summary">Poursuivre selon le mode de répétition</string>
+    <plurals name="player_repeat_times_set">
+        <item quantity="one">Lue une fois</item>
+        <item quantity="many">Lue %d fois</item>
+        <item quantity="other">Lue %d fois</item>
+    </plurals>
+    <string name="player_previous">Précédent</string>
+    <string name="player_next">Suivant</string>
+    <string name="player_removed_song_from_queue">« %s » retiré de la file d’attente</string>
+    <string name="player_copied_title">Titre copié</string>
+    <string name="player_copied_artist">Artiste copié</string>
+    <string name="player_lyrics_not_found">Paroles introuvables</string>
+    <string name="player_lyrics_finding">Recherche des paroles</string>
+    <string name="player_lyrics_finding_body">Elles s’afficheront ici dès qu’elles seront trouvées</string>
+    <string name="player_lyrics_search">Rechercher</string>
+    <string name="player_lyrics_search_web">Rechercher sur le Web</string>
+    <string name="player_lyrics_web_query">%1$s paroles</string>
+    <string name="player_lyrics_resume">Reprendre</string>
+    <string name="player_max_selection_limit">Vous pouvez sélectionner jusqu’à %d lignes</string>
+    <string name="player_share_lyrics">Partager les paroles</string>
+    <string name="player_edit">Modifier les paroles</string>
+    <string name="player_lyrics_sync_offset">Décalage de synchronisation des paroles</string>
+    <string name="player_lyrics_sync_offset_slider">Curseur</string>
+    <string name="player_lyrics_sync_offset_custom">Personnalisé</string>
+    <string name="player_lyrics_sync_offset_milliseconds">Millisecondes</string>
+    <string name="player_lyrics_sync_offset_custom_range">De %1$d à %2$d ms</string>
+    <string name="player_show_lyrics_player_controls">Afficher les commandes du lecteur</string>
+</resources>

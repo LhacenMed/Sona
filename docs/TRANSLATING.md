@@ -58,21 +58,22 @@ so every language can say "1 song" and "5 songs" its own way.
 
 One thing has one name in every language, as in English (see `CLAUDE.md`, Words). The terms in use:
 
-| English | Arabic | Spanish |
-| --- | --- | --- |
-| song | أغنية | canción |
-| video | فيديو | video |
-| item | عنصر | elemento |
-| playlist | قائمة تشغيل | lista de reproducción |
-| queue | قائمة الانتظار | cola |
-| lyrics | الكلمات | letra |
-| Private Folder | المجلد الخاص | Carpeta privada |
-| Delete | حذف | Eliminar |
-| Remove | إزالة | Quitar |
-| Clear | مسح | Borrar |
-| backup | نسخة احتياطية | copia de seguridad |
-| restore | استعادة | restaurar |
-| download | تنزيل | descarga |
+| English | Arabic | Spanish | French |
+| --- | --- | --- | --- |
+| song | أغنية | canción | chanson |
+| video | فيديو | video | vidéo |
+| item | عنصر | elemento | élément |
+| playlist | قائمة تشغيل | lista de reproducción | playlist |
+| queue | قائمة الانتظار | cola | file d’attente |
+| lyrics | الكلمات | letra | paroles |
+| Private Folder | المجلد الخاص | Carpeta privada | Dossier privé |
+| Delete | حذف | Eliminar | Supprimer |
+| Remove | إزالة | Quitar | Retirer |
+| Clear | مسح | Borrar | Effacer |
+| backup | نسخة احتياطية | copia de seguridad | sauvegarde |
+| restore | استعادة | restaurar | restaurer |
+| download | تنزيل | descarga | téléchargement |
 
 Arabic counts use all six plural forms: `zero`, `one`, `two`, `few`, `many` and `other`.
 Spanish counts use `one`, `many` and `other`, and it speaks to the user as `tú`.
+French counts use the same three, and it speaks to the user as `vous`.

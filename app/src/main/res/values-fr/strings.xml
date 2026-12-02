@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Sona</string>
+    <string name="quick_play_shortcut_shuffle_short">Aléatoire</string>
+    <string name="quick_play_shortcut_shuffle_long">Tout en aléatoire</string>
+    <string name="quick_play_shortcut_play_short">Lire</string>
+    <string name="quick_play_shortcut_play_long">Tout lire</string>
+    <string name="widget_description">Des chansons choisies chaque jour pour écouter sans effort</string>
+    <string name="widget_nothing_playing">Aucune lecture en cours</string>
+    <string name="widget_mini_player_label">Mini-lecteur</string>
+    <string name="widget_preview_subtitle">Lancez la musique</string>
+    <string name="widget_preview_time">0:00</string>
+    <string name="widget_mini_player_description">La chanson en cours, avec lecture et passage, sur une seule ligne</string>
+    <string name="app_settings">Paramètres</string>
+    <string name="track_popup_failed">Impossible de lire ce fichier</string>
+    <string name="storage_access_title">Autoriser l’accès à vos fichiers</string>
+    <string name="storage_access_message">Sona crée votre bibliothèque avec la musique et les vidéos de cet appareil, et les modifie, les déplace et les supprime quand vous le demandez. Android accorde cet accès dans sa propre page de paramètres.</string>
+</resources>

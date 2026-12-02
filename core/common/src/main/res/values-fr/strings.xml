@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_playback">Lecture</string>
+    <string name="notification_channel_playback_description">Ce qui est en cours de lecture, avec ses commandes</string>
+    <string name="notification_channel_update_alerts">Notifications de mise à jour</string>
+    <string name="notification_channel_update_alerts_description">Vous prévient quand une nouvelle version de Sona sort</string>
+    <string name="notification_channel_update_download">Mise à jour de l’appli</string>
+    <string name="notification_channel_update_download_description">La progression du téléchargement d’une mise à jour</string>
+    <string name="notification_channel_library_scan">Analyse de la bibliothèque</string>
+    <string name="notification_channel_library_scan_description">La progression d’une nouvelle analyse de la bibliothèque</string>
+    <string name="notification_channel_auto_tag">Étiquetage automatique</string>
+    <string name="notification_channel_auto_tag_description">La progression de la recherche et de l’enregistrement des tags de plusieurs chansons</string>
+    <string name="notification_channel_backup">Sauvegarde</string>
+    <string name="notification_channel_backup_description">La progression d’une sauvegarde ou d’une restauration</string>
+    <string name="notification_channel_downloads">Téléchargements</string>
+    <string name="notification_channel_downloads_description">Ce qui est en cours de téléchargement et ce qui a été enregistré</string>
+    <string name="notification_channel_download_service">Service de téléchargement</string>
+    <string name="notification_channel_download_service_description">Reste actif pendant les téléchargements, pour qu’ils continuent en arrière-plan</string>
+    <string name="notification_progress_percent">%1$d %%</string>
+</resources>

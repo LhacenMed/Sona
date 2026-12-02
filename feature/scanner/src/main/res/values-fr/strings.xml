@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_notification_title">Nouvelle analyse de votre bibliothèque</string>
+    <string name="scan_step_reading_media_store">Lecture de votre musique…</string>
+    <string name="scan_step_searching_storage">Recherche de nouveaux fichiers dans le stockage…</string>
+    <string name="scan_step_reading_tags">Lecture des nouveaux fichiers · %1$d sur %2$d</string>
+    <string name="scan_step_saving">Enregistrement de votre bibliothèque…</string>
+    <string name="scan_done">Bibliothèque analysée à nouveau</string>
+    <string name="scan_failed">Impossible d’analyser à nouveau la bibliothèque</string>
+</resources>

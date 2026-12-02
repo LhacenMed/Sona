@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_new_available">Nouvelle mise à jour disponible</string>
+    <string name="update_notes_unavailable">Aucune note de version</string>
+    <string name="update_action">Mettre à jour</string>
+    <string name="update_variant">Variante</string>
+    <string name="update_variant_recommended">Recommandée</string>
+    <string name="update_variant_unsupported">Non prise en charge</string>
+    <string name="update_download_title">Sona %1$s</string>
+    <string name="update_download_title_artifact">Sona Artifact %1$s</string>
+    <string name="update_download_progress">%1$d %%</string>
+    <string name="update_download_size">%1$s / %2$s</string>
+    <string name="update_download_speed">%1$s/s</string>
+    <string name="update_downloaded">Téléchargée et prête à installer.</string>
+    <string name="update_install">Installer</string>
+    <string name="update_failed_title">Échec de la mise à jour</string>
+    <string name="update_no_apk">Cette version n’a pas de téléchargement pour cet appareil.</string>
+    <string name="update_offline">Pas de connexion Internet. Connectez-vous à Internet pour télécharger la mise à jour.</string>
+    <string name="update_download_damaged">Le téléchargement était incomplet ou endommagé. Réessayez.</string>
+    <string name="update_install_failed">Impossible d’installer la mise à jour.</string>
+    <string name="update_download_invalid">Le fichier téléchargé n’est pas une mise à jour que cet appareil peut installer.</string>
+    <string name="update_connecting">Connexion…</string>
+    <string name="update_notif_title">Téléchargement de la mise à jour</string>
+    <string name="update_notif_ready">Mise à jour téléchargée : touchez pour installer</string>
+    <string name="update_notification_title">Nouvelle mise à jour disponible</string>
+    <string name="update_notification_text">La version %1$s est disponible</string>
+    <string name="update_notification_download">Télécharger</string>
+    <string name="update_notification_ready_text">La version %1$s est téléchargée et prête à installer</string>
+    <string name="update_download_failed">Échec du téléchargement : %1$s</string>
+    <string name="update_variant_universal">Universelle</string>
+</resources>

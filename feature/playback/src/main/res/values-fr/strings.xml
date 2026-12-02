@@ -1,0 +1,11 @@
+<resources>
+    <string name="playback_action_add_favorite">Ajouter aux favoris</string>
+    <string name="playback_action_remove_favorite">Retirer des favoris</string>
+    <string name="playback_action_shuffle_on">Aléatoire activé</string>
+    <string name="playback_action_shuffle_off">Aléatoire désactivé</string>
+    <string name="playback_action_repeat_off">Répétition désactivée</string>
+    <string name="playback_action_repeat_one">Répéter la chanson en cours</string>
+    <string name="playback_action_repeat_all">Répéter la file d’attente</string>
+    <string name="playback_action_repeat_one_stop">Arrêter après la chanson en cours</string>
+    <string name="vault_display_title">Dossier privé</string>
+</resources>

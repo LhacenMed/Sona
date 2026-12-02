@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notification_title">Sauvegarde en cours</string>
+    <string name="restore_notification_title">Restauration en cours</string>
+    <string name="backup_notification_resume">Reprendre</string>
+    <string name="backup_failed_title">Échec de la sauvegarde</string>
+    <string name="restore_failed_title">Échec de la restauration</string>
+    <string name="backup_failed_drive_access">Google Drive est déconnecté. Reconnectez-le dans Sauvegarde et restauration.</string>
+    <string name="backup_paused_title">Sauvegarde en pause</string>
+    <string name="backup_paused_text">Reprenez pour continuer là où elle s’est arrêtée</string>
+    <string name="backup_step_checking_files">Vérification de la musique et des vidéos</string>
+    <string name="backup_step_reading_library">Lecture de la bibliothèque et des paramètres</string>
+    <string name="backup_step_checking_last_backup">Vérification de la dernière sauvegarde</string>
+    <string name="backup_step_uploading_files">Envoi de la musique et des vidéos</string>
+    <string name="backup_step_saving_on_device">Enregistrement de la sauvegarde sur cet appareil</string>
+    <string name="backup_step_saving_to_drive">Enregistrement de la sauvegarde sur Google Drive</string>
+    <string name="backup_step_cleaning_drive">Nettoyage de Google Drive</string>
+    <string name="restore_step_reading_backup">Lecture de la sauvegarde</string>
+    <string name="restore_step_finding_files">Recherche de la musique et des vidéos</string>
+    <string name="restore_step_restoring_library">Restauration de la bibliothèque et des paramètres</string>
+    <string name="restore_step_downloading_files">Téléchargement de la musique et des vidéos</string>
+    <string name="restore_step_adding_files">Ajout de la musique et des vidéos à la bibliothèque</string>
+    <string name="backup_progress_count">%1$s · %2$s sur %3$s</string>
+    <string name="backup_progress_transfer">%1$s sur %2$s · %3$s/s</string>
+    <string name="backup_progress_percent">%1$s %%</string>
+    <string name="restore_file_access_needed">Autorisez Sona à gérer les fichiers, puis restaurez à nouveau</string>
+</resources>
