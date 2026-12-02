@@ -9,10 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +28,7 @@ import com.lhacenmed.sona.core.designsystem.component.LocalMiniPlayerSeekBarRequ
 import com.lhacenmed.sona.core.designsystem.component.LocalPlayerSheetHeight
 import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
 import com.lhacenmed.sona.core.designsystem.component.PlayerSheetHeight
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.player.LocalPlayerCheckedColors
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.feature.player.background.playerColors
@@ -54,7 +52,8 @@ private const val MiniPlayerScrimAlpha = 0.85f
  * how high the player reaches up over it at every moment.
  *
  * It plays [space]'s tracks alone - see [PlayerViewModel]. What only the library's tracks have - an album
- * and an artist to go to, the list the queue plays from, lyrics to edit - is offered where given.
+ * and an artist to go to, the list the queue plays from, lyrics to edit, the web to search for lyrics not found - is
+ * offered where given.
  *
  * [expandsOnOpen] opens on the full player, rather than the mini player, from the first frame where the track is
  * known by then, or rising into it once there is one - once only, so a screen recreated after it opened is left as
@@ -68,9 +67,11 @@ fun BottomSheetPlayerHost(
     onGoToPlayingFrom: ((PlaybackParent?) -> Unit)?,
     onOpenEqualizer: () -> Unit,
     onEditLyrics: ((trackId: Long) -> Unit)?,
+    onSearchWeb: ((query: String) -> Unit)?,
     trackOptionsSheet: @Composable (track: Track, onDismissRequest: () -> Unit) -> Unit,
     expandsOnOpen: Boolean,
     modifier: Modifier = Modifier,
+    collapseKey: Any? = null,
     content: @Composable () -> Unit,
 ) {
     val viewModel = hiltViewModel<PlayerViewModel, PlayerViewModel.Factory>(creationCallback = { it.create(space) })
@@ -83,7 +84,7 @@ fun BottomSheetPlayerHost(
     val hasTrack = if (uiState.isResolved) uiState.currentTrack != null else null
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+        val bottomInset = bottomSystemBarHeight
         val miniPlayerClearance = bottomInset + MiniPlayerBottomSpacing + MiniPlayerHeight
         val state =
             rememberBottomSheetState(
@@ -113,6 +114,11 @@ fun BottomSheetPlayerHost(
                 false -> if (!state.isDismissedOrDismissing) state.dismiss()
                 null -> Unit
             }
+        }
+
+        // Something asked for beneath the player - a library tab - is shown: the open player steps aside to the mini player.
+        LaunchedEffect(collapseKey) {
+            if (collapseKey != null && !state.isDismissedOrDismissing) state.collapseSoft()
         }
 
         // Read by the screen where it lays out or draws, so following every frame of a drag recomposes nothing.
@@ -160,7 +166,7 @@ fun BottomSheetPlayerHost(
         )
 
         // Every control within it - the player's, its lyrics sheet's and its queue bar's - is on in the one second accent.
-        CompositionLocalProvider(LocalPlayerCheckedColors provides playerColors().checked) {
+        CompositionLocalProvider(LocalPlayerCheckedColors provides playerColors().checked, LocalLyricsWebSearch provides onSearchWeb) {
             BottomSheetPlayer(
                 state = state,
                 uiState = uiState,

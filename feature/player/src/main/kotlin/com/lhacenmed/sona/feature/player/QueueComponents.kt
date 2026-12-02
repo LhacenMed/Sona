@@ -53,6 +53,7 @@ import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
+import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.labelRes
@@ -78,6 +79,8 @@ internal fun CurrentSongHeader(
     onRepeatClick: () -> Unit,
     onShuffleClick: () -> Unit,
     modifier: Modifier = Modifier,
+    repeatCount: RepeatCount? = null,
+    onRepeatLongPress: (() -> Unit)? = null,
 ) {
     val view = LocalView.current
 
@@ -140,20 +143,17 @@ internal fun CurrentSongHeader(
                     )
                 }
 
-                if (onToggleFavorite != null) IconButton(
-                    onClick = onToggleFavorite,
-                    shapes = iconButtonPressShapes(),
-                    modifier = Modifier.size(44.dp),
-                    colors =
-                        IconButtonDefaults.iconButtonColors(
+                if (onToggleFavorite != null) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        shapes = iconButtonPressShapes(),
+                        modifier = Modifier.size(44.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
                             contentColor = if (isFavorite) MaterialTheme.colorScheme.primary else onBackgroundColor,
                         ),
-                ) {
-                    Icon(
-                        imageVector = favoriteIcon(isFavorite),
-                        contentDescription = stringResource(R.string.player_like),
-                        modifier = Modifier.size(26.dp),
-                    )
+                    ) {
+                        FavoriteGlyph(isFavorite, stringResource(R.string.player_like), Modifier.size(26.dp))
+                    }
                 }
             }
 
@@ -174,6 +174,8 @@ internal fun CurrentSongHeader(
                     onRepeatClick()
                 },
                 contentColor = onBackgroundColor,
+                repeatCount = repeatCount,
+                onRepeatLongPress = onRepeatLongPress,
             )
 
             Spacer(modifier = Modifier.height(14.dp))

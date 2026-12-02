@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.core.model.RepeatCount
+import com.lhacenmed.sona.core.model.RepeatCountEnd
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.playbackParentOf
 import com.lhacenmed.sona.core.model.toStorageKey
@@ -27,6 +30,8 @@ private val STOP_AFTER_CURRENT_ENABLED = booleanPreferencesKey("stop_after_curre
 private val PLAYBACK_PARENT = stringPreferencesKey("playback_parent")
 private val UNCOUNTED_PARENTS = stringSetPreferencesKey("uncounted_parents")
 private val COUNTS_VIDEOS_IN_MOST_PLAYED = booleanPreferencesKey("counts_videos_in_most_played")
+private val REPEAT_COUNT_TIMES = intPreferencesKey("repeat_count_times")
+private val REPEAT_COUNT_END = stringPreferencesKey("repeat_count_end")
 
 /**
  * Audio-playback behavior settings (ported from Auxio's `PlaybackSettings`) plus restart-only
@@ -147,6 +152,22 @@ class PlaybackSettings @Inject constructor(
     suspend fun cycleRepeatMode() {
         dataStore.edit {
             it[REPEAT_MODE] = it.readRepeatMode().next(it.readStopAfterCurrentEnabled()).name
+        }
+    }
+
+    /** How many more times a song repeated a count of times plays, as last chosen - what the next count starts from. */
+    val repeatCountTimes: Setting<Int> = cache.setting { (it[REPEAT_COUNT_TIMES] ?: 3).coerceIn(1, RepeatCount.MAX_TIMES) }
+
+    /** What a song repeated a count of times does after its last time, as last chosen. */
+    val repeatCountEnd: Setting<RepeatCountEnd> = cache.setting { preferences ->
+        preferences[REPEAT_COUNT_END]?.let { name -> runCatching { RepeatCountEnd.valueOf(name) }.getOrNull() } ?: RepeatCountEnd.PAUSE
+    }
+
+    /** Keeps [count]'s choices as the ones the next count starts from. */
+    suspend fun setRepeatCount(count: RepeatCount) {
+        dataStore.edit {
+            it[REPEAT_COUNT_TIMES] = count.left
+            it[REPEAT_COUNT_END] = count.end.name
         }
     }
 

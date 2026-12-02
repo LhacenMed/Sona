@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.PlayerOverlay
+import com.lhacenmed.sona.feature.download.browser.BrowserScreen
 import com.lhacenmed.sona.feature.equalizer.EqualizerScreen
 import com.lhacenmed.sona.feature.library.AlbumDetailScreen
 import com.lhacenmed.sona.feature.library.ArtistDetailScreen
@@ -40,7 +41,7 @@ class SonaPlayerOverlay @Inject constructor(
 ) : PlayerOverlay {
 
     @Composable
-    override fun Content(isPrivate: Boolean, expandsPlayer: Boolean, content: @Composable () -> Unit) {
+    override fun Content(isPrivate: Boolean, expandsPlayer: Boolean, collapseKey: Any?, content: @Composable () -> Unit) {
         val navigator = LocalNavigator.current
         val context = LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -58,8 +59,10 @@ class SonaPlayerOverlay @Inject constructor(
                 onGoToPlayingFrom = null,
                 onOpenEqualizer = { navigator.go(EqualizerScreen) },
                 onEditLyrics = null,
+                onSearchWeb = null,
                 trackOptionsSheet = { track, onDismissRequest -> VaultTrackOptionsSheet(track, onDismissRequest) },
                 expandsOnOpen = expandsPlayer,
+                collapseKey = collapseKey,
                 content = content,
             )
         } else {
@@ -77,6 +80,8 @@ class SonaPlayerOverlay @Inject constructor(
                 onOpenEqualizer = { navigator.go(EqualizerScreen) },
                 // Over the lyrics sheet, which is still open on the way back, with the lyrics as saved.
                 onEditLyrics = { trackId -> navigator.go(LyricsEditorScreen(trackId)) },
+                // In the app's own browser, as its words: the search engine chosen for it.
+                onSearchWeb = { query -> navigator.go(BrowserScreen(page = query)) },
                 // The player and its queue open the same options sheet every track row in the library
                 // opens - the app is where the two features are introduced to each other.
                 trackOptionsSheet = { track, onDismissRequest ->
@@ -86,6 +91,7 @@ class SonaPlayerOverlay @Inject constructor(
                     )
                 },
                 expandsOnOpen = expandsPlayer,
+                collapseKey = collapseKey,
                 content = content,
             )
         }

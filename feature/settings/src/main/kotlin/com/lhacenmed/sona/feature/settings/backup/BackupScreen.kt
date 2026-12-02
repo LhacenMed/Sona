@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
@@ -28,6 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.backup.BackupFileTypes
@@ -297,7 +297,7 @@ private fun RestorableBackupItem(backup: RestorableBackup, onClick: () -> Unit, 
                 if (backup.inDrive != null) Icon(SonaIcons.Cloud, contentDescription = stringResource(R.string.restore_in_drive))
             }
         },
-        modifier = Modifier.combinedClickable(enabled = enabled, onLongClick = onLongClick, onClick = onClick),
+        modifier = Modifier.pressable(onClick = onClick, onLongClick = onLongClick, enabled = enabled),
     )
 }
 

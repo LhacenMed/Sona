@@ -1,9 +1,11 @@
 package com.lhacenmed.sona.core.designsystem.component
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,14 +56,14 @@ private const val SELECTED_ROW_FADE_OUT_MILLIS = 100
  * How far every row stands in from the list's sides, and how round its corners are: the shape the playing row's container,
  * a selected row's tint and a press's ripple all fill, so each row reads as one piece wherever it is listed.
  */
-private val RowInset = 8.dp
+val ListRowInset = 8.dp
 private val RowShape = RoundedCornerShape(16.dp)
 
 /** The space between one row's shape and the next, half of it above each row and half below. */
 val ListRowGap = 4.dp
 
 /** Brings what is drawn to a row's own inset, rounded shape - its tint, and whatever is laid over it, as a download's progress. */
-fun Modifier.listRowBounds(): Modifier = padding(horizontal = RowInset, vertical = ListRowGap / 2).clip(RowShape)
+fun Modifier.listRowBounds(): Modifier = padding(horizontal = ListRowInset, vertical = ListRowGap / 2).clip(RowShape)
 
 /** A row's title and its line beneath: a little smaller than a list's usual, so a row stays 64dp tall. */
 private val RowTitleSize = 15.sp
@@ -94,7 +96,7 @@ fun Modifier.selectableRow(
     selectionKey: Any?,
     dragSelection: DragSelection?,
     onClick: () -> Unit,
-): Modifier = combinedClickable(
+): Modifier = pressable(
     onClick = {
         dragSelection?.onRowTap()
         when {
@@ -183,17 +185,17 @@ fun SonaListRow(
                     }
                     .then(
                         if (selection == null) {
-                            Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                            Modifier.pressable(onClick = onClick, onLongClick = onLongClick)
                         } else {
                             Modifier.selectableRow(selection, selectionKey, dragSelection, onClick)
                         },
                     )
                     .padding(
-                        start = SonaComponentStyle.ContentHorizontalPadding - RowInset,
+                        start = SonaComponentStyle.ContentHorizontalPadding - ListRowInset,
                         top = 8.dp,
                         // The overflow glyph, not its 48dp touch target, ends on the keyline: the target
                         // holds the glyph 12dp in from its edge.
-                        end = (SonaComponentStyle.ContentHorizontalPadding - 12.dp - RowInset).coerceAtLeast(0.dp),
+                        end = (SonaComponentStyle.ContentHorizontalPadding - 12.dp - ListRowInset).coerceAtLeast(0.dp),
                         bottom = 8.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,

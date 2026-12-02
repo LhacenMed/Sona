@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.theme.pressMorphingClip
-import com.lhacenmed.sona.core.model.Track
 
 /** The size the line is drawn at, in sp - the player's own, whatever size the sheet's lyrics are set to. */
 private const val LyricsPreviewTextSize = 15f
@@ -57,7 +56,6 @@ private const val LyricsPreviewAlpha = 0.56f
  */
 @Composable
 internal fun LyricsPreview(
-    track: Track,
     lyrics: TrackLyrics,
     positionMsProvider: () -> Long,
     sliderPositionProvider: () -> Long?,
@@ -78,11 +76,12 @@ internal fun LyricsPreview(
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
-        // On the keyline, pressed as an expressive button is, its text standing in from its edges as the title's does.
+        // Pressed as an expressive button is, standing out from the keyline by as much as its lines stand their text in - so the
+        // text starts on the keyline, as the title's does, and as the lyrics sheet's lines do.
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = PlayerHorizontalPadding)
+                .padding(horizontal = PlayerHorizontalPadding - LyricsLineHorizontalPadding)
                 .height(lineHeight + fadeHeight * 2)
                 .pressMorphingClip(interactionSource)
                 .clickable(
@@ -104,12 +103,7 @@ internal fun LyricsPreview(
             timeline.entries.isEmpty() -> {
                 // The search and its end cross-fade in place, as in the sheet.
                 Crossfade(targetState = lyrics.isFinding, label = "lyricsPreviewFinding") { isFinding ->
-                    LyricsPreviewStatus(
-                        isFinding = isFinding,
-                        track = track,
-                        textColor = lineColor,
-                        lyricsViewModel = lyricsViewModel,
-                    )
+                    LyricsPreviewStatus(isFinding = isFinding, textColor = lineColor)
                 }
             }
 
@@ -198,14 +192,12 @@ private fun LyricsPreviewLines(
     }
 }
 
-/** No lines to show: being looked for on the web, or none found - with the way to look for them again. In [textColor], already quiet. */
+/**
+ * No lines to show: being looked for on the web, or none found - looked for again from the lyrics it opens, where there is
+ * room for it. In [textColor], already quiet.
+ */
 @Composable
-private fun LyricsPreviewStatus(
-    isFinding: Boolean,
-    track: Track,
-    textColor: Color,
-    lyricsViewModel: LyricsViewModel,
-) {
+private fun LyricsPreviewStatus(isFinding: Boolean, textColor: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
@@ -234,10 +226,7 @@ private fun LyricsPreviewStatus(
                 color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(12.dp))
-            FindLyricsButton(track = track, lyricsViewModel = lyricsViewModel)
         }
     }
 }

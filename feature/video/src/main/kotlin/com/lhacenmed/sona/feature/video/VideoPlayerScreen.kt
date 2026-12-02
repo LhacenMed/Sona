@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.feature.video.panel.AboutPanel
 import com.lhacenmed.sona.feature.video.panel.ChaptersPanel
 import com.lhacenmed.sona.core.model.indexAt
@@ -616,7 +617,7 @@ private fun LockedControls(onUnlock: () -> Unit, onHint: () -> Unit) {
                 .shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(VideoPlayerTokens.Ground)
-                .combinedClickable(role = Role.Button, onClick = onHint, onLongClick = onUnlock)
+                .pressable(onClick = onHint, onLongClick = onUnlock, role = Role.Button)
                 .padding(start = 14.dp, end = 18.dp),
         ) {
             Icon(SonaIcons.Lock, contentDescription = null, tint = VideoPlayerTokens.ContentColor, modifier = Modifier.size(18.dp))

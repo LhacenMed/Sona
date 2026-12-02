@@ -99,7 +99,7 @@ internal fun LyricsHeader(
 }
 
 /**
- * A row of the player's header, its buttons at either end on the player's keyline: [PlayerBarEdgeGap] below the status bar and
+ * A row of the player's header, the glyphs of its buttons at either end on the player's keyline: [PlayerBarEdgeGap] below the status bar and
  * any cutout - a notch reaching lower - on every screen.
  */
 @Composable
@@ -110,7 +110,7 @@ private fun PlayerHeaderBar(modifier: Modifier, content: @Composable RowScope.()
             modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .padding(start = PlayerHorizontalPadding, top = PlayerBarEdgeGap, end = PlayerHorizontalPadding)
+                .padding(start = PlayerGlyphRowPadding, top = PlayerBarEdgeGap, end = PlayerGlyphRowPadding)
                 .height(PlayerBarButtonSize),
         content = content,
     )

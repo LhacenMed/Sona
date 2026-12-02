@@ -27,6 +27,9 @@ internal val QueueItemHeight = 72.dp
 /** The player's keyline: the artwork, the title, the seek bar and its times all stand this far in from the sides. */
 internal val PlayerHorizontalPadding = 24.dp
 
+/** A row above the seek bar that ends in a bare button stands this far in, so the button's glyph is on the keyline. */
+internal val PlayerGlyphRowPadding = PlayerHorizontalPadding - PlayerControls.BarGlyphInset
+
 /** A control of the player's bars - its touch target, and the glyph within it: every player's, see [PlayerControls]. */
 internal val PlayerBarButtonSize = PlayerControls.BarButtonSize
 internal val PlayerBarIconSize = PlayerControls.BarIconSize

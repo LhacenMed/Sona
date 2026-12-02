@@ -3,14 +3,17 @@
 package com.lhacenmed.sona.core.designsystem.player
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonGroupScope
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconToggleButton
@@ -24,9 +27,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +47,7 @@ import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconTogglePressShapes
 import com.lhacenmed.sona.core.designsystem.theme.togglePressShapes
+import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 
 /**
@@ -48,12 +55,15 @@ import com.lhacenmed.sona.core.model.RepeatMode
  * so the players read as one design, and retuning one value here retunes them all.
  *
  * A row of controls stands its buttons' own bounds on the player's keyline - what a press, or a control that is on,
- * shows - rather than their glyphs.
+ * shows - rather than their glyphs. The top bar and the title's row stand their glyphs on it - see [BarGlyphInset].
  */
 object PlayerControls {
     /** A control of a player's bars: its touch target, and the glyph within it. */
     val BarButtonSize = 44.dp
     val BarIconSize = 22.dp
+
+    /** How far a bar button's glyph stands in from its edge - what a row ending in one leaves off its keyline, so the glyph is on it. */
+    val BarGlyphInset = (BarButtonSize - BarIconSize) / 2
 
     /** The transport: previous and next either side of play, [TransportGap] apart where the room allows. */
     val SkipButtonSize = 56.dp
@@ -83,6 +93,49 @@ fun RepeatMode.transportIcon(): ImageVector =
         RepeatMode.ONE -> SonaIcons.RepeatOne
         RepeatMode.STOP_AFTER_CURRENT -> SonaIcons.RepeatStop
     }
+
+/** Whether the repeat button is drawn on: a mode that repeats, or a count under way. */
+fun RepeatMode.isOn(count: RepeatCount?): Boolean = this != RepeatMode.OFF || count != null
+
+/**
+ * A player toggle's glyph: [icon] - or, while it counts something down, [count] written in its place - at most
+ * [RepeatCount.MAX_TIMES]'s digits, as large as the icon's
+ * room lets its digits be: the song repeated a count of times, how many more. In ASCII digits, as every count the player shows.
+ */
+@Composable
+fun CountGlyph(icon: ImageVector, count: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    if (count <= 0) return Icon(icon, contentDescription = contentDescription, tint = tint, modifier = modifier)
+    val text = count.toString()
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        // One or two digits as tall as the glyph they stand for; three a little smaller, so they keep within its width.
+        val fontSize = with(LocalDensity.current) { (maxHeight * if (text.length <= 2) 0.8f else 0.6f).toSp() }
+        Text(
+            text = text,
+            color = tint,
+            fontSize = fontSize,
+            lineHeight = fontSize,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.clearAndSetSemantics { contentDescription?.let { this.contentDescription = "$it, $text" } },
+        )
+    }
+}
+
+/**
+ * What stands out in a player, the music player's and the video player's alike - the one place it is chosen: the play button and
+ * the seek bar in [button], with [onButton] on it, and a control that is on in [checked]. The theme's secondary tones - the
+ * playing cover's, where the theme follows it.
+ */
+@Immutable
+class PlayerAccentColors(val button: Color, val onButton: Color, val checked: PlayerCheckedColors)
+
+/** [PlayerAccentColors] in this scheme's tones. */
+fun ColorScheme.playerAccentColors(): PlayerAccentColors = PlayerAccentColors(
+    button = secondary,
+    onButton = onSecondary,
+    checked = PlayerCheckedColors(container = secondaryContainer, content = onSecondaryContainer),
+)
 
 /**
  * What a player's control that is on is drawn in - shuffle, repeat, the lyrics open, play while paused: its container,
@@ -133,7 +186,7 @@ fun PlayerButtonGroup(modifier: Modifier = Modifier, spacing: Dp = SonaComponent
 /**
  * A control in a [PlayerButtonGroup]: [icon] in [color], [checked] as [PlayerBarButton] is. [onClick] is null for a
  * control that cannot act right now. [modifier] is applied beneath the group's width animation; [edge] is the side of
- * its container it stands against, if any - see [ContainerEdge].
+ * its container it stands against, if any - see [ContainerEdge]. [glyph] draws the icon, for one that moves.
  */
 fun ButtonGroupScope.playerButton(
     icon: ImageVector,
@@ -146,6 +199,7 @@ fun ButtonGroupScope.playerButton(
     containerColor: Color = Color.Transparent,
     edge: ContainerEdge? = null,
     modifier: Modifier = Modifier,
+    glyph: @Composable (Modifier) -> Unit = { Icon(imageVector = icon, contentDescription = label, modifier = it) },
 ) = customItem(
     buttonGroupContent = {
         val interactionSource = remember { MutableInteractionSource() }
@@ -160,7 +214,7 @@ fun ButtonGroupScope.playerButton(
             // The group's width comes first, and this gives way to it: all a press has to grow into.
             modifier = Modifier.animateWidth(interactionSource).then(modifier).size(size),
         ) {
-            Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(iconSize))
+            glyph(Modifier.size(iconSize))
         }
     },
     menuContent = { menuState -> PlayerMenuItem(label, onClick, menuState::dismiss) },

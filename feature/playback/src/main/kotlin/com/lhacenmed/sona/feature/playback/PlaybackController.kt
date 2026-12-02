@@ -26,6 +26,7 @@ import com.lhacenmed.sona.core.datastore.QuickPlaySettings
 import com.lhacenmed.sona.core.datastore.ShuffleSettings
 import com.lhacenmed.sona.core.downloader.LiveDownloads
 import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,6 +65,7 @@ class PlaybackController @Inject constructor(
     private val quickPlaySettings: QuickPlaySettings,
     private val quickPlaySources: QuickPlaySourceRepository,
     private val videoPlayback: VideoPlayback,
+    private val repeatCounter: RepeatCounter,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -162,6 +164,11 @@ class PlaybackController @Inject constructor(
                 storedRepeatMode = mode
                 controller?.let(::updateUiState)
             }
+        }
+
+        // Counted down by the service as the song comes round - see RepeatCounter.
+        scope.launch {
+            repeatCounter.count.collect { controller?.let(::updateUiState) }
         }
 
         // This class is the only writer, so collecting is how the stored value reaches the UI once
@@ -611,6 +618,15 @@ class PlaybackController @Inject constructor(
         controller?.sendCustomCommand(PlaybackSessionCommands.holdTrackCommand, args)
     }
 
+    /**
+     * Has the current track repeat as [count] says, whatever the repeat mode - its choices kept as the next count's - or, null,
+     * ends a count under way. The service counts it down and ends it - see [RepeatCounter].
+     */
+    fun repeatCurrentTrack(count: RepeatCount?) {
+        repeatCounter.set(count)
+        if (count != null) scope.launch { playbackSettings.setRepeatCount(count) }
+    }
+
     fun cycleRepeatMode() {
         scope.launch { playbackSettings.cycleRepeatMode() }
     }
@@ -636,6 +652,7 @@ class PlaybackController @Inject constructor(
                 durationMs = currentDurationMsOrElse(it.durationMs),
                 shuffleEnabled = mediaController.shuffleModeEnabled,
                 repeatMode = storedRepeatMode,
+                repeatCount = repeatCounter.count.value,
                 queue = queue,
                 currentQueueIndex = queue.indexOfFirst { entry -> entry.mediaItemIndex == currentMediaItemIndex },
                 playbackSpeed = mediaController.playbackParameters.speed,

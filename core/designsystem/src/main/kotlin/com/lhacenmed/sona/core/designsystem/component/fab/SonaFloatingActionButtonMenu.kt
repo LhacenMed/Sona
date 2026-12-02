@@ -3,12 +3,8 @@ package com.lhacenmed.sona.core.designsystem.component.fab
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -57,6 +52,7 @@ import com.lhacenmed.sona.core.designsystem.theme.LocalIsRounded
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.pressedCornerRadius
 import com.lhacenmed.sona.core.designsystem.theme.rememberPressFraction
+import com.lhacenmed.sona.core.designsystem.component.longPress
 import com.lhacenmed.sona.core.designsystem.component.tip.HoldTips
 import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
 import com.lhacenmed.sona.core.designsystem.component.tip.Tip
@@ -218,7 +214,7 @@ internal fun BoxScope.PrimaryButtonMenu(
                     .semantics { if (!expanded) onLongClick(label = openLabel) { openMenu(); true } }
                     .then(content.tip?.let { Modifier.tipAnchor(it, available = isVisible && !expanded) } ?: Modifier)
                     .animateFloatingActionButton(visible = isVisible, alignment = Alignment.Center)
-                    .then(if (expanded) Modifier else Modifier.longPress(interactionSource, openMenu)),
+                    .then(if (expanded) Modifier else Modifier.longPress(openMenu, interactionSource)),
                 contentAlignment = Alignment.TopEnd,
                 containerSize = ToggleFloatingActionButtonDefaults.containerSize(PrimaryButtonSize),
                 containerCornerRadius = cornerRadius,
@@ -285,35 +281,3 @@ private fun MenuScrim(expanded: Boolean, closeLabel: String, onClose: () -> Unit
             ),
     )
 }
-
-/**
- * Calls [onLongPress] once a press has been held for the platform's long-press timeout, then keeps the
- * rest of that press - its lifting included - from whatever sits beneath, so it is never also a tap.
- * Every press is reported to [interactionSource], long or not.
- *
- * Read on the initial pass, before the button beneath sees the press at all.
- */
-private fun Modifier.longPress(interactionSource: MutableInteractionSource, onLongPress: () -> Unit): Modifier =
-    pointerInput(interactionSource, onLongPress) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val press = PressInteraction.Press(down.position)
-            interactionSource.tryEmit(press)
-            try {
-                var ended = false
-                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                    waitForUpOrCancellation(PointerEventPass.Initial)
-                    ended = true
-                }
-                if (!ended) {
-                    onLongPress()
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        event.changes.forEach { it.consume() }
-                    } while (event.changes.any { it.pressed })
-                }
-            } finally {
-                interactionSource.tryEmit(PressInteraction.Release(press))
-            }
-        }
-    }

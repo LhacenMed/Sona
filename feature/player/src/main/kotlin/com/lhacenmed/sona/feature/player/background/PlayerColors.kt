@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.lhacenmed.sona.core.designsystem.player.PlayerCheckedColors
+import com.lhacenmed.sona.core.designsystem.player.playerAccentColors
 
 /**
  * What the expanded player draws its text and controls in - ArchiveTune's `TextBackgroundColor`,
@@ -24,15 +25,16 @@ internal data class PlayerColors(
 
 /**
  * The theme's own colours, over every background - each is drawn in the theme's tones, see [PlayerBackground] -
- * and the play button and seek bar in the theme's secondary colour.
+ * and the play button and seek bar in its accent, the video player's too - see [playerAccentColors].
  */
 @Composable
 internal fun playerColors(): PlayerColors {
     val colorScheme = MaterialTheme.colorScheme
+    val accent = colorScheme.playerAccentColors()
     return PlayerColors(
         content = colorScheme.onBackground,
-        button = colorScheme.secondary,
-        onButton = colorScheme.onSecondary,
-        checked = PlayerCheckedColors(container = colorScheme.secondaryContainer, content = colorScheme.onSecondaryContainer),
+        button = accent.button,
+        onButton = accent.onButton,
+        checked = accent.checked,
     )
 }

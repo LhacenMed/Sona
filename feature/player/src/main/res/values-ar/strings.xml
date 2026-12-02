@@ -43,6 +43,29 @@
     <string name="player_like">إعجاب</string>
     <string name="player_shuffle_on">الترتيب العشوائي مفعّل</string>
     <string name="player_repeat">تكرار</string>
+    <string name="player_repeat_times_title">تكرار هذه الأغنية</string>
+    <string name="player_repeat_times_field">عدد المرات</string>
+    <plurals name="player_repeat_times_more">
+        <item quantity="zero">مرة، هذه منها</item>
+        <item quantity="one">مرة، هذه منها</item>
+        <item quantity="two">مرتان، هذه منهما</item>
+        <item quantity="few">مرات، هذه منها</item>
+        <item quantity="many">مرة، هذه منها</item>
+        <item quantity="other">مرة، هذه منها</item>
+    </plurals>
+    <string name="player_repeat_count_end_title">بعد المرة الأخيرة</string>
+    <string name="player_repeat_count_end_pause">إيقاف مؤقت</string>
+    <string name="player_repeat_count_end_pause_summary">التوقف عند نهاية الأغنية</string>
+    <string name="player_repeat_count_end_play_on">متابعة التشغيل</string>
+    <string name="player_repeat_count_end_play_on_summary">المتابعة كما يقتضي وضع التكرار</string>
+    <plurals name="player_repeat_times_set">
+        <item quantity="zero">تُشغَّل %d مرة</item>
+        <item quantity="one">تُشغَّل مرة واحدة</item>
+        <item quantity="two">تُشغَّل مرتين</item>
+        <item quantity="few">تُشغَّل %d مرات</item>
+        <item quantity="many">تُشغَّل %d مرة</item>
+        <item quantity="other">تُشغَّل %d مرة</item>
+    </plurals>
     <string name="player_previous">السابق</string>
     <string name="player_next">التالي</string>
     <string name="player_removed_song_from_queue">تمت إزالة «%s» من قائمة الانتظار</string>
@@ -52,6 +75,8 @@
     <string name="player_lyrics_finding">جارٍ البحث عن الكلمات</string>
     <string name="player_lyrics_finding_body">ستظهر هنا فور العثور عليها</string>
     <string name="player_lyrics_search">بحث</string>
+    <string name="player_lyrics_search_web">البحث في الويب</string>
+    <string name="player_lyrics_web_query">كلمات %1$s</string>
     <string name="player_lyrics_resume">استئناف</string>
     <string name="player_max_selection_limit">يمكن تحديد %d سطر كحد أقصى</string>
     <string name="player_share_lyrics">مشاركة الكلمات</string>

@@ -4,7 +4,6 @@ package com.lhacenmed.sona.feature.player
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.swipe.LocalSwipeActions
 import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeAction
@@ -105,6 +105,7 @@ internal fun Queue(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var dismissJob: Job? by remember { mutableStateOf(null) }
+    var isPickingRepeatTimes by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val sleepTimerEnabled = sleepTimer.isActive
@@ -260,13 +261,18 @@ internal fun Queue(
                     shuffleEnabled = playback.shuffleEnabled,
                     backgroundColor = backgroundColor,
                     onBackgroundColor = onBackgroundColor,
-                    onToggleFavorite = if (uiState.canFavorite) viewModel::onToggleFavorite else null,
+                    onToggleFavorite = viewModel::onToggleFavorite.takeIf { uiState.canFavorite },
                     onRepeatClick = viewModel::onCycleRepeatMode,
                     onShuffleClick = viewModel::onToggleShuffle,
+                    repeatCount = playback.repeatCount,
+                    onRepeatLongPress = { isPickingRepeatTimes = true },
                 )
+                if (isPickingRepeatTimes) {
+                    RepeatCountDialog(viewModel, onDismiss = { isPickingRepeatTimes = false })
+                }
 
                 // The thumb stops above the queue's bar, which stands over the list's end - as its snackbar does.
-                val queueBarClearance = QueueItemHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                val queueBarClearance = QueueItemHeight + bottomSystemBarHeight
                 CompositionLocalProvider(LocalBottomContentPadding provides queueBarClearance) {
                     FastScroller(lazyListState, Modifier.weight(1f)) { overscrollEffect ->
                         LazyColumn(
@@ -355,7 +361,7 @@ internal fun Queue(
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
-                val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                val bottomInset = bottomSystemBarHeight
 
                 SnackbarHost(
                     hostState = snackbarHostState,

@@ -73,6 +73,9 @@ class PlaybackService : MediaSessionService() {
     lateinit var playbackSettings: PlaybackSettings
 
     @Inject
+    lateinit var repeatCounter: RepeatCounter
+
+    @Inject
     lateinit var shuffleSettings: ShuffleSettings
 
     @Inject
@@ -158,7 +161,13 @@ class PlaybackService : MediaSessionService() {
         // playback pauses at its end depends on whether it is a video.
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             updateMediaButtons()
+            // The song repeated a count of times counts down each time round - see RepeatCounter - which puts the mode back on.
+            repeatCounter.onTransition(isRepeat = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
             applyRepeatMode(repeatMode)
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) repeatCounter.onPausedAtEnd()
         }
 
         // Whatever can change which track plays now or next.
@@ -652,10 +661,15 @@ class PlaybackService : MediaSessionService() {
         }
         serviceScope.launch {
             playbackSettings.repeatMode.flow.collect { mode ->
+                // The mode changed from anywhere - the player, the notification - ends a count: the button is the mode's again.
+                if (mode != repeatMode) repeatCounter.set(null)
                 repeatMode = mode
                 applyRepeatMode(mode)
                 updateMediaButtons()
             }
+        }
+        serviceScope.launch {
+            repeatCounter.count.collect { applyRepeatMode(repeatMode) }
         }
         serviceScope.launch {
             playbackSettings.headsetAutoplay.flow.collect { headsetAutoplayEnabled = it }
@@ -683,11 +697,16 @@ class PlaybackService : MediaSessionService() {
      *
      * `pauseAtEndOfMediaItems` is what separates "repeat this track" from "play it once more, then
      * stop" - media3 already knows how to pause at the end of an item, so unlike the reference app
-     * this needs no hand-written seek-and-pause when the track comes round. A held track repeats whatever the mode.
+     * this needs no hand-written seek-and-pause when the track comes round. A held track repeats whatever the mode, and so does
+     * a song repeated a count of times - see [RepeatCounter] - pausing at the end of its last time where the count says so.
      */
     private fun applyRepeatMode(mode: RepeatMode) {
-        exoPlayer.repeatMode = if (isTrackHeld) Player.REPEAT_MODE_ONE else mode.toPlayerRepeatMode()
-        exoPlayer.pauseAtEndOfMediaItems = !isTrackHeld && mode.stopsAfterCurrentTrack()
+        val count = repeatCounter.count.value
+        val pausesAtEnd = count?.pausesAtEnd == true
+        // Its last time, played on, is the mode's: the song comes round again only as the mode says.
+        val holdsTrack = isTrackHeld || count?.repeats == true || pausesAtEnd
+        exoPlayer.repeatMode = if (holdsTrack) Player.REPEAT_MODE_ONE else mode.toPlayerRepeatMode()
+        exoPlayer.pauseAtEndOfMediaItems = pausesAtEnd || (!holdsTrack && mode.stopsAfterCurrentTrack())
     }
 
     private fun registerHeadsetReceiver() {

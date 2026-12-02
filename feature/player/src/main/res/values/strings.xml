@@ -31,6 +31,21 @@
     <string name="player_like">Like</string>
     <string name="player_shuffle_on">Shuffle on</string>
     <string name="player_repeat">Repeat</string>
+    <string name="player_repeat_times_title">Repeat this song</string>
+    <string name="player_repeat_times_field">Times</string>
+    <plurals name="player_repeat_times_more">
+        <item quantity="one">time, this one included</item>
+        <item quantity="other">times, this one included</item>
+    </plurals>
+    <string name="player_repeat_count_end_title">After the last time</string>
+    <string name="player_repeat_count_end_pause">Pause</string>
+    <string name="player_repeat_count_end_pause_summary">Stop at the end of the song</string>
+    <string name="player_repeat_count_end_play_on">Keep playing</string>
+    <string name="player_repeat_count_end_play_on_summary">Go on as the repeat mode says</string>
+    <plurals name="player_repeat_times_set">
+        <item quantity="one">Plays once</item>
+        <item quantity="other">Plays %d times</item>
+    </plurals>
     <string name="player_previous">Previous</string>
     <string name="player_next">Next</string>
     <string name="player_removed_song_from_queue">Removed \"%s\" from queue</string>
@@ -40,6 +55,8 @@
     <string name="player_lyrics_finding">Looking for lyrics</string>
     <string name="player_lyrics_finding_body">They will show here as soon as they are found</string>
     <string name="player_lyrics_search">Search</string>
+    <string name="player_lyrics_search_web">Search the web</string>
+    <string name="player_lyrics_web_query">%1$s lyrics</string>
     <string name="player_lyrics_resume">Resume</string>
     <string name="player_max_selection_limit">Up to %d lines can be selected</string>
     <string name="player_share_lyrics">Share lyrics</string>

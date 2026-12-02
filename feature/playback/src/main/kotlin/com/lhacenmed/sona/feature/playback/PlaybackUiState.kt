@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.feature.playback
 
 import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 
 /**
@@ -34,6 +35,8 @@ data class PlaybackUiState(
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
+    /** The current track repeated a count of times - null while it plays as [repeatMode] says. See [RepeatCounter]. */
+    val repeatCount: RepeatCount? = null,
     /** The queue in the order it plays, shuffle included. */
     val queue: List<QueueEntry> = emptyList(),
     /** Where the current track sits in [queue], or -1 while nothing is loaded. */

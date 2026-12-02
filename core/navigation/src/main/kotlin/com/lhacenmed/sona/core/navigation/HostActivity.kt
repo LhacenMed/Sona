@@ -147,7 +147,7 @@ class HostActivity : SonaActivity() {
                                 }
                             }
                             if (screen.hasPlayer) {
-                                playerOverlay.Content(isPrivate = screen.isPrivate, expandsPlayer = arrivesAtPlaying, content = screenContent)
+                                playerOverlay.Content(isPrivate = screen.isPrivate, expandsPlayer = arrivesAtPlaying, collapseKey = null, content = screenContent)
                             } else {
                                 // No mini player to stand clear of: lists end clear of the navigation bar alone.
                                 CompositionLocalProvider(

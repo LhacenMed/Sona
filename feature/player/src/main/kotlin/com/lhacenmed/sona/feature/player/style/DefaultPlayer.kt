@@ -2,6 +2,15 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
+import com.lhacenmed.sona.core.designsystem.player.CountGlyph
+import com.lhacenmed.sona.core.designsystem.player.isOn
+import com.lhacenmed.sona.core.designsystem.component.longPress
+import com.lhacenmed.sona.feature.player.FavoriteGlyph
+import com.lhacenmed.sona.feature.player.RepeatCountDialog
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import android.content.res.Configuration
@@ -14,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,7 +73,6 @@ import com.lhacenmed.sona.core.designsystem.player.PlayerTransportColors
 import com.lhacenmed.sona.core.designsystem.player.playerButton
 import com.lhacenmed.sona.core.designsystem.player.transportIcon
 import com.lhacenmed.sona.core.designsystem.theme.iconTogglePressShapes
-import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.player.InactiveToggleAlpha
@@ -74,6 +81,7 @@ import com.lhacenmed.sona.feature.player.NowPlayingHeader
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
 import com.lhacenmed.sona.feature.player.PlayerBarIconSize
 import com.lhacenmed.sona.feature.player.PlayerGapAboveSeekBar
+import com.lhacenmed.sona.feature.player.PlayerGlyphRowPadding
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
 import com.lhacenmed.sona.feature.player.PlayerSectionGap
 import com.lhacenmed.sona.feature.player.PlayerLyricsState
@@ -148,7 +156,7 @@ internal fun DefaultPlayer(
     val defaultTouchTarget = LocalMinimumInteractiveComponentSize.current
 
     // Portrait only: how far the seek bar and transport glide down - the queue bar's room above the navigation bar.
-    val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+    val bottomInset = bottomSystemBarHeight
     val glidePx = if (isLandscape) 0f else with(density) { (queueBarHeight - bottomInset).toPx() }
     var seekBarHeightPx by remember { mutableIntStateOf(0) }
     SideEffect {
@@ -191,7 +199,7 @@ internal fun DefaultPlayer(
         DefaultTitleRow(
             track = track,
             isFavorite = uiState.isCurrentTrackFavorite,
-            onToggleFavorite = if (uiState.canFavorite) viewModel::onToggleFavorite else null,
+            onToggleFavorite = viewModel::onToggleFavorite.takeIf { uiState.canFavorite },
             colors = colors,
             titleActions = titleActions,
             onMenuClick = onMenuClick,
@@ -336,7 +344,8 @@ private fun DefaultTitleRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = PlayerHorizontalPadding),
+                // The buttons' glyphs, not their touch targets, end on the keyline - as the title starts on it.
+                .padding(start = PlayerHorizontalPadding, end = PlayerGlyphRowPadding),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             PlayerTitleSection(
@@ -349,7 +358,9 @@ private fun DefaultTitleRow(
         Spacer(modifier = Modifier.width(12.dp))
         PlayerButtonGroup {
             if (onToggleFavorite != null) {
-                playerButton(favoriteIcon(isFavorite), likeLabel, colors.content, onToggleFavorite, checked = isFavorite)
+                playerButton(favoriteIcon(isFavorite), likeLabel, colors.content, onToggleFavorite, checked = isFavorite) {
+                    FavoriteGlyph(isFavorite, likeLabel, it)
+                }
             }
             playerButton(SonaIcons.MoreVert, moreLabel, colors.content, onMenuClick)
         }
@@ -426,6 +437,10 @@ internal fun DefaultTransportControls(
     val repeatLabel = stringResource(R.string.player_repeat)
     val lyricsMenuLabel = stringResource(DesignR.string.list_row_more_options)
     val lyricsCloseLabel = stringResource(DesignR.string.fab_menu_close)
+    var isPickingRepeatTimes by remember { mutableStateOf(false) }
+    if (isPickingRepeatTimes) {
+        RepeatCountDialog(viewModel, onDismiss = { isPickingRepeatTimes = false })
+    }
 
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
@@ -469,7 +484,13 @@ internal fun DefaultTransportControls(
                     colors = colors,
                     playerIcon = playback.repeatMode.transportIcon(),
                     playerContentDescription = repeatLabel,
-                    isPlayerToggleOn = playback.repeatMode != RepeatMode.OFF,
+                    isPlayerToggleOn = playback.repeatMode.isOn(playback.repeatCount),
+                    playerCount = playback.repeatCount?.left ?: 0,
+                    // Held: how many more times the song plays, before repeat goes back to what it was.
+                    onPlayerLongPress = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isPickingRepeatTimes = true
+                    },
                     lyricsIcon = SonaIcons.Close,
                     lyricsContentDescription = lyricsCloseLabel,
                     turnsIn = true,
@@ -493,6 +514,8 @@ private fun ButtonGroupScope.lyricsCorner(
     turnsIn: Boolean,
     onPlayerClick: () -> Unit,
     onLyricsClick: () -> Unit,
+    playerCount: Int = 0,
+    onPlayerLongPress: (() -> Unit)? = null,
 ) = customItem(
     buttonGroupContent = {
         val interactionSource = remember { MutableInteractionSource() }
@@ -507,6 +530,8 @@ private fun ButtonGroupScope.lyricsCorner(
             turnsIn = turnsIn,
             onPlayerClick = onPlayerClick,
             onLyricsClick = onLyricsClick,
+            playerCount = playerCount,
+            onPlayerLongPress = onPlayerLongPress,
             interactionSource = interactionSource,
             modifier = Modifier.animateWidth(interactionSource),
         )
@@ -518,7 +543,8 @@ private fun ButtonGroupScope.lyricsCorner(
 /**
  * A transport corner that is a player toggle - shuffle, repeat - squared in the player's checked colours while on, and,
  * while the [lyrics] are open in the player, one of theirs in its place: the toggle's glyph shrinks away as the lyrics'
- * grows in. [turnsIn] turns the lyrics' glyph into place as it comes - the way out of them.
+ * grows in. [turnsIn] turns the lyrics' glyph into place as it comes - the way out of them. The toggle's [playerCount] is
+ * written in its glyph's place - see [CountGlyph] - and held, it does [onPlayerLongPress], where there is one.
  */
 @Composable
 private fun LyricsCornerButton(
@@ -532,6 +558,8 @@ private fun LyricsCornerButton(
     turnsIn: Boolean,
     onPlayerClick: () -> Unit,
     onLyricsClick: () -> Unit,
+    playerCount: Int,
+    onPlayerLongPress: (() -> Unit)?,
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
 ) {
@@ -551,11 +579,15 @@ private fun LyricsCornerButton(
             checkedContentColor = colors.checked.content,
         ),
         interactionSource = interactionSource,
-        modifier = modifier.size(PlayerBarButtonSize),
+        modifier = modifier.size(PlayerBarButtonSize).then(
+            // The lyrics' in its place are held for nothing.
+            onPlayerLongPress?.takeIf { !isLyricsOpen }?.let { Modifier.longPress(it).semantics { onLongClick { it(); true } } } ?: Modifier,
+        ),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = playerIcon,
+            CountGlyph(
+                icon = playerIcon,
+                count = playerCount,
                 contentDescription = if (isLyricsOpen) null else playerContentDescription,
                 tint = if (isOn) colors.checked.content else colors.content.copy(alpha = InactiveToggleAlpha),
                 modifier =

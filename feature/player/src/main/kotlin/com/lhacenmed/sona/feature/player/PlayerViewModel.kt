@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
+import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.vault.VaultRepository
@@ -237,11 +238,28 @@ class PlayerViewModel @AssistedInject constructor(
         context.toast(if (isShuffled) PlaybackR.string.playback_action_shuffle_on else PlaybackR.string.playback_action_shuffle_off)
     }
 
-    /** Steps the repeat button through its enabled modes, in Fossify's order - and says which it is on, as a toast. */
+    /**
+     * Steps the repeat button through its enabled modes, in Fossify's order - and says which it is on, as a toast. A count
+     * under way, shown in the mode's place, ends with the step, wherever the mode is changed from.
+     */
     fun onCycleRepeatMode() {
         val nextMode = uiState.value.playback.repeatMode.next(playbackSettings.stopAfterCurrentEnabled.value)
         playbackController.cycleRepeatMode()
         context.toast(nextMode.labelRes)
+    }
+
+    /** What the repeat count dialog opens on: the count under way, or the choices last made. */
+    fun repeatCountChoice(): RepeatCount = uiState.value.playback.repeatCount
+        ?: RepeatCount(playbackSettings.repeatCountTimes.value, playbackSettings.repeatCountEnd.value)
+
+    /** Has the current song repeat as [count] says - or, null, ends the count under way, back to the mode - said as a toast. */
+    fun onRepeatCount(count: RepeatCount?) {
+        playbackController.repeatCurrentTrack(count)
+        if (count != null) {
+            context.toast(context.resources.getQuantityString(R.plurals.player_repeat_times_set, count.left, count.left))
+        } else {
+            context.toast(uiState.value.playback.repeatMode.labelRes)
+        }
     }
 
     fun onToggleFavorite() {

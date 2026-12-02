@@ -93,6 +93,8 @@
     <string name="list_row_more_options">خيارات أخرى</string>
     <string name="list_row_reorder">إعادة الترتيب</string>
     <string name="list_row_pinned">مثبّت</string>
+    <string name="stepper_increase">زيادة</string>
+    <string name="stepper_decrease">إنقاص</string>
 
     <string name="settings_download">تنزيل</string>
     <string name="settings_download_retry">إعادة المحاولة</string>

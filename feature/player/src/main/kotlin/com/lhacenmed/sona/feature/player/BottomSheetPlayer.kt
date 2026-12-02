@@ -2,10 +2,7 @@ package com.lhacenmed.sona.feature.player
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,8 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.component.LaunchMiniPlayerRise
 import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.launchEntrance
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -123,7 +122,7 @@ internal fun BottomSheetPlayer(
         }
     }
 
-    val dismissedBound = QueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+    val dismissedBound = QueuePeekHeight + bottomSystemBarHeight
 
     val queueSheetState =
         rememberBottomSheetState(
@@ -285,7 +284,7 @@ internal fun BottomSheetPlayer(
         if (track != null && trackLyrics != null) {
             val artistsById by viewModel.artistsById.collectAsState()
             val creditedArtists = remember(track, artistsById) { track.artistIds.mapNotNull(artistsById::get) }
-            val titleActions = rememberPlayerTitleActions(track, creditedArtists, state, onGoToAlbum, onGoToArtist)
+            val titleActions = rememberPlayerTitleActions(track, creditedArtists, onGoToAlbum, onGoToArtist)
             val onMenuClick = { menuTrack = track }
 
             playerStyle.ExpandedPlayer(
@@ -303,7 +302,6 @@ internal fun BottomSheetPlayer(
                 lyrics = lyrics,
                 lyricsPreview = if (!appearance.showsLyricsPreview) null else { previewModifier ->
                     LyricsPreview(
-                        track = track,
                         lyrics = trackLyrics,
                         positionMsProvider = viewModel::currentPositionMs,
                         sliderPositionProvider = { sliderPosition },
@@ -316,17 +314,11 @@ internal fun BottomSheetPlayer(
                 },
                 onMenuClick = onMenuClick,
                 onCollapse = state::collapseSoft,
-                // Collapsed on the way, as going to the album or the artist is.
-                onOpenEqualizer = {
-                    state.collapseSoft()
-                    onOpenEqualizer()
-                },
-                onOpenPlayingFrom = onGoToPlayingFrom?.let { goToPlayingFrom ->
-                    {
-                        state.collapseSoft()
-                        goToPlayingFrom(playback.parent)
-                    }
-                },
+                // Nothing the player opens collapses it first: a screen opens over it, as the browser does, so the
+                // player is left as it was beneath, without a slide down into the screen's opening. Only arriving at a
+                // tab of the library, beneath the player, collapses it - see PlayerOverlay's collapseKey.
+                onOpenEqualizer = onOpenEqualizer,
+                onOpenPlayingFrom = onGoToPlayingFrom?.let { goToPlayingFrom -> { goToPlayingFrom(playback.parent) } },
                 viewModel = viewModel,
                 onSliderValueChange = onSliderValueChange,
                 onSliderValueChangeFinished = onSliderValueChangeFinished,

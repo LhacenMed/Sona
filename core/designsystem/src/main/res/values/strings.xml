@@ -95,6 +95,8 @@
     <string name="list_row_more_options">More options</string>
     <string name="list_row_reorder">Reorder</string>
     <string name="list_row_pinned">Pinned</string>
+    <string name="stepper_increase">Increase</string>
+    <string name="stepper_decrease">Decrease</string>
 
     <!-- A settings row's download, and a recent search - see SettingsItems -->
     <string name="settings_download">Download</string>

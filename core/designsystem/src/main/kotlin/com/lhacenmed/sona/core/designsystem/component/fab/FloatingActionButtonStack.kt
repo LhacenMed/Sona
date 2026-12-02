@@ -6,11 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -39,6 +36,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.lhacenmed.sona.core.designsystem.component.LaunchMiniPlayerRise
 import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.launchEntrance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -223,7 +221,7 @@ fun FloatingActionButtonStack(content: @Composable () -> Unit) {
     val stack = remember { FloatingActionButtonStackState() }
     // Handed over as they are composed: the window overlay is composed above the player that provides them.
     stack.playerSheet = LocalPlayerSheetHeight.current
-    stack.navigationBarHeight = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+    stack.navigationBarHeight = bottomSystemBarHeight
     CompositionLocalProvider(
         LocalFloatingActionButtonStack provides stack,
         LocalScreenLists provides stack.screenLists,

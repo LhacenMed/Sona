@@ -10,7 +10,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.feature.video.PlayerText
 import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
@@ -181,12 +181,12 @@ internal fun PanelChoiceRow(
             .clip(RoundedCornerShape(VideoPlayerTokens.PanelRowCornerRadius))
             .semantics { selected = isChosen }
             // Felt once, as what the long press does says so - the app's toast - rather than also as the press is held.
-            .combinedClickable(
-                role = Role.RadioButton,
-                onLongClickLabel = longClickLabel,
-                onLongClick = onLongClick,
-                hapticFeedbackEnabled = false,
+            .pressable(
                 onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = longClickLabel,
+                role = Role.RadioButton,
+                hapticOnLongClick = false,
             )
             .padding(horizontal = 10.dp),
     ) {

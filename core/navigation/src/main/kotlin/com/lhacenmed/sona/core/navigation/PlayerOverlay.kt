@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
  * library's playback; over any other, the library's, showing nothing of the folder's.
  *
  * [expandsPlayer] opens the full player over [content] - on its first frame where there is a track to show by
- * then - see [IntentNavigator.arriveAt].
+ * then - see [IntentNavigator.arriveAt]. Each new [collapseKey] collapses an open player: the activity arrived at
+ * something beneath it, as a library tab asked for is, rather than opening a screen over it.
  */
 interface PlayerOverlay {
+    // No default values: Compose compiles one here and its implementation in another module to methods that do not match.
     @Composable
-    fun Content(isPrivate: Boolean, expandsPlayer: Boolean, content: @Composable () -> Unit)
+    fun Content(isPrivate: Boolean, expandsPlayer: Boolean, collapseKey: Any?, content: @Composable () -> Unit)
 }

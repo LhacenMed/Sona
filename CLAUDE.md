@@ -16,6 +16,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | Buttons at the foot of a dialog or sheet | `actionButton` in `SonaActionButtonGroup` | `TextButton` in a `Row` |
 | Dialog | `SonaDialog`; `SonaConfirmationDialog` to confirm an operation | `AlertDialog` |
 | Selecting rows | `SelectionState` with `selectAllAction` and `toTopBarSelection`, `SonaListRow` or `Modifier.selectableRow`, `rememberDragSelection` | a checkbox or a delete button per row |
+| Something tapped and also held for more | `Modifier.pressable` - a press moved away does neither | `combinedClickable` |
 | Where a browser is | `SonaPathBar` | a title showing the path |
 | A list of rows | `SonaListRow`, in `section` where they are grouped | a hand-made `Row` |
 | A settings-style row | `core/designsystem/.../component/settings/SettingsItems.kt`, in a `SettingsList` | a hand-made `ListItem` |

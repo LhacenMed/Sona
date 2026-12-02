@@ -1,10 +1,8 @@
 package com.lhacenmed.sona.feature.player
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.component.SonaMarquee
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Track
 import kotlinx.coroutines.withTimeoutOrNull
@@ -49,7 +48,6 @@ internal class PlayerTitleActions(
 internal fun rememberPlayerTitleActions(
     track: Track,
     creditedArtists: List<Artist>,
-    state: BottomSheetState,
     onGoToAlbum: ((Long) -> Unit)?,
     onGoToArtist: ((Long) -> Unit)?,
 ): PlayerTitleActions {
@@ -57,21 +55,12 @@ internal fun rememberPlayerTitleActions(
     val latestOnGoToAlbum by rememberUpdatedState(onGoToAlbum)
     val latestOnGoToArtist by rememberUpdatedState(onGoToArtist)
 
-    return remember(track, creditedArtists, state, context) {
+    return remember(track, creditedArtists, context) {
         PlayerTitleActions(
-            // A track with no album or artist to go to - a Private Folder item's - goes nowhere.
-            onTitleClick = {
-                latestOnGoToAlbum?.let { goToAlbum ->
-                    state.collapseSoft()
-                    goToAlbum(track.albumId)
-                }
-            },
-            onArtistClick = { artistId ->
-                latestOnGoToArtist?.let { goToArtist ->
-                    state.collapseSoft()
-                    goToArtist(artistId)
-                }
-            },
+            // A track with no album or artist to go to - a Private Folder item's - goes nowhere. The player is left as
+            // it is: the screen opens over it - see BottomSheetPlayer's onOpenPlayingFrom.
+            onTitleClick = { latestOnGoToAlbum?.invoke(track.albumId) },
+            onArtistClick = { artistId -> latestOnGoToArtist?.invoke(artistId) },
             creditedArtists = creditedArtists,
             onCopyTitle = { context.copyToClipboard(track.title, context.getString(R.string.player_copied_title)) },
             onCopyArtists = { context.copyToClipboard(track.artist, context.getString(R.string.player_copied_artist)) },
@@ -112,12 +101,7 @@ internal fun ClickableArtist(
     SonaMarquee(
         text = artist,
         modifier =
-            modifier.combinedClickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onClick,
-                onLongClick = onLongClick,
-            ),
+            modifier.pressable(onClick = onClick, onLongClick = onLongClick, indication = null),
     ) {
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         Text(

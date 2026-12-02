@@ -72,10 +72,11 @@ internal fun MiniPlayer(
             checked = playback.shuffleEnabled,
         )
         MiniPlayerButton.FAVORITE -> MiniPlayerAction(
-            icon = if (isFavorite) SonaIcons.Favorite else SonaIcons.FavoriteBorder,
+            icon = favoriteIcon(isFavorite),
             label = stringResource(R.string.player_like),
             onClick = viewModel::onToggleFavorite.takeIf { canFavorite },
             checked = isFavorite,
+            fills = true,
         )
     }
 

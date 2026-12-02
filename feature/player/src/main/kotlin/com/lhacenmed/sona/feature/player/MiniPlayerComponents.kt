@@ -302,11 +302,12 @@ internal fun SwipeableMiniPlayerBox(
                         )
                     },
         ) {
-            content(offsetXAnimatable.value)
-
+            // Under the player, never over it: shown only in the room the swipe opens between it and the screen's edge.
             if (canSkip && skipArm > 0f && offsetXAnimatable.value != 0f) {
                 SwipeSkipIndicator(offset = offsetXAnimatable::value, arm = skipArm)
             }
+
+            content(offsetXAnimatable.value)
         }
     }
 }
@@ -469,6 +470,8 @@ internal class MiniPlayerAction(
     val onClick: (() -> Unit)?,
     /** For a toggle - the favourite - whether it is on. */
     val checked: Boolean? = null,
+    /** Whether this is the favourite, whose heart fills - see [FavoriteGlyph]. */
+    val fills: Boolean = false,
 )
 
 /**
@@ -518,7 +521,13 @@ private fun MiniPlayerControls(
             iconSize = 20.dp,
             containerColor = colors.secondaryButtonContainer,
             edge = ContainerEdge.End,
-        )
+        ) { modifier ->
+            if (action.fills) {
+                FavoriteGlyph(action.checked == true, action.label, modifier)
+            } else {
+                Icon(imageVector = action.icon, contentDescription = action.label, modifier = modifier)
+            }
+        }
     }
 }
 

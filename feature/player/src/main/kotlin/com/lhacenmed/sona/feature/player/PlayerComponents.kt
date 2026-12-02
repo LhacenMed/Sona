@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
+import com.lhacenmed.sona.core.designsystem.component.pressable
 import com.lhacenmed.sona.core.designsystem.component.rememberFollowingSliderState
 import com.lhacenmed.sona.core.designsystem.component.SonaMarquee
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -91,13 +91,7 @@ internal fun PlayerTitleSection(
         SonaMarquee(
             text = title,
             modifier =
-                Modifier.combinedClickable(
-                    enabled = true,
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = titleActions.onTitleClick,
-                    onLongClick = titleActions.onCopyTitle,
-                ),
+                Modifier.pressable(onClick = titleActions.onTitleClick, onLongClick = titleActions.onCopyTitle, indication = null),
         ) {
             PlayerTitleText(
                 title = title,

@@ -2,6 +2,17 @@
 
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.core.designsystem.component.pressable
+import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.annotation.StringRes
+import com.lhacenmed.sona.core.model.UnknownNames
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.lhacenmed.sona.core.designsystem.R as DesignR
@@ -23,7 +34,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -753,25 +763,63 @@ internal fun LyricsLine(
     }
 }
 
-/** Looks for [track]'s missing lyrics on the web again - once Sona may change its file. */
+/**
+ * The ways to find lyrics not found: looked for again - which writes them into the file, so whatever Android asks before a
+ * file is changed is asked first - and, where the app offers it, the web searched for them in its own browser - see
+ * [LocalLyricsWebSearch]. One group of buttons, answering each other's presses.
+ */
 @Composable
-internal fun FindLyricsButton(
+internal fun FindLyricsButtons(
     track: Track,
     lyricsViewModel: LyricsViewModel,
     modifier: Modifier = Modifier,
 ) {
     val requestFileChange = rememberFileChangeRequest(onGranted = { lyricsViewModel.findLyrics(track) })
-    FilledTonalButton(
-        onClick = { requestFileChange(listOf(track)) },
-        shapes = buttonPressShapes(),
-        modifier = modifier,
+    val searchWeb = LocalLyricsWebSearch.current
+    val webQuery = stringResource(R.string.player_lyrics_web_query, track.lyricsSearchName())
+    ButtonGroup(
+        overflowIndicator = {},
+        // Halves of one width, as Play and Shuffle are: a label too long for its half is cut short, never wrapped.
+        modifier = modifier.fillMaxWidth(),
+        expandedRatio = SonaComponentStyle.PressedExpandedRatio,
+        horizontalArrangement = Arrangement.spacedBy(SonaComponentStyle.ItemSpacing),
     ) {
-        Text(
-            text = stringResource(R.string.player_lyrics_search),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        lyricsSearchButton(SonaIcons.Search, R.string.player_lyrics_search) { requestFileChange(listOf(track)) }
+        if (searchWeb != null) lyricsSearchButton(SonaIcons.Language, R.string.player_lyrics_search_web) { searchWeb(webQuery) }
     }
 }
+
+/** One of [FindLyricsButtons]' buttons: [icon] beside its label, widening as it is pressed. */
+private fun ButtonGroupScope.lyricsSearchButton(icon: ImageVector, @StringRes labelRes: Int, onClick: () -> Unit) = customItem(
+    buttonGroupContent = {
+        val interactionSource = remember { MutableInteractionSource() }
+        FilledTonalButton(
+            onClick = onClick,
+            shapes = buttonPressShapes(),
+            interactionSource = interactionSource,
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            modifier = Modifier
+                .weight(1f)
+                .animateWidth(interactionSource),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(
+                text = stringResource(labelRes),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    },
+    menuContent = {},
+)
+
+/** Where the web is searched for lyrics not found - the app's browser - or null where it is not offered: a Private Folder item's. */
+internal val LocalLyricsWebSearch = staticCompositionLocalOf<((query: String) -> Unit)?> { null }
+
+/** What the web is searched for [this] song's lyrics by: its artist and title - the title alone, for an artist unknown. */
+private fun Track.lyricsSearchName(): String = if (artist == UnknownNames.ARTIST) title else "$artist $title"
 
 // ──────────────────────────────────────────────────────────────────────
 // Main Composable
@@ -926,7 +974,7 @@ internal fun LyricsV2(
                             color = textColor.copy(alpha = 0.6f),
                             textAlign = TextAlign.Center,
                         )
-                        FindLyricsButton(
+                        FindLyricsButtons(
                             track = track,
                             lyricsViewModel = lyricsViewModel,
                             modifier = Modifier.padding(top = 16.dp),
@@ -977,7 +1025,7 @@ internal fun LyricsV2(
                                 Modifier
                             }
                         } else {
-                            Modifier.combinedClickable(
+                            Modifier.pressable(
                                 onClick = {
                                     if (isSelectionModeActive) {
                                         if (isSelected) {
