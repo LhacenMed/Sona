@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_notification_title">Volviendo a escanear tu biblioteca</string>
+    <string name="scan_step_reading_media_store">Leyendo tu música…</string>
+    <string name="scan_step_searching_storage">Buscando archivos nuevos en el almacenamiento…</string>
+    <string name="scan_step_reading_tags">Leyendo archivos nuevos · %1$d de %2$d</string>
+    <string name="scan_step_saving">Guardando tu biblioteca…</string>
+    <string name="scan_done">Biblioteca escaneada de nuevo</string>
+    <string name="scan_failed">No se pudo volver a escanear la biblioteca</string>
+</resources>

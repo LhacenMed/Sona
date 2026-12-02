@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notification_title">Haciendo copia de seguridad</string>
+    <string name="restore_notification_title">Restaurando</string>
+    <string name="backup_notification_resume">Reanudar</string>
+    <string name="backup_failed_title">Error en la copia de seguridad</string>
+    <string name="restore_failed_title">Error al restaurar</string>
+    <string name="backup_failed_drive_access">Google Drive está desconectado. Vuelve a conectarlo en Copia de seguridad y restauración.</string>
+    <string name="backup_paused_title">Copia de seguridad en pausa</string>
+    <string name="backup_paused_text">Reanúdala para seguir donde se detuvo</string>
+    <string name="backup_step_checking_files">Comprobando la música y los videos</string>
+    <string name="backup_step_reading_library">Leyendo la biblioteca y los ajustes</string>
+    <string name="backup_step_checking_last_backup">Comprobando la última copia de seguridad</string>
+    <string name="backup_step_uploading_files">Subiendo la música y los videos</string>
+    <string name="backup_step_saving_on_device">Guardando la copia en este dispositivo</string>
+    <string name="backup_step_saving_to_drive">Guardando la copia en Google Drive</string>
+    <string name="backup_step_cleaning_drive">Limpiando Google Drive</string>
+    <string name="restore_step_reading_backup">Leyendo la copia de seguridad</string>
+    <string name="restore_step_finding_files">Buscando la música y los videos</string>
+    <string name="restore_step_restoring_library">Restaurando la biblioteca y los ajustes</string>
+    <string name="restore_step_downloading_files">Descargando la música y los videos</string>
+    <string name="restore_step_adding_files">Añadiendo la música y los videos a la biblioteca</string>
+    <string name="backup_progress_count">%1$s · %2$s de %3$s</string>
+    <string name="backup_progress_transfer">%1$s de %2$s · %3$s/s</string>
+    <string name="backup_progress_percent">%1$s %%</string>
+    <string name="restore_file_access_needed">Permite que Sona gestione los archivos y vuelve a restaurar</string>
+</resources>

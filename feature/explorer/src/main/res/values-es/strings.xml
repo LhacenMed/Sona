@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explorer_all_folders">Todas las carpetas</string>
+    <string name="explorer_internal_storage">Almacenamiento interno</string>
+    <string name="explorer_section_folders">Carpetas</string>
+    <string name="explorer_section_music">Música</string>
+    <string name="explorer_section_videos">Videos</string>
+    <string name="explorer_pick">Elegir</string>
+    <string name="explorer_unpick">No elegir</string>
+    <string name="explorer_deselect_all">Deseleccionar todo</string>
+    <string name="explorer_empty_title">No hay nada aquí</string>
+    <string name="explorer_empty_message">Esta carpeta no tiene música ni videos.</string>
+    <plurals name="explorer_files">
+        <item quantity="one">%d archivo</item>
+        <item quantity="many">%d archivos</item>
+        <item quantity="other">%d archivos</item>
+    </plurals>
+</resources>

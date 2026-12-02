@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Sona</string>
+    <string name="quick_play_shortcut_shuffle_short">Aleatorio</string>
+    <string name="quick_play_shortcut_shuffle_long">Todo en aleatorio</string>
+    <string name="quick_play_shortcut_play_short">Reproducir</string>
+    <string name="quick_play_shortcut_play_long">Reproducir todo</string>
+    <string name="widget_description">Canciones elegidas cada día para escuchar sin complicarte</string>
+    <string name="widget_nothing_playing">No se está reproduciendo nada</string>
+    <string name="widget_mini_player_label">Mini reproductor</string>
+    <string name="widget_preview_subtitle">Pon música</string>
+    <string name="widget_preview_time">0:00</string>
+    <string name="widget_mini_player_description">La canción en reproducción, con reproducir y saltar, en una sola fila</string>
+    <string name="app_settings">Ajustes</string>
+    <string name="track_popup_failed">No se puede reproducir este archivo</string>
+    <string name="storage_access_title">Permitir el acceso a tus archivos</string>
+    <string name="storage_access_message">Sona crea tu biblioteca con la música y los videos de este dispositivo, y los edita, mueve y elimina cuando se lo pides. Android concede este permiso en su propia página de ajustes.</string>
+</resources>

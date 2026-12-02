@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_new_available">Nueva actualización disponible</string>
+    <string name="update_notes_unavailable">No hay notas de la versión</string>
+    <string name="update_action">Actualizar</string>
+    <string name="update_variant">Variante</string>
+    <string name="update_variant_recommended">Recomendada</string>
+    <string name="update_variant_unsupported">No compatible</string>
+    <string name="update_download_title">Sona %1$s</string>
+    <string name="update_download_title_artifact">Sona Artifact %1$s</string>
+    <string name="update_download_progress">%1$d %%</string>
+    <string name="update_download_size">%1$s / %2$s</string>
+    <string name="update_download_speed">%1$s/s</string>
+    <string name="update_downloaded">Descargada y lista para instalar.</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_failed_title">Error al actualizar</string>
+    <string name="update_no_apk">Esta versión no tiene descarga para este dispositivo.</string>
+    <string name="update_offline">Sin conexión a Internet. Conéctate a Internet para descargar la actualización.</string>
+    <string name="update_download_damaged">La descarga estaba incompleta o dañada. Inténtalo de nuevo.</string>
+    <string name="update_install_failed">No se pudo instalar la actualización.</string>
+    <string name="update_download_invalid">El archivo descargado no es una actualización que este dispositivo pueda instalar.</string>
+    <string name="update_connecting">Conectando…</string>
+    <string name="update_notif_title">Descargando actualización</string>
+    <string name="update_notif_ready">Actualización descargada: toca para instalar</string>
+    <string name="update_notification_title">Nueva actualización disponible</string>
+    <string name="update_notification_text">La versión %1$s está disponible</string>
+    <string name="update_notification_download">Descargar</string>
+    <string name="update_notification_ready_text">La versión %1$s está descargada y lista para instalar</string>
+    <string name="update_download_failed">Error en la descarga: %1$s</string>
+    <string name="update_variant_universal">Universal</string>
+</resources>

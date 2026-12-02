@@ -1,0 +1,11 @@
+<resources>
+    <string name="playback_action_add_favorite">Añadir a favoritos</string>
+    <string name="playback_action_remove_favorite">Quitar de favoritos</string>
+    <string name="playback_action_shuffle_on">Aleatorio activado</string>
+    <string name="playback_action_shuffle_off">Aleatorio desactivado</string>
+    <string name="playback_action_repeat_off">Repetición desactivada</string>
+    <string name="playback_action_repeat_one">Repetir la canción actual</string>
+    <string name="playback_action_repeat_all">Repetir la cola</string>
+    <string name="playback_action_repeat_one_stop">Detener después de la canción actual</string>
+    <string name="vault_display_title">Carpeta privada</string>
+</resources>

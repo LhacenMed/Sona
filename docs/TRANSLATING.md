@@ -56,22 +56,23 @@ so every language can say "1 song" and "5 songs" its own way.
 
 ## Terms
 
-One thing has one name in every language, as in English (see `CLAUDE.md`, Words). The Arabic terms in use:
+One thing has one name in every language, as in English (see `CLAUDE.md`, Words). The terms in use:
 
-| English | Arabic |
-| --- | --- |
-| song | أغنية |
-| video | فيديو |
-| item | عنصر |
-| playlist | قائمة تشغيل |
-| queue | قائمة الانتظار |
-| lyrics | الكلمات |
-| Private Folder | المجلد الخاص |
-| Delete | حذف |
-| Remove | إزالة |
-| Clear | مسح |
-| backup | نسخة احتياطية |
-| restore | استعادة |
-| download | تنزيل |
+| English | Arabic | Spanish |
+| --- | --- | --- |
+| song | أغنية | canción |
+| video | فيديو | video |
+| item | عنصر | elemento |
+| playlist | قائمة تشغيل | lista de reproducción |
+| queue | قائمة الانتظار | cola |
+| lyrics | الكلمات | letra |
+| Private Folder | المجلد الخاص | Carpeta privada |
+| Delete | حذف | Eliminar |
+| Remove | إزالة | Quitar |
+| Clear | مسح | Borrar |
+| backup | نسخة احتياطية | copia de seguridad |
+| restore | استعادة | restaurar |
+| download | تنزيل | descarga |
 
 Arabic counts use all six plural forms: `zero`, `one`, `two`, `few`, `many` and `other`.
+Spanish counts use `one`, `many` and `other`, and it speaks to the user as `tú`.

@@ -1,0 +1,18 @@
+<resources>
+    <string name="feedback_title">Enviar comentarios</string>
+    <string name="feedback_intro">¿Algo no funciona, es demasiado pequeño o confuso? ¿O tienes una idea para mejorar Sona? Cuéntanoslo con tus palabras.</string>
+    <string name="feedback_message_hint">Por ejemplo: los botones del reproductor son demasiado pequeños para tocarlos</string>
+    <string name="feedback_add_media">Añadir capturas o videos</string>
+    <string name="feedback_include_diagnostics">Incluir los datos del teléfono y el registro de la app</string>
+    <string name="feedback_include_diagnostics_summary">Ayuda a encontrar el problema: %1$s</string>
+    <string name="feedback_send">Enviar</string>
+    <string name="feedback_send_with">Enviar comentarios con</string>
+    <string name="feedback_no_email_app">No hay ninguna app de correo para enviarlos. Prueba a publicarlos en GitHub.</string>
+    <string name="feedback_post_on_github">Publicar en GitHub</string>
+    <string name="feedback_github_note">Público, con una cuenta de GitHub. Añade tus capturas en la página que se abre.</string>
+    <string name="feedback_crash_title">Sona dejó de funcionar</string>
+    <string name="feedback_crash_message">Se cerró inesperadamente la última vez que estuvo abierta. ¿Quieres avisarnos? Basta un toque: los detalles se añaden solos.</string>
+    <string name="feedback_crash_not_now">Ahora no</string>
+    <string name="feedback_crash_report">Informar</string>
+    <string name="feedback_crash_message_prefill">Sona se cerró inesperadamente.</string>
+</resources>
