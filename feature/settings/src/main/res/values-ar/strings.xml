@@ -303,6 +303,8 @@
     <string name="fast_scroll_touch_area_wide">واسعة</string>
     <string name="pull_to_refresh_title">السحب للتحديث</string>
     <string name="pull_to_refresh_summary">اسحب قائمة في المكتبة إلى الأسفل بعد أعلاها لإعادة فحص موسيقاك</string>
+    <string name="tips_title">النصائح</string>
+    <string name="tips_summary">نصائح سريعة حول الميزات أثناء استخدامك Sona</string>
     <string name="behavior_playing_section">التشغيل</string>
     <string name="play_from_library_title">عند التشغيل من المكتبة</string>
     <string name="play_from_all_tracks">التشغيل من كل الأغاني</string>

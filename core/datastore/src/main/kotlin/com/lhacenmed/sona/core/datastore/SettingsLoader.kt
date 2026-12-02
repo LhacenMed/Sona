@@ -33,6 +33,7 @@ class SettingsLoader @Inject constructor(
     private val downloadSettings: DownloadSettings,
     private val settingsSearchHistory: SettingsSearchHistory,
     private val onboardingSettings: OnboardingSettings,
+    private val tipSettings: TipSettings,
 ) {
     suspend fun load() {
         librarySettings.awaitLoaded()
@@ -51,5 +52,6 @@ class SettingsLoader @Inject constructor(
         downloadSettings.awaitLoaded()
         settingsSearchHistory.awaitLoaded()
         onboardingSettings.awaitLoaded()
+        tipSettings.awaitLoaded()
     }
 }

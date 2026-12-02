@@ -7,6 +7,7 @@ import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.EffectSettings
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
+import com.lhacenmed.sona.core.datastore.TipSettings
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -22,6 +23,7 @@ class BehaviorSettingsViewModel @Inject constructor(
     private val effectSettings: EffectSettings,
     private val playbackSettings: PlaybackSettings,
     private val repository: LibraryRepository,
+    private val tipSettings: TipSettings,
 ) : ViewModel() {
 
     val blockScreenshots: StateFlow<Boolean> = effectSettings.blockScreenshots.flow
@@ -61,5 +63,12 @@ class BehaviorSettingsViewModel @Inject constructor(
 
     fun setPullToRefreshEnabled(enabled: Boolean) {
         viewModelScope.launch { librarySettings.setPullToRefreshEnabled(enabled) }
+    }
+
+    val areTipsOn: StateFlow<Boolean> = tipSettings.isOn.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), tipSettings.isOn.value)
+
+    fun setTipsOn(on: Boolean) {
+        viewModelScope.launch { tipSettings.setOn(on) }
     }
 }

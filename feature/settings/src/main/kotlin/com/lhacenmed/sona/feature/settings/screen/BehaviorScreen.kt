@@ -35,6 +35,7 @@ data object BehaviorScreen : Screen {
         val fastScrollTouchArea by viewModel.fastScrollTouchArea.collectAsStateWithLifecycle()
         val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
         val pullToRefreshEnabled by viewModel.pullToRefreshEnabled.collectAsStateWithLifecycle()
+        val areTipsOn by viewModel.areTipsOn.collectAsStateWithLifecycle()
         val pausesListenHistory by viewModel.pausesListenHistory.collectAsStateWithLifecycle()
         val blockScreenshots by viewModel.blockScreenshots.collectAsStateWithLifecycle()
         var isClearingListenHistory by rememberSaveable { mutableStateOf(false) }
@@ -57,6 +58,12 @@ data object BehaviorScreen : Screen {
                     summary = stringResource(R.string.pull_to_refresh_summary),
                     checked = pullToRefreshEnabled,
                     onCheckedChange = viewModel::setPullToRefreshEnabled,
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.tips_title),
+                    summary = stringResource(R.string.tips_summary),
+                    checked = areTipsOn,
+                    onCheckedChange = viewModel::setTipsOn,
                 )
             }
 

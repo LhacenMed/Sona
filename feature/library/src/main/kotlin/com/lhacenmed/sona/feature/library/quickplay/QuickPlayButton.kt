@@ -11,6 +11,7 @@ import com.lhacenmed.sona.core.designsystem.component.fab.FloatingActionButtonMe
 import com.lhacenmed.sona.core.designsystem.component.fab.FloatingActionButtonMenuContent
 import com.lhacenmed.sona.core.designsystem.component.fab.SonaFloatingActionButtonMenu
 import com.lhacenmed.sona.core.designsystem.component.icon
+import com.lhacenmed.sona.core.designsystem.component.tip.Tip
 import com.lhacenmed.sona.core.designsystem.component.titleRes
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.BuiltInList
@@ -106,6 +107,7 @@ internal fun QuickPlayButton(
                     onClick = onChooseOther,
                 ),
             ),
+            tip = Tip.QUICK_PLAY_HOLD,
         )
     }
 }

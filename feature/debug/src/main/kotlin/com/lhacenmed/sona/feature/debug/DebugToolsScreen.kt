@@ -56,6 +56,12 @@ data object DebugToolsScreen : Screen {
                 icon = SonaIcons.RestartAlt,
                 onClick = viewModel::showSetupAgain,
             )
+            SettingsActionItem(
+                title = "Reset tips",
+                summary = "Restart the app with every tip due again",
+                icon = SonaIcons.Lightbulb,
+                onClick = viewModel::resetTips,
+            )
         }
     }
 }

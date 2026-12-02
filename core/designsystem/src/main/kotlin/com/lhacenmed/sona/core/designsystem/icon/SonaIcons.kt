@@ -146,6 +146,7 @@ object SonaIcons {
     val LibraryAdd: ImageVector by icon { Glyphs.LibraryAdd }
     val LibraryMusic: ImageVector by icon { Glyphs.LibraryMusic }
     val LightMode: ImageVector by icon { Glyphs.LightMode }
+    val Lightbulb: ImageVector by icon { Glyphs.Lightbulb }
     val Link: ImageVector by icon { Glyphs.Link }
     val LinkOff: ImageVector by icon { Glyphs.LinkOff }
     val Lock: ImageVector by icon { Glyphs.Lock }

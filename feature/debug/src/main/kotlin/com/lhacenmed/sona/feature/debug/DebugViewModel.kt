@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.datastore.OnboardingSettings
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.ScanSettings
+import com.lhacenmed.sona.core.datastore.TipSettings
 import com.lhacenmed.sona.feature.backup.BackupSettings
 import com.lhacenmed.sona.core.datastore.BackupFolderSettings
 import com.lhacenmed.sona.feature.debug.database.DatabaseInspector
@@ -30,6 +31,7 @@ internal class DebugViewModel @Inject constructor(
     val backupSettings: BackupSettings,
     val backupFolderSettings: BackupFolderSettings,
     private val onboardingSettings: OnboardingSettings,
+    private val tipSettings: TipSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -37,8 +39,20 @@ internal class DebugViewModel @Inject constructor(
     fun showSetupAgain() {
         viewModelScope.launch {
             onboardingSettings.restart()
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return@launch
-            context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            restartApp()
         }
+    }
+
+    /** Every tip due again, and the app started over to show them, as it opens. */
+    fun resetTips() {
+        viewModelScope.launch {
+            tipSettings.reset()
+            restartApp()
+        }
+    }
+
+    private fun restartApp() {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 }

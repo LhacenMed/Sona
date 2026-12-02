@@ -57,6 +57,10 @@ import com.lhacenmed.sona.core.designsystem.theme.LocalIsRounded
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.pressedCornerRadius
 import com.lhacenmed.sona.core.designsystem.theme.rememberPressFraction
+import com.lhacenmed.sona.core.designsystem.component.tip.HoldTips
+import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
+import com.lhacenmed.sona.core.designsystem.component.tip.Tip
+import com.lhacenmed.sona.core.designsystem.component.tip.tipAnchor
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /** The corners it rests with: the medium FAB's. */
@@ -88,7 +92,7 @@ class FloatingActionButtonMenuChoice(
 /**
  * What a screen's FAB is at this moment: its [icon], what it does at a tap - [onClick] - and the [choices] its
  * long press opens. [visible] is whether the screen has it showing right now; hidden, it gives up its place in
- * the stack, which closes the gap under it.
+ * the stack, which closes the gap under it. [tip], where it has one, is shown on it while it shows with its menu closed.
  */
 class FloatingActionButtonMenuContent(
     val icon: ImageVector,
@@ -96,6 +100,7 @@ class FloatingActionButtonMenuContent(
     val visible: Boolean,
     val onClick: () -> Unit,
     val choices: List<FloatingActionButtonMenuChoice>,
+    val tip: Tip? = null,
 )
 
 /**
@@ -171,11 +176,15 @@ internal fun BoxScope.PrimaryButtonMenu(
     LaunchedEffect(isVisible) { if (!isVisible) button.expanded = false }
 
     val haptics by rememberUpdatedState(LocalHapticFeedback.current)
+    val tipGuide = LocalTipGuide.current
     // Remembered, so the long press is not started over whenever the button is drawn again.
-    val openMenu = remember(button) {
+    val openMenu = remember(button, tipGuide) {
         {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             button.expanded = true
+            // Its tip done: the hold it tells of.
+            latestContent.tip?.let { tipGuide?.done(it) }
+            Unit
         }
     }
     val openLabel = stringResource(R.string.fab_menu_open)
@@ -207,6 +216,7 @@ internal fun BoxScope.PrimaryButtonMenu(
                 },
                 modifier = Modifier
                     .semantics { if (!expanded) onLongClick(label = openLabel) { openMenu(); true } }
+                    .then(content.tip?.let { Modifier.tipAnchor(it, available = isVisible && !expanded) } ?: Modifier)
                     .animateFloatingActionButton(visible = isVisible, alignment = Alignment.Center)
                     .then(if (expanded) Modifier else Modifier.longPress(interactionSource, openMenu)),
                 contentAlignment = Alignment.TopEnd,
@@ -255,6 +265,8 @@ private fun MenuScrim(expanded: Boolean, closeLabel: String, onClose: () -> Unit
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "scrimOpacity",
     )
+    // No tip over an open menu: the next waits until it is closed.
+    if (expanded) HoldTips()
     if (opacity == 0f) return
     val currentOnClose by rememberUpdatedState(onClose)
     Box(

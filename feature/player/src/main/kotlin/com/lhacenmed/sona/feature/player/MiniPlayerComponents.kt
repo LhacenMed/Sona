@@ -31,6 +31,12 @@ import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.mutableStateOf
+import com.lhacenmed.sona.core.designsystem.component.tip.Tip
+import com.lhacenmed.sona.core.designsystem.component.tip.rememberTipDone
+import com.lhacenmed.sona.core.designsystem.component.tip.tipAnchor
+import kotlinx.coroutines.delay
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -147,6 +153,12 @@ private fun miniPlayerSwipePull(offset: Float, width: Float, canSkip: Boolean): 
         rubberBandPull(offset, 0f, width * HeldSwipeStretchFraction) / SkipSwipeFollow
     }
 
+/** How far towards the skip its tip's nudge takes the player - see [SwipeableMiniPlayerBox] - short of arming it. */
+private const val TipPeekFraction = 0.6f
+private const val TipPeekMillis = 480
+private const val TipPeekHoldMillis = 400L
+private const val TipPeekRestMillis = 200L
+
 /** The skip a swipe offers, drawn in the room it opens beside the player. */
 private val SkipIndicatorSize = 40.dp
 private val SkipIndicatorIconSize = 20.dp
@@ -156,11 +168,15 @@ private val SkipIndicatorRingWidth = 2.5.dp
  * The mini player under a sideways swipe: held by [miniPlayerSwipeOffset] whatever the swipe can do, and - where it
  * [canSkip] - skipping to the previous or next track once let go past the arm, or flung, with [SwipeSkipIndicator] in the
  * room it opens saying which, and how near.
+ *
+ * Where it [canSkip] while [isAtRest] - collapsed, with a track - it is where the swipe's tip shows: the player nudged a
+ * way towards the next track and back, then towards the previous, the indicator coming and going as a real swipe has it.
  */
 @Composable
 internal fun SwipeableMiniPlayerBox(
     // Off - the switch, or the seek bar holding the player - the swipe stretches the player but skips nothing.
     canSkip: Boolean,
+    isAtRest: Boolean,
     onSwipeToPrevious: () -> Unit,
     onSwipeToNext: () -> Unit,
     coroutineScope: CoroutineScope,
@@ -180,6 +196,22 @@ internal fun SwipeableMiniPlayerBox(
     // Read by the gesture handler as it runs, so it always measures against the player's current width.
     var playerWidth by remember { mutableIntStateOf(0) }
     val skipArm = playerWidth * SwipeArmFraction
+    // A finger on the player: the tip's nudge, caught, leaves the player to it rather than settling under it.
+    var isDragged by remember { mutableStateOf(false) }
+    val onSwipeTipDone = rememberTipDone(Tip.MINI_PLAYER_SWIPE)
+    val tipNudge: suspend () -> Unit = {
+        try {
+            // Towards the next track, then the previous - left to right in every language, as the queue runs.
+            for (direction in floatArrayOf(-1f, 1f)) {
+                delay(TipPeekRestMillis)
+                offsetXAnimatable.animateTo(direction * skipArm * TipPeekFraction, tween(TipPeekMillis, easing = FastOutSlowInEasing))
+                delay(TipPeekHoldMillis)
+                offsetXAnimatable.animateTo(0f, tween(TipPeekMillis, easing = FastOutSlowInEasing))
+            }
+        } finally {
+            if (!isDragged && offsetXAnimatable.value != 0f) coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
+        }
+    }
 
     Box(
         modifier =
@@ -196,6 +228,7 @@ internal fun SwipeableMiniPlayerBox(
                     .height(MiniPlayerHeight)
                     .padding(horizontal = MiniPlayerHorizontalPadding)
                     .onSizeChanged { playerWidth = it.width }
+                    .tipAnchor(Tip.MINI_PLAYER_SWIPE, available = canSkip && isAtRest, demo = tipNudge)
                     .pointerInput(canSkip) {
                         // Where this gesture has put the player, and how fast it is moving. Held here rather
                         // than read back from the animation, whose snaps are launched and may not have landed
@@ -211,6 +244,7 @@ internal fun SwipeableMiniPlayerBox(
                         fun tick() = view.performSonaHaptic(HapticFeedbackConstants.CLOCK_TICK)
 
                         fun settle() {
+                            isDragged = false
                             coroutineScope.launch {
                                 offsetXAnimatable.animateTo(targetValue = 0f, animationSpec = animationSpec)
                             }
@@ -218,6 +252,9 @@ internal fun SwipeableMiniPlayerBox(
 
                         detectHorizontalDragGestures(
                             onDragStart = {
+                                isDragged = true
+                                // Its tip done: a swipe at all shows the player moves, whether it goes on to skip or not.
+                                onSwipeTipDone()
                                 // Taken up where a settle still under way has it, so a grab never jumps.
                                 dragOffset = offsetXAnimatable.value
                                 dragPull = miniPlayerSwipePull(dragOffset, playerWidth.toFloat(), canSkip)

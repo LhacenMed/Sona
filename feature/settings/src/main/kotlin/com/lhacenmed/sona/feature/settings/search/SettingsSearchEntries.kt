@@ -207,6 +207,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(LibraryR.string.library_tabs_title, R.string.library_tabs_summary),
         row(R.string.fast_scroll_touch_area_title),
         row(R.string.pull_to_refresh_title, R.string.pull_to_refresh_summary),
+        row(R.string.tips_title, R.string.tips_summary),
     ) + section(
         R.string.behavior_playing_section,
         row(R.string.play_from_library_title),

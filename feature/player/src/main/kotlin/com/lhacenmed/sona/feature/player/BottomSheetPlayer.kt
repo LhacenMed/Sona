@@ -268,6 +268,7 @@ internal fun BottomSheetPlayer(
                         action = action,
                     )
                 },
+                isAtRest = state.isCollapsed,
             )
             }
         },

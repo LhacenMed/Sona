@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import com.lhacenmed.sona.core.designsystem.component.tip.HoldTips
+import com.lhacenmed.sona.core.designsystem.component.tip.TipLayer
 
 private typealias OverlayContent = @Composable BoxScope.() -> Unit
 
@@ -49,6 +51,8 @@ fun WindowOverlayHost(content: @Composable () -> Unit) {
         Box(modifier = Modifier.fillMaxSize()) {
             overlays.forEach { overlay -> key(overlay) { overlay.value(this) } }
         }
+        // Over everything the window lays down, so a tip can light any of it.
+        TipLayer()
     }
 }
 
@@ -78,6 +82,7 @@ fun WindowOverlay(content: @Composable BoxScope.() -> Unit) {
  */
 @Composable
 fun WindowTouchBlocker() {
+    HoldTips()
     WindowOverlay {
         Box(modifier = Modifier.fillMaxSize().consumeEveryTouch())
     }
@@ -94,6 +99,7 @@ private const val BusyScrimAlpha = 0.32f
  */
 @Composable
 fun WindowBusyOverlay(isBusy: Boolean) {
+    if (isBusy) HoldTips()
     val busy = rememberUpdatedState(isBusy)
     WindowOverlay {
         AnimatedVisibility(

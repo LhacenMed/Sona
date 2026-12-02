@@ -153,4 +153,7 @@
     <string name="action_allow">سماح</string>
     <string name="action_undo">تراجع</string>
     <string name="action_copy">نسخ</string>
+    <string name="tip_got_it">فهمت</string>
+    <string name="tip_quick_play_hold">اضغط مطولًا لاختيار ما يُشغَّل</string>
+    <string name="tip_mini_player_swipe">اسحب للتخطي</string>
 </resources>

@@ -162,4 +162,7 @@
     <string name="action_allow">Allow</string>
     <string name="action_undo">Undo</string>
     <string name="action_copy">Copy</string>
+    <string name="tip_got_it">Got it</string>
+    <string name="tip_quick_play_hold">Hold to choose what plays</string>
+    <string name="tip_mini_player_swipe">Swipe to skip</string>
 </resources>

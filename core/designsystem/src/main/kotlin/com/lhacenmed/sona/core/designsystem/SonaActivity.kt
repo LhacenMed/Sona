@@ -12,9 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.compositionContext
@@ -27,6 +29,9 @@ import com.lhacenmed.sona.core.designsystem.effect.isHighRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.rememberSupportedHighestFps
 import com.lhacenmed.sona.core.designsystem.gesture.holdClaimedFingers
 import com.lhacenmed.sona.core.designsystem.motion.ProvideRubberBandOverscroll
+import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
+import com.lhacenmed.sona.core.designsystem.component.tip.TipGuide
+import com.lhacenmed.sona.core.designsystem.component.tip.tipTouches
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -101,11 +106,15 @@ abstract class SonaActivity : AppCompatActivity() {
             SideEffect {
                 if (isSecure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
+            // The window's tips - see TipCoach - told of every touch, so one never shows in the middle of something.
+            val tipGuide = remember { TipGuide() }
             ProvideSonaHaptics {
                 ProvideRubberBandOverscroll {
-                    // Passing the window's constraints on as they are, so the content is laid out as if
-                    // it were the root.
-                    Box(modifier = Modifier.holdClaimedFingers(), propagateMinConstraints = true) { content() }
+                    CompositionLocalProvider(LocalTipGuide provides tipGuide) {
+                        // Passing the window's constraints on as they are, so the content is laid out as if
+                        // it were the root.
+                        Box(modifier = Modifier.tipTouches(tipGuide).holdClaimedFingers(), propagateMinConstraints = true) { content() }
+                    }
                 }
             }
         }

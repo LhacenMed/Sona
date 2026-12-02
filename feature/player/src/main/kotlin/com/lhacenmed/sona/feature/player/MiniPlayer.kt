@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.absoluteOffset
  * Given a [seekBar] - while the screen beneath asks for it, see `ShowMiniPlayerSeekBar` - it shows where the
  * track is and a slider to move through it in place of the names, at the same height, and holds still under
  * the finger rather than swiping to another track.
+ *
+ * [isAtRest] while the sheet stands collapsed, so its swipe's tip shows only on a player fully in view.
  */
 @Composable
 internal fun MiniPlayer(
@@ -46,6 +48,7 @@ internal fun MiniPlayer(
     appearance: PlayerAppearance,
     viewModel: PlayerViewModel,
     seekBar: MiniPlayerSeekBarState?,
+    isAtRest: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -78,6 +81,7 @@ internal fun MiniPlayer(
 
     SwipeableMiniPlayerBox(
         canSkip = appearance.swipeToChangeTrack && seekBar == null,
+        isAtRest = isAtRest && track != null,
         onSwipeToPrevious = viewModel::onSkipToPreviousTrack,
         onSwipeToNext = viewModel::onSkipNext,
         coroutineScope = coroutineScope,
