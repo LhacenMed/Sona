@@ -42,27 +42,27 @@
                 </group>
 
                 <group
-                    android:scaleX="6.095"
-                    android:scaleY="6.095"
-                    android:translateX="96.76"
-                    android:translateY="86.4">
+                    android:scaleX="0.5333"
+                    android:scaleY="0.5333"
+                    android:translateX="75.73"
+                    android:translateY="75.73">
                     <path
                         android:fillColor="?attr/colorOnPrimaryContainer"
                         android:pathData="@string/sona_mark_note_path" />
                 </group>
 
                 <group
-                    android:scaleX="6.095"
-                    android:scaleY="6.095"
-                    android:translateX="96.76"
-                    android:translateY="86.4">
+                    android:scaleX="0.5333"
+                    android:scaleY="0.5333"
+                    android:translateX="75.73"
+                    android:translateY="75.73">
                     <clip-path android:pathData="@string/sona_mark_note_path" />
                     <path
                         android:name="placeholder"
                         android:fillColor="@android:color/transparent"
                         android:pathData="@string/sona_mark_note_path"
                         android:strokeColor="?attr/colorPrimaryContainer"
-                        android:strokeWidth="7.2"
+                        android:strokeWidth="116"
                         android:strokeLineCap="round"
                         android:strokeLineJoin="round" />
                 </group>
@@ -72,10 +72,10 @@
                     see-through, before it fills out, and once it has, the faint copy over it changes nothing.
                 -->
                 <group
-                    android:scaleX="6.095"
-                    android:scaleY="6.095"
-                    android:translateX="96.76"
-                    android:translateY="86.4">
+                    android:scaleX="0.5333"
+                    android:scaleY="0.5333"
+                    android:translateX="75.73"
+                    android:translateY="75.73">
                     <path
                         android:fillAlpha="0.32"
                         android:fillColor="?attr/colorOnPrimaryContainer"
@@ -125,7 +125,7 @@
                     android:interpolator="@interpolator/m3_sys_motion_easing_emphasized_decelerate"
                     android:propertyName="strokeWidth"
                     android:startOffset="150"
-                    android:valueFrom="7.2"
+                    android:valueFrom="116"
                     android:valueTo="0"
                     android:valueType="floatType"
                     tools:ignore="PrivateResource" />
