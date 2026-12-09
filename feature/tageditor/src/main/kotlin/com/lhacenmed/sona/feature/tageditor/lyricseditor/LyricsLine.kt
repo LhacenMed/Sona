@@ -3,6 +3,7 @@ package com.lhacenmed.sona.feature.tageditor.lyricseditor
 import androidx.compose.runtime.Immutable
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
 import com.lhacenmed.sona.feature.tageditor.lyrics.LyricsText
+import com.lhacenmed.sona.feature.tageditor.lyrics.LyricsTiming
 import java.util.Locale
 
 /** One line of lyrics as the editor holds it: the time into the track it is sung at, and its words. */
@@ -20,18 +21,20 @@ private val InfoTag = Regex("""^\[[A-Za-z#]+:.*]$""")
 /**
  * [raw] - lyrics from the store, the clipboard, a file or the web - as the editor's lines, in time order: each timed
  * line at its time, once for each time it is stamped with, and every untimed one at the start, keeping the order
- * it is sung in - as plain lyrics pasted in are, waiting to be timed. Null where [raw] holds no lyrics.
+ * it is sung in - as plain lyrics pasted in are, waiting to be timed. A blank line - where only music plays - is a line as
+ * any other, but between timed ones, where it is only the file's spacing. Null where [raw] holds no lyrics.
  *
  * Lines are what the editor times, so lyrics timed word by word keep their lines' times and lose their words'.
  */
 internal fun lyricsLinesOf(raw: String, nextId: () -> Long): List<LyricsLine>? {
     // As a file holds them: TTML and QRC become LRC, and LRC and plain text stay as they are.
-    val lyrics = LyricsText.of(raw)?.text ?: return null
-    return lyrics.lines()
+    val lyrics = LyricsText.of(raw) ?: return null
+    val isPlain = lyrics.timing == LyricsTiming.NONE
+    return lyrics.text.lines()
         .flatMap { line ->
             val trimmed = line.trim()
             LyricsUtils.parseSyncedLine(trimmed)?.map { LyricsLine(nextId(), it.time, it.text) }
-                ?: if (trimmed.isEmpty() || InfoTag.matches(trimmed)) emptyList() else listOf(LyricsLine(nextId(), 0L, trimmed))
+                ?: if ((trimmed.isEmpty() && !isPlain) || InfoTag.matches(trimmed)) emptyList() else listOf(LyricsLine(nextId(), 0L, trimmed))
         }
         .sortedBy { it.timeMs }
         .takeIf { it.isNotEmpty() }
@@ -39,11 +42,12 @@ internal fun lyricsLinesOf(raw: String, nextId: () -> Long): List<LyricsLine>? {
 
 /**
  * [lines] as lyrics are kept: LRC, each line at its time, in time order - or, while not one of them is timed yet,
- * plain lines, which show as lyrics that do not follow the song rather than as every line at once.
+ * plain lines, which show as lyrics that do not follow the song rather than as every line at once. Lines all blank are
+ * timed even so: plain, they would be nothing - a file keeps no lyrics of spaces - and timed, a song with no words.
  */
 internal fun lyricsTextOf(lines: List<LyricsLine>): String {
     val ordered = lines.sortedBy { it.timeMs }
-    if (ordered.all { it.timeMs == 0L }) return ordered.joinToString("\n") { it.text }
+    if (ordered.all { it.timeMs == 0L } && ordered.any { it.text.isNotBlank() }) return ordered.joinToString("\n") { it.text }
     return ordered.joinToString("\n") { "[${lrcTimeOf(it.timeMs)}]${it.text}" }
 }
 

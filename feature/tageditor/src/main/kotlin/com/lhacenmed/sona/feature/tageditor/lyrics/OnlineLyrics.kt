@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.tageditor.lyrics
 
+import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
 import com.lhacenmed.sona.feature.tageditor.net.attempt
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +66,11 @@ internal object OnlineLyrics {
         sources.forEach { source ->
             launch(Dispatchers.IO) {
                 attempt { source.fetchAll(query) }.orEmpty()
-                    .mapNotNull { found -> LyricsText.of(found.text)?.let { FoundLyrics(it, source.name, found.durationMs) } }
+                    .mapNotNull { found ->
+                        // Lyrics found are words to show: a source's timing with none is nothing found.
+                        LyricsText.of(found.text)?.takeIf { LyricsUtils.hasMeaningfulLyricsContent(it.text) }
+                            ?.let { FoundLyrics(it, source.name, found.durationMs) }
+                    }
                     .distinctBy { it.lyrics.text }
                     .forEach { send(it) }
             }
