@@ -2,6 +2,7 @@ package com.lhacenmed.sona.core.downloader
 
 import android.content.Context
 import android.os.Build
+import android.os.Process
 import android.text.format.Formatter
 import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
@@ -107,9 +108,10 @@ private const val RuntimeVersion = BuildConfig.RUNTIME_VERSION
  * here, once, by whoever downloads. The programs that run them are in the app, for Android runs no program an app
  * downloads; the rest is what they read and load, which may come from anywhere.
  *
- * Only this device's processor's share of each library is fetched - read straight out of youtubedl-android's archives on
- * Maven Central, the version the app's programs came from, every file checked against the archive's own checksum. Kept
- * under that version's name, where an update of the app leaves it: downloaded again only once the app moves to another.
+ * Only the share of each library for the processor the app runs as is fetched - read straight out of youtubedl-android's
+ * archives on Maven Central, the version the app's programs came from, every file checked against the archive's own
+ * checksum. Kept under that version's name, where an update of the app leaves it: downloaded again only once the app
+ * moves to another.
  */
 @Singleton
 class DownloaderRuntime @Inject constructor(
@@ -117,7 +119,10 @@ class DownloaderRuntime @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val home = File(context.noBackupFilesDir, "downloader")
-    private val abi = Build.SUPPORTED_ABIS.first()
+    // The processor the app runs as, not the device's first: a 32-bit APK on a 64-bit phone runs as 32-bit, and its
+    // programs load only 32-bit libraries - "libandroid-support.so is 64-bit instead of 32-bit" otherwise.
+    private val abi = (if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS)
+        .firstOrNull() ?: Build.SUPPORTED_ABIS.first()
     private val versionDir = File(home, "$RuntimeVersion-$abi")
     private val installedMark = File(versionDir, ".installed")
 
