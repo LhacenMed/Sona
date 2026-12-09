@@ -239,7 +239,7 @@ internal fun rememberLyricsDirection(
         val lineDirections =
             entries.mapNotNull { entry ->
                 val isShownRomanized =
-                    style.showsRomanizationOnly && style.romanization.isEnabled &&
+                    style.showsRomanizationOnly && style.romanization.isEnabled && entry.translatedText == null &&
                         (
                             providedRomanizedTextForEntry(entry, style.romanization) != null ||
                                 shouldRomanizeLyricsLine(entry.text, style.romanization)
@@ -389,7 +389,6 @@ internal fun LyricsLine(
 ) {
     val inactiveAlpha = 0.35f
     val isSynced = timeline.isSynced
-    val entriesWithWords = timeline.entries
     val currentLineIndex = playhead.lineIndex
     val playbackPositionMs = playhead.lyricsPositionMs
     val isManualScrolling = neighbours == NeighbourLines.Browsed
@@ -482,12 +481,8 @@ internal fun LyricsLine(
                         .padding(
                             start = LyricsLineHorizontalPadding,
                             end = LyricsLineHorizontalPadding,
-                            top =
-                                if (index == 0 || (index == 1 && entriesWithWords[0] == HEAD_LYRICS_ENTRY)) {
-                                    0.dp
-                                } else {
-                                    (lyricsLineSpacing * 8).dp
-                                },
+                            // As much above as below, the first line too, so every line stands centred where it is held.
+                            top = (lyricsLineSpacing * 8).dp,
                             bottom = (lyricsLineSpacing * 8).dp,
                         ).then(
                             if (lyricsLineBlur) {
@@ -620,8 +615,9 @@ internal fun LyricsLine(
     // Background vocal detection
     val isAllBackground = item.words?.all { it.isBackground || it.text.isBlank() } == true
 
+    // A translated line is shown with its translation, never romanized.
     val romanizedText =
-        if (style.romanization.isEnabled) {
+        if (style.romanization.isEnabled && item.translatedText == null) {
             val value by item.romanizedTextFlow.collectAsStateWithLifecycle()
             value
         } else {
@@ -629,6 +625,8 @@ internal fun LyricsLine(
         }
     // Shown by its romanization alone, that is the line - read, laid out and sung as it is.
     val shownRomanization = romanizedText.takeIf { style.showsRomanizationOnly }
+    // Where the romanization goes above the line: the translation, or the romanization.
+    val supplementaryText = item.translatedText ?: romanizedText
     val shownText = remember(item, shownRomanization) { shownRomanization ?: item.sungText() }
     // A line reads in its own direction; one with none, in the lyrics'.
     val lineLayoutDirection =
@@ -661,14 +659,8 @@ internal fun LyricsLine(
                     ).padding(
                         start = if (isAllBackground) LyricsLineHorizontalPadding * 2 else LyricsLineHorizontalPadding,
                         end = LyricsLineHorizontalPadding,
-                        top =
-                            if (index == 0 ||
-                                (index == 1 && entriesWithWords[0] == HEAD_LYRICS_ENTRY)
-                            ) {
-                                0.dp
-                            } else {
-                                (lyricsLineSpacing * 8).dp
-                            },
+                        // As much above as below, the first line too, so every line stands centred where it is held.
+                        top = (lyricsLineSpacing * 8).dp,
                         bottom = (lyricsLineSpacing * 8).dp,
                     ).then(
                         if (lyricsLineBlur) {
@@ -688,7 +680,7 @@ internal fun LyricsLine(
                     }.then(interaction),
             horizontalAlignment = horizontalAlignment,
         ) {
-            if (romanizedText != null && shownRomanization == null && !isSingleLine) {
+            if (supplementaryText != null && shownRomanization == null && !isSingleLine) {
                 val supplementaryBaseTextStyle = MaterialTheme.typography.bodyMedium
                 val supplementaryTextStyle =
                     remember(supplementaryBaseTextStyle, lyricsTextSize, isAllBackground) {
@@ -700,7 +692,7 @@ internal fun LyricsLine(
                         )
                     }
                 Text(
-                    text = romanizedText,
+                    text = supplementaryText,
                     style = supplementaryTextStyle,
                     color = textColor.copy(alpha = if (isActive) 0.76f else 0.42f),
                     textAlign = textAlign,

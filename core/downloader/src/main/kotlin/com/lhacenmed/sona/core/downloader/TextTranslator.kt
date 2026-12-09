@@ -5,16 +5,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 
 /** The most text one translation request carries - well within what the endpoint takes. */
 private const val MaxBatchChars = 4_000
+
+/** Chrome's own translator's endpoint: it answers each text sent apart - see [translationsOf]. */
+private val TranslateUrl = "https://translate.googleapis.com/translate_a/t?client=dict-chrome-ex&sl=auto".toHttpUrl()
+
+/** How long a refused request waits before it is asked again. */
+private const val RetryDelayMs = 1_500L
 
 /** How many requests are under way at once: a film's subtitles go in a few at a time, rather than one after another. */
 private const val ConcurrentRequests = 4
@@ -48,21 +56,21 @@ object TextTranslator {
             .flatMap { it ?: return@coroutineScope null }
     }
 
-    /** [lines] translated into [language] - one request for them all, each line kept apart; null where the endpoint fails. */
-    private fun translated(lines: List<String>, language: String): List<String>? {
-        val request = Request.Builder()
-            .url("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=$language")
-            .post(FormBody.Builder().add("q", lines.joinToString("\n")).build())
-            .build()
-        val answer = runCatching {
-            client.newCall(request).execute().use { if (it.isSuccessful) it.body?.string() else null }
-        }.getOrNull() ?: return null
-        val texts = runCatching {
-            JSONArray(answer).optJSONArray(0)?.let { parts -> (0 until parts.length()).joinToString("") { parts.optJSONArray(it)?.optString(0).orEmpty() } }
-        }.getOrNull()?.split('\n')?.map(String::trim) ?: return null
-        // A line the endpoint ran into the next is asked for again, alone.
-        if (texts.size != lines.size) return lines.map { line -> if (lines.size == 1) return null else translated(listOf(line), language)?.single() ?: return null }
-        return texts
+    /**
+     * [lines] translated into [language] - one request for them all, each line its own text, so each comes back apart however
+     * it is translated; null where the endpoint fails. A refusal - too many asked at once - is asked again, once, a moment later.
+     */
+    private suspend fun translated(lines: List<String>, language: String): List<String>? {
+        val url = TranslateUrl.newBuilder().addQueryParameter("tl", language).build()
+        val body = FormBody.Builder().apply { lines.forEach { add("q", it) } }.build()
+        repeat(2) { attempt ->
+            if (attempt > 0) delay(RetryDelayMs)
+            val answer = runCatching {
+                client.newCall(Request.Builder().url(url).post(body).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
+            }.getOrNull()
+            if (answer != null) return translationsOf(answer, lines.size)
+        }
+        return null
     }
 
     private fun List<String>.chunkedByLength(): List<List<String>> = fold(mutableListOf(mutableListOf<String>())) { batches, line ->
@@ -71,3 +79,13 @@ object TextTranslator {
         batches
     }
 }
+
+/**
+ * The [count] texts translated in the endpoint's [answer], in the order sent: each `["texto", "en"]` - with the language it was
+ * told to be in - or a bare `"texto"` where it was told the language. Null where the answer is not that, or not of them all.
+ */
+internal fun translationsOf(answer: String, count: Int): List<String>? = runCatching {
+    val texts = JSONArray(answer)
+    if (texts.length() != count) return null
+    List(count) { texts.optJSONArray(it)?.getString(0) ?: texts.getString(it) }
+}.getOrNull()

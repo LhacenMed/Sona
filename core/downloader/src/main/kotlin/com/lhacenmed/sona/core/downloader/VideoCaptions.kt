@@ -78,11 +78,12 @@ internal suspend fun firstCaptionsIn(
     translate: suspend (List<CaptionLine>) -> List<CaptionLine>?,
     transcribe: (suspend () -> Transcript?)?,
 ): List<CaptionLine>? {
-    pageCodes.firstOrNull { primaryOf(it) == language }?.let(pageLines)?.let { return it }
+    (pageCodes.firstOrNull { comparable(it) == comparable(language) } ?: pageCodes.firstOrNull { isInLanguage(it, language) })
+        ?.let(pageLines)?.let { return it }
     val ownLines = own()?.takeIf { it.isNotEmpty() }
     ownLines?.let { translate(it) }?.let { return it }
     translationSource?.let(pageLines)?.let { translate(it) }?.let { return it }
     if (ownLines != null || pageCodes.isNotEmpty()) return null
     val transcript = transcribe?.invoke() ?: return null
-    return if (primaryOf(transcript.language) == language) transcript.lines else translate(transcript.lines)
+    return if (isInLanguage(transcript.language, language)) transcript.lines else translate(transcript.lines)
 }

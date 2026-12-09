@@ -39,4 +39,15 @@ class VideoCaptionsTest {
         // Its own failing to translate - offline - is no reason to transcribe it.
         assertNull(runBlocking { firstCaptionsIn("de", emptyList(), null, page::get, { lines("own") }, { null }, heard) })
     }
+
+    @Test
+    fun `captions match a language by its region or script only where one of them leaves it open`() {
+        assertEquals(true, isInLanguage("fr-FR", "fr"))
+        assertEquals(true, isInLanguage("pt", "pt-PT"))
+        assertEquals(true, isInLanguage("zh-Hans", "zh-hans"))
+        assertEquals(false, isInLanguage("zh-Hant", "zh-Hans"))
+        assertEquals(false, isInLanguage("en", "fr"))
+        // A script the page has no captions in is translated into, not taken from another script.
+        assertEquals(lines("[hello]"), captionsIn("zh-Hans", pageCodes = listOf("en"), translationSource = "en"))
+    }
 }

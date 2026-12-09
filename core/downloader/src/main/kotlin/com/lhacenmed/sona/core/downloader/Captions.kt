@@ -106,7 +106,7 @@ internal fun captionsToEmbed(made: List<String>, automatic: List<String>, wanted
 }
 
 /** [code] as it is compared: in lower case, its language by the code sites give it now. */
-private fun comparable(code: String): String {
+internal fun comparable(code: String): String {
     val lower = code.lowercase()
     val language = lower.substringBefore('-')
     return CurrentCodes[language]?.let { it + lower.removePrefix(language) } ?: lower
@@ -114,5 +114,13 @@ private fun comparable(code: String): String {
 
 /** The language [code] is of - "pt" of "pt-BR", "fr" of "fr-en". */
 internal fun primaryOf(code: String): String = comparable(code).substringBefore('-')
+
+/**
+ * Whether captions coded [code] are in [language]: the same code, or the same language where either leaves its region or
+ * script open - "fr-FR" for "fr", "pt" for "pt-PT" - but never "zh-Hant" for "zh-Hans".
+ */
+internal fun isInLanguage(code: String, language: String): Boolean =
+    comparable(code) == comparable(language) ||
+        (primaryOf(code) == primaryOf(language) && ('-' !in comparable(code) || '-' !in comparable(language)))
 
 internal fun JSONObject.keysOf(name: String): List<String> = optJSONObject(name)?.keys()?.asSequence()?.toList().orEmpty()

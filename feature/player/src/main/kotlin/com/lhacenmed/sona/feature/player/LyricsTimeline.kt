@@ -55,8 +55,11 @@ internal class LyricsTimeline(
     fun lineIndexAt(lyricsPositionMs: Long): Int = findCurrentLineIndex(entries, highlightPositionMs(lyricsPositionMs), 0L)
 
     companion object {
-        /** [lyrics] as a track's file holds them - blank where it holds none, which reads as no lines. */
-        fun parse(lyrics: String, durationMs: Long): LyricsTimeline {
+        /**
+         * [lyrics] as a track's file holds them - blank where it holds none, which reads as no lines - each line with its
+         * [translation], where the song has one.
+         */
+        fun parse(lyrics: String, durationMs: Long, translation: Map<String, String> = emptyMap()): LyricsTimeline {
             if (lyrics.isBlank()) return LyricsTimeline(emptyList(), isSynced = false, isWordSynced = false)
             val isWordSynced = isTtml(lyrics)
             val isSynced = isWordSynced || isLineSyncedLrc(lyrics)
@@ -66,6 +69,7 @@ internal class LyricsTimeline(
                     isSynced -> insertInstrumentalBreaks(parseLyrics(lyrics), durationMs.coerceAtLeast(0L))
                     else -> lyrics.lines().filter { it.isNotBlank() }.map { line -> LyricsEntry(time = -1L, text = line.trim()) }
                 }
+                    .map { entry -> translation[entry.text]?.let { entry.copy(translatedText = it) } ?: entry }
             val entries = if (parsed.isNotEmpty() && parsed.first().time >= 0) listOf(HEAD_LYRICS_ENTRY) + parsed else parsed
             return LyricsTimeline(entries, isSynced, isWordSynced)
         }
@@ -80,7 +84,7 @@ internal class LyricsTimeline(
 internal data class TrackLyrics(val timeline: LyricsTimeline?, val isFinding: Boolean)
 
 /**
- * [track]'s lyrics, romanized as the user has it. Keyed by the whole track, so they are read again as the library
+ * [track]'s lyrics, romanized as the user has it - or translated, where they had them translated. Keyed by the whole track, so they are read again as the library
  * reads it anew.
  */
 @Composable
@@ -91,7 +95,8 @@ internal fun rememberTrackLyrics(
 ): TrackLyrics {
     val lyrics by remember(track) { lyricsViewModel.lyrics(track) }.collectAsStateWithLifecycle(initialValue = null)
     val isFinding by remember(track) { lyricsViewModel.isFindingLyrics(track) }.collectAsStateWithLifecycle(initialValue = false)
-    val timeline = remember(lyrics, durationMs) { lyrics?.let { LyricsTimeline.parse(it, durationMs) } }
+    val translation by remember(track) { lyricsViewModel.translation(track) }.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val timeline = remember(lyrics, durationMs, translation) { lyrics?.let { LyricsTimeline.parse(it, durationMs, translation) } }
     val romanization = rememberLyricsStyle(lyricsViewModel).romanization
 
     LaunchedEffect(timeline, romanization) {
@@ -106,6 +111,11 @@ internal fun rememberTrackLyrics(
         }
 
         entries.forEach { entry ->
+            // A translated line is shown by its translation instead.
+            if (entry.translatedText != null) {
+                entry.romanizedTextFlow.value = null
+                return@forEach
+            }
             val providerRomanized = providedRomanizedTextForEntry(entry, romanization)
             if (providerRomanized != null) {
                 if (entry.romanizedTextFlow.value != providerRomanized) {

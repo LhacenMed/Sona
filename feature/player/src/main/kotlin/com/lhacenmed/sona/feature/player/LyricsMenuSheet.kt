@@ -48,6 +48,8 @@ internal fun LyricsMenuSheet(
     onEditLyrics: (() -> Unit)?,
     /** Null where there are none, or they may not be sent out - a Private Folder item's - which leaves Translate out. */
     onTranslateLyrics: ((language: String) -> Unit)?,
+    /** Null where the lyrics have no translation, which leaves Remove translation out. */
+    onRemoveTranslation: (() -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
     val openedForTrackId = rememberSaveable { track.id }
@@ -115,6 +117,16 @@ internal fun LyricsMenuSheet(
                     label = stringResource(DesignR.string.action_translate),
                     icon = SonaIcons.Translate,
                     onClick = { isPickingLanguage = true },
+                )
+            }
+            if (onRemoveTranslation != null) {
+                SonaOptionRow(
+                    label = stringResource(R.string.player_remove_translation),
+                    icon = SonaIcons.RemoveCircleOutline,
+                    onClick = {
+                        onRemoveTranslation()
+                        onDismissRequest()
+                    },
                 )
             }
             SonaOptionRow(

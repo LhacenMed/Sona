@@ -173,6 +173,10 @@ internal fun BottomSheetPlayer(
         isUserSeeking = false
     }
 
+    // Read once for the player's every view of them - its line, the lyrics it opens, their menu - so the menu opens on
+    // what is already read, at its full height, rather than growing as the rows that depend on them come in.
+    val trackLyrics = track?.let { rememberTrackLyrics(it, duration, lyricsViewModel) }
+
     BottomSheet(
         state = state,
         // A swipe up anywhere on the open player raises the queue, not only one begun on its bar - save over
@@ -271,8 +275,6 @@ internal fun BottomSheetPlayer(
             }
         },
     ) {
-        // Read once for the player's every view of them: its line, and the lyrics it opens.
-        val trackLyrics = track?.let { rememberTrackLyrics(it, duration, lyricsViewModel) }
 
         PlayerBackground(
             style = appearance.background,
@@ -385,10 +387,8 @@ internal fun BottomSheetPlayer(
         }
     }
 
-    // Here, where it outlasts the menu that asks it: Android answers once the menu has closed.
-    val translateLyrics = rememberLyricsTranslation(lyricsViewModel)
     if (track != null && lyrics.isMenuShown) {
-        val lyricsText by remember(track) { lyricsViewModel.lyrics(track) }.collectAsStateWithLifecycle(initialValue = "")
+        val entries = trackLyrics?.timeline?.entries.orEmpty()
         LyricsMenuSheet(
             track = track,
             isFavorite = uiState.isCurrentTrackFavorite,
@@ -405,7 +405,8 @@ internal fun BottomSheetPlayer(
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
             onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
             // Sent out to be translated only where its words may go online - as the web is searched for them.
-            onTranslateLyrics = if (lyricsText.isNotBlank() && LocalLyricsWebSearch.current != null) ({ language -> translateLyrics(track, language) }) else null,
+            onTranslateLyrics = if (entries.any { it.text.isNotBlank() } && LocalLyricsWebSearch.current != null) ({ language -> lyricsViewModel.translateLyrics(track, entries, language) }) else null,
+            onRemoveTranslation = if (entries.any { it.translatedText != null }) ({ lyricsViewModel.removeTranslation(track) }) else null,
             onDismissRequest = lyrics::hideMenu,
         )
     }

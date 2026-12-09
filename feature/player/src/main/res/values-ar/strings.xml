@@ -81,6 +81,7 @@
     <string name="player_max_selection_limit">يمكن تحديد %d سطر كحد أقصى</string>
     <string name="player_share_lyrics">مشاركة الكلمات</string>
     <string name="player_edit">تعديل الكلمات</string>
+    <string name="player_remove_translation">إزالة الترجمة</string>
     <string name="player_lyrics_sync_offset">إزاحة مزامنة الكلمات</string>
     <string name="player_lyrics_sync_offset_slider">شريط التمرير</string>
     <string name="player_lyrics_sync_offset_custom">مخصص</string>

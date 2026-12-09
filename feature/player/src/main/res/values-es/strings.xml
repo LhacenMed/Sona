@@ -65,6 +65,7 @@
     <string name="player_max_selection_limit">Se pueden seleccionar hasta %d líneas</string>
     <string name="player_share_lyrics">Compartir letra</string>
     <string name="player_edit">Editar letra</string>
+    <string name="player_remove_translation">Quitar traducción</string>
     <string name="player_lyrics_sync_offset">Ajuste de sincronización de la letra</string>
     <string name="player_lyrics_sync_offset_slider">Control deslizante</string>
     <string name="player_lyrics_sync_offset_custom">Personalizado</string>

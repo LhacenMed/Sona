@@ -26,6 +26,8 @@ data class LyricsEntry(
     val providerRomanizedText: String? = null,
     val providerRomanizedLanguage: String? = null,
     val romanizedTextFlow: MutableStateFlow<String?> = MutableStateFlow(null),
+    /** The line in the language the user had the song's lyrics translated into - shown where its romanization would be. */
+    val translatedText: String? = null,
 ) : Comparable<LyricsEntry> {
     override fun compareTo(other: LyricsEntry): Int = (time - other.time).toInt()
 }

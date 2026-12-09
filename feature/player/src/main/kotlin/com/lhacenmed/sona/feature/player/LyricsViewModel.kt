@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.lyrics.DictionaryState
 import com.lhacenmed.sona.core.data.lyrics.JapaneseDictionary
+import com.lhacenmed.sona.core.data.lyrics.LyricsEntry
+import com.lhacenmed.sona.core.data.lyrics.LyricsTranslations
 import com.lhacenmed.sona.core.datastore.LyricsSettings
 import com.lhacenmed.sona.core.datastore.Setting
 import com.lhacenmed.sona.core.model.Track
@@ -28,6 +30,7 @@ class LyricsViewModel @Inject constructor(
     japaneseDictionary: JapaneseDictionary,
     private val missingLyricsFinder: MissingLyricsFinder,
     private val lyricsTranslator: LyricsTranslator,
+    private val lyricsTranslations: LyricsTranslations,
 ) : ViewModel() {
 
     val lyricsClick: StateFlow<Boolean> = lyricsSettings.lyricsClick.state()
@@ -64,8 +67,15 @@ class LyricsViewModel @Inject constructor(
     /** Looks for [track]'s lyrics on the web again, as the user asks - once Sona may change its file. */
     fun findLyrics(track: Track) = missingLyricsFinder.findLyricsNow(track)
 
-    /** Writes [track]'s lyrics into its file in [language], every line at its time - once Sona may change its file. */
-    fun translateLyrics(track: Track, language: String) = lyricsTranslator.translate(track, language)
+    /** [track]'s lyrics translation, each line's words to theirs - empty where it has none. */
+    fun translation(track: Track): Flow<Map<String, String>> = lyricsTranslations.of(track.id)
+
+    /** Translates [track]'s lyrics - its [entries] - into [language], shown beside its lines; its file left as it is. */
+    fun translateLyrics(track: Track, entries: List<LyricsEntry>, language: String) =
+        lyricsTranslator.translate(track.id, entries.map { it.text }, language)
+
+    /** Takes [track]'s translation away, its lines romanized again as the user has them. */
+    fun removeTranslation(track: Track) = lyricsTranslator.remove(track.id)
 
     fun setShowLyricsPlayerControls(enabled: Boolean) {
         viewModelScope.launch { lyricsSettings.setShowLyricsPlayerControls(enabled) }
