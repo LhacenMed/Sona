@@ -7,7 +7,9 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.lhacenmed.sona.feature.update.notification.UpdateCheckWorker
 import java.util.concurrent.TimeUnit
@@ -47,18 +49,25 @@ object UpdateWork {
     /** Checks once, as soon as there is a connection - a new version pushed, see `UpdatePush`. */
     fun checkNow(context: Context) {
         val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(CHECK_NOW_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
     /**
-     * Delivers the newest update - on Wi-Fi, or any network that costs nothing, unless [usesMobileData]. One
-     * already queued or under way stands, as it delivers whatever is newest when it runs; [replacing] it is
-     * for a connection newly allowed or refused, which it must start again to follow.
+     * Delivers the newest update - on Wi-Fi, or any network that costs nothing, unless [usesMobileData] - expedited,
+     * so a phone short of memory does not end it first. One under way stands, as it delivers whatever is newest; one
+     * only waiting to try again starts now. [replacing] even one under way is for a connection newly allowed or
+     * refused, which it must start again to follow.
      */
     fun deliver(context: Context, usesMobileData: Boolean, replacing: Boolean = false) {
+        val workManager = WorkManager.getInstance(context)
+        val isUnderWay = runCatching {
+            workManager.getWorkInfosForUniqueWork(DELIVERY_WORK).get().any { it.state == WorkInfo.State.RUNNING }
+        }.getOrDefault(false)
         val request = OneTimeWorkRequestBuilder<UpdateDeliveryWorker>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(if (usesMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
@@ -66,9 +75,9 @@ object UpdateWork {
             )
             .setBackoffCriteria(BackoffPolicy.LINEAR, DeliveryRetryMinutes, TimeUnit.MINUTES)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        workManager.enqueueUniqueWork(
             DELIVERY_WORK,
-            if (replacing) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+            if (replacing || !isUnderWay) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request,
         )
     }

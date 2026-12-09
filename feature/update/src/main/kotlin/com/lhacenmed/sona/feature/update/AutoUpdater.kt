@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkQuery
 import com.lhacenmed.sona.core.common.lifecycle.isAppInForeground
 import com.lhacenmed.sona.feature.update.github.Release
+import com.lhacenmed.sona.feature.update.notification.UpdateCheckWorker
 import com.lhacenmed.sona.feature.update.notification.UpdateNotifier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -33,7 +34,8 @@ object AutoUpdater {
     private const val PREFS = "auto_updater"
     private const val KEY_LEFT_TO_USER_VERSION = "left_to_user_version"
     private const val KEY_NEEDS_USER = "needs_user"
-    private val UpdatePackage = AutoUpdater::class.java.name.substringBeforeLast('.') + "."
+    // Tagged with the worker's class name as it was enqueued - the same string however the release build renames it.
+    private val UpdateWorkTags = setOf(UpdateDeliveryWorker::class.java.name, UpdateCheckWorker::class.java.name)
 
     /**
      * [release]'s APK for the running build, staged: the one already there, or downloaded now. Null when it
@@ -97,8 +99,7 @@ object AutoUpdater {
     internal fun canInstall(context: Context): Flow<Boolean> {
         val isWorking = WorkManager.getInstance(context)
             .getWorkInfosFlow(WorkQuery.fromStates(WorkInfo.State.RUNNING))
-            // Every request is tagged with its worker's class: the update's own are this package's.
-            .map { running -> running.any { work -> work.tags.none { it.startsWith(UpdatePackage) } } }
+            .map { running -> running.any { work -> work.tags.none { it in UpdateWorkTags } } }
         return combine(isAppInForeground(), isWorking) { isForeground, isBusy -> !isForeground && !isBusy }
             .distinctUntilChanged()
     }
