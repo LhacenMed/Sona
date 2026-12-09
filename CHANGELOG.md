@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-09
+
+### Added
+
+- Redesign the app icon.
+- Show lines left blank as instrumental breaks.
+- Keep lyrics translations beside the lyrics, and find languages by name.
+- Learn taste from what is done to songs, and rank Your top and a Top sort by it.
+- Push new versions the moment they are published.
+
+### Fixed
+
+- Glide the seek bar, play on while scrubbing, and ignore edge swipes as taps.
+
 ## [1.10.0] - 2026-12-02
 
 ### Added
