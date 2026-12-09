@@ -9,9 +9,9 @@ package com.lhacenmed.sona.core.model
  */
 enum class AppFont {
     BRICOLAGE_GROTESQUE,
-    POPPINS_REGULAR,
     SYSTEM,
     INTER,
+    POPPINS_REGULAR,
     CUSTOM,
     ;
 
