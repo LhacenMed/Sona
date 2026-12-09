@@ -732,6 +732,8 @@ class PlaybackController @Inject constructor(
     }
 
     private suspend fun restoreSavedQueue(mediaController: MediaController) {
+        // Turned off, every opening starts with an empty queue.
+        if (!playbackSettings.restoresQueue.value) return
         val savedQueue = loadSavedQueue(queueItemDao, repository, storedParent) ?: return
         // Something started while it was being read is what the user asked for since.
         if (mediaController.mediaItemCount > 0) return

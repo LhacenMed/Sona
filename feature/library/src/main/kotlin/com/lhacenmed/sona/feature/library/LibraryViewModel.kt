@@ -334,13 +334,17 @@ class LibraryViewModel @Inject constructor(
 
     /** Starts playback of the whole tracks tab, beginning at [track] - searched or not: see [tabTracksOf]. */
     fun onTrackClick(track: Track) {
-        play(track, tabTracksOf(track), parent = null)
+        play(track, playedListOf(track, tracks.value), parent = null)
     }
 
     /** Starts playback of the whole Videos tab, beginning at [video] - searched or not: see [tabTracksOf]. */
     fun onVideoClick(video: Track) {
-        play(video, tabTracksOf(video), PlaybackParent.Videos)
+        play(video, playedListOf(video, videos.value), PlaybackParent.Videos)
     }
+
+    /** What [track] plays among: its whole tab, or - searched, where the user asked for it - only the [shown] songs found. */
+    private fun playedListOf(track: Track, shown: LibraryContent<Track>): List<Track> =
+        if (_searchQuery.value != null && librarySettings.playsShownList.value) shown.itemsOrEmpty else tabTracksOf(track)
 
     /** The whole tab [track] is on, which it plays among - see [LibraryRepository.tabTracksOf]. */
     fun tabTracksOf(track: Track): List<Track> = repository.tabTracksOf(track)

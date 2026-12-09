@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.stats
 
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,7 +127,8 @@ class StatsListViewModel @AssistedInject constructor(
     repository: LibraryRepository,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
-) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
+    librarySettings: LibrarySettings,
+) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     @AssistedFactory
     interface Factory {

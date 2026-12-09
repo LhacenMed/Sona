@@ -32,6 +32,16 @@ private val UNCOUNTED_PARENTS = stringSetPreferencesKey("uncounted_parents")
 private val COUNTS_VIDEOS_IN_MOST_PLAYED = booleanPreferencesKey("counts_videos_in_most_played")
 private val REPEAT_COUNT_TIMES = intPreferencesKey("repeat_count_times")
 private val REPEAT_COUNT_END = stringPreferencesKey("repeat_count_end")
+private val SKIPS_UNPLAYABLE = booleanPreferencesKey("skips_unplayable")
+private val RESTORES_QUEUE = booleanPreferencesKey("restores_queue")
+private val SKIPS_SILENCE = booleanPreferencesKey("skips_silence")
+private val AUDIO_OFFLOAD = booleanPreferencesKey("audio_offload")
+private val PAUSES_ON_MUTE = booleanPreferencesKey("pauses_on_mute")
+private val VOLUME_LEVELLING = stringPreferencesKey("volume_levelling")
+private val VOLUME_LEVELLING_PRE_AMP = intPreferencesKey("volume_levelling_pre_amp")
+private val CROSSFADE_SECONDS = intPreferencesKey("crossfade_seconds")
+private val BLUETOOTH_AUTOPLAY = booleanPreferencesKey("bluetooth_autoplay")
+private val SWAPS_SKIP_BUTTONS = booleanPreferencesKey("swaps_skip_buttons")
 
 /**
  * Audio-playback behavior settings (ported from Auxio's `PlaybackSettings`) plus restart-only
@@ -183,6 +193,86 @@ class PlaybackSettings @Inject constructor(
                 it[REPEAT_MODE] = RepeatMode.OFF.name
             }
         }
+    }
+
+    /** Whether a song that cannot be played is passed over for the next, rather than stopping playback. */
+    val skipsUnplayable: Setting<Boolean> = cache.setting { it[SKIPS_UNPLAYABLE] ?: true }
+
+    suspend fun setSkipsUnplayable(enabled: Boolean) {
+        dataStore.edit { it[SKIPS_UNPLAYABLE] = enabled }
+    }
+
+    /** Whether the queue left playing is put back as Sona opens. Off, it starts empty, and what was saved is dropped. */
+    val restoresQueue: Setting<Boolean> = cache.setting { it[RESTORES_QUEUE] ?: true }
+
+    suspend fun setRestoresQueue(enabled: Boolean) {
+        dataStore.edit { it[RESTORES_QUEUE] = enabled }
+    }
+
+    /** Whether silent stretches - a song's quiet lead-in and tail - are played through quickly. */
+    val skipsSilence: Setting<Boolean> = cache.setting { it[SKIPS_SILENCE] ?: false }
+
+    suspend fun setSkipsSilence(enabled: Boolean) {
+        dataStore.edit { it[SKIPS_SILENCE] = enabled }
+    }
+
+    /**
+     * Whether the device decodes songs in its own hardware, saving battery. Only while nothing reshapes the sound: the
+     * equalizer, volume levelling and crossfade all need the sound in the app's hands, so any of them on keeps it off.
+     */
+    val audioOffload: Setting<Boolean> = cache.setting { it[AUDIO_OFFLOAD] ?: false }
+
+    suspend fun setAudioOffload(enabled: Boolean) {
+        dataStore.edit { it[AUDIO_OFFLOAD] = enabled }
+    }
+
+    /** Whether turning the device's volume all the way down pauses, rather than playing on unheard. */
+    val pausesOnMute: Setting<Boolean> = cache.setting { it[PAUSES_ON_MUTE] ?: false }
+
+    suspend fun setPausesOnMute(enabled: Boolean) {
+        dataStore.edit { it[PAUSES_ON_MUTE] = enabled }
+    }
+
+    /** Which of a song's ReplayGain tags evens out its loudness - see [VolumeLevelling]. */
+    val volumeLevelling: Setting<VolumeLevelling> = cache.setting { preferences ->
+        preferences[VOLUME_LEVELLING]?.let { name -> runCatching { VolumeLevelling.valueOf(name) }.getOrNull() } ?: VolumeLevelling.OFF
+    }
+
+    suspend fun setVolumeLevelling(levelling: VolumeLevelling) {
+        dataStore.edit { it[VOLUME_LEVELLING] = levelling.name }
+    }
+
+    /** Decibels added to every levelled song, for those whose tags leave them quieter than wanted. */
+    val volumeLevellingPreAmp: Setting<Int> = cache.setting { (it[VOLUME_LEVELLING_PRE_AMP] ?: 0).coerceIn(PRE_AMP_RANGE) }
+
+    suspend fun setVolumeLevellingPreAmp(decibels: Int) {
+        dataStore.edit { it[VOLUME_LEVELLING_PRE_AMP] = decibels.coerceIn(PRE_AMP_RANGE) }
+    }
+
+    /** How many seconds one song fades into the next as it ends by itself - none, it simply follows. */
+    val crossfadeSeconds: Setting<Int> = cache.setting { (it[CROSSFADE_SECONDS] ?: 0).coerceIn(CROSSFADE_RANGE) }
+
+    suspend fun setCrossfadeSeconds(seconds: Int) {
+        dataStore.edit { it[CROSSFADE_SECONDS] = seconds.coerceIn(CROSSFADE_RANGE) }
+    }
+
+    /** Whether playback starts as Bluetooth headphones or a car's audio connect - [headsetAutoplay] is for wired ones. */
+    val bluetoothAutoplay: Setting<Boolean> = cache.setting { it[BLUETOOTH_AUTOPLAY] ?: false }
+
+    suspend fun setBluetoothAutoplay(enabled: Boolean) {
+        dataStore.edit { it[BLUETOOTH_AUTOPLAY] = enabled }
+    }
+
+    /** Whether headphones' next and previous buttons skip the other way - for earbuds whose sides are worn swapped. */
+    val swapsSkipButtons: Setting<Boolean> = cache.setting { it[SWAPS_SKIP_BUTTONS] ?: false }
+
+    suspend fun setSwapsSkipButtons(enabled: Boolean) {
+        dataStore.edit { it[SWAPS_SKIP_BUTTONS] = enabled }
+    }
+
+    companion object {
+        val PRE_AMP_RANGE = -15..15
+        val CROSSFADE_RANGE = 0..12
     }
 }
 

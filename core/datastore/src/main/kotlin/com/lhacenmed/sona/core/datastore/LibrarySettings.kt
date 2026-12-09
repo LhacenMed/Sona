@@ -43,6 +43,8 @@ private val AUTOMATIC_RELOADING = booleanPreferencesKey("automatic_reloading")
 
 private val FOLDER_VIEW = stringPreferencesKey("folder_view")
 private val PLAYLISTS_LAYOUT = stringPreferencesKey("playlists_layout")
+private val PLAYS_SHOWN_LIST = booleanPreferencesKey("plays_shown_list")
+private val DETAIL_PLAYS_ALL = booleanPreferencesKey("detail_plays_all")
 
 
 @Singleton
@@ -123,6 +125,23 @@ class LibrarySettings @Inject constructor(
 
     suspend fun setPullToRefreshEnabled(enabled: Boolean) {
         dataStore.edit { it[PULL_TO_REFRESH_ENABLED] = enabled }
+    }
+
+    /**
+     * Whether a song tapped in a searched library tab plays among the songs found, rather than the whole tab - the
+     * search otherwise only pointing it out.
+     */
+    val playsShownList: Setting<Boolean> = cache.setting { it[PLAYS_SHOWN_LIST] ?: false }
+
+    suspend fun setPlaysShownList(enabled: Boolean) {
+        dataStore.edit { it[PLAYS_SHOWN_LIST] = enabled }
+    }
+
+    /** Whether a song tapped in an album, artist or other collection plays among every song, rather than the collection's. */
+    val detailPlaysAll: Setting<Boolean> = cache.setting { it[DETAIL_PLAYS_ALL] ?: false }
+
+    suspend fun setDetailPlaysAll(enabled: Boolean) {
+        dataStore.edit { it[DETAIL_PLAYS_ALL] = enabled }
     }
 
     /**

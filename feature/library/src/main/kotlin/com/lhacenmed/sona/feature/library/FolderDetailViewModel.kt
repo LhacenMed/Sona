@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
@@ -29,7 +30,8 @@ class FolderDetailViewModel @AssistedInject constructor(
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
-) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
+    librarySettings: LibrarySettings,
+) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     @AssistedFactory
     interface Factory {

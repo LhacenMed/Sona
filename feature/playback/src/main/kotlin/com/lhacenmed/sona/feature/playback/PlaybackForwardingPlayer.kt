@@ -34,7 +34,21 @@ internal class PlaybackForwardingPlayer(
     private val settings: () -> Snapshot,
 ) : ForwardingPlayer(player) {
 
-    data class Snapshot(val rememberPause: Boolean, val rewindBeforeSkipBack: Boolean)
+    data class Snapshot(val rememberPause: Boolean, val rewindBeforeSkipBack: Boolean, val seekIncrementMs: Long = 10_000L)
+
+    // A headset's, a car's or a watch's seek buttons move by the one seek amount the video player's double taps do too.
+    override fun getSeekBackIncrement(): Long = settings().seekIncrementMs
+
+    override fun getSeekForwardIncrement(): Long = settings().seekIncrementMs
+
+    override fun seekBack() {
+        seekTo((currentPosition - settings().seekIncrementMs).coerceAtLeast(0L))
+    }
+
+    override fun seekForward() {
+        val target = currentPosition + settings().seekIncrementMs
+        seekTo(if (duration == C.TIME_UNSET) target else target.coerceAtMost(duration))
+    }
 
     override fun seekToPrevious() {
         val snapshot = settings()

@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
@@ -33,7 +34,8 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
-) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
+    librarySettings: LibrarySettings,
+) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     override val sort: SortControl = sortOrders.control(SortableList.PLAYLIST_TRACKS, playlistId.toString())
 
@@ -92,7 +94,8 @@ class RecentlyPlayedViewModel @Inject constructor(
     repository: LibraryRepository,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
-) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
+    librarySettings: LibrarySettings,
+) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     override val playbackParent: PlaybackParent = PlaybackParent.RecentlyPlayed
 
@@ -105,7 +108,8 @@ class MostPlayedViewModel @Inject constructor(
     repository: LibraryRepository,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
-) : TrackListDetailViewModel(playbackController, repository, continueWatching) {
+    librarySettings: LibrarySettings,
+) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     override val playbackParent: PlaybackParent = PlaybackParent.MostPlayed
 

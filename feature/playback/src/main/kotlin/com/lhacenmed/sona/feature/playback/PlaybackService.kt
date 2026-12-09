@@ -5,14 +5,21 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
+import androidx.media3.common.Tracks
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -22,6 +29,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -37,10 +45,13 @@ import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.taste.TasteShuffle
 import com.lhacenmed.sona.core.database.dao.QueueItemDao
+import com.lhacenmed.sona.core.datastore.EqualizerSettings
 import com.lhacenmed.sona.core.datastore.ImageSettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
 import com.lhacenmed.sona.core.datastore.ShuffleSettings
+import com.lhacenmed.sona.core.datastore.VideoSettings
 import com.lhacenmed.sona.core.downloader.LiveDownloads
+import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
 import dagger.hilt.android.AndroidEntryPoint
@@ -114,6 +125,12 @@ class PlaybackService : MediaSessionService() {
     lateinit var playbackController: PlaybackController
 
     @Inject
+    lateinit var videoSettings: VideoSettings
+
+    @Inject
+    lateinit var equalizerSettings: EqualizerSettings
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -124,6 +141,18 @@ class PlaybackService : MediaSessionService() {
     private lateinit var mediaSession: MediaSession
     private lateinit var playHistoryRecorder: PlayHistoryRecorder
     private lateinit var resumePositionRecorder: ResumePositionRecorder
+    private lateinit var crossfade: Crossfade
+    private lateinit var mediaSourceFactory: MediaSource.Factory
+
+    // The player's volume is the song's level - see levelledVolume - times how far a crossfade has faded it.
+    private var levelVolume = 1f
+    private var fadeVolume = 1f
+
+    // Unplayable songs passed over in a row: once every one in the queue has failed, playback stops rather than circling.
+    private var unplayableInARow = 0
+
+    // As ACTION_HEADSET_PLUG does, the callback is told of every device already connected as it is registered.
+    private var initialAudioDevicesHandled = false
 
     // Live-updated snapshots read synchronously from Player.Listener / the forwarding player -
     // DataStore is Flow/suspend-based, so runtime changes are mirrored into these volatile fields
@@ -142,6 +171,8 @@ class PlaybackService : MediaSessionService() {
     @Volatile private var isTrackHeld = false
 
     @Volatile private var headsetAutoplayEnabled = false
+    @Volatile private var bluetoothAutoplayEnabled = false
+    @Volatile private var swapsSkipButtons = false
 
     // Mirrored into a field because the notification is rebuilt synchronously and cannot suspend to
     // ask whether the playing track is a favorite.
@@ -179,6 +210,25 @@ class PlaybackService : MediaSessionService() {
             if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) repeatCounter.onPausedAtEnd()
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            levelVolume = levelOf(tracks)
+            applyVolume()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) unplayableInARow = 0
+        }
+
+        // A file gone, damaged or in a format nothing here decodes: on to the next, as Auxio does, unless the user would
+        // rather playback stopped there.
+        override fun onPlayerError(error: PlaybackException) {
+            if (!playbackSettings.skipsUnplayable.value || ++unplayableInARow >= exoPlayer.mediaItemCount) return
+            if (!exoPlayer.hasNextMediaItem()) return
+            exoPlayer.seekToNextMediaItem()
+            exoPlayer.prepare()
+            exoPlayer.play()
+        }
+
         // Whatever can change which track plays now or next.
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.containsAny(
@@ -192,6 +242,11 @@ class PlaybackService : MediaSessionService() {
             }
             // Whether there is a next - which the buttons' places follow - changes with the queue and the repeat mode.
             if (events.containsAny(Player.EVENT_AVAILABLE_COMMANDS_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) updateMediaButtons()
+            if (events.contains(Player.EVENT_DEVICE_VOLUME_CHANGED) && playbackSettings.pausesOnMute.value && player.isPlaying &&
+                (player.isDeviceMuted || player.deviceVolume == 0)
+            ) {
+                player.pause()
+            }
         }
     }
 
@@ -211,6 +266,17 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // Bluetooth headphones, earbuds or a car's audio connecting - no permission needed to hear of it this way, unlike
+    // Bluetooth's own broadcasts.
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+            val isFirst = !initialAudioDevicesHandled
+            initialAudioDevicesHandled = true
+            if (isFirst || !bluetoothAutoplayEnabled || exoPlayer.currentMediaItem == null || exoPlayer.isPlaying) return
+            if (addedDevices.any { it.isSink && it.type in BluetoothOutputs }) exoPlayer.play()
+        }
+    }
+
     // The queue about to be set on the player, which deals its shuffle order before it holds it.
     private var arrivingQueue: List<MediaItem>? = null
 
@@ -227,8 +293,7 @@ class PlaybackService : MediaSessionService() {
     private val headsetTaps = HeadsetTaps(serviceScope, ViewConfiguration.getDoubleTapTimeout().toLong()) { taps ->
         when (taps) {
             1 -> Util.handlePlayPauseButtonAction(forwardingPlayer)
-            2 -> if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT)) forwardingPlayer.seekToNext()
-            else -> if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS)) forwardingPlayer.seekToPrevious()
+            else -> skipFromHeadphones(towardsNext = (taps == 2) != swapsSkipButtons)
         }
     }
 
@@ -253,6 +318,10 @@ class PlaybackService : MediaSessionService() {
         ): Boolean {
             val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
             if (event.action != KeyEvent.ACTION_DOWN) return false
+            if (swapsSkipButtons && event.keyCode in SkipKeys) {
+                skipFromHeadphones(towardsNext = event.keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                return true
+            }
             val isCounted = event.isWiredHeadsetTap && event.repeatCount == 0 &&
                 controllerInfo.controllerVersion == MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION &&
                 exoPlayer.mediaItemCount > 0
@@ -380,8 +449,11 @@ class PlaybackService : MediaSessionService() {
         forwardingSettings = PlaybackForwardingPlayer.Snapshot(
             rememberPause = playbackSettings.rememberPause.value,
             rewindBeforeSkipBack = playbackSettings.rewindBeforeSkipBack.value,
+            seekIncrementMs = videoSettings.doubleTapSeekSeconds.value * 1000L,
         )
         headsetAutoplayEnabled = playbackSettings.headsetAutoplay.value
+        bluetoothAutoplayEnabled = playbackSettings.bluetoothAutoplay.value
+        swapsSkipButtons = playbackSettings.swapsSkipButtons.value
         repeatMode = playbackSettings.repeatMode.value
 
         // Every file is on the device, read far faster than it plays: playback starts, and resumes after a seek, as
@@ -394,15 +466,16 @@ class PlaybackService : MediaSessionService() {
                 /* bufferForPlaybackAfterRebufferMs = */ 500,
             )
             .build()
+        // Every file read through [trackFiles], so one changed while it plays reads on unchanged - and a download, as it
+        // downloads, through [liveSources].
+        mediaSourceFactory = trackFiles.dataSourceFactory(liveSources.dataSourceFactory(DefaultDataSource.Factory(this))).let { files ->
+            liveSources.mediaSourceFactory(DefaultMediaSourceFactory(files), files)
+        }
         exoPlayer = ExoPlayer.Builder(this, sonaRenderersFactory(this))
             .setLoadControl(loadControl)
-            // Every file read through [trackFiles], so one changed while it plays reads on unchanged - and a download, as it
-            // downloads, through [liveSources].
-            .setMediaSourceFactory(
-                trackFiles.dataSourceFactory(liveSources.dataSourceFactory(DefaultDataSource.Factory(this))).let { files ->
-                    liveSources.mediaSourceFactory(DefaultMediaSourceFactory(files), files)
-                },
-            )
+            .setMediaSourceFactory(mediaSourceFactory)
+            // So the player hears the device's volume, for pausing when it is turned all the way down.
+            .setDeviceVolumeControlEnabled(true)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -418,9 +491,23 @@ class PlaybackService : MediaSessionService() {
                     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                     .build()
                 shuffleModeEnabled = shuffleSettings.enabled.value
+                skipSilenceEnabled = playbackSettings.skipsSilence.value
                 setShuffleOrder(QueueShuffleOrder(::dealShuffle))
                 addListener(playerListener)
             }
+
+        crossfade = Crossfade(
+            scope = serviceScope,
+            player = exoPlayer,
+            newHelper = ::newCrossfadeHelper,
+            fadeMs = { playbackSettings.crossfadeSeconds.value * 1000L },
+            canFade = { exoPlayer.repeatMode != Player.REPEAT_MODE_ONE && !exoPlayer.pauseAtEndOfMediaItems },
+            levelOf = ::levelOf,
+            onFade = { fade ->
+                fadeVolume = fade
+                applyVolume()
+            },
+        ).also { it.attach() }
 
         // Bound here rather than in the UI because the session id is the player's, and the
         // curve has to keep applying while no screen is open.
@@ -450,6 +537,7 @@ class PlaybackService : MediaSessionService() {
         updateMediaButtons()
         applyRepeatMode(repeatMode)
         registerHeadsetReceiver()
+        getSystemService(AudioManager::class.java).registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
         collectRuntimeSettings()
     }
 
@@ -698,6 +786,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         unregisterReceiver(headsetReceiver)
+        getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(audioDeviceCallback)
+        crossfade.detach()
         playHistoryRecorder.detach()
         resumePositionRecorder.detach()
         serviceScope.cancel()
@@ -713,9 +803,38 @@ class PlaybackService : MediaSessionService() {
             combine(
                 playbackSettings.rememberPause.flow,
                 playbackSettings.rewindBeforeSkipBack.flow,
-            ) { rememberPause, rewindBeforeSkipBack ->
-                PlaybackForwardingPlayer.Snapshot(rememberPause, rewindBeforeSkipBack)
+                videoSettings.doubleTapSeekSeconds.flow,
+            ) { rememberPause, rewindBeforeSkipBack, seekSeconds ->
+                PlaybackForwardingPlayer.Snapshot(rememberPause, rewindBeforeSkipBack, seekSeconds * 1000L)
             }.collect { forwardingSettings = it }
+        }
+        serviceScope.launch { playbackSettings.skipsSilence.flow.collect { exoPlayer.skipSilenceEnabled = it } }
+        serviceScope.launch { playbackSettings.bluetoothAutoplay.flow.collect { bluetoothAutoplayEnabled = it } }
+        serviceScope.launch { playbackSettings.swapsSkipButtons.flow.collect { swapsSkipButtons = it } }
+        serviceScope.launch {
+            combine(playbackSettings.volumeLevelling.flow, playbackSettings.volumeLevellingPreAmp.flow) { _, _ -> }.collect {
+                levelVolume = levelOf(exoPlayer.currentTracks)
+                applyVolume()
+            }
+        }
+        // Offload hands the sound to the device as it is: nothing that reshapes it - the equalizer, skipping silence, a
+        // crossfade - can be on with it, so it is used only while none of them is.
+        serviceScope.launch {
+            combine(
+                playbackSettings.audioOffload.flow,
+                equalizerSettings.choices.flow.map { it.enabled },
+                playbackSettings.skipsSilence.flow,
+                playbackSettings.crossfadeSeconds.flow,
+            ) { offload, equalizes, skipsSilence, crossfadeSeconds ->
+                offload && !equalizes && !skipsSilence && crossfadeSeconds == 0
+            }.distinctUntilChanged().collect { offloads ->
+                val mode = if (offloads) AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED else AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .setAudioOffloadPreferences(
+                        AudioOffloadPreferences.Builder().setAudioOffloadMode(mode).setIsGaplessSupportRequired(true).build(),
+                    )
+                    .build()
+            }
         }
         serviceScope.launch {
             playbackSettings.repeatMode.flow.collect { mode ->
@@ -773,6 +892,41 @@ class PlaybackService : MediaSessionService() {
             addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
         }
         ContextCompat.registerReceiver(this, headsetReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    /** How loud the song of [tracks] plays, as volume levelling evens it out - see [levelledVolume]. */
+    private fun levelOf(tracks: Tracks): Float = levelledVolume(
+        gain = tracks.replayGain(),
+        levelling = playbackSettings.volumeLevelling.value,
+        preAmpDb = playbackSettings.volumeLevellingPreAmp.value,
+        playsAlbum = playbackSettings.playbackParent.value is PlaybackParent.Album,
+    )
+
+    private fun applyVolume() {
+        exoPlayer.volume = levelVolume * fadeVolume
+    }
+
+    /**
+     * The player a crossfade plays the next song's opening on: as this one reads files and decodes, on its audio session so
+     * the equalizer is heard on it too, and leaving audio focus to this one.
+     */
+    private fun newCrossfadeHelper(): ExoPlayer =
+        ExoPlayer.Builder(this, sonaRenderersFactory(this))
+            .setMediaSourceFactory(mediaSourceFactory)
+            .setAudioAttributes(exoPlayer.audioAttributes, /* handleAudioFocus = */ false)
+            .build()
+            .apply {
+                audioSessionId = exoPlayer.audioSessionId
+                trackSelectionParameters = exoPlayer.trackSelectionParameters
+            }
+
+    /** A headphone's skip - the other way where the user swapped them - through the session's player, as its commands allow. */
+    private fun skipFromHeadphones(towardsNext: Boolean) {
+        if (towardsNext) {
+            if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT)) forwardingPlayer.seekToNext()
+        } else if (forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS)) {
+            forwardingPlayer.seekToPrevious()
+        }
     }
 
     private fun playFromHeadsetPlug() {
@@ -856,5 +1010,16 @@ class PlaybackService : MediaSessionService() {
             "com.lhacenmed.sona.playback.action.MEDIA_NOTIFICATION_DISMISSED"
         const val EXTRA_MEDIA_NOTIFICATION_DELETE_INTENT =
             "com.lhacenmed.sona.playback.extra.MEDIA_NOTIFICATION_DELETE_INTENT"
+    }
+}
+
+private val SkipKeys = setOf(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+
+/** The kinds of output a Bluetooth connection plays through - headphones, earbuds, speakers and cars alike. */
+private val BluetoothOutputs = buildSet {
+    add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+        add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
     }
 }

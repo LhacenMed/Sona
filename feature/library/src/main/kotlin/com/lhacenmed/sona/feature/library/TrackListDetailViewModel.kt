@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.model.PlaybackParent
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 abstract class TrackListDetailViewModel(
     private val playbackController: PlaybackController,
     private val repository: LibraryRepository,
+    private val librarySettings: LibrarySettings,
     private val continueWatching: ContinueWatching,
 ) : ViewModel() {
 
@@ -79,6 +81,15 @@ abstract class TrackListDetailViewModel(
     fun onTrackClick(track: Track) {
         if (playback.value.isReselection(track, playbackParent)) {
             playbackController.reselect(track)
+            return
+        }
+        // A library collection - not a list the user made or one of Sona's own - may play among every song instead.
+        val isLibraryCollection = playbackParent is PlaybackParent.Album || playbackParent is PlaybackParent.Artist ||
+            playbackParent is PlaybackParent.Genre || playbackParent is PlaybackParent.Folder
+        if (isLibraryCollection && librarySettings.detailPlaysAll.value) {
+            val tab = repository.tabTracksOf(track)
+            val index = tab.indexOfFirst { it.id == track.id }
+            if (index >= 0) playbackController.playTracks(tab, index, if (track.isVideo) PlaybackParent.Videos else null)
             return
         }
         val all = tracks.value.itemsOrEmpty
