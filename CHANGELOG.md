@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-09
+
+### Changed
+
+- When your phone asks before installing an update, the notification opens its request at once.
+
+### Fixed
+
+- On phones where Play Protect checks every update, background updates now wait for you in a notification that installs them in one tap.
+- Updates downloaded in the background now install once Sona is closed, rather than waiting indefinitely.
+- Tapping the update notification opens the install, rather than nothing.
+- Open the install request once the notification's screen is showing.
+
 ## [1.12.0] - 2026-12-09
 
 ### Added

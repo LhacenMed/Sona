@@ -1,6 +1,6 @@
 {
-  "versionCode": 112009000,
-  "versionName": "1.12.0",
-  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.0/sona-1.12.0-release-universal.apk",
-  "notes": "### Added\n\n- Offer stop after current for videos on their own.\n- One plain list per options sheet, and one animated heart everywhere.\n- Crossfade between songs.\n- Volume levelling from songs' ReplayGain tags.\n- Skip silence, skip songs that can't play, pause when muted, and play when Bluetooth connects.\n- Choose whether a tapped song plays among the songs found or shown in a collection, or among every song.\n\n### Changed\n\n- Settings are regrouped, with video player settings beside the music player's in Appearance and Playback.\n- Every dialog has the same look, and confirmations name what they act on.\n- The button that installs a downloaded update says Update.\n\n### Fixed\n\n- An update installing in the background now finishes when Play Protect asks about it and you choose to install.\n\n### Removed\n\n- The player style and mini player background options."
+  "versionCode": 112019000,
+  "versionName": "1.12.1",
+  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.1/sona-1.12.1-release-universal.apk",
+  "notes": "### Changed\n\n- When your phone asks before installing an update, the notification opens its request at once.\n\n### Fixed\n\n- On phones where Play Protect checks every update, background updates now wait for you in a notification that installs them in one tap.\n- Updates downloaded in the background now install once Sona is closed, rather than waiting indefinitely.\n- Tapping the update notification opens the install, rather than nothing.\n- Open the install request once the notification's screen is showing."
 }
