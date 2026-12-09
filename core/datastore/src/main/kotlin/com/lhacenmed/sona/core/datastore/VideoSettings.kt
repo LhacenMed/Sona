@@ -26,6 +26,7 @@ private val GESTURES = booleanPreferencesKey("gestures")
 private val AUTO_POPUP = booleanPreferencesKey("auto_popup")
 private val REPEAT_MODE = stringPreferencesKey("repeat_mode")
 private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+private val STOP_AFTER_CURRENT_ENABLED = booleanPreferencesKey("stop_after_current_enabled")
 private val DOUBLE_TAP_SEEK = booleanPreferencesKey("double_tap_seek")
 private val DOUBLE_TAP_SEEK_SECONDS = intPreferencesKey("double_tap_seek_seconds")
 private val LONG_PRESS_SPEED_UP = booleanPreferencesKey("long_press_speed_up")
@@ -127,12 +128,24 @@ class VideoSettings @Inject constructor(
     /** How the videos repeat - the videos' own, apart from the music's, from the same modes. */
     val repeatMode: Setting<RepeatMode> = cache.setting { it.enum(REPEAT_MODE, RepeatMode.OFF) }
 
-    /**
-     * Moves the videos' repeat mode one step along the repeat button's cycle - stopping after the current video one of its
-     * steps where [stopAfterCurrentEnabled], as the music's repeat button has it.
-     */
-    suspend fun cycleRepeatMode(stopAfterCurrentEnabled: Boolean) {
-        dataStore.edit { it[REPEAT_MODE] = it.enum(REPEAT_MODE, RepeatMode.OFF).next(stopAfterCurrentEnabled).name }
+    /** Moves the videos' repeat mode one step along the repeat button's cycle, read and written in one edit. */
+    suspend fun cycleRepeatMode() {
+        dataStore.edit {
+            it[REPEAT_MODE] = it.enum(REPEAT_MODE, RepeatMode.OFF).next(it[STOP_AFTER_CURRENT_ENABLED] ?: false).name
+        }
+    }
+
+    /** Whether [RepeatMode.STOP_AFTER_CURRENT] is one of the modes the videos' repeat button cycles through - apart from the music's. */
+    val stopAfterCurrentEnabled: Setting<Boolean> = cache.setting { it[STOP_AFTER_CURRENT_ENABLED] ?: false }
+
+    suspend fun setStopAfterCurrentEnabled(enabled: Boolean) {
+        dataStore.edit {
+            it[STOP_AFTER_CURRENT_ENABLED] = enabled
+            // Dropping the option while it is the active mode would strand the player in a mode the button can no longer reach.
+            if (!enabled && it.enum(REPEAT_MODE, RepeatMode.OFF) == RepeatMode.STOP_AFTER_CURRENT) {
+                it[REPEAT_MODE] = RepeatMode.OFF.name
+            }
+        }
     }
 
     /** Whether the videos are watched shuffled - the videos' own, apart from the music's. */

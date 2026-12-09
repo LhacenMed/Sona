@@ -146,6 +146,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.video_continue_watching_title),
         row(R.string.video_gestures_title, R.string.video_gestures_summary),
         row(R.string.video_auto_popup_title, R.string.video_auto_popup_summary),
+        row(R.string.video_stop_after_current_title, R.string.video_stop_after_current_summary),
         row(R.string.video_double_tap_seek_title, R.string.video_double_tap_seek_summary),
         row(R.string.video_double_tap_seek_time_title),
         row(R.string.video_long_press_speed_up_title, R.string.video_long_press_speed_up_summary),

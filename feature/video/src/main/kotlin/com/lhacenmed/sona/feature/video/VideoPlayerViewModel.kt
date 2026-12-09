@@ -12,7 +12,6 @@ import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
 import com.lhacenmed.sona.core.datastore.VideoAspect
 import com.lhacenmed.sona.core.datastore.VideoOrientation
-import com.lhacenmed.sona.core.datastore.PlaybackSettings
 import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.SubtitleFont
 import com.lhacenmed.sona.core.datastore.ThemeSettings
@@ -90,7 +89,6 @@ class VideoPlayerViewModel @Inject constructor(
     vault: VaultRepository,
     private val videoSettings: VideoSettings,
     themeSettings: ThemeSettings,
-    private val playbackSettings: PlaybackSettings,
     private val playerStyleSettings: PlayerStyleSettings,
     private val equalizer: SonaEqualizer,
     librarySubtitles: LibrarySubtitleStore,
@@ -301,9 +299,8 @@ class VideoPlayerViewModel @Inject constructor(
 
     /** Moves the videos' repeat mode on - kept for the next ones; the player follows it. */
     fun onCycleRepeatMode() {
-        val stopAfterCurrentEnabled = playbackSettings.stopAfterCurrentEnabled.value
-        viewModelScope.launch { videoSettings.cycleRepeatMode(stopAfterCurrentEnabled) }
-        context.toast(videoSettings.repeatMode.value.next(stopAfterCurrentEnabled).labelRes)
+        viewModelScope.launch { videoSettings.cycleRepeatMode() }
+        context.toast(videoSettings.repeatMode.value.next(videoSettings.stopAfterCurrentEnabled.value).labelRes)
     }
 
     /** Silences the video, or lets it be heard - and keeps that for the next one. */

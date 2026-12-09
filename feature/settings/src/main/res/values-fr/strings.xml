@@ -538,6 +538,8 @@
     <string name="video_gestures_summary">Glissez sur le côté pour avancer ou reculer, et verticalement de chaque côté pour la luminosité et le volume</string>
     <string name="video_auto_popup_title">Fenêtre flottante automatique</string>
     <string name="video_auto_popup_summary">Continue la lecture dans une fenêtre flottante quand vous passez à d’autres applis</string>
+    <string name="video_stop_after_current_title">Arrêter après la vidéo en cours</string>
+    <string name="video_stop_after_current_summary">Le propose comme mode de répétition dans le lecteur vidéo</string>
     <string name="video_double_tap_seek_title">Toucher deux fois pour avancer</string>
     <string name="video_double_tap_seek_summary">Touchez deux fois un côté pour reculer ou avancer, et le milieu pour mettre en pause ou lire</string>
     <string name="video_double_tap_seek_time_title">Durée du saut au double toucher</string>

@@ -550,6 +550,8 @@
     <string name="video_gestures_summary">اسحب أفقيًا للتقديم، وعموديًا على أي جانب للسطوع ومستوى الصوت</string>
     <string name="video_auto_popup_title">التشغيل في نافذة منبثقة تلقائيًا</string>
     <string name="video_auto_popup_summary">متابعة التشغيل في نافذة عائمة عند الانتقال إلى تطبيقات أخرى</string>
+    <string name="video_stop_after_current_title">الإيقاف بعد الفيديو الحالي</string>
+    <string name="video_stop_after_current_summary">عرضه كوضع تكرار في مشغّل الفيديو</string>
     <string name="video_double_tap_seek_title">النقر المزدوج للتقديم</string>
     <string name="video_double_tap_seek_summary">انقر مرتين على أي جانب للإرجاع أو التقديم السريع، وفي الوسط للإيقاف المؤقت أو التشغيل</string>
     <string name="video_double_tap_seek_time_title">مدة التقديم بالنقر المزدوج</string>

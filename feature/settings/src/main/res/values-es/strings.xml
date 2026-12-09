@@ -538,6 +538,8 @@
     <string name="video_gestures_summary">Arrastra de lado para avanzar o retroceder, y hacia arriba o abajo en cada lado para el brillo y el volumen</string>
     <string name="video_auto_popup_title">Ventana flotante automática</string>
     <string name="video_auto_popup_summary">Sigue reproduciendo en una ventana flotante al cambiar a otras apps</string>
+    <string name="video_stop_after_current_title">Detener después del video actual</string>
+    <string name="video_stop_after_current_summary">La ofrece como modo de repetición en el reproductor de video</string>
     <string name="video_double_tap_seek_title">Tocar dos veces para avanzar</string>
     <string name="video_double_tap_seek_summary">Toca dos veces un lado para retroceder o avanzar, y el centro para pausar o reproducir</string>
     <string name="video_double_tap_seek_time_title">Tiempo de avance al tocar dos veces</string>
