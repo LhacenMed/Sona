@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.data.stats
 
+import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.model.Track
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -19,13 +20,39 @@ class ListeningStatsTest {
         dateAddedSeconds = 0L, coverArtUri = null, isManuallyScanned = false, isVideo = isVideo,
     )
 
-    private fun listen(trackId: Long, day: LocalDate, minutes: Int = 3, isPlay: Boolean = true, isVideo: Boolean = false, hour: Int = 21) =
-        Listen(trackId, day.toEpochDay() * 86_400_000L + hour, day, hour, minutes * 60_000L, isPlay, isVideo)
+    private fun listen(
+        trackId: Long,
+        day: LocalDate,
+        minutes: Int = 3,
+        isPlay: Boolean = true,
+        isVideo: Boolean = false,
+        hour: Int = 21,
+        heardShare: Float = 1f,
+        isSkipped: Boolean = false,
+        isChosen: Boolean = false,
+    ) = Listen(
+        ListenEntity(trackId, day.toEpochDay() * 86_400_000L + hour * 3_600_000L, 0, minutes * 60_000L, isPlay, isVideo, heardShare, isChosen, isSkipped),
+        day,
+        hour,
+    )
 
     private val tracks = listOf(track(1), track(2), track(3, isVideo = true)).associateBy { it.id }
 
     private fun stats(record: ListeningRecord, period: StatsPeriod = week, media: StatsMedia = StatsMedia.ALL) =
         listeningStatsOf(record, tracks, period, media, today)
+
+    @Test
+    fun `your top ranks what is liked, not merely what is played most`() {
+        val days = (0L..5L).map { today.minusDays(it) }
+        val record = ListeningRecord(
+            // Song 1 comes up often and is skipped at once each time; song 2, fewer times, is asked for and heard through.
+            days.flatMap { listOf(listen(1, it, heardShare = 0.03f, isSkipped = true), listen(1, it, hour = 22, heardShare = 0.03f, isSkipped = true)) } +
+                days.take(3).map { listen(2, it, isChosen = true) },
+        )
+        val songs = listeningStatsOf(record, tracks, StatsPeriod.of(StatsSpan.MONTH, today), StatsMedia.ALL, today).songs
+        assertEquals(listOf(2L, 1L), songs.map { it.id })
+        assertEquals(12, songs.last().plays)
+    }
 
     @Test
     fun `plays rank, and a listen too short to be one adds time alone`() {

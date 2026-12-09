@@ -27,6 +27,10 @@ inputs:
     required: true
   github-token:
     required: true
+  google-services-json:
+    description: Firebase's config for push, as the Firebase console gives it - without it, the build has no push
+    required: false
+    default: ''
 
 outputs:
   version-code:
@@ -73,6 +77,13 @@ runs:
           echo "keyAlias=${KEY_ALIAS}"
           echo "keyPassword=${KEY_PASSWORD}"
         } > keystore.properties
+
+    - name: Write Firebase config
+      if: inputs.google-services-json != ''
+      shell: bash
+      env:
+        GOOGLE_SERVICES_JSON: ${{ inputs.google-services-json }}
+      run: printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
     - name: Build signed release APKs
       shell: bash
@@ -126,28 +137,23 @@ runs:
           --notes-file "$NOTES_FILE"
 
     # Per asset with retry, instead of one all-or-nothing upload - a single
-    # transient 400 used to roll the whole release back. The R8 mapping goes
-    # with the APKs, so a crash a user sends from this version can be read.
-    - name: Upload APKs and mapping
+    # transient 400 used to roll the whole release back.
+    - name: Upload APKs
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         TAG: v${{ inputs.version }}
         VERSION: ${{ inputs.version }}
         RELEASE_DIR: app/build/outputs/apk/release
-        MAPPING: app/build/intermediates/mapping/release/minifyReleaseWithR8/mapping.txt
       run: |
         set -euo pipefail
-        [ -f "$MAPPING" ] || { echo "::error::${MAPPING} not found."; exit 1; }
-        NAMED_MAPPING="${RUNNER_TEMP}/sona-${VERSION}-mapping.txt"
-        cp "$MAPPING" "$NAMED_MAPPING"
-        for asset in "${RELEASE_DIR}/sona-${VERSION}-"*.apk "$NAMED_MAPPING"; do
+        for apk in "${RELEASE_DIR}/sona-${VERSION}-"*.apk; do
           for attempt in 1 2 3; do
-            if gh release upload "$TAG" "$asset" --clobber; then
-              echo "✓ $(basename "$asset")"; break
+            if gh release upload "$TAG" "$apk" --clobber; then
+              echo "✓ $(basename "$apk")"; break
             fi
-            [ "$attempt" -eq 3 ] && { echo "::error::Upload failed: $(basename "$asset")"; exit 1; }
-            echo "  retry ${attempt} for $(basename "$asset")…"
+            [ "$attempt" -eq 3 ] && { echo "::error::Upload failed: $(basename "$apk")"; exit 1; }
+            echo "  retry ${attempt} for $(basename "$apk")…"
             sleep $(( attempt * 10 ))
           done
         done

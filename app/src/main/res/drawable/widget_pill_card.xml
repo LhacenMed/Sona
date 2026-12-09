@@ -7,7 +7,8 @@
     android:shape="rectangle">
     <corners android:radius="1000dp" />
     <gradient
-        android:angle="270"
+        android:angle="315"
+        android:centerColor="@color/brand_gradient_middle"
         android:endColor="@color/brand_gradient_end"
         android:startColor="@color/brand_gradient_start" />
 </shape>

@@ -86,6 +86,14 @@
     <string name="options_type_selection">التحديد</string>
     <string name="options_played_next">سيُشغَّل تاليًا</string>
     <string name="options_queued">أُضيف إلى قائمة الانتظار</string>
+    <string name="options_play_more">تشغيل أكثر</string>
+    <string name="options_play_less">تشغيل أقل</string>
+    <string name="options_keep_out_of_shuffle">عدم التشغيل في الترتيب العشوائي</string>
+    <string name="options_let_into_shuffle">التشغيل في الترتيب العشوائي</string>
+    <string name="options_played_more">سيُشغَّل أكثر في الترتيب العشوائي</string>
+    <string name="options_played_less">سيُشغَّل أقل في الترتيب العشوائي</string>
+    <string name="options_kept_out_of_shuffle">لن يُشغَّل في الترتيب العشوائي</string>
+    <string name="options_let_into_shuffle_done">سيُشغَّل في الترتيب العشوائي مجددًا</string>
     <string name="options_added_to_playlist">أُضيف إلى قائمة التشغيل</string>
     <string name="options_playlist_imported">تم استيراد قائمة التشغيل</string>
     <string name="options_playlist_import_failed">تعذّر استيراد قائمة التشغيل</string>

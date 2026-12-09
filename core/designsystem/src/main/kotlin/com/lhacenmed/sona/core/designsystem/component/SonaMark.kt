@@ -23,9 +23,9 @@ private const val CookieBoxUnits = 168f
  * `ic_splash_anim`: 0.4 of the cookie tall, in its middle, with room around it.
  */
 private const val CookieUnits = 288f
-private const val NoteScale = 6.095f
-private const val NoteLeft = 96.76f
-private const val NoteTop = 86.4f
+private const val NoteScale = 0.5333f
+private const val NoteLeft = 75.73f
+private const val NoteTop = 75.73f
 
 /**
  * Sona's mark: Material's seven-sided cookie with the launcher icon's note on it, in the theme's colours - the primary

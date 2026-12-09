@@ -526,10 +526,30 @@ object LyricsUtils {
         songDurationMs: Long = 0L,
     ): List<LyricsEntry> {
         if (entries.isEmpty()) return entries
+        val lines = blankLinesAsInstrumental(entries, songDurationMs)
         val result = mutableListOf<LyricsEntry>()
-        insertIntroInstrumentalIfNeeded(entries, result)
-        result.addAll(entries)
-        insertOutroInstrumentalIfNeeded(entries, songDurationMs, result)
+        insertIntroInstrumentalIfNeeded(lines, result)
+        result.addAll(lines)
+        insertOutroInstrumentalIfNeeded(lines, songDurationMs, result)
+        return result
+    }
+
+    /**
+     * [entries] - timed, in time order - with each line left blank on purpose, where only music plays, as an instrumental
+     * break until the next line, or the song's end: a run of them as one. Lyrics of nothing but blank lines are one
+     * break, the whole song long - a song with no words, its lyrics found nonetheless.
+     */
+    private fun blankLinesAsInstrumental(entries: List<LyricsEntry>, songDurationMs: Long): List<LyricsEntry> {
+        val result = mutableListOf<LyricsEntry>()
+        entries.forEachIndexed { index, entry ->
+            if (entry.text.isNotBlank()) {
+                result += entry
+                return@forEachIndexed
+            }
+            if (result.lastOrNull()?.isInstrumental == true) return@forEachIndexed
+            val endMs = entries.drop(index + 1).firstOrNull { it.text.isNotBlank() }?.time ?: songDurationMs
+            result += entry.copy(text = "", isInstrumental = true, durationMs = (endMs - entry.time).coerceAtLeast(0L))
+        }
         return result
     }
 
@@ -542,6 +562,8 @@ object LyricsUtils {
         result: MutableList<LyricsEntry>,
     ) {
         val firstTimedVocalEntry = entries.firstOrNull { it.time >= 0L && it.text.isNotBlank() } ?: return
+        // A break already there, written as a blank line, is the intro.
+        if (entries.first() !== firstTimedVocalEntry) return
         val introGapMs = firstTimedVocalEntry.time - INSTRUMENTAL_INTRO_START_MS
         if (introGapMs < INSTRUMENTAL_GAP_THRESHOLD_MS) return
 
@@ -562,6 +584,7 @@ object LyricsUtils {
     ) {
         if (songDurationMs <= 0L) return
         val lastVocalEntry = entries.lastOrNull { it.text.isNotBlank() } ?: return
+        if (entries.last() !== lastVocalEntry) return
         val outroStartMs = lastVocalEntry.time + INSTRUMENTAL_OUTRO_VOCAL_TAIL_MS
         val outroDurationMs = songDurationMs - outroStartMs
         if (outroDurationMs < INSTRUMENTAL_GAP_THRESHOLD_MS) return

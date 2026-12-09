@@ -68,6 +68,14 @@
     <string name="options_type_selection">Sélection</string>
     <string name="options_played_next">Sera lu ensuite</string>
     <string name="options_queued">Ajouté à la file d’attente</string>
+    <string name="options_play_more">Lire plus souvent</string>
+    <string name="options_play_less">Lire moins souvent</string>
+    <string name="options_keep_out_of_shuffle">Ne pas lire en aléatoire</string>
+    <string name="options_let_into_shuffle">Lire en aléatoire</string>
+    <string name="options_played_more">Sera lu plus souvent en aléatoire</string>
+    <string name="options_played_less">Sera lu moins souvent en aléatoire</string>
+    <string name="options_kept_out_of_shuffle">Ne sera plus lu en aléatoire</string>
+    <string name="options_let_into_shuffle_done">De nouveau lu en aléatoire</string>
     <string name="options_added_to_playlist">Ajouté à la playlist</string>
     <string name="options_playlist_imported">Playlist importée</string>
     <string name="options_playlist_import_failed">Impossible d’importer la playlist</string>

@@ -40,6 +40,7 @@ aboutLibraries = "15.0.3"
 kotlinxSerialization = "1.9.0"
 tink = "1.18.0"
 playServicesAuth = "21.5.1"
+firebaseMessaging = "26.0.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -99,6 +100,7 @@ kuromoji-ipadic = { group = "com.atilika.kuromoji", name = "kuromoji-ipadic", ve
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 
 junit = { group = "junit", name = "junit", version = "4.13.2" }
 

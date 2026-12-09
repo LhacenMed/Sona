@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.update
 
+import com.lhacenmed.sona.feature.update.push.UpdatePush
 import android.content.Context
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.lifecycle.isAppInForeground
@@ -74,6 +75,13 @@ class UpdateMonitor @Inject constructor(
                 combine(updateSettings.autoUpdate.flow, updateSettings.notifications.flow) { updates, notifies -> updates || notifies }
                     .distinctUntilChanged()
                     .collect { UpdateWork.followChecks(context, it) }
+            }
+            launch {
+                combine(updateSettings.autoUpdate.flow, updateSettings.notifications.flow, updateSettings.channel.flow) { updates, notifies, channel ->
+                    channel to (updates || notifies)
+                }
+                    .distinctUntilChanged()
+                    .collect { (channel, isWanted) -> UpdatePush.follow(context, channel, isWanted) }
             }
             launch { updateSettings.notifications.flow.collect { notifies -> if (!notifies) UpdateNotifier.dismiss(context) } }
             launch {

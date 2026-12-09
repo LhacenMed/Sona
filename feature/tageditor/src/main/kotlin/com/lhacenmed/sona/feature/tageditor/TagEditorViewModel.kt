@@ -8,6 +8,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryRepository
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.downloader.DownloaderRuntime
 import com.lhacenmed.sona.core.downloader.FileFormat
 import com.lhacenmed.sona.core.downloader.MediaConverter
@@ -56,6 +58,7 @@ class TagEditorViewModel @AssistedInject constructor(
     private val playbackController: PlaybackController,
     private val autoTagger: AutoTagger,
     private val openTagDrafts: OpenTagDrafts,
+    private val tasteSignals: TasteSignals,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -214,6 +217,7 @@ class TagEditorViewModel @AssistedInject constructor(
             }
             // A cover that could not be had is fetched afresh, so saving again tries it again.
             if (outcome != SaveOutcome.Saved && preparedCover?.isCancelled == true) prepareCover(draft.cover)
+            if (outcome == SaveOutcome.Saved) tasteSignals.record(TasteSignal.TAGS_EDITED, listOf(draft.track))
             isSaving = false
             saveOutcome = outcome
         }

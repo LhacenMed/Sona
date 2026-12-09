@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,8 @@ import com.lhacenmed.sona.feature.player.style.lyricsPresentation
 import com.lhacenmed.sona.feature.player.style.sheetColor
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 
 private const val SeekbarSettleToleranceMs = 1_500L
@@ -132,6 +135,11 @@ internal fun BottomSheetPlayer(
         )
 
     val lyrics = rememberPlayerLyricsState(lyricsViewModel, presentation = playerStyle.lyricsPresentation)
+    val currentTrack by rememberUpdatedState(track)
+    // Opened by the user: left open as the player was, across recreation, is not opening them.
+    LaunchedEffect(lyrics) {
+        snapshotFlow { lyrics.isOpen }.drop(1).filter { it }.collect { currentTrack?.let(lyricsViewModel::onLyricsOpened) }
+    }
 
     // Asked from the queue bar and from the lyrics' menu alike: a running timer is stopped, otherwise one is set.
     var isSleepTimerDialogShown by remember { mutableStateOf(false) }
@@ -172,6 +180,10 @@ internal fun BottomSheetPlayer(
         }
         isUserSeeking = false
     }
+
+    // Read once for the player's every view of them - its line, the lyrics it opens, their menu - so the menu opens on
+    // what is already read, at its full height, rather than growing as the rows that depend on them come in.
+    val trackLyrics = track?.let { rememberTrackLyrics(it, duration, lyricsViewModel) }
 
     BottomSheet(
         state = state,
@@ -271,8 +283,6 @@ internal fun BottomSheetPlayer(
             }
         },
     ) {
-        // Read once for the player's every view of them: its line, and the lyrics it opens.
-        val trackLyrics = track?.let { rememberTrackLyrics(it, duration, lyricsViewModel) }
 
         PlayerBackground(
             style = appearance.background,
@@ -385,10 +395,8 @@ internal fun BottomSheetPlayer(
         }
     }
 
-    // Here, where it outlasts the menu that asks it: Android answers once the menu has closed.
-    val translateLyrics = rememberLyricsTranslation(lyricsViewModel)
     if (track != null && lyrics.isMenuShown) {
-        val lyricsText by remember(track) { lyricsViewModel.lyrics(track) }.collectAsStateWithLifecycle(initialValue = "")
+        val entries = trackLyrics?.timeline?.entries.orEmpty()
         LyricsMenuSheet(
             track = track,
             isFavorite = uiState.isCurrentTrackFavorite,
@@ -405,7 +413,8 @@ internal fun BottomSheetPlayer(
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
             onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
             // Sent out to be translated only where its words may go online - as the web is searched for them.
-            onTranslateLyrics = if (lyricsText.isNotBlank() && LocalLyricsWebSearch.current != null) ({ language -> translateLyrics(track, language) }) else null,
+            onTranslateLyrics = if (entries.any { it.text.isNotBlank() } && LocalLyricsWebSearch.current != null) ({ language -> lyricsViewModel.translateLyrics(track, entries, language) }) else null,
+            onRemoveTranslation = if (entries.any { it.translatedText != null }) ({ lyricsViewModel.removeTranslation(track) }) else null,
             onDismissRequest = lyrics::hideMenu,
         )
     }

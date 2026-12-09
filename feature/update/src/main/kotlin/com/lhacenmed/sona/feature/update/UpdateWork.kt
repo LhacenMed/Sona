@@ -14,11 +14,12 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The update work done while the app is closed, and the one place it is scheduled: looking for a new version
- * every [CheckIntervalHours] ([UpdateCheckWorker]), and delivering one found ([UpdateDeliveryWorker]). Each
+ * every [CheckIntervalHours] or once pushed ([UpdateCheckWorker]), and delivering one found ([UpdateDeliveryWorker]). Each
  * has one name, so it is never queued twice, and survives the app being closed and the device restarting.
  */
 object UpdateWork {
     private const val CHECK_WORK = "update_check_work"
+    private const val CHECK_NOW_WORK = "update_check_now_work"
     private const val DELIVERY_WORK = "update_delivery_work"
 
     private const val CheckIntervalHours = 6L
@@ -41,6 +42,14 @@ object UpdateWork {
             Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
         ).build()
         workManager.enqueueUniquePeriodicWork(CHECK_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    /** Checks once, as soon as there is a connection - a new version pushed, see `UpdatePush`. */
+    fun checkNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(CHECK_NOW_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
     /**

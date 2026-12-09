@@ -694,3 +694,14 @@ val MIGRATION_44_45 = object : Migration(44, 45) {
         )
     }
 }
+
+/** What the user did to songs that says how they feel about them - see `TasteSignalEntity`. A table of its own, starting empty. */
+val MIGRATION_45_46 = object : Migration(45, 46) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `taste_signals` (`trackId` INTEGER NOT NULL, `at` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                "`strength` REAL NOT NULL, PRIMARY KEY(`trackId`, `at`, `kind`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_taste_signals_at` ON `taste_signals` (`at`)")
+    }
+}

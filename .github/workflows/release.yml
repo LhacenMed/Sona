@@ -152,6 +152,7 @@ jobs:
           key-alias: ${{ secrets.KEY_ALIAS }}
           key-password: ${{ secrets.KEY_PASSWORD }}
           github-token: ${{ github.token }}
+          google-services-json: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Write version.json and push main
         id: manifest
@@ -218,6 +219,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: gh release edit "$TAG" --draft=false --prerelease=false
+
+      # Every Sona following the stable channel checks for it now, rather than at its next scheduled check.
+      # Never fails the release - it is already out.
+      - name: Push the update
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "No FIREBASE_SERVICE_ACCOUNT secret: nothing pushed."; exit 0; fi
+          scripts/push-update.sh stable
 
       # ArchiveTune's notify_user, for releases: whoever is waiting on a fix hears
       # it is out - those told of an artifact on the way included. Never fails the

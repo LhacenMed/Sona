@@ -19,6 +19,8 @@ import com.lhacenmed.sona.core.common.lifecycle.isAppInForeground
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySourceRepository
 import com.lhacenmed.sona.core.data.taste.TasteShuffle
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.database.dao.QueueItemDao
 import com.lhacenmed.sona.core.database.entity.QueueItemEntity
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
@@ -68,6 +70,7 @@ class PlaybackController @Inject constructor(
     private val quickPlaySources: QuickPlaySourceRepository,
     private val videoPlayback: VideoPlayback,
     private val repeatCounter: RepeatCounter,
+    private val tasteSignals: TasteSignals,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -499,6 +502,11 @@ class PlaybackController @Inject constructor(
      * unshuffled order for a moment before the player's own answer put it back.
      */
     fun removeQueueItem(mediaItemIndex: Int) {
+        val mediaController = controller
+        if (mediaController != null && mediaItemIndex in 0 until mediaController.mediaItemCount && mediaItemIndex != mediaController.currentMediaItemIndex) {
+            mediaController.getMediaItemAt(mediaItemIndex).takeUnless { it.isVaultItem }?.idInSpace
+                ?.let { tasteSignals.recordSongs(TasteSignal.UNQUEUED, listOf(it)) }
+        }
         val args = Bundle().apply { putInt(PlaybackSessionCommands.EXTRA_MEDIA_ITEM_INDEX, mediaItemIndex) }
         controller?.sendCustomCommand(PlaybackSessionCommands.removeQueueItemCommand, args)
     }
@@ -552,7 +560,7 @@ class PlaybackController @Inject constructor(
      * than repeating them. Starts them instead when nothing is queued.
      */
     fun playNext(tracks: List<Track>) {
-        enqueue(tracks, PlaybackSessionCommands.playNextCommand)
+        enqueue(tracks, PlaybackSessionCommands.playNextCommand, TasteSignal.QUEUED_NEXT)
     }
 
     /**
@@ -560,11 +568,12 @@ class PlaybackController @Inject constructor(
      * them. Starts them instead when nothing is queued.
      */
     fun addToQueue(tracks: List<Track>) {
-        enqueue(tracks, PlaybackSessionCommands.addToQueueCommand)
+        enqueue(tracks, PlaybackSessionCommands.addToQueueCommand, TasteSignal.QUEUED_LAST)
     }
 
-    private fun enqueue(tracks: List<Track>, command: SessionCommand) {
+    private fun enqueue(tracks: List<Track>, command: SessionCommand, signal: TasteSignal) {
         val mediaController = controller ?: return
+        tasteSignals.record(signal, tracks)
         if (mediaController.mediaItemCount == 0) {
             playTracks(tracks, startIndex = 0)
             return

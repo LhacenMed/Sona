@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.TasteSignalEntity
 import com.lhacenmed.sona.core.database.entity.TrackEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -22,12 +23,6 @@ data class MostPlayedCount(
     val videoCount: Int,
 )
 
-/** How many plays one track has - see [PLAYS]. */
-data class TrackPlayCount(
-    val trackId: Long,
-    val playCount: Int,
-)
-
 /** A track's plays from before dates were kept. */
 data class UndatedPlays(
     val trackId: Long,
@@ -37,10 +32,6 @@ data class UndatedPlays(
 
 @Dao
 interface PlayStatsDao {
-
-    /** Every track played - what lists sorted by play count are ranked by. */
-    @Query("SELECT p.trackId AS trackId, p.plays AS playCount FROM $PLAYS p WHERE p.plays > 0")
-    fun observePlayCounts(): Flow<List<TrackPlayCount>>
 
     /** Stamps a track as just played, starting its row if this is the first time. */
     @Transaction
@@ -116,12 +107,31 @@ interface PlayStatsDao {
     )
     fun observeMostPlayed(includesVideos: Boolean): Flow<List<TrackEntity>>
 
-    /** Erases every listen. The plays from before dates were kept stay. */
+    /** Writes [signals] down - see [TasteSignalEntity]. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTasteSignals(signals: List<TasteSignalEntity>)
+
+    /** What the user did to songs from [since] on, oldest first - learned from with the listens. */
+    @Query("SELECT * FROM taste_signals WHERE at >= :since ORDER BY at")
+    fun observeTasteSignals(since: Long): Flow<List<TasteSignalEntity>>
+
+    /** Every one of the [kinds] ever done, oldest first - choices that stand however old. */
+    @Query("SELECT * FROM taste_signals WHERE kind IN (:kinds) ORDER BY at")
+    fun observeTasteSignalsOfKinds(kinds: List<String>): Flow<List<TasteSignalEntity>>
+
+    /**
+     * Erases every listen, and what was done to songs: what taste is learned from - all but the choices of [keptKinds], which
+     * are no history. The plays from before dates were kept stay.
+     */
     @Transaction
-    suspend fun clear() {
+    suspend fun clear(keptKinds: List<String>) {
         clearListens()
+        clearTasteSignals(keptKinds)
         forgetEveryLastPlayed()
     }
+
+    @Query("DELETE FROM taste_signals WHERE kind NOT IN (:keptKinds)")
+    suspend fun clearTasteSignals(keptKinds: List<String>)
 
     @Query("DELETE FROM listens")
     suspend fun clearListens()

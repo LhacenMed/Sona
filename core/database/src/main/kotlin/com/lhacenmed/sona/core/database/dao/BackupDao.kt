@@ -12,6 +12,7 @@ import com.lhacenmed.sona.core.database.entity.DownloadEntity
 import com.lhacenmed.sona.core.database.entity.DownloadWatchEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.TasteSignalEntity
 import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
@@ -61,6 +62,9 @@ interface BackupDao {
 
     @Query("SELECT * FROM listens")
     suspend fun listens(): List<ListenEntity>
+
+    @Query("SELECT * FROM taste_signals")
+    suspend fun tasteSignals(): List<TasteSignalEntity>
 
     @Query("SELECT * FROM resume_positions")
     suspend fun resumePositions(): List<ResumePositionEntity>
@@ -120,6 +124,9 @@ interface BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertListens(rows: List<ListenEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTasteSignals(rows: List<TasteSignalEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertResumePositions(rows: List<ResumePositionEntity>)

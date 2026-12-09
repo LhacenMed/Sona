@@ -52,6 +52,7 @@ fun OptionsSheet(
     val favorites by actions.viewModel.favorites.collectAsStateWithLifecycle()
     val offersAddToPrivate by actions.viewModel.offersAddToPrivate.collectAsStateWithLifecycle()
     val watchedVideoIds by actions.viewModel.watchedVideoIds.collectAsStateWithLifecycle()
+    val keptOutOfShuffle by actions.viewModel.keptOutOfShuffle.collectAsStateWithLifecycle()
     // A collection's are read from its tracks, its sheet open meanwhile: Mark as watched joins it once they are known.
     val videoIds by produceState(target.videoIds, target) { value = actions.viewModel.videoIdsOf(target) }
     val favoriteItems = remember(target) { target.favoriteItems() }
@@ -77,7 +78,7 @@ fun OptionsSheet(
                 )
             },
         ) {
-            (target.actions(offersAddToPrivate, videoIds, watchedVideoIds) - hiddenActions).forEach { action ->
+            (target.actions(offersAddToPrivate, videoIds, watchedVideoIds, keptOutOfShuffle) - hiddenActions).forEach { action ->
                 SonaOptionRow(
                     label = action.label,
                     icon = action.icon,

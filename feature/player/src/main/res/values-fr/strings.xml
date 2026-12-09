@@ -65,6 +65,7 @@
     <string name="player_max_selection_limit">Vous pouvez sélectionner jusqu’à %d lignes</string>
     <string name="player_share_lyrics">Partager les paroles</string>
     <string name="player_edit">Modifier les paroles</string>
+    <string name="player_remove_translation">Retirer la traduction</string>
     <string name="player_lyrics_sync_offset">Décalage de synchronisation des paroles</string>
     <string name="player_lyrics_sync_offset_slider">Curseur</string>
     <string name="player_lyrics_sync_offset_custom">Personnalisé</string>

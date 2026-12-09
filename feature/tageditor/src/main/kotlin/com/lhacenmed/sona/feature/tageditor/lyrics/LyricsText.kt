@@ -17,11 +17,12 @@ data class LyricsText(val text: String, val timing: LyricsTiming) {
         /**
          * [raw], as a source sent it, in the form a file's lyrics tag holds and every player reads: LRC. TTML
          * and QRC - word-timed formats of their own - become LRC with each word's time before it, so nothing
-         * of their timing is lost; LRC and plain text are kept as they are. Null for lyrics with nothing in them.
+         * of their timing is lost; LRC and plain text are kept as they are. Null for lyrics with nothing in them - but timed
+         * lines left blank are something: where only music plays, a song's whole length for one with no words.
          */
         fun of(raw: String): LyricsText? {
             val normalized = LyricsUtils.normalizeLyricsText(raw)
-            if (!LyricsUtils.hasMeaningfulLyricsContent(normalized)) return null
+            if (!LyricsUtils.hasMeaningfulLyricsContent(normalized) && !LyricsUtils.isLineSyncedLrc(normalized)) return null
             val entries = when {
                 LyricsUtils.isTtml(normalized) -> LyricsUtils.parseTtml(normalized)
                 QRCParser.isQrc(normalized) -> LyricsUtils.parseLyrics(normalized)

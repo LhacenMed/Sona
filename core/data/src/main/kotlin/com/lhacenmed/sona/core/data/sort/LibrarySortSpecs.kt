@@ -21,13 +21,13 @@ import com.lhacenmed.sona.core.model.sort.SortableList
 /**
  * A track as a list holds it: where the user dragged it to - null until a collection is arranged, or
  * when the track joined it since - when it joined: a playlist, when it was added to it; any other
- * list, when its file joined the library - and how many times it was listened to through.
+ * list, when its file joined the library - and how much it is liked, as Your top ranks it.
  */
 internal data class ListEntry(
     val track: Track,
     val addedAt: Long = track.dateAddedSeconds,
     val position: Int? = null,
-    val playCount: Int = 0,
+    val liking: Double = 0.0,
 )
 
 /**
@@ -37,7 +37,7 @@ internal data class ListEntry(
  * has no "Artist"; an album's tracks have a real order of their own, so that list has "Track number";
  * only a playlist has a second date - when a track joined it. Every collection's tracks can be put in
  * an order of the user's own by dragging, so each of those lists offers Custom too. Every list offers
- * Name, Duration, Date added and Play count: a collection's are what its tracks add up to - see
+ * Name, Duration, Date added and Top: a collection's are what its tracks add up to - see
  * [CollectionStats].
  *
  * Every ordering ends in a name or the album's own order, so items that tie on what was chosen - two
@@ -69,9 +69,8 @@ internal object LibrarySortSpecs {
     private val tracksByDuration: List<SortField<Track>> = listOf(trackDuration, trackTitle)
     private val tracksByDateAdded: List<SortField<Track>> = listOf(trackDateAdded, trackTitle)
 
-    /** Most listened to first once reversed, ties by title. */
-    private val entriesByPlayCount: List<SortField<ListEntry>> =
-        listOf(SortField.Number<ListEntry>(NumberSection) { it.playCount.toLong() }) + tracksByTitle.ofEntry()
+    /** Most liked first once reversed, ties by title. */
+    private val entriesByLiking: List<SortField<ListEntry>> = listOf(byLiking<ListEntry> { it.liking }) + tracksByTitle.ofEntry()
 
     /** How every collection's tracks are arranged by hand - see [Arrangement]. */
     private val entryArrangement = Arrangement<ListEntry>(position = { it.position }, addedAt = { it.addedAt })
@@ -86,7 +85,7 @@ internal object LibrarySortSpecs {
             SortCriterion.YEAR to tracksByYear.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
     )
 
@@ -98,7 +97,7 @@ internal object LibrarySortSpecs {
             SortCriterion.NAME to tracksByTitle.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
     )
 
@@ -110,7 +109,7 @@ internal object LibrarySortSpecs {
             SortCriterion.NAME to tracksByTitle.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
         arrangement = entryArrangement,
     )
@@ -124,7 +123,7 @@ internal object LibrarySortSpecs {
             SortCriterion.YEAR to tracksByYear.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
         arrangement = entryArrangement,
     )
@@ -139,7 +138,7 @@ internal object LibrarySortSpecs {
             SortCriterion.YEAR to tracksByYear.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
         arrangement = entryArrangement,
     )
@@ -154,7 +153,7 @@ internal object LibrarySortSpecs {
             SortCriterion.YEAR to tracksByYear.ofEntry(),
             SortCriterion.DURATION to tracksByDuration.ofEntry(),
             SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
         arrangement = entryArrangement,
     )
@@ -175,7 +174,7 @@ internal object LibrarySortSpecs {
             SortCriterion.DATE to tracksByDateAdded.ofEntry(),
             SortCriterion.DATE_ADDED to
                 listOf(SortField.Number<ListEntry>(::monthOfEpochMillisSection) { it.addedAt }) + tracksByTitle.ofEntry(),
-            SortCriterion.PLAY_COUNT to entriesByPlayCount,
+            SortCriterion.TOP to entriesByLiking,
         ),
         arrangement = entryArrangement,
     )
@@ -199,7 +198,10 @@ internal object LibrarySortSpecs {
     private fun <T> byDuration(stats: (T) -> CollectionStats) = SortField.Number<T>(::durationSection) { stats(it).durationMs }
     private fun <T> byDateAdded(stats: (T) -> CollectionStats) =
         SortField.Number<T>(::monthOfEpochSecondsSection) { stats(it).dateAddedSeconds }
-    private fun <T> byPlayCount(stats: (T) -> CollectionStats) = SortField.Number<T>(NumberSection) { stats(it).playCount.toLong() }
+    private fun <T> byCollectionLiking(stats: (T) -> CollectionStats) = byLiking<T> { stats(it).liking }
+
+    /** How much each is liked - a fraction, read in millionths as sort fields compare whole numbers. No sections: it has no unit. */
+    private fun <T> byLiking(liking: (T) -> Double) = SortField.Number<T> { (liking(it) * 1_000_000).toLong() }
 
     private val albumTitle = SortField.Name<Album>({ it.title }, { it.title == UnknownNames.ALBUM })
 
@@ -219,7 +221,7 @@ internal object LibrarySortSpecs {
             SortCriterion.DURATION to listOf(byDuration(Album::stats), albumTitle),
             SortCriterion.DATE_ADDED to
                 listOf(SortField.Number<Album>(::monthOfEpochSecondsSection) { it.dateAddedSeconds }, albumTitle),
-            SortCriterion.PLAY_COUNT to listOf(byPlayCount(Album::stats), albumTitle),
+            SortCriterion.TOP to listOf(byCollectionLiking(Album::stats), albumTitle),
         ),
     )
 
@@ -236,7 +238,7 @@ internal object LibrarySortSpecs {
                 listOf(SortField.Number<Artist>(NumberSection) { it.trackCount.toLong() }, artistName),
             SortCriterion.DURATION to listOf(byDuration(Artist::stats), artistName),
             SortCriterion.DATE_ADDED to listOf(byDateAdded(Artist::stats), artistName),
-            SortCriterion.PLAY_COUNT to listOf(byPlayCount(Artist::stats), artistName),
+            SortCriterion.TOP to listOf(byCollectionLiking(Artist::stats), artistName),
         ),
     )
 
@@ -251,7 +253,7 @@ internal object LibrarySortSpecs {
                 listOf(SortField.Number<Genre>(NumberSection) { it.trackCount.toLong() }, genreName),
             SortCriterion.DURATION to listOf(byDuration(Genre::stats), genreName),
             SortCriterion.DATE_ADDED to listOf(byDateAdded(Genre::stats), genreName),
-            SortCriterion.PLAY_COUNT to listOf(byPlayCount(Genre::stats), genreName),
+            SortCriterion.TOP to listOf(byCollectionLiking(Genre::stats), genreName),
         ),
     )
 
@@ -267,7 +269,7 @@ internal object LibrarySortSpecs {
                 listOf(SortField.Number<Folder>(NumberSection) { it.trackCount.toLong() }, folderName),
             SortCriterion.DURATION to listOf(byDuration(Folder::stats), folderName),
             SortCriterion.DATE_ADDED to listOf(byDateAdded(Folder::stats), folderName),
-            SortCriterion.PLAY_COUNT to listOf(byPlayCount(Folder::stats), folderName),
+            SortCriterion.TOP to listOf(byCollectionLiking(Folder::stats), folderName),
         ),
     )
 
@@ -291,8 +293,6 @@ internal object LibrarySortSpecs {
                 listOf(SortField.Number<PlaylistWithCount>(::durationSection) { it.durationMs }, playlistName),
             SortCriterion.DATE_ADDED to
                 listOf(SortField.Number<PlaylistWithCount>(::monthOfEpochMillisSection) { it.createdAt }, playlistName),
-            SortCriterion.PLAY_COUNT to
-                listOf(SortField.Number<PlaylistWithCount>(NumberSection) { it.playCount.toLong() }, playlistName),
         ),
     )
 

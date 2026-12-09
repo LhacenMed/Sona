@@ -49,6 +49,7 @@ data class BackupLibrary(
     val videoBookmarks: List<BackedUpVideoBookmark> = emptyList(),
     val listens: List<BackedUpListen> = emptyList(),
     val lyricsOffsets: List<BackedUpLyricsOffset> = emptyList(),
+    val tasteSignals: List<BackedUpTasteSignal> = emptyList(),
 )
 
 /**
@@ -109,6 +110,15 @@ data class BackedUpListen(
     val heardShare: Float = 0f,
     val isChosen: Boolean = false,
     val isSkipped: Boolean = false,
+)
+
+/** Something done to a track that says how the user feels about it - see `TasteSignalEntity`. */
+@Serializable
+data class BackedUpTasteSignal(
+    val path: String,
+    val at: Long,
+    val kind: String,
+    val strength: Float,
 )
 
 @Serializable

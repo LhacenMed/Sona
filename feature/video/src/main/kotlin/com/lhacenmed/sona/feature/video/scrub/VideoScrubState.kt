@@ -20,8 +20,8 @@ private const val SnapHoldMs = 3_000L
 
 /**
  * A scrub through the video - by the seek bar's thumb or by a swipe across the picture, one and the same to everything
- * that shows it. The video stands paused at its frame meanwhile - see `VideoPlayback.setScrubbing`: only letting go moves it,
- * and letting go where the scrub began - or snapped to where the video is - leaves it be. Snapped to a bookmark instead,
+ * that shows it. The video plays on meanwhile - see `VideoPlayback.setScrubbing`: only letting go moves it, and letting
+ * go where the scrub began - or snapped to where the video is - leaves it be. Snapped to a bookmark instead,
  * letting go goes to it exactly.
  * A scrub is through one video: should another take its place under the finger, it is called off - see [cancel].
  *

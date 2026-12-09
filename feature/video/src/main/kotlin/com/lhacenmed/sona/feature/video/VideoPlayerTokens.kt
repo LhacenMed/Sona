@@ -231,7 +231,7 @@ internal object VideoPlayerTokens {
     /** How long a gesture's feedback stays up after the finger lifts. */
     const val FeedbackTimeoutMs = 600L
 
-    /** How often the shown position follows the player. */
+    /** How often the shown position follows the player while it is paused - every frame while it plays. */
     const val PositionTickMs = 250L
 
     /** How often a subtitle file's lines are matched to the player's position - closer than the eye can tell. */

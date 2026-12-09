@@ -186,6 +186,11 @@
     <string name="playback_shuffle_section">Aleatorio</string>
     <string name="shuffle_by_taste_title">Aleatorio según tus gustos</string>
     <string name="shuffle_by_taste_summary">Las canciones que te gustan salen antes</string>
+    <string name="shuffle_reset_taste_title">Restablecer gustos</string>
+    <string name="shuffle_reset_taste_summary">El aleatorio olvida lo que te gusta y empieza de nuevo</string>
+    <string name="shuffle_reset_taste_confirm">El aleatorio olvidará lo que aprendió de tus gustos. Tus estadísticas se conservan.</string>
+    <string name="shuffle_reset_taste_done">Gustos restablecidos</string>
+    <string name="shuffle_reset_taste_failed">No se pudieron restablecer los gustos</string>
     <string name="keep_shuffle_title">Mantener aleatorio</string>
     <string name="keep_shuffle_summary">Mantiene el modo aleatorio al reproducir una canción nueva</string>
     <string name="reshuffle_each_time_title">Mezclar de nuevo cada vez</string>

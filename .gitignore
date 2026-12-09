@@ -9,6 +9,8 @@
 *.jks
 keystore.jks
 keystore.properties
+# Firebase's config for push - from the Firebase console, never committed: see docs/RELEASING.md.
+google-services.json
 fastlane/fastlane.json
 fastlane/report.xml
 .kotlin/

@@ -68,6 +68,14 @@
     <string name="options_type_selection">Selección</string>
     <string name="options_played_next">Se reproduce a continuación</string>
     <string name="options_queued">Añadido a la cola</string>
+    <string name="options_play_more">Reproducir más a menudo</string>
+    <string name="options_play_less">Reproducir menos a menudo</string>
+    <string name="options_keep_out_of_shuffle">No reproducir en aleatorio</string>
+    <string name="options_let_into_shuffle">Reproducir en aleatorio</string>
+    <string name="options_played_more">Sonará más a menudo en aleatorio</string>
+    <string name="options_played_less">Sonará menos a menudo en aleatorio</string>
+    <string name="options_kept_out_of_shuffle">No sonará en aleatorio</string>
+    <string name="options_let_into_shuffle_done">Vuelve a sonar en aleatorio</string>
     <string name="options_added_to_playlist">Añadido a la lista de reproducción</string>
     <string name="options_playlist_imported">Lista de reproducción importada</string>
     <string name="options_playlist_import_failed">No se pudo importar la lista de reproducción</string>

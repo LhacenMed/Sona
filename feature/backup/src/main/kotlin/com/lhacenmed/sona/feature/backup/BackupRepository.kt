@@ -246,6 +246,9 @@ class BackupRepository @Inject constructor(
                     BackedUpListen(it, row.startedAt, row.utcOffsetSeconds, row.listenedMs, row.isPlay, row.isVideo, row.heardShare, row.isChosen, row.isSkipped)
                 }
             },
+            tasteSignals = backupDao.tasteSignals().mapNotNull { row ->
+                pathOf[row.trackId]?.let { BackedUpTasteSignal(it, row.at, row.kind, row.strength) }
+            },
             resumePositions = backupDao.resumePositions().mapNotNull { row ->
                 pathOf[row.trackId]?.let { BackedUpResumePosition(it, row.positionMs) }
             },
@@ -661,6 +664,7 @@ class BackupRepository @Inject constructor(
             backupDao.insertArrangements(plan.arrangements)
             backupDao.upsertPlayStats(plan.playStats)
             backupDao.insertListens(plan.listens)
+            backupDao.insertTasteSignals(plan.tasteSignals)
             backupDao.insertResumePositions(plan.resumePositions)
             backupDao.insertWatchedVideos(plan.watchedVideos)
             backupDao.insertVideoBookmarks(plan.videoBookmarks)
@@ -774,5 +778,6 @@ internal fun BackupLibrary.keeping(parts: Set<RestorePart>): BackupLibrary {
         arrangements = arrangements.filterNot { it.list == SortableList.PLAYLIST_TRACKS && it.instanceId in leftOut },
         playStats = if (RestorePart.HISTORY in parts) playStats else emptyList(),
         listens = if (RestorePart.HISTORY in parts) listens else emptyList(),
+        tasteSignals = if (RestorePart.HISTORY in parts) tasteSignals else emptyList(),
     )
 }

@@ -1,6 +1,8 @@
 package com.lhacenmed.sona.feature.playback
 
 import androidx.media3.common.MediaItem
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.entity.ListenEntity
 import com.lhacenmed.sona.core.vault.VaultRepository
@@ -18,6 +20,7 @@ import javax.inject.Singleton
 class ListenHistory @Inject constructor(
     private val playStatsDao: PlayStatsDao,
     private val vault: VaultRepository,
+    private val tasteSignals: TasteSignals,
 ) {
     /** [item] has started playing - which only the library keeps, for Recent: the folder has none. */
     internal suspend fun recordStarted(item: MediaItem, playedAt: Long) {
@@ -39,6 +42,11 @@ class ListenHistory @Inject constructor(
         val id = item.idInSpace ?: return
         val offset = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochMilli(startedAt)).totalSeconds
         playStatsDao.recordListen(ListenEntity(id, startedAt, offset, listenedMs, isPlay, item.isVideo, heardShare, isChosen, isSkipped))
+    }
+
+    /** A part of [item] was heard again - which taste learns from, of the library's songs alone. */
+    internal fun recordReplayed(item: MediaItem) {
+        if (item.space == PlaybackSpace.Library) item.idInSpace?.let { tasteSignals.recordSongs(TasteSignal.REPLAYED, listOf(it)) }
     }
 
     /** A Private Folder [item] has played long enough to count. */

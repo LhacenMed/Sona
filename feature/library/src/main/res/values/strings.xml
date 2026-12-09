@@ -65,6 +65,14 @@
     <string name="options_type_selection">Selection</string>
     <string name="options_played_next">Plays next</string>
     <string name="options_queued">Added to queue</string>
+    <string name="options_play_more">Play more often</string>
+    <string name="options_play_less">Play less often</string>
+    <string name="options_keep_out_of_shuffle">Don’t play in shuffle</string>
+    <string name="options_let_into_shuffle">Play in shuffle</string>
+    <string name="options_played_more">Shuffle will play it more often</string>
+    <string name="options_played_less">Shuffle will play it less often</string>
+    <string name="options_kept_out_of_shuffle">Won’t play in shuffle</string>
+    <string name="options_let_into_shuffle_done">Plays in shuffle again</string>
     <string name="options_added_to_playlist">Added to playlist</string>
     <string name="options_playlist_imported">Playlist imported</string>
     <string name="options_playlist_import_failed">Could not import playlist</string>

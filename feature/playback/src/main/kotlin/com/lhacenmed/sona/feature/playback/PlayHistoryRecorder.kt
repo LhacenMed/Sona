@@ -14,20 +14,21 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The most of a song that has to be played for it to count, however long it is. */
-private const val MaxCountedMs = 4 * 60_000L
-
 /** How often a listen under way is written down, so a crash loses little of it. */
 private const val SaveIntervalMs = 30_000L
 
 /** A listen shorter than this that is no play is not worth keeping: a song skipped past. */
 private const val MinListenMs = 1_000L
 
+/** A seek back further than this, within one listen, is hearing a part again. */
+private const val ReplayedBackMs = 5_000L
+
 /**
- * How much of an item [durationMs] long has to be played before the listen is a play: a video counts the moment it plays, as
- * a view does; a song at half its length or four minutes, whichever comes first, so skipping past one never counts it.
+ * How much of an item has to be played before the listen is a play: a video counts the moment it plays, as a view does; a
+ * song once it is really heard, past a slip of the finger. A song skipped is still a play - how much of it was heard is what
+ * taste learns from, see `Tastes`.
  */
-internal fun countedAfterMs(isVideo: Boolean, durationMs: Long): Long = if (isVideo) 0L else minOf(durationMs / 2, MaxCountedMs)
+internal fun countedAfterMs(isVideo: Boolean): Long = if (isVideo) 0L else MinListenMs
 
 /**
  * Keeps the play records Recent, Your top and Listening stats are made of - Fossify's `PlayHistoryRecorder`, attached to
@@ -43,8 +44,7 @@ internal fun countedAfterMs(isVideo: Boolean, durationMs: Long): Long = if (isVi
  *    of it has been played, only once - unless it is played from a collection whose plays the user keeps out of Your top,
  *    see [PlaybackSettings.uncountedParents], which keeps it out of every number: the same track counts as ever played from
  *    anywhere else. What counts is what was actually played: seeking skips what it passes over, a pause stops the clock
- *    without starting it over - so skimming to the end or skipping after the opening bars is never a play, and a whole
- *    listen at any speed is.
+ *    without starting it over.
  *
  * Each listen also says how much of the track was heard, whether the user asked for it and whether they skipped on from it: what
  * shuffle learns their taste from - see `Tastes`. No threshold has a say in that.
@@ -83,6 +83,9 @@ internal class PlayHistoryRecorder(
     /** Whether the user asked for the item, or skipped on from it - what taste is learned from. */
     private var isChosen = false
     private var isSkipped = false
+
+    /** Whether a part of the item was heard again - told once a listen. */
+    private var isReplayed = false
 
     /** Whether the item being sought to is asked for, rather than merely the next one. */
     private var seeksChosen = false
@@ -147,6 +150,11 @@ internal class PlayHistoryRecorder(
             return
         }
         if (!isSeek) return
+        val listened = item
+        if (!isReplayed && listened != null && newPosition.positionMs < oldPosition.positionMs - ReplayedBackMs && isKept(listened)) {
+            isReplayed = true
+            write { history.recordReplayed(listened) }
+        }
         // What was played up to the seek counts; what the seek passed over does not.
         if (segmentStartMs == C.TIME_UNSET) return
         endSegment(oldPosition.positionMs)
@@ -173,6 +181,7 @@ internal class PlayHistoryRecorder(
         durationMs = 0L
         this.isChosen = isChosen
         isSkipped = false
+        isReplayed = false
         isCounted = false
     }
 
@@ -237,7 +246,7 @@ internal class PlayHistoryRecorder(
     /**
      * Arms the count for when the rest of [countedAfterMs] will have been played at the current speed, or
      * disarms it while nothing plays. It looks again as it fires rather than trusting the arithmetic, so
-     * nothing it missed can count a listen short of the mark. A play that counts at once needs no length.
+     * nothing it missed can count a listen short of the mark.
      */
     private fun scheduleCount() {
         countJob?.cancel()
@@ -246,8 +255,7 @@ internal class PlayHistoryRecorder(
         if (player.currentMediaItem?.mediaId != listened.mediaId) return
         player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { durationMs = it }
         if (isCounted || !player.isPlaying) return
-        if (durationMs == 0L && !listened.isVideo) return
-        val thresholdMs = countedAfterMs(listened.isVideo, durationMs)
+        val thresholdMs = countedAfterMs(listened.isVideo)
         val remainingMs = thresholdMs - listened()
         if (remainingMs <= 0L) {
             count(listened)

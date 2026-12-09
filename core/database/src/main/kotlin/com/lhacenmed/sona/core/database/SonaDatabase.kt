@@ -57,6 +57,7 @@ import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.VideoChapterEntity
 import com.lhacenmed.sona.core.database.entity.VideoExtraReadEntity
 import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
+import com.lhacenmed.sona.core.database.entity.TasteSignalEntity
 import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 
 @Database(
@@ -90,8 +91,9 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         WatchedVideoEntity::class,
         ListenEntity::class,
         LyricsOffsetEntity::class,
+        TasteSignalEntity::class,
     ],
-    version = 45,
+    version = 46,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)

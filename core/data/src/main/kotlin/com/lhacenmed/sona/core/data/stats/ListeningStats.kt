@@ -1,5 +1,9 @@
 package com.lhacenmed.sona.core.data.stats
 
+import com.lhacenmed.sona.core.data.taste.Tastes
+import com.lhacenmed.sona.core.data.taste.tastesOf
+import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.TasteSignalEntity
 import com.lhacenmed.sona.core.model.Track
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -8,23 +12,29 @@ import java.time.temporal.ChronoUnit
 enum class StatsMedia { ALL, SONGS, VIDEOS }
 
 /** One listen, on the [day] and [hour] it was where the user was. */
-data class Listen(
-    val trackId: Long,
-    val startedAt: Long,
-    val day: LocalDate,
-    val hour: Int,
-    val listenedMs: Long,
-    val isPlay: Boolean,
-    val isVideo: Boolean,
-)
+data class Listen(val entity: ListenEntity, val day: LocalDate, val hour: Int) {
+    val trackId: Long get() = entity.trackId
+    val startedAt: Long get() = entity.startedAt
+    val listenedMs: Long get() = entity.listenedMs
+    val isPlay: Boolean get() = entity.isPlay
+    val isVideo: Boolean get() = entity.isVideo
+}
 
-/** Everything ever heard, as the numbers are worked out from it. [undatedPlays] are from before dates were kept, by track. */
+/** Something done to a track that says how it is liked - see `TasteSignal` - on the [day] it was. */
+data class DatedSignal(val entity: TasteSignalEntity, val day: LocalDate)
+
+/**
+ * Everything ever heard, as the numbers are worked out from it. [undatedPlays] are from before dates were kept, by track; with
+ * [signals] and [favorites] they say how much each is liked, which Your top is ranked by.
+ */
 data class ListeningRecord(
     val listens: List<Listen> = emptyList(),
     val undatedPlays: Map<Long, Int> = emptyMap(),
+    val signals: List<DatedSignal> = emptyList(),
+    val favorites: Set<Long> = emptySet(),
 )
 
-/** Something ranked, named by its [id] - a track's, an artist's, an album's or a genre's. */
+/** Something ranked, named by its [id] - a track's, an artist's, an album's or a genre's - with its plays. */
 data class Ranked(val id: Long, val plays: Int)
 
 /** One of the chart's bars: the time listened on [days]. */
@@ -58,12 +68,28 @@ data class ListeningStats(
     val firstDay: LocalDate?,
 )
 
+/**
+ * How much each track was liked in [period], out of [record] - see `Tastes`: what Listening stats and Your top rank by, so the
+ * two always agree. Every kind of item is learned from together, whichever are shown.
+ */
+fun likingIn(record: ListeningRecord, tracksById: Map<Long, Track>, period: StatsPeriod): Tastes {
+    val listens = record.listens.filter { it.day in period }
+    return tastesOf(
+        listens = listens.map { it.entity },
+        undatedPlays = if (period.span == StatsSpan.ALL_TIME) record.undatedPlays else emptyMap(),
+        now = listens.maxOfOrNull { it.startedAt } ?: 0L,
+        signals = record.signals.filter { it.day in period }.map { it.entity },
+        tracksById = tracksById,
+    )
+}
+
 /** How long a track must have been left for playing it again to be coming back to it. */
 private const val CameBackAfterDays = 60L
 
 /**
  * [period]'s numbers out of [record], of the [media] asked for. Time and plays are of everything heard, files deleted since
- * included; what is ranked, new or come back to is what [tracksById] still holds.
+ * included; what is ranked, new or come back to is what [tracksById] still holds. What is ranked is ranked by how much it was
+ * liked in [period] - see `Tastes`: a song played often but skipped each time comes below one heard through and asked for.
  */
 fun listeningStatsOf(
     record: ListeningRecord,
@@ -87,16 +113,25 @@ fun listeningStatsOf(
     heard.forEach { if (it.isPlay) add(it.trackId, 1) }
     undated.forEach { (trackId, count) -> add(trackId, count) }
 
-    fun ranked(amounts: Map<Long, Int>): List<Ranked> = amounts
+    val tastes = likingIn(record, tracksById, period)
+
+    fun ranked(amounts: Map<Long, Int>, likingOf: (Long) -> Double): List<Ranked> = amounts
         .map { (id, amount) -> Ranked(id, amount) }
-        .sortedWith(compareByDescending<Ranked> { it.plays }.thenBy { it.id })
+        .sortedWith(compareByDescending<Ranked> { likingOf(it.id) }.thenByDescending { it.plays }.thenBy { it.id })
+
+    fun rankedSongs(isVideo: Boolean) =
+        ranked(plays.filterKeys { tracksById.getValue(it).isVideo == isVideo }) { tastes.likingOf(it, it in record.favorites) }
 
     fun rankedBy(keysOf: (Track) -> Iterable<Long>): List<Ranked> {
         val amounts = HashMap<Long, Int>()
+        val songs = HashMap<Long, MutableList<Long>>()
         plays.forEach { (trackId, amount) ->
-            keysOf(tracksById.getValue(trackId)).forEach { key -> amounts.merge(key, amount, Int::plus) }
+            keysOf(tracksById.getValue(trackId)).forEach { key ->
+                amounts.merge(key, amount, Int::plus)
+                songs.getOrPut(key, ::ArrayList) += trackId
+            }
         }
-        return ranked(amounts)
+        return ranked(amounts) { key -> tastes.likingOf(songs.getValue(key)) }
     }
 
     val earlier = if (isAllTime) emptyList() else period.earlier().let { before -> listens.filter { it.day in before } }
@@ -138,8 +173,8 @@ fun listeningStatsOf(
         hasEarlierListens = !isAllTime && listens.any { it.day < period.start },
         bars = perBar,
         hours = hours.toList(),
-        songs = ranked(plays.filterKeys { !tracksById.getValue(it).isVideo }),
-        videos = ranked(plays.filterKeys { tracksById.getValue(it).isVideo }),
+        songs = rankedSongs(isVideo = false),
+        videos = rankedSongs(isVideo = true),
         artists = rankedBy { it.artistIds },
         albums = rankedBy { listOf(it.albumId) },
         genres = rankedBy { listOfNotNull(it.genreId) },

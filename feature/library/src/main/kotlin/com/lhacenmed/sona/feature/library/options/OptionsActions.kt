@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.options
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.data.taste.TasteSignal
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.model.Playlist
@@ -139,9 +141,17 @@ internal class OptionsActions(
             OptionsAction.EXCLUDE -> followUp = FollowUp.ExcludeFolder(target as OptionsTarget.ForFolder)
             OptionsAction.SHARE -> if (target is OptionsTarget.ForTrack) {
                 context.shareTrack(target.track)
+                viewModel.tellTaste(TasteSignal.SHARED, listOf(target.track))
             } else {
-                viewModel.loadTracks(target) { tracks -> context.shareTracks(tracks) }
+                viewModel.loadTracks(target) { tracks ->
+                    context.shareTracks(tracks)
+                    viewModel.tellTaste(TasteSignal.SHARED, tracks)
+                }
             }
+            OptionsAction.PLAY_MORE -> tellTaste(target, TasteSignal.PLAYED_MORE, R.string.options_played_more)
+            OptionsAction.PLAY_LESS -> tellTaste(target, TasteSignal.PLAYED_LESS, R.string.options_played_less)
+            OptionsAction.KEEP_OUT_OF_SHUFFLE -> tellTaste(target, TasteSignal.KEPT_OUT_OF_SHUFFLE, R.string.options_kept_out_of_shuffle)
+            OptionsAction.LET_INTO_SHUFFLE -> tellTaste(target, TasteSignal.LET_INTO_SHUFFLE, R.string.options_let_into_shuffle_done)
         }
     }
 
@@ -159,6 +169,12 @@ internal class OptionsActions(
             }
             else -> error("$parent offers no $action")
         }
+    }
+
+    /** Tells taste the user did [signal] to [target] - a song - and says what changes. */
+    private fun tellTaste(target: OptionsTarget, signal: TasteSignal, @StringRes done: Int) {
+        viewModel.tellTaste(signal, listOf((target as OptionsTarget.ForTrack).track))
+        context.toast(context.getString(done))
     }
 
     /** Asks for [target]'s new name - a playlist the user made - where it [isRenamable]. */

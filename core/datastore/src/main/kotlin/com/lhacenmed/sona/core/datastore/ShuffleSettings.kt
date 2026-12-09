@@ -3,6 +3,7 @@ package com.lhacenmed.sona.core.datastore
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -14,6 +15,7 @@ private val SHUFFLE_BY_TASTE = booleanPreferencesKey("shuffle_by_taste")
 private val KEEP_SHUFFLE = booleanPreferencesKey("keep_shuffle")
 private val RESHUFFLE_EACH_TIME = booleanPreferencesKey("reshuffle_each_time")
 private val REMEMBER_SHUFFLE_ORDER = booleanPreferencesKey("remember_shuffle_order")
+private val TASTE_RESET_AT = longPreferencesKey("taste_reset_at")
 
 /**
  * Everything about shuffle the user can choose, in one place: whether it is on, and how it behaves.
@@ -74,5 +76,12 @@ class ShuffleSettings @Inject constructor(
 
     suspend fun setRememberOrder(enabled: Boolean) {
         dataStore.edit { it[REMEMBER_SHUFFLE_ORDER] = enabled }
+    }
+
+    /** When the user last had taste forgotten: what was heard and done before it no longer shapes a shuffle. 0 for never. */
+    val tasteResetAt: Setting<Long> = cache.setting { it[TASTE_RESET_AT] ?: 0L }
+
+    suspend fun resetTaste() {
+        dataStore.edit { it[TASTE_RESET_AT] = System.currentTimeMillis() }
     }
 }

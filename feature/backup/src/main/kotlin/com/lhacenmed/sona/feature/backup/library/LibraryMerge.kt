@@ -5,6 +5,7 @@ import java.util.Base64
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.ListenEntity
+import com.lhacenmed.sona.core.database.entity.TasteSignalEntity
 import com.lhacenmed.sona.core.database.entity.LyricsOffsetEntity
 import com.lhacenmed.sona.core.database.entity.PlayStatsEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
@@ -79,6 +80,7 @@ data class LibraryMergePlan(
     val videoBookmarks: List<VideoBookmarkEntity> = emptyList(),
     val listens: List<ListenEntity> = emptyList(),
     val lyricsOffsets: List<LyricsOffsetEntity> = emptyList(),
+    val tasteSignals: List<TasteSignalEntity> = emptyList(),
 )
 
 /**
@@ -92,7 +94,8 @@ data class LibraryMergePlan(
  *   playlist keeping its place among them only where the device's were never arranged; a new one keeps its pin;
  * - a play count is the higher of the two, and a last play the later - adding counts up would count the same
  *   listens twice when a backup comes back to the device it was made on;
- * - a listen is added where the device has none from that track at that moment;
+ * - a listen, or something done to a track that says how it is liked, is added where the device has none of it from that track
+ *   at that moment;
  * - a resume position, a track's lyrics offset, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
  *   device's where it has one, else the backup's;
  * - a video watched on either is watched, and a place marked in a video on either is marked.
@@ -205,6 +208,9 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
             trackIdOf(listen.path)?.let {
                 ListenEntity(it, listen.startedAt, listen.utcOffsetSeconds, listen.listenedMs, listen.isPlay, listen.isVideo, listen.heardShare, listen.isChosen, listen.isSkipped)
             }
+        },
+        tasteSignals = backup.tasteSignals.mapNotNull { signal ->
+            trackIdOf(signal.path)?.let { TasteSignalEntity(it, signal.at, signal.kind, signal.strength) }
         },
     )
 }
