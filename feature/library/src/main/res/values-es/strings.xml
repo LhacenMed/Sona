@@ -5,12 +5,11 @@
     <string name="options_playlist_add">Añadir a una lista de reproducción</string>
     <string name="options_artist_details">Ir al artista</string>
     <string name="options_album_details">Ir al álbum</string>
-    <string name="options_song_properties">Ver propiedades</string>
+    <string name="options_song_properties">Detalles</string>
     <string name="options_edit_tags">Editar información</string>
     <string name="options_auto_tag">Etiquetar automáticamente</string>
     <string name="options_stop_counting_plays">No contar en Tu top</string>
     <string name="options_count_plays">Contar en Tu top</string>
-    <string name="options_view_details">Ver</string>
     <string name="options_browse_folder">Explorar carpeta</string>
     <string name="options_add_tracks">Añadir canciones y videos</string>
     <string name="options_add_collections">Añadir de colecciones</string>
@@ -23,7 +22,6 @@
     <string name="options_remove_from_recently_played">Quitar de Reproducido recientemente</string>
     <string name="options_remove_from_most_played">Quitar de Tu top</string>
     <string name="options_add_to_private">Añadir a Carpeta privada</string>
-    <string name="options_delete_from_device">Eliminar del dispositivo</string>
     <string name="options_exclude">Excluir carpeta</string>
     <string name="library_no_tracks">Vacío</string>
     <string name="library_no_albums">No hay álbumes</string>
@@ -68,10 +66,11 @@
     <string name="options_type_selection">Selección</string>
     <string name="options_played_next">Se reproduce a continuación</string>
     <string name="options_queued">Añadido a la cola</string>
-    <string name="options_play_more">Reproducir más a menudo</string>
-    <string name="options_play_less">Reproducir menos a menudo</string>
-    <string name="options_keep_out_of_shuffle">No reproducir en aleatorio</string>
-    <string name="options_let_into_shuffle">Reproducir en aleatorio</string>
+    <string name="options_play_more">Más a menudo</string>
+    <string name="options_in_shuffle">En aleatorio</string>
+    <string name="options_play_less">Menos a menudo</string>
+    <string name="options_keep_out_of_shuffle">Nunca</string>
+    <string name="options_let_into_shuffle">Como siempre</string>
     <string name="options_played_more">Sonará más a menudo en aleatorio</string>
     <string name="options_played_less">Sonará menos a menudo en aleatorio</string>
     <string name="options_kept_out_of_shuffle">No sonará en aleatorio</string>

@@ -28,7 +28,6 @@
         <item quantity="one">1 minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="player_like">Like</string>
     <string name="player_shuffle_on">Shuffle on</string>
     <string name="player_repeat">Repeat</string>
     <string name="player_repeat_times_title">Repeat this song</string>

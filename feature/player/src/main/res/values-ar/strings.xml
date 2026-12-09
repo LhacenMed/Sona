@@ -40,7 +40,6 @@
         <item quantity="many">%d دقيقة</item>
         <item quantity="other">%d دقيقة</item>
     </plurals>
-    <string name="player_like">إعجاب</string>
     <string name="player_shuffle_on">الترتيب العشوائي مفعّل</string>
     <string name="player_repeat">تكرار</string>
     <string name="player_repeat_times_title">تكرار هذه الأغنية</string>

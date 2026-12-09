@@ -30,7 +30,6 @@
         <item quantity="many">%d minutes</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="player_like">J’aime</string>
     <string name="player_shuffle_on">Aléatoire activé</string>
     <string name="player_repeat">Répéter</string>
     <string name="player_repeat_times_title">Répéter cette chanson</string>

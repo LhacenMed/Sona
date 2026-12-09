@@ -28,15 +28,11 @@ import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.navigation.AppNavigator
 import com.lhacenmed.sona.core.navigation.LocalNavigator
-import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.AlbumDetailScreen
 import com.lhacenmed.sona.feature.library.ArtistDetailScreen
-import com.lhacenmed.sona.feature.library.FolderDetailScreen
 import com.lhacenmed.sona.feature.explorer.FolderExplorerScreen
-import com.lhacenmed.sona.feature.library.GenreDetailScreen
 import com.lhacenmed.sona.feature.library.M3U_MIME_TYPE
 import com.lhacenmed.sona.feature.library.M3U_PICKER_MIME_TYPES
-import com.lhacenmed.sona.feature.library.PlaylistDetailScreen
 import com.lhacenmed.sona.feature.library.PlaylistNameDialog
 import com.lhacenmed.sona.feature.library.PlaylistPickerDialog
 import com.lhacenmed.sona.feature.library.R
@@ -122,7 +118,6 @@ internal class OptionsActions(
             }
             OptionsAction.MARK_WATCHED -> viewModel.setWatched(target, watched = true)
             OptionsAction.MARK_UNWATCHED -> viewModel.setWatched(target, watched = false)
-            OptionsAction.VIEW_DETAILS -> navigator.go(detailScreenOf(target))
             OptionsAction.BROWSE_FOLDER -> navigator.go(FolderExplorerScreen((target as OptionsTarget.ForFolder).folder.path))
             OptionsAction.ADD_TRACKS -> navigator.go(AddTracksScreen(PickDestination.Playlist(playlistOf(target).playlist.id)))
             OptionsAction.ADD_COLLECTIONS -> navigator.go(AddCollectionsScreen(playlistOf(target).playlist.id))
@@ -148,6 +143,8 @@ internal class OptionsActions(
                     viewModel.tellTaste(TasteSignal.SHARED, tracks)
                 }
             }
+            // The sheet opens its own page for it - see OptionsSheet.
+            OptionsAction.IN_SHUFFLE -> Unit
             OptionsAction.PLAY_MORE -> tellTaste(target, TasteSignal.PLAYED_MORE, R.string.options_played_more)
             OptionsAction.PLAY_LESS -> tellTaste(target, TasteSignal.PLAYED_LESS, R.string.options_played_less)
             OptionsAction.KEEP_OUT_OF_SHUFFLE -> tellTaste(target, TasteSignal.KEPT_OUT_OF_SHUFFLE, R.string.options_kept_out_of_shuffle)
@@ -380,16 +377,6 @@ private fun artistIdsOf(target: OptionsTarget): List<Long> = when (target) {
 private fun albumIdOf(target: OptionsTarget): Long = when (target) {
     is OptionsTarget.ForTrack -> target.track.albumId
     else -> error("$target has no album to go to")
-}
-
-private fun detailScreenOf(target: OptionsTarget): Screen = when (target) {
-    is OptionsTarget.ForAlbum -> AlbumDetailScreen(target.album.id)
-    is OptionsTarget.ForArtist -> ArtistDetailScreen(target.artist.id)
-    is OptionsTarget.ForGenre -> GenreDetailScreen(target.genre.id)
-    is OptionsTarget.ForPlaylist -> PlaylistDetailScreen(target.playlist.id)
-    is OptionsTarget.ForFolder -> FolderDetailScreen(target.folder.path, target.folder.isVideo)
-    is OptionsTarget.ForTrack -> error("A track's own detail is Song properties, not View")
-    is OptionsTarget.ForSelection -> error("A selection has no detail screen of its own")
 }
 
 private fun playlistOf(target: OptionsTarget): OptionsTarget.ForPlaylist =

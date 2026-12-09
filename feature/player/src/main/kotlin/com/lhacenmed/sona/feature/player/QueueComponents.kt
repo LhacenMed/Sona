@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
+import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
 import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -152,7 +154,7 @@ internal fun CurrentSongHeader(
                             contentColor = if (isFavorite) MaterialTheme.colorScheme.primary else onBackgroundColor,
                         ),
                     ) {
-                        FavoriteGlyph(isFavorite, stringResource(R.string.player_like), Modifier.size(26.dp))
+                        FavoriteGlyph(isFavorite, favoriteLabel(isFavorite), Modifier.size(26.dp))
                     }
                 }
             }

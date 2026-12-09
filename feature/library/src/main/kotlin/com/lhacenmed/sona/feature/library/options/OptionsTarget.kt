@@ -46,7 +46,7 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.SHARE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SHUFFLE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SONG_PROPERTIES
 import com.lhacenmed.sona.feature.library.options.OptionsAction.UNPIN
-import com.lhacenmed.sona.feature.library.options.OptionsAction.VIEW_DETAILS
+import com.lhacenmed.sona.feature.library.options.OptionsAction.IN_SHUFFLE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.BROWSE_FOLDER
 import com.lhacenmed.sona.feature.library.selection.SelectionKey
 import com.lhacenmed.sona.feature.library.trackCountLabel
@@ -115,37 +115,24 @@ sealed interface OptionsTarget {
 }
 
 /**
- * What a collection offers - one list each, which is both its row's options sheet and its own screen's
- * menu, so the two can never drift apart. Its own screen leaves out View, which would only open the
- * screen already showing, as Auxio's `detail_*` menus do. What only some of them offer - marking videos watched,
- * pinning, the Private Folder - is listed wherever it can apply, and [actions] keeps it where it does: a selection of
- * one offers what that one's own sheet does.
+ * What each kind of thing offers, top to bottom, in one order everywhere: what plays it, where it leads, what to choose
+ * about it, then sharing, editing and its details, with Delete always last - the one thing that cannot be taken back.
  *
- * A collection is never shared as a whole: sharing is for tracks, one at a time or a selection of them.
- *
- * Deleting from the device comes last wherever it is offered, as the one action that cannot be taken
- * back. A playlist does not offer it: its Delete is for the playlist, and its tracks' files are the
- * library's, not the playlist's.
+ * A single song or video plays by a tap on its row, so its list starts by queueing it; a collection opens by a tap, so its
+ * list starts by playing it, and nothing offers to open what a tap already opens. A collection is never shared as a whole:
+ * sharing is for tracks, one at a time or a selection of them. A playlist does not delete from the device: its Delete is
+ * for the playlist, and its tracks' files are the library's.
  */
-private val AlbumActions = listOf(
-    PLAY, SHUFFLE, VIEW_DETAILS, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ARTIST_DETAILS, AUTO_TAG, EXPORT, ADD_TO_PRIVATE, DELETE_FROM_DEVICE,
-)
-private val ArtistActions =
-    listOf(PLAY, SHUFFLE, VIEW_DETAILS, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, AUTO_TAG, EXPORT, ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
-private val GenreActions =
-    listOf(PLAY, SHUFFLE, VIEW_DETAILS, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, AUTO_TAG, EXPORT, ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
-private val PlaylistActions = listOf(
-    PLAY, SHUFFLE, VIEW_DETAILS, PLAY_NEXT, QUEUE_ADD, MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, EDIT, PIN, AUTO_TAG, IMPORT, EXPORT, DELETE,
-)
-/**
- * What a video offers, wherever it was opened from: it is on no album and credited to no artist of the library's, and -
- * played for its sound, seldom a song - has no tags to edit.
- */
-private val VideoActions = listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, MARK_WATCHED, SONG_PROPERTIES, EDIT_TAGS, SHARE)
-private val FolderActions = listOf(
-    PLAY, SHUFFLE, VIEW_DETAILS, BROWSE_FOLDER, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, MARK_WATCHED, AUTO_TAG, EXPORT, EXCLUDE, ADD_TO_PRIVATE,
-    DELETE_FROM_DEVICE,
-)
+private val CollectionPlay = listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD)
+private val TrackEnd = listOf(SHARE, EDIT_TAGS, SONG_PROPERTIES, DELETE_FROM_DEVICE)
+
+private val AlbumActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_DETAILS, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
+private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
+private val GenreActions = ArtistActions
+private val PlaylistActions =
+    CollectionPlay + listOf(MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, PIN, EDIT, AUTO_TAG, IMPORT, EXPORT, DELETE)
+private val FolderActions = CollectionPlay +
+    listOf(PLAYLIST_ADD, MARK_WATCHED, BROWSE_FOLDER, EXCLUDE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
 
 /**
  * Whether playing [this] whole starts a video, where the row alone says: a video, a video folder, a playlist of videos alone.
@@ -177,21 +164,21 @@ internal val OptionsTarget.playbackParent: PlaybackParent?
     }
 
 /**
- * The rows an options sheet or a collection's menu lists, top to bottom - Auxio's inflated menu XML, chosen by
- * target and context. Favoriting is the heart in the sheet's header rather than a row - see [OptionsSheet].
+ * What an options sheet lists, top to bottom - see [AlbumActions] - chosen by target and context. Favoriting is the heart in
+ * the sheet's header rather than a row - see [OptionsSheet].
  *
  * What is listed only where it applies - one rule each, for a row's sheet and a selection's alike:
  * - going into the Private Folder, only while [offersAddToPrivate]: until it is set up, from past the end of Settings,
  *   nothing in the library gives it away;
  * - marking watched, only where [videoIds] - its videos - are any, and unwatched once every one is among [watchedVideoIds];
  * - pinning, only where it holds playlists the user made - see [userPlaylists] - and unpinning once every one is pinned;
- * - letting a song back into shuffle in place of keeping it out, once it is among [keptOutOfShuffle].
+ * - [hidden] nowhere: offered elsewhere already, a selection's on its bar.
  */
 fun OptionsTarget.actions(
     offersAddToPrivate: Boolean,
     videoIds: List<Long>,
     watchedVideoIds: Set<Long>,
-    keptOutOfShuffle: Set<Long>,
+    hidden: Set<OptionsAction> = emptySet(),
 ): List<OptionsAction> =
     collectionActions().mapNotNull { action ->
         when (action) {
@@ -202,10 +189,13 @@ fun OptionsTarget.actions(
             }
             PIN -> userPlaylists.takeIf { it.isNotEmpty() }?.let { playlists -> if (playlists.all { it.isPinned }) UNPIN else PIN }
             ADD_TO_PRIVATE -> action.takeIf { offersAddToPrivate }
-            KEEP_OUT_OF_SHUFFLE -> if ((this as OptionsTarget.ForTrack).track.id in keptOutOfShuffle) LET_INTO_SHUFFLE else action
             else -> action
         }
-    }
+    } - hidden
+
+/** What a song's In shuffle row opens: how often shuffle plays it, or that it never does - or does again, once it [isKeptOut]. */
+fun shuffleChoices(isKeptOut: Boolean): List<OptionsAction> =
+    listOf(PLAY_MORE, PLAY_LESS, if (isKeptOut) LET_INTO_SHUFFLE else KEEP_OUT_OF_SHUFFLE)
 
 /** The videos [this] stands for where that is known without reading its tracks - a track's, a selection's - see [OptionsActionsViewModel.videoIdsOf]. */
 internal val OptionsTarget.videoIds: List<Long>
@@ -224,53 +214,33 @@ internal val OptionsTarget.userPlaylists: List<Playlist>
     }.filterNot { it.isBuiltIn }
 
 private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this) {
-    is OptionsTarget.ForTrack -> if (track.isVideo) {
-        VideoActions
-    } else {
-        when (context) {
-            TrackOptionsContext.LIST ->
-                listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ARTIST_DETAILS, ALBUM_DETAILS, SONG_PROPERTIES, EDIT_TAGS, SHARE)
-            TrackOptionsContext.FROM_ALBUM ->
-                listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ARTIST_DETAILS, SONG_PROPERTIES, EDIT_TAGS, SHARE)
-            TrackOptionsContext.FROM_ARTIST ->
-                listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ALBUM_DETAILS, SONG_PROPERTIES, EDIT_TAGS, SHARE)
-        } + listOf(PLAY_MORE, PLAY_LESS, KEEP_OUT_OF_SHUFFLE)
-    } + listOfNotNull(removableFrom?.removeAction, ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
+    // A video is on no album and credited to no artist of the library's, and its taste is not learned, so it has no In
+    // shuffle. Where it was opened from is not offered again.
+    is OptionsTarget.ForTrack -> listOf(PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD) +
+        if (track.isVideo) {
+            listOf(MARK_WATCHED)
+        } else {
+            listOfNotNull(
+                ALBUM_DETAILS.takeIf { context != TrackOptionsContext.FROM_ALBUM },
+                ARTIST_DETAILS.takeIf { context != TrackOptionsContext.FROM_ARTIST },
+                IN_SHUFFLE,
+            )
+        } +
+        listOfNotNull(removableFrom?.removeAction, ADD_TO_PRIVATE) + TrackEnd
 
-    is OptionsTarget.ForAlbum -> when (context) {
-        AlbumOptionsContext.LIST -> AlbumActions
-        AlbumOptionsContext.FROM_ARTIST -> AlbumActions - ARTIST_DETAILS
-        AlbumOptionsContext.FROM_DETAIL -> AlbumActions - VIEW_DETAILS
-    }
+    is OptionsTarget.ForAlbum -> if (context == AlbumOptionsContext.FROM_ARTIST) AlbumActions - ARTIST_DETAILS else AlbumActions
+    is OptionsTarget.ForArtist -> ArtistActions
+    is OptionsTarget.ForGenre -> GenreActions
+    is OptionsTarget.ForPlaylist -> PlaylistActions
+    is OptionsTarget.ForFolder -> FolderActions
 
-    is OptionsTarget.ForArtist -> when (context) {
-        ArtistOptionsContext.LIST -> ArtistActions
-        ArtistOptionsContext.FROM_DETAIL -> ArtistActions - VIEW_DETAILS
-    }
-
-    is OptionsTarget.ForGenre -> when (context) {
-        GenreOptionsContext.LIST -> GenreActions
-        GenreOptionsContext.FROM_DETAIL -> GenreActions - VIEW_DETAILS
-    }
-
-    is OptionsTarget.ForPlaylist -> when (context) {
-        PlaylistOptionsContext.LIST -> PlaylistActions
-        PlaylistOptionsContext.FROM_DETAIL -> PlaylistActions - VIEW_DETAILS
-    }
-
-    is OptionsTarget.ForFolder -> when (context) {
-        FolderOptionsContext.LIST -> FolderActions
-        FolderOptionsContext.FROM_DETAIL -> FolderActions - VIEW_DETAILS
-    }
-
-    // What one of its rows offers: sharing for tracks, never a collection whole; and
-    // playlists' tracks' files are the library's, as a single playlist's are - nothing here moves or deletes them, the
-    // playlists themselves deleted instead.
+    // What one of its rows offers: sharing for tracks, never a collection whole; and playlists' tracks' files are the
+    // library's, as a single playlist's are - nothing here moves or deletes them, the playlists themselves deleted instead.
     is OptionsTarget.ForSelection -> {
         val holdsPlaylists = keys.any { it is SelectionKey.Playlist }
-        listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, MARK_WATCHED, PIN) +
-            listOfNotNull(AUTO_TAG, SHARE.takeIf { keys.all { it is SelectionKey.Track } }) +
-            if (holdsPlaylists) listOfNotNull(DELETE.takeIf { userPlaylists.isNotEmpty() }) else listOf(ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
+        CollectionPlay + listOf(PLAYLIST_ADD, MARK_WATCHED, PIN) +
+            listOfNotNull(ADD_TO_PRIVATE.takeUnless { holdsPlaylists }, AUTO_TAG, SHARE.takeIf { keys.all { it is SelectionKey.Track } }) +
+            if (holdsPlaylists) listOfNotNull(DELETE.takeIf { userPlaylists.isNotEmpty() }) else listOf(DELETE_FROM_DEVICE)
     }
 }
 

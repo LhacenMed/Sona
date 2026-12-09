@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,7 +74,7 @@ internal fun MiniPlayer(
         )
         MiniPlayerButton.FAVORITE -> MiniPlayerAction(
             icon = favoriteIcon(isFavorite),
-            label = stringResource(R.string.player_like),
+            label = favoriteLabel(isFavorite),
             onClick = viewModel::onToggleFavorite.takeIf { canFavorite },
             checked = isFavorite,
             fills = true,

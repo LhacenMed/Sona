@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.core.designsystem.component.FavoriteToggle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,7 +16,6 @@ import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionsSheetHeader
 import com.lhacenmed.sona.core.model.Track
-import com.lhacenmed.sona.feature.playback.R as PlaybackR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 
@@ -71,21 +71,10 @@ internal fun LyricsMenuSheet(
                     type = stringResource(R.string.player_lyrics),
                     name = track.title,
                     info = track.artist,
+                    favorite = onToggleFavorite?.let { toggle -> FavoriteToggle(isFavorite, toggle) },
                 )
             },
         ) {
-            if (onToggleFavorite != null) {
-                SonaOptionRow(
-                    label = stringResource(
-                        if (isFavorite) PlaybackR.string.playback_action_remove_favorite else PlaybackR.string.playback_action_add_favorite,
-                    ),
-                    icon = if (isFavorite) SonaIcons.Favorite else SonaIcons.FavoriteBorder,
-                    onClick = {
-                        onToggleFavorite()
-                        onDismissRequest()
-                    },
-                )
-            }
             SonaOptionRow(
                 label = stringResource(R.string.player_queue),
                 icon = SonaIcons.QueueMusic,

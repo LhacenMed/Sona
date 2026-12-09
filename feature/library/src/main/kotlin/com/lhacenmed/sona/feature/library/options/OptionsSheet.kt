@@ -2,9 +2,13 @@ package com.lhacenmed.sona.feature.library.options
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
@@ -18,14 +22,17 @@ import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
 import com.lhacenmed.sona.core.designsystem.component.SonaSelectionCover
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionsSheetHeader
 import com.lhacenmed.sona.feature.library.favorite.favoriteItems
 
 /**
  * The sheet every song, album, artist, genre, folder and playlist opens for its overflow button - Auxio's
  * menu bottom sheet: the entity's cover over its type, name and a line of detail, with its heart at the end
- * wherever it can be favorited - see [favoriteItems] - then [target]'s actions in order, each disabled
- * exactly where [disabledActions] says. The heart flips in place, leaving the sheet open.
+ * wherever it can be favorited - see [favoriteItems] - then [target]'s actions in order, each disabled exactly where
+ * [disabledActions] says. The heart flips in place, leaving the sheet open, and In shuffle turns
+ * the list to its own choices, back again from their first row.
  *
  * What each action does is [OptionsActions]'s, shared with a collection's own menu. An action that opens
  * a dialog or a file picker takes the sheet out of sight without dismissing it, so the follow-up still
@@ -56,6 +63,7 @@ fun OptionsSheet(
     // A collection's are read from its tracks, its sheet open meanwhile: Mark as watched joins it once they are known.
     val videoIds by produceState(target.videoIds, target) { value = actions.viewModel.videoIdsOf(target) }
     val favoriteItems = remember(target) { target.favoriteItems() }
+    var isShuffleChoices by rememberSaveable(target) { mutableStateOf(false) }
 
     if (!actions.isFollowingUp) {
         SonaBottomSheet(
@@ -78,19 +86,32 @@ fun OptionsSheet(
                 )
             },
         ) {
-            (target.actions(offersAddToPrivate, videoIds, watchedVideoIds, keptOutOfShuffle) - hiddenActions).forEach { action ->
-                SonaOptionRow(
-                    label = action.label,
-                    icon = action.icon,
-                    enabled = action !in disabledActions,
-                    onClick = {
-                        actions.perform(target, action)
-                        if (!actions.isFollowingUp) {
-                            onActionDone()
-                            dismiss()
-                        }
-                    },
-                )
+            val perform = { action: OptionsAction ->
+                if (action == OptionsAction.IN_SHUFFLE) {
+                    isShuffleChoices = true
+                } else {
+                    actions.perform(target, action)
+                    if (!actions.isFollowingUp) {
+                        onActionDone()
+                        dismiss()
+                    }
+                }
+            }
+            val isKeptOut = (target as? OptionsTarget.ForTrack)?.track?.id in keptOutOfShuffle
+            if (isShuffleChoices) {
+                SonaOptionRow(label = stringResource(R.string.options_in_shuffle), icon = SonaIcons.ArrowBack, onClick = { isShuffleChoices = false })
+                shuffleChoices(isKeptOut).forEach { action -> SonaOptionRow(label = action.label, icon = action.icon, onClick = { perform(action) }) }
+            } else {
+                target.actions(offersAddToPrivate, videoIds, watchedVideoIds, hiddenActions).forEach { action ->
+                    SonaOptionRow(
+                        label = action.label,
+                        icon = action.icon,
+                        enabled = action !in disabledActions,
+                        // How shuffle plays it, where that is not as usual.
+                        detail = stringResource(R.string.options_keep_out_of_shuffle).takeIf { action == OptionsAction.IN_SHUFFLE && isKeptOut },
+                        onClick = { perform(action) },
+                    )
+                }
             }
         }
     }

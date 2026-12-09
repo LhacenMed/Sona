@@ -11,14 +11,13 @@ import com.lhacenmed.sona.feature.library.R
 /**
  * Every row an options sheet can offer, icon and label together - Auxio's `action_*` menu items.
  *
- * [VIEW_DETAILS] is a song's own "View properties" as much as an album's, artist's, genre's or
- * playlist's "View" - two labels over the one glyph, the way Auxio's `lbl_song_detail` and
- * `lbl_parent_detail` are. [ADD_TRACKS], [ADD_COLLECTIONS], [EXCLUDE] and [REMOVE_FROM_PLAYLIST] are
+ * [IN_SHUFFLE] opens the sheet's own page of [PLAY_MORE], [PLAY_LESS] and [KEEP_OUT_OF_SHUFFLE] or [LET_INTO_SHUFFLE],
+ * named there under it as how often shuffle plays the song. [ADD_TRACKS], [ADD_COLLECTIONS], [EXCLUDE] and [REMOVE_FROM_PLAYLIST] are
  * Sona's own, with no Auxio glyph to draw, so they draw the Material glyphs the playlist's menu and the
  * selection bar already use.
  *
- * [DELETE] deletes a playlist, and never a file; [DELETE_FROM_DEVICE] deletes tracks' files - Fossify's
- * delete - so the two are told apart by name wherever both could be read.
+ * [DELETE] deletes a playlist, and never a file; [DELETE_FROM_DEVICE] deletes tracks' files - Fossify's delete. Both read
+ * Delete: no sheet offers the two together, and each confirms what it deletes before it does.
  * Which [OptionsAction]s a sheet shows, and in what order, is [OptionsTarget]'s
  * to decide - this only says what each one looks like once chosen.
  */
@@ -35,7 +34,6 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     AUTO_TAG(SonaIcons.AutoFixHigh, R.string.options_auto_tag),
     MARK_WATCHED(SonaIcons.Visibility, R.string.options_mark_watched),
     MARK_UNWATCHED(SonaIcons.VisibilityOff, R.string.options_mark_unwatched),
-    VIEW_DETAILS(SonaIcons.Details, R.string.options_view_details),
     BROWSE_FOLDER(SonaIcons.FolderOpen, R.string.options_browse_folder),
     ADD_TRACKS(SonaIcons.PlaylistAdd, R.string.options_add_tracks),
     ADD_COLLECTIONS(SonaIcons.LibraryAdd, R.string.options_add_collections),
@@ -49,9 +47,10 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     REMOVE_FROM_RECENTLY_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_recently_played),
     REMOVE_FROM_MOST_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_most_played),
     ADD_TO_PRIVATE(SonaIcons.Lock, R.string.options_add_to_private),
-    DELETE_FROM_DEVICE(SonaIcons.Delete, R.string.options_delete_from_device),
+    DELETE_FROM_DEVICE(SonaIcons.Delete, DesignR.string.action_delete),
     EXCLUDE(SonaIcons.Block, R.string.options_exclude),
     SHARE(SonaIcons.Share, DesignR.string.action_share),
+    IN_SHUFFLE(SonaIcons.Shuffle, R.string.options_in_shuffle),
     PLAY_MORE(SonaIcons.ThumbUp, R.string.options_play_more),
     PLAY_LESS(SonaIcons.ThumbDown, R.string.options_play_less),
     KEEP_OUT_OF_SHUFFLE(SonaIcons.Block, R.string.options_keep_out_of_shuffle),

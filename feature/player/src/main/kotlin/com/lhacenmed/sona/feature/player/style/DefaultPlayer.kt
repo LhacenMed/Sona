@@ -2,6 +2,8 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
+import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -9,7 +11,6 @@ import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.player.CountGlyph
 import com.lhacenmed.sona.core.designsystem.player.isOn
 import com.lhacenmed.sona.core.designsystem.component.longPress
-import com.lhacenmed.sona.feature.player.FavoriteGlyph
 import com.lhacenmed.sona.feature.player.RepeatCountDialog
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
@@ -337,7 +338,7 @@ private fun DefaultTitleRow(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val likeLabel = stringResource(R.string.player_like)
+    val likeLabel = favoriteLabel(isFavorite)
     val moreLabel = stringResource(DesignR.string.list_row_more_options)
     Row(
         verticalAlignment = Alignment.CenterVertically,
