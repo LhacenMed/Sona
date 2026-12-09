@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.feature.update
 
 import android.content.Context
+import android.content.Intent
 import androidx.core.content.edit
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -66,9 +67,9 @@ object AutoUpdater {
     }
 
     /** [versionName] is the user's to install from here on - Android asked for them, or refused it. */
-    internal fun leaveToUser(context: Context, versionName: String) {
+    internal fun leaveToUser(context: Context, versionName: String, confirm: Intent? = null) {
         prefs(context).edit { putString(KEY_LEFT_TO_USER_VERSION, versionName) }
-        UpdateNotifier.notifyReady(context, versionName)
+        UpdateNotifier.notifyReady(context, versionName, confirm)
     }
 
     private fun isLeftToUser(context: Context, versionName: String): Boolean =

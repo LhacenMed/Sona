@@ -2,6 +2,7 @@ package com.lhacenmed.sona.feature.update.notification
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -47,11 +48,30 @@ object UpdateNotifier {
         }
     }
 
-    /** Notifies that [versionName] is downloaded and needs the user to install it - once, as [notifyAvailable]. */
-    internal fun notifyReady(context: Context, versionName: String) {
+    /**
+     * Notifies that [versionName] is downloaded and needs the user to install it - once, as [notifyAvailable]. With
+     * [confirm], Android's own request for an install already waiting on them, the tap opens that straight away.
+     */
+    internal fun notifyReady(context: Context, versionName: String, confirm: Intent? = null) {
         notifyOnce(context, KEY_LAST_READY_VERSION, versionName) {
             setContentText(context.getString(R.string.update_notification_ready_text, versionName))
+            if (confirm != null) {
+                setContentIntent(
+                    PendingIntent.getActivity(
+                        context,
+                        2,
+                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
+            }
         }
+    }
+
+    /** Takes down the notification of an update that is now the running version - it would only ask again. */
+    internal fun dismissInstalled(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_LAST_READY_VERSION, null) == context.installedBuild().versionName) dismiss(context)
     }
 
     private fun notifyOnce(context: Context, key: String, versionName: String, content: NotificationCompat.Builder.() -> Unit) {

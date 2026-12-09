@@ -146,6 +146,7 @@ class UpdateMonitor @Inject constructor(
         val kept = Releases.cached(context, channel)
         val staged = ApkDownloader.stagedUpdate(context)
         if (staged == null) {
+            UpdateNotifier.dismissInstalled(context)
             offerKept(channel, kept)
             return
         }

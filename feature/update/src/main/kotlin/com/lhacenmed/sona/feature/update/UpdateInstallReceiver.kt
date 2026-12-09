@@ -32,7 +32,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             if (!isUnattended && confirm != null && isAppInForegroundNow) {
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } else {
-                versionName?.let { AutoUpdater.leaveToUser(context, it) }
+                versionName?.let { AutoUpdater.leaveToUser(context, it, confirm) }
             }
         } else if (isUnattended) {
             // Too little room is passing: the next time installing is harmless tries again - see AutoUpdater.canInstall.
