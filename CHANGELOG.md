@@ -6,6 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-09
+
+### Added
+
+- Offer stop after current for videos on their own.
+- One plain list per options sheet, and one animated heart everywhere.
+- Crossfade between songs.
+- Volume levelling from songs' ReplayGain tags.
+- Skip silence, skip songs that can't play, pause when muted, and play when Bluetooth connects.
+- Choose whether a tapped song plays among the songs found or shown in a collection, or among every song.
+
+### Changed
+
+- Settings are regrouped, with video player settings beside the music player's in Appearance and Playback.
+- Every dialog has the same look, and confirmations name what they act on.
+- The button that installs a downloaded update says Update.
+
+### Fixed
+
+- An update installing in the background now finishes when Play Protect asks about it and you choose to install.
+
+### Removed
+
+- The player style and mini player background options.
+
 ## [1.11.0] - 2026-12-09
 
 ### Added
