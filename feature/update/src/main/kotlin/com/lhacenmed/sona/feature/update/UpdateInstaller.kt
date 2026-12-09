@@ -52,8 +52,9 @@ object UpdateInstaller {
         val installer = context.packageManager.packageInstaller
         val earlier = installer.mySessions.filter { it.appPackageName == context.packageName }
         // An install already handed over may be waiting on the user - Play Protect's check, say - and starting another
-        // unasked would pull it out from under them: the update is theirs. One they ask for replaces it - they are here.
-        if (isUnattended && canInstallUnattended && earlier.any { it.isCommitted }) {
+        // unasked would pull it out from under them: the update is theirs. One that asks them replaces it - so does one
+        // they start, as they are here.
+        if (isUnattended && !asksUser && canInstallUnattended && earlier.any { it.isCommitted }) {
             AutoUpdater.leaveToUser(context, staged.versionName)
             return@withContext true
         }

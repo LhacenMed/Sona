@@ -31,6 +31,15 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Opens Android's request to install an update, from the update notification. -->
+        <activity
+            android:name="com.lhacenmed.sona.feature.update.UpdateConfirmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Hears what became of an install session - see UpdateInstaller. -->
         <receiver
             android:name="com.lhacenmed.sona.feature.update.UpdateInstallReceiver"

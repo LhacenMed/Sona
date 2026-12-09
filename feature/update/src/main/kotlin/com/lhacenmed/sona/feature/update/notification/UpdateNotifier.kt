@@ -10,6 +10,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
 import com.lhacenmed.sona.feature.update.R
+import com.lhacenmed.sona.feature.update.UpdateConfirmActivity
 import com.lhacenmed.sona.feature.update.UpdateService
 import com.lhacenmed.sona.feature.update.github.Release
 import com.lhacenmed.sona.feature.update.installedBuild
@@ -60,7 +61,7 @@ object UpdateNotifier {
                     PendingIntent.getActivity(
                         context,
                         2,
-                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        UpdateConfirmActivity.intent(context, confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )
