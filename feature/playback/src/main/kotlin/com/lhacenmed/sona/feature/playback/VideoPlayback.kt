@@ -612,19 +612,18 @@ class VideoPlayback @Inject constructor(
     fun moveScrubPreview(positionMs: Long) = scrubPreview.moveTo(positionMs)
 
     /**
-     * Whether the user is scrubbing - the video paused at the very frame it was at as the scrub began, and played on, where it
-     * was playing, from wherever the scrub lets go - where it began, let go there. Nothing is watched meanwhile, so nothing
-     * adds to [replayHeatmap] - which takes in, as a scrub begins, what had played until then, to be shown as it stands.
+     * Whether the user is scrubbing - the video playing on meanwhile, held at its end rather than moving on to the next, and
+     * played on, where it was playing, from wherever the scrub lets go. Nothing is watched meanwhile, so nothing adds to
+     * [replayHeatmap] - which takes in, as a scrub begins, what had played until then, to be shown as it stands.
      */
     fun setScrubbing(isScrubbing: Boolean) {
         if (!isOpen || this.isScrubbing == isScrubbing) return
         this.isScrubbing = isScrubbing
         replayHeatmapRecorder.isScrubbing = isScrubbing
         applyRepeatMode()
-        // Let go, after the seek it asked for: played on from there.
+        // Let go, after the seek it asked for: played on from there, should it have stopped at the end meanwhile.
         if (isScrubbing) {
             playsAfterScrub = player.playWhenReady
-            player.pause()
         } else if (playsAfterScrub) {
             playsAfterScrub = false
             player.play()
@@ -723,7 +722,8 @@ class VideoPlayback @Inject constructor(
     private fun applyRepeatMode() {
         val repeatMode = videoSettings.repeatMode.value
         player.repeatMode = repeatMode.toPlayerRepeatMode()
-        player.pauseAtEndOfMediaItems = repeatMode.stopsAfterCurrentTrack()
+        // A scrub is through one video: reaching its end under one waits there rather than taking up the next.
+        player.pauseAtEndOfMediaItems = isScrubbing || repeatMode.stopsAfterCurrentTrack()
     }
 
     private fun shutDown() {

@@ -263,7 +263,7 @@ internal fun VideoPlayerScreen(
     // A panel has no room in the floating window: it is closed as the player floats.
     LaunchedEffect(isFloating) { if (isFloating) panel = null }
 
-    val position = rememberVideoPosition(viewModel::currentPositionMs, isFollowing = !session.isLocked && !isFloating)
+    val position = rememberVideoPosition(viewModel::currentPositionMs, isFollowing = !session.isLocked && !isFloating, isPlaying = playback.isPlaying)
     val isLoaderShown by produceState(false, playback.isBuffering) {
         if (playback.isBuffering) delay(VideoPlayerTokens.LoaderDelayMs)
         value = playback.isBuffering

@@ -57,7 +57,7 @@ private enum class DragMode { NONE, SEEK, LEVEL, TRANSFORM, IGNORED }
  * is told apart from it, and in which third of the screen.
  *
  * A touch landing on [systemEdges] - the status bar's or the navigation bar's, shown or not - is Android's: pulling a bar out
- * from there neither drags nor holds the video. A tap there is still the video's.
+ * from there neither drags nor holds the video, nor counts as a tap. A tap there is still the video's.
  *
  * [actions] is read as each gesture arrives, so the screen hands over new ones without restarting anything.
  *
@@ -96,6 +96,8 @@ internal fun Modifier.videoGestures(actions: State<VideoGestureActions>, systemE
                         waitForUpOrCancellation().also { if (it == null) isCancelled = true }
                     }
                     if (isCancelled) return@awaitEachGesture // a drag took it
+                    // A swipe no drag took - a system bar pulled out from its edge - is no tap either.
+                    if (up != null && (up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
                     if (up == null) {
                         // Held past the long-press timeout, without moving: sped up until every finger lifts.
                         taps.reset()

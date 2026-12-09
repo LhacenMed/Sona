@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -76,18 +77,21 @@ internal class VideoPosition(positionMs: Long) {
     var positionMs by mutableLongStateOf(positionMs)
 }
 
-/** The player's [VideoPosition], read for as long as [isFollowing] and the screen is started - not while nothing shows it. */
+/**
+ * The player's [VideoPosition], read for as long as [isFollowing] and the screen is started - not while nothing shows it.
+ * Read every frame while [isPlaying], so the seek bar glides with the video rather than stepping.
+ */
 @Composable
-internal fun rememberVideoPosition(currentPositionMs: () -> Long, isFollowing: Boolean): VideoPosition {
+internal fun rememberVideoPosition(currentPositionMs: () -> Long, isFollowing: Boolean, isPlaying: Boolean): VideoPosition {
     val position = remember { VideoPosition(currentPositionMs()) }
     val latestCurrentPositionMs by rememberUpdatedState(currentPositionMs)
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(isFollowing, lifecycleOwner) {
+    LaunchedEffect(isFollowing, isPlaying, lifecycleOwner) {
         if (!isFollowing) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 position.positionMs = latestCurrentPositionMs()
-                delay(VideoPlayerTokens.PositionTickMs)
+                if (isPlaying) withFrameMillis {} else delay(VideoPlayerTokens.PositionTickMs)
             }
         }
     }
