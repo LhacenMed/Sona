@@ -31,6 +31,9 @@ object UpdateInstaller {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Sessions abandoned for one the user started - their "aborted" is that, not a refusal. */
+    internal val replacedSessions: MutableSet<Int> = java.util.Collections.synchronizedSet(mutableSetOf())
+
     /** Whether this Android version can install an update without the user confirming it. */
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     val canInstallUnattended: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -45,7 +48,7 @@ object UpdateInstaller {
      * ends the app, so nothing here hears it succeed. [isUnattended] says no one is there to confirm it: asked
      * to, the install is let go rather than raised over whatever the user is doing.
      */
-    suspend fun install(context: Context, staged: StagedApk, isUnattended: Boolean): Boolean = withContext(Dispatchers.IO) {
+    suspend fun install(context: Context, staged: StagedApk, isUnattended: Boolean, asksUser: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val earlier = installer.mySessions.filter { it.appPackageName == context.packageName }
         // An install already handed over may be waiting on the user - Play Protect's check, say - and starting another
@@ -54,12 +57,15 @@ object UpdateInstaller {
             AutoUpdater.leaveToUser(context, staged.versionName)
             return@withContext true
         }
-        earlier.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        earlier.forEach {
+            replacedSessions += it.sessionId
+            runCatching { installer.abandonSession(it.sessionId) }
+        }
         val size = staged.file.length()
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
             setSize(size)
-            if (canInstallUnattended) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            if (canInstallUnattended && !asksUser) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         runCatching {
             val sessionId = installer.createSession(params)
@@ -71,19 +77,20 @@ object UpdateInstaller {
                     }
                     // Kept as late as can be, so the music plays on from the moment it stopped; never in the install's way.
                     runCatching { handover(context).keep(staged.versionName) }
-                    session.commit(statusSender(context, sessionId, staged, isUnattended))
+                    session.commit(statusSender(context, sessionId, staged, isUnattended, asksUser))
                 }
             }.onFailure { installer.abandonSession(sessionId) }.getOrThrow()
         }.isSuccess
     }
 
     /** What Android tells of the session's fate through - [UpdateInstallReceiver], told whose install it was. */
-    private fun statusSender(context: Context, sessionId: Int, staged: StagedApk, isUnattended: Boolean) =
+    private fun statusSender(context: Context, sessionId: Int, staged: StagedApk, isUnattended: Boolean, asksUser: Boolean) =
         PendingIntent.getBroadcast(
             context,
             sessionId,
             Intent(context, UpdateInstallReceiver::class.java)
                 .putExtra(UpdateInstallReceiver.EXTRA_UNATTENDED, isUnattended)
+                .putExtra(UpdateInstallReceiver.EXTRA_ASKS_USER, asksUser)
                 .putExtra(UpdateInstallReceiver.EXTRA_VERSION_NAME, staged.versionName),
             // Mutable: Android writes the session's status into it.
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,

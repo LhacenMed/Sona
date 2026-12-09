@@ -21,10 +21,17 @@ class UpdateInstallReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        // The user's own "no" to Android's dialog is no failure to report.
-        if (status == PackageInstaller.STATUS_SUCCESS || status == PackageInstaller.STATUS_FAILURE_ABORTED) return
+        if (status == PackageInstaller.STATUS_SUCCESS) return
         val isUnattended = intent.getBooleanExtra(EXTRA_UNATTENDED, false)
         val versionName = intent.getStringExtra(EXTRA_VERSION_NAME)
+        if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+            // Not the user's "no" when they were never asked: Play Protect stopped it - see AutoUpdater.refusedUnasked.
+            val isReplaced = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) in UpdateInstaller.replacedSessions
+            if (isUnattended && !isReplaced && !intent.getBooleanExtra(EXTRA_ASKS_USER, false)) {
+                versionName?.let { AutoUpdater.refusedUnasked(context, it) }
+            }
+            return
+        }
 
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
@@ -45,5 +52,6 @@ class UpdateInstallReceiver : BroadcastReceiver() {
     internal companion object {
         const val EXTRA_UNATTENDED = "com.lhacenmed.sona.extra.UNATTENDED"
         const val EXTRA_VERSION_NAME = "com.lhacenmed.sona.extra.VERSION_NAME"
+        const val EXTRA_ASKS_USER = "com.lhacenmed.sona.extra.ASKS_USER"
     }
 }

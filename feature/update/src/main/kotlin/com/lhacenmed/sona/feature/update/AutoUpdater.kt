@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.map
 object AutoUpdater {
     private const val PREFS = "auto_updater"
     private const val KEY_LEFT_TO_USER_VERSION = "left_to_user_version"
+    private const val KEY_NEEDS_USER = "needs_user"
     private val UpdatePackage = AutoUpdater::class.java.name.substringBeforeLast('.') + "."
 
     /**
@@ -55,15 +56,27 @@ object AutoUpdater {
 
     /**
      * Installs [staged] if now is the time to - returning false while Sona is in use, for the caller to come
-     * back to. An update Android wants the user for is announced instead, once, and is done with.
+     * back to. Where Android will not install it without the user - before Android 12, or on a phone where Play
+     * Protect stops installs it is not asked about - the install is still handed over, asking for them: Android
+     * then hands back its request, which the notification opens - see [UpdateInstallReceiver].
      */
     suspend fun install(context: Context, staged: StagedApk): Boolean {
-        if (!UpdateInstaller.canInstallUnattended || isLeftToUser(context, staged.versionName)) {
+        if (isLeftToUser(context, staged.versionName)) {
             UpdateNotifier.notifyReady(context, staged.versionName)
             return true
         }
         if (!canInstall(context).first()) return false
-        return UpdateInstaller.install(context, staged, isUnattended = true)
+        val asksUser = !UpdateInstaller.canInstallUnattended || prefs(context).getBoolean(KEY_NEEDS_USER, false)
+        return UpdateInstaller.install(context, staged, isUnattended = true, asksUser = asksUser)
+    }
+
+    /**
+     * An install not asked about was stopped - Play Protect's check, which a phone puts to the user and then refuses
+     * without their confirming the install itself. Every install from here on asks them, and this one is theirs.
+     */
+    internal fun refusedUnasked(context: Context, versionName: String) {
+        prefs(context).edit { putBoolean(KEY_NEEDS_USER, true) }
+        leaveToUser(context, versionName)
     }
 
     /** [versionName] is the user's to install from here on - Android asked for them, or refused it. */
