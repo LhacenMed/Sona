@@ -195,10 +195,10 @@
         <item quantity="other">%1$d selected</item>
     </plurals>
     <plurals name="download_delete_title">
-        <item quantity="one">Delete this download?</item>
-        <item quantity="other">Delete %1$d downloads?</item>
+        <item quantity="one">Delete this download</item>
+        <item quantity="other">Delete %1$d downloads</item>
     </plurals>
-    <string name="download_delete_message">They\'ll be removed from Downloads, and their files will be deleted from your device.</string>
+    <string name="download_delete_message">%1$s will be permanently deleted from Downloads and your device.</string>
     <plurals name="download_deleted_count">
         <item quantity="one">Download deleted</item>
         <item quantity="other">%1$d downloads deleted</item>
@@ -237,16 +237,12 @@
     <string name="download_commands_empty_title">No commands</string>
     <string name="download_commands_empty_message">Save yt-dlp arguments here, then pick them in a download\'s options.</string>
     <string name="download_commands_delete_title">Delete commands</string>
-    <plurals name="download_commands_delete_message">
-        <item quantity="one">Delete this command?</item>
-        <item quantity="other">Delete these %1$d commands?</item>
-    </plurals>
 
     <string name="download_name_file">Name the file</string>
     <string name="download_rename_exists">%1$s is there already</string>
     <string name="download_rename_failed">Could not rename the file</string>
     <string name="downloads_settings_browser_title">Browser</string>
-    <string name="downloads_settings_browser_summary">Search engine, Shields and privacy</string>
+    <string name="downloads_settings_browser_summary">Search engine and privacy</string>
     <string name="browser_shields">Shields</string>
     <string name="browser_home">Home</string>
     <string name="browser_search">Search</string>
@@ -311,7 +307,7 @@
     <string name="browser_desktop_site">Desktop site</string>
     <string name="download_watches_title">Watched channels</string>
     <string name="download_watches_add">Watch a channel</string>
-    <string name="download_watches_add_message">A channel\'s or a playlist\'s link. Each new video is downloaded as it appears.</string>
+    <string name="download_watches_add_message">Paste a channel or playlist link. New videos download as they appear.</string>
     <string name="download_watches_only_new">Only new videos</string>
     <plurals name="download_watches_latest">
         <item quantity="one">Also the latest video</item>
@@ -321,10 +317,6 @@
     <string name="download_watches_check">Look now</string>
     <string name="download_watches_remove">Stop watching</string>
     <string name="download_watches_remove_title">Stop watching</string>
-    <plurals name="download_watches_remove_message">
-        <item quantity="one">Stop watching this channel? What was downloaded from it stays.</item>
-        <item quantity="other">Stop watching these %1$d channels? What was downloaded from them stays.</item>
-    </plurals>
     <string name="download_watches_removed">No longer watched</string>
     <string name="download_watches_empty_title">No channels watched</string>
     <string name="download_watches_empty_message">Watch a channel or a playlist to have its new videos downloaded as they appear.</string>
@@ -343,19 +335,18 @@
     <string name="downloads_settings_advanced_section">Advanced</string>
 
     <string name="downloads_settings_general_title">General</string>
-    <string name="downloads_settings_general_summary">yt-dlp version, thumbnail, incognito</string>
-    <string name="downloads_settings_directory_title">Download directory</string>
-    <string name="downloads_settings_directory_summary">Select where to store videos and audio files</string>
+    <string name="downloads_settings_general_summary">Downloader, thumbnails and history</string>
+    <string name="downloads_settings_directory_title">Folders</string>
+    <string name="downloads_settings_directory_summary">Where videos and songs are saved</string>
     <string name="downloads_settings_network_title">Network</string>
-    <string name="downloads_settings_network_summary">Rate limit, proxy, cookies</string>
+    <string name="downloads_settings_network_summary">Speed, mobile data and proxy</string>
     <string name="downloads_settings_transcription_title">Transcription</string>
     <string name="downloads_settings_subtitles_title">Subtitles</string>
-    <string name="downloads_settings_subtitles_summary">Languages, embed subtitles, auto captions, transcription</string>
+    <string name="downloads_settings_subtitles_summary">Languages, captions and transcription</string>
     <string name="downloads_settings_commands_title">Custom command</string>
     <string name="downloads_settings_commands_summary">yt-dlp arguments, picked in a download\'s options</string>
     <string name="downloads_settings_watches_title">Watched channels</string>
     <string name="downloads_settings_watches_summary">Their new videos downloaded as they appear</string>
-    <string name="downloads_settings_terminal_title">Terminal</string>
     <string name="downloads_settings_terminal_summary">Run yt-dlp by hand</string>
 
     <string name="downloads_settings_downloader_title">Downloader</string>
@@ -363,8 +354,8 @@
     <string name="downloads_settings_downloader_downloading_summary">Downloading: %1$s of %2$s</string>
     <string name="downloads_settings_downloader_summary">Ready to download from links</string>
     <string name="downloads_settings_downloader_failed_summary">Couldn\'t be downloaded. Try again</string>
-    <string name="downloads_settings_remove_downloader_title">Remove the downloader?</string>
-    <string name="downloads_settings_remove_downloader_message">Python, FFmpeg and yt-dlp are taken off this device. Downloads under way stop, and those that need the downloader wait until it\'s downloaded again.</string>
+    <string name="downloads_settings_remove_downloader_title">Remove downloader</string>
+    <string name="downloads_settings_remove_downloader_message">Downloads that need it wait until it\'s downloaded again.</string>
     <string name="downloads_settings_downloader_removed">Downloader removed</string>
     <string name="downloads_settings_downloader_not_removed">The downloader couldn\'t be removed</string>
     <string name="downloads_settings_ytdlp_title">Update yt-dlp</string>
@@ -383,51 +374,51 @@
     <string name="downloads_settings_every_week">Every week</string>
     <string name="downloads_settings_every_month">Every month</string>
     <string name="downloads_settings_thumbnail_title">Save thumbnail</string>
-    <string name="downloads_settings_thumbnail_summary">Save video thumbnail as a file</string>
+    <string name="downloads_settings_thumbnail_summary">Keep the video’s thumbnail as an image</string>
     <string name="downloads_settings_library_button_title">Downloads button</string>
-    <string name="downloads_settings_library_button_summary">Show the button that opens Downloads on the library</string>
+    <string name="downloads_settings_library_button_summary">Show it on the library</string>
     <string name="downloads_settings_at_once_title">Downloads at once</string>
     <string name="downloads_settings_incognito_title">Incognito</string>
-    <string name="downloads_settings_incognito_summary">Disable download history</string>
-    <string name="downloads_settings_preview_title">Disable preview</string>
-    <string name="downloads_settings_preview_summary">No display of thumbnails during download</string>
+    <string name="downloads_settings_incognito_summary">Don’t keep a download history</string>
+    <string name="downloads_settings_preview_title">Hide previews</string>
+    <string name="downloads_settings_preview_summary">No thumbnails while downloading</string>
     <string name="downloads_settings_clear_history_title">Clear download history</string>
-    <string name="downloads_settings_clear_history_summary">Empties the Downloads list - the files stay on your device</string>
-    <string name="downloads_settings_clear_history_message">Empty the Downloads list? The songs and videos stay on your device and in your library.</string>
+    <string name="downloads_settings_clear_history_summary">The files stay on your device</string>
+    <string name="downloads_settings_clear_history_message">The files stay on your device and in your library.</string>
     <string name="downloads_settings_history_cleared">Download history cleared</string>
     <string name="downloads_settings_history_not_cleared">The history couldn\'t be cleared</string>
     <string name="downloads_settings_archive_title">Download archive</string>
-    <string name="downloads_settings_archive_summary">Record downloaded video IDs in an archive to avoid duplicate downloads</string>
+    <string name="downloads_settings_archive_summary">Skip videos already downloaded</string>
     <string name="downloads_settings_edit_file">Edit file</string>
     <string name="downloads_settings_archive_file" translatable="false">archive.txt</string>
     <string name="downloads_settings_sponsorblock_title" translatable="false">SponsorBlock</string>
-    <string name="downloads_settings_sponsorblock_summary">Remove segments in videos with SponsorBlock API</string>
-    <string name="downloads_settings_sponsorblock_categories_summary">Specify the SponsorBlock categories to remove from the video file</string>
+    <string name="downloads_settings_sponsorblock_summary">Cut sponsor segments from videos</string>
+    <string name="downloads_settings_sponsorblock_categories_summary">Which segments to cut</string>
     <string name="downloads_settings_sponsorblock_categories">SponsorBlock categories</string>
     <string name="downloads_settings_learn_more">Learn more</string>
 
     <string name="downloads_settings_output_template_title">Output template</string>
-    <string name="downloads_settings_output_template_summary">Specify the template for output file names</string>
+    <string name="downloads_settings_output_template_summary">How downloaded files are named</string>
 
     <string name="downloads_settings_rate_title">Rate limit</string>
-    <string name="downloads_settings_rate_summary">Limit the maximum download speed</string>
+    <string name="downloads_settings_rate_summary">Cap the download speed</string>
     <string name="downloads_settings_max_rate">Maximum rate</string>
     <string name="downloads_settings_rate_unit" translatable="false">K</string>
-    <string name="downloads_settings_cellular_title">Download using cellular</string>
-    <string name="downloads_settings_cellular_summary">Allow downloading media when connected to metered networks</string>
+    <string name="downloads_settings_cellular_title">Use mobile data</string>
+    <string name="downloads_settings_cellular_summary">Download when not on Wi-Fi</string>
     <string name="downloads_settings_wifi_only_title">Only on Wi-Fi</string>
     <string name="downloads_settings_proxy_title">Proxy</string>
-    <string name="downloads_settings_proxy_summary">Use proxy for internet connections</string>
-    <string name="downloads_settings_fragments_title">Multi-threaded download</string>
-    <string name="downloads_settings_fragments_summary">Download more parts of M3U8/MPD videos in parallel</string>
+    <string name="downloads_settings_proxy_summary">Connect through a proxy</string>
+    <string name="downloads_settings_fragments_title">Faster downloads</string>
+    <string name="downloads_settings_fragments_summary">Fetch several parts of a stream at once</string>
     <plurals name="downloads_settings_fragments_count">
-        <item quantity="one">%d thread would be used to download DASH/HLS native video concurrently.</item>
-        <item quantity="other">%d threads would be used to download DASH/HLS native video concurrently.</item>
+        <item quantity="one">Download %d part at once.</item>
+        <item quantity="other">Download %d parts at once.</item>
     </plurals>
     <string name="downloads_settings_ipv4_title">Force IPv4</string>
     <string name="downloads_settings_ipv4_summary">Make all connections via IPv4</string>
     <string name="downloads_settings_cookies_title">Cookies</string>
-    <string name="downloads_settings_cookies_summary">Blocking, and the sign-ins downloads use</string>
+    <string name="downloads_settings_cookies_summary">Sign-ins used for downloads</string>
 
     <string name="downloads_settings_use_cookies">Use browser sign-ins for downloads</string>
     <string name="downloads_settings_generate_cookies">Sign in on a site</string>
@@ -447,30 +438,26 @@
     <string name="downloads_settings_export_cookies">Export to file</string>
     <string name="downloads_settings_cookies_exported">Cookies exported</string>
     <string name="downloads_settings_clear_cookies">Clear all cookies</string>
-    <string name="downloads_settings_clear_cookies_message">Clear every cookie stored in the app? You will be signed out of every site.</string>
-    <plurals name="downloads_settings_remove_cookies_message">
-        <item quantity="one">Delete the cookies saved for %d website?</item>
-        <item quantity="other">Delete the cookies saved for %d websites?</item>
-    </plurals>
+    <string name="downloads_settings_clear_cookies_message">You\'ll be signed out of every site.</string>
     <string name="downloads_settings_cookies_removed">Cookies deleted</string>
     <string name="downloads_settings_cookies_not_exported">The cookies couldn\'t be exported</string>
 
     <string name="downloads_settings_download_subtitles">Download subtitles</string>
     <string name="downloads_settings_subtitle_languages">Subtitle languages</string>
-    <string name="downloads_settings_subtitle_languages_summary">Language codes of the subtitles to download, separated by commas</string>
+    <string name="downloads_settings_subtitle_languages_summary">Language codes, separated by commas</string>
     <string name="downloads_settings_subtitle_languages_default">Your device\'s language and English</string>
     <string name="downloads_settings_convert_subtitles">Convert subtitles</string>
     <string name="downloads_settings_subtitles_unconverted">Unconverted</string>
     <string name="downloads_settings_auto_subtitles">Automatic captions</string>
-    <string name="downloads_settings_auto_subtitles_summary">Download auto-generated captions</string>
+    <string name="downloads_settings_auto_subtitles_summary">Include auto-generated captions</string>
     <string name="downloads_settings_embed_subtitles">Embed subtitles</string>
-    <string name="downloads_settings_embed_subtitles_summary">Embed soft-subs into videos if available</string>
+    <string name="downloads_settings_embed_subtitles_summary">Put subtitles inside the video file</string>
     <string name="downloads_settings_keep_subtitle_files">Keep subtitle files</string>
     <string name="downloads_settings_ytdlp_docs">Yt-dlp usage references</string>
     <string name="downloads_settings_custom_template">Custom</string>
     <string name="downloads_settings_template_required">Required: %1$s, %2$s</string>
-    <string name="downloads_settings_command_folder_title">Custom command directory</string>
-    <string name="downloads_settings_command_folder_summary">Specify the output directory when using custom commands</string>
+    <string name="downloads_settings_command_folder_title">Custom command folder</string>
+    <string name="downloads_settings_command_folder_summary">Where custom command downloads are saved</string>
     <string name="downloads_settings_command_folder_unset">Tap to set up directory</string>
     <string name="downloads_settings_folder_picker">Folder picker</string>
     <string name="downloads_settings_command_folder_flag" translatable="false">-P</string>
@@ -609,8 +596,8 @@
     <string name="download_cover_art">Save cover art</string>
     <string name="download_save_to">Save to</string>
     <string name="download_folder_not_on_device">Pick a folder on this phone\'s storage</string>
-    <string name="download_folder_access_title">Allow access to all files?</string>
-    <string name="download_folder_access_message">Sona can save in Download by itself. To save in %1$s, Android needs you to let Sona manage all files.</string>
+    <string name="download_folder_access_title">Allow access to all files</string>
+    <string name="download_folder_access_message">To save in %1$s, Android needs Sona to manage all files.</string>
     <string name="downloads_settings_audio_folder_title">Audio folder</string>
     <string name="downloads_settings_video_folder_title">Video folder</string>
     <string name="downloads_settings_file_folder_title">File folder</string>
@@ -636,11 +623,7 @@
     <string name="download_shortcuts_add">Add a shortcut</string>
     <string name="download_shortcuts_empty_title">No shortcuts</string>
     <string name="download_shortcuts_empty_message">Save arguments you use often, then add them to a command with a tap.</string>
-    <string name="download_shortcuts_delete_title">Delete shortcuts?</string>
-    <plurals name="download_shortcuts_delete_message">
-        <item quantity="one">%1$d shortcut will be deleted.</item>
-        <item quantity="other">%1$d shortcuts will be deleted.</item>
-    </plurals>
+    <string name="download_shortcuts_delete_title">Delete shortcuts</string>
     <!-- Watching a channel - see WatchesScreen -->
     <string name="download_watch_not_found">Not a channel or a playlist</string>
     <string name="download_browser">Browser</string>
@@ -668,4 +651,11 @@
     <string name="browser_edit_bookmark">Edit bookmark</string>
     <string name="browser_bookmark_title">Title</string>
     <string name="browser_bookmark_url">Address</string>
+    <string name="downloads_settings_delete_cookies_title">Delete cookies</string>
+    <string name="downloads_settings_delete_cookies_note">You\'ll be signed out of those sites.</string>
+    <string name="download_watches_remove_note">Videos already downloaded stay.</string>
+    <plurals name="download_delete_count">
+        <item quantity="one">%d download</item>
+        <item quantity="other">%d downloads</item>
+    </plurals>
 </resources>

@@ -86,12 +86,14 @@ data object SettingsScreen : Screen {
                     }
                     if (debugTools != null) {
                         SettingsSectionDivider()
-                        SettingsNavigationItem(
-                            title = debugTools.screen.title(LocalContext.current).orEmpty(),
-                            summary = debugTools.summary,
-                            icon = SonaIcons.BugReport,
-                            onClick = { navigator.go(debugTools.screen) },
-                        )
+                        SettingsSection(stringResource(R.string.settings_group_developer)) {
+                            SettingsNavigationItem(
+                                title = debugTools.screen.title(LocalContext.current).orEmpty(),
+                                summary = debugTools.summary,
+                                icon = SonaIcons.BugReport,
+                                onClick = { navigator.go(debugTools.screen) },
+                            )
+                        }
                     }
                 }
 

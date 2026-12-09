@@ -23,6 +23,7 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
+import com.lhacenmed.sona.core.designsystem.component.dialog.namedMedia
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionsSheetHeader
@@ -131,7 +132,8 @@ internal fun VaultItemsDialog(
         VaultItemAction.MOVE_OUT -> MoveOutDialog(items = items, viewModel = viewModel, onDismiss = onDismiss, reporting = reporting)
         VaultItemAction.DELETE -> SonaConfirmationDialog(
             title = stringResource(R.string.vault_delete_permanently),
-            message = stringResource(if (isSingle) R.string.vault_delete_message else R.string.vault_delete_some_message),
+            icon = SonaIcons.DeleteForever,
+            message = stringResource(R.string.vault_delete_message, namedMedia(items.map { it.title }, items.count { it.isVideo })),
             confirmLabel = stringResource(DesignR.string.action_delete),
             successMessage = stringResource(R.string.vault_deleted),
             failureMessage = stringResource(if (isSingle) R.string.vault_delete_failed else R.string.vault_delete_some_failed),
@@ -163,7 +165,8 @@ private fun MoveOutDialog(
     val isSingle = items.size == 1
     SonaConfirmationDialog(
         title = stringResource(R.string.vault_move_out),
-        message = stringResource(if (isSingle) R.string.vault_move_out_message else R.string.vault_move_out_some_message, folders),
+        icon = SonaIcons.LockOpen,
+        message = stringResource(R.string.vault_move_out_message, namedMedia(items.map { it.title }, items.count { it.isVideo }), folders),
         confirmLabel = stringResource(R.string.vault_move_out_confirm),
         successMessage = stringResource(R.string.vault_moved_out),
         failureMessage = stringResource(if (isSingle) R.string.vault_move_out_failed else R.string.vault_move_out_some_failed),

@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.appearance
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ internal fun SeekBarStyleDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.player_slider_style_title),
+        icon = SonaIcons.LinearScale,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         Column(

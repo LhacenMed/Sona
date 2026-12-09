@@ -116,6 +116,7 @@ data object HistoryScreen : Screen {
         if (isClearing) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_history_title),
+                icon = SonaIcons.DeleteSweep,
                 message = stringResource(R.string.downloads_settings_clear_history_message),
                 confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.downloads_settings_history_cleared),

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButtonGroup
@@ -58,6 +59,13 @@ import com.lhacenmed.sona.core.model.RepeatMode
  * shows - rather than their glyphs. The top bar and the title's row stand their glyphs on it - see [BarGlyphInset].
  */
 object PlayerControls {
+    /** How far in from the sides a player stands its content - the artwork, the title, the seek bar and its times. */
+    val Keyline = 24.dp
+
+    /** The seek bar's line and its upright thumb - the music player's and the video player's alike. */
+    val SeekTrackHeight = 4.dp
+    val SeekThumbSize = DpSize(4.dp, 20.dp)
+
     /** A control of a player's bars: its touch target, and the glyph within it. */
     val BarButtonSize = 44.dp
     val BarIconSize = 22.dp

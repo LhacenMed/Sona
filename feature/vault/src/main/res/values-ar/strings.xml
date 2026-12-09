@@ -33,13 +33,11 @@
     <string name="vault_type_track">أغنية</string>
     <string name="vault_move_out">النقل خارج المجلد الخاص</string>
     <string name="vault_delete_permanently">حذف نهائي</string>
-    <string name="vault_delete_message">سيُحذف ملفه من هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
-    <string name="vault_delete_some_message">ستُحذف ملفاتها من هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="vault_delete_message">سيتم حذف %1$s نهائيًا من جهازك.</string>
     <string name="vault_deleted">تم الحذف</string>
     <string name="vault_delete_failed">تعذّر الحذف</string>
     <string name="vault_delete_some_failed">تعذّر حذف بعضها، وما زالت محددة</string>
-    <string name="vault_move_out_message">سيعود إلى مكتبتك، في %1$s.</string>
-    <string name="vault_move_out_some_message">ستعود إلى مكتبتك، في %1$s.</string>
+    <string name="vault_move_out_message">ستتم إعادة %1$s إلى مكتبتك، في %2$s.</string>
     <string name="vault_move_out_confirm">نقل للخارج</string>
     <string name="vault_moved_out">تم النقل خارج المجلد الخاص</string>
     <string name="vault_move_out_failed">تعذّر النقل خارج المجلد الخاص</string>

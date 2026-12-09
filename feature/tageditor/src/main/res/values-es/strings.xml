@@ -97,13 +97,13 @@
     <string name="lyrics_editor_line">Línea</string>
     <string name="lyrics_editor_text_title">Letra como texto</string>
     <string name="lyrics_editor_adjust">Ajustar</string>
-    <string name="lyrics_editor_offset_message">Desplaza las marcas de tiempo de las líneas seleccionadas.</string>
-    <string name="lyrics_editor_delete_title">¿Eliminar la letra incrustada?</string>
-    <string name="lyrics_editor_delete_message">Se quitan todas las líneas. Una vez guardado, el archivo no contiene letra.</string>
-    <string name="lyrics_editor_discard_title">¿Descartar los cambios?</string>
+    <string name="lyrics_editor_offset_message">Desplaza los tiempos de las líneas elegidas.</string>
+    <string name="lyrics_editor_delete_title">Eliminar letra</string>
+    <string name="lyrics_editor_delete_message">Al guardar, el archivo se queda sin letra.</string>
+    <string name="lyrics_editor_discard_title">Descartar cambios</string>
     <string name="lyrics_editor_keep_editing">Seguir editando</string>
     <string name="lyrics_editor_discard">Descartar</string>
-    <string name="lyrics_editor_discard_message">Los cambios que no se hayan guardado se perderán.</string>
+    <string name="lyrics_editor_discard_message">Se pierden los cambios sin guardar.</string>
     <string name="autotag_title">Etiquetar automáticamente</string>
     <string name="autotag_find_tags">Buscar etiquetas</string>
     <string name="autotag_tracks_section">Canciones</string>
@@ -111,7 +111,7 @@
     <string name="autotag_find_message">Se elige la mejor coincidencia para cada canción. No se escribe nada hasta que revises lo encontrado y lo guardes.</string>
     <string name="autotag_pick_title">Canciones para etiquetar</string>
     <string name="autotag_pick_tab">Canciones</string>
-    <string name="autotag_finish_title">¿Terminar sin guardar?</string>
+    <string name="autotag_finish_title">Terminar sin guardar</string>
     <string name="autotag_keep_reviewing">Seguir revisando</string>
     <string name="autotag_finish">Terminar</string>
     <string name="autotag_find_choice_tags">Etiquetas</string>

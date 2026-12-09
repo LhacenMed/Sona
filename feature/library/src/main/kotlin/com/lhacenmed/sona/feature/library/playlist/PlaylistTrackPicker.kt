@@ -137,7 +137,8 @@ internal fun PlaylistTrackPicker(
         val playlistName = playlists.itemsOrEmpty.find { it.id == playlistId }?.name ?: stringResource(R.string.track_picker_the_playlist)
         SonaConfirmationDialog(
             title = if (isSingle) stringResource(R.string.track_picker_add_title) else pluralStringResource(R.plurals.track_picker_add_some_title, trackIds.size, trackIds.size),
-            message = stringResource(if (isSingle) R.string.track_picker_add_message else R.string.track_picker_add_some_message, playlistName),
+            icon = SonaIcons.PlaylistAdd,
+            message = stringResource(R.string.track_picker_add_message, pluralStringResource(R.plurals.track_picker_add_count, trackIds.size, trackIds.size), stringResource(DesignR.string.dialog_quoted, playlistName)),
             confirmLabel = stringResource(DesignR.string.action_add),
             successMessage = if (isSingle) stringResource(R.string.track_picker_added) else pluralStringResource(R.plurals.track_picker_added_some, trackIds.size, trackIds.size),
             failureMessage = stringResource(if (isSingle) R.string.track_picker_add_failed else R.string.track_picker_add_some_failed),

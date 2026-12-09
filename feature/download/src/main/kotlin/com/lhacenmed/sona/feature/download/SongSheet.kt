@@ -688,6 +688,7 @@ private fun WriteLyricsDialog(initial: String, onConfirm: (String) -> Unit, onDi
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.download_song_lyrics_write),
+        icon = SonaIcons.Lyrics,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = useLabel, onClick = { onConfirm(text.text.toString()) })

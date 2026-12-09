@@ -25,7 +25,7 @@ internal val QueueItemHeight = 72.dp
 // The expanded player's measures - the same few the video player is built from, so the two read as one design.
 
 /** The player's keyline: the artwork, the title, the seek bar and its times all stand this far in from the sides. */
-internal val PlayerHorizontalPadding = 24.dp
+internal val PlayerHorizontalPadding = PlayerControls.Keyline
 
 /** A row above the seek bar that ends in a bare button stands this far in, so the button's glyph is on the keyline. */
 internal val PlayerGlyphRowPadding = PlayerHorizontalPadding - PlayerControls.BarGlyphInset
@@ -56,8 +56,8 @@ internal val PlayerArtworkMinGap = 16.dp
  * along the part played. [PlayerSeekBarHeight] is its touch target; the times stand [PlayerSeekTimeGap] beneath the thumb.
  */
 internal val PlayerSeekBarHeight = 48.dp
-internal val PlayerSeekTrackHeight = 4.dp
-internal val PlayerSeekThumbSize = DpSize(4.dp, 20.dp)
+internal val PlayerSeekTrackHeight = PlayerControls.SeekTrackHeight
+internal val PlayerSeekThumbSize = PlayerControls.SeekThumbSize
 internal val PlayerSeekThumbGap = 6.dp
 internal val PlayerSeekWavelength = 28.dp
 internal val PlayerSeekAmplitude = 3.dp

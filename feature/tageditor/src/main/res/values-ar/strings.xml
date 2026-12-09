@@ -98,12 +98,12 @@
     <string name="lyrics_editor_text_title">الكلمات كنص</string>
     <string name="lyrics_editor_adjust">ضبط</string>
     <string name="lyrics_editor_offset_message">إزاحة توقيت الأسطر المحددة.</string>
-    <string name="lyrics_editor_delete_title">حذف الكلمات المضمّنة؟</string>
-    <string name="lyrics_editor_delete_message">ستُزال كل الأسطر. بعد الحفظ لن يحتوي الملف على أي كلمات.</string>
-    <string name="lyrics_editor_discard_title">تجاهل التغييرات؟</string>
+    <string name="lyrics_editor_delete_title">حذف الكلمات</string>
+    <string name="lyrics_editor_delete_message">بعد الحفظ، لن يحتوي الملف على كلمات.</string>
+    <string name="lyrics_editor_discard_title">تجاهل التغييرات</string>
     <string name="lyrics_editor_keep_editing">متابعة التعديل</string>
     <string name="lyrics_editor_discard">تجاهل</string>
-    <string name="lyrics_editor_discard_message">ستضيع التغييرات التي لم تُحفظ.</string>
+    <string name="lyrics_editor_discard_message">تضيع التغييرات غير المحفوظة.</string>
     <string name="autotag_title">الوسوم التلقائية</string>
     <string name="autotag_find_tags">إيجاد الوسوم</string>
     <string name="autotag_tracks_section">الأغاني</string>
@@ -111,7 +111,7 @@
     <string name="autotag_find_message">يُختار أفضل تطابق لكل أغنية. لا يُكتب شيء حتى تراجع ما وُجد وتحفظه.</string>
     <string name="autotag_pick_title">الأغاني المراد وسمها</string>
     <string name="autotag_pick_tab">الأغاني</string>
-    <string name="autotag_finish_title">إنهاء دون حفظ؟</string>
+    <string name="autotag_finish_title">إنهاء دون حفظ</string>
     <string name="autotag_keep_reviewing">متابعة المراجعة</string>
     <string name="autotag_finish">إنهاء</string>
     <string name="autotag_find_choice_tags">الوسوم</string>

@@ -168,7 +168,26 @@
     <string name="listening_stats_title">إحصاءات الاستماع</string>
     <string name="pause_listen_history_title">إيقاف سجل الاستماع مؤقتًا</string>
     <string name="clear_listen_history_title">مسح سجل الاستماع</string>
-    <string name="clear_listen_history_confirm">يُمحى كل استماع وتبدأ الأرقام كلها من جديد، ويتعلّم الترتيب العشوائي ذوقك من البداية. تبقى مرات التشغيل من قبل حفظ التواريخ. لا يمكن التراجع عن ذلك.</string>
+    <string name="clear_listen_history_confirm">تُمحى كل مرات التشغيل والإحصاءات. لا يمكن التراجع عن ذلك.</string>
     <string name="clear_listen_history_done">تم مسح سجل الاستماع</string>
     <string name="clear_listen_history_failed">تعذّر مسح سجل الاستماع</string>
+    <string name="dialog_cannot_undo">لا يمكن التراجع عن ذلك.</string>
+    <plurals name="dialog_songs">
+        <item quantity="zero">لا أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%d أغانٍ</item>
+        <item quantity="many">%d أغنية</item>
+        <item quantity="other">%d أغنية</item>
+    </plurals>
+    <plurals name="dialog_videos">
+        <item quantity="zero">لا فيديوهات</item>
+        <item quantity="one">فيديو واحد</item>
+        <item quantity="two">فيديوهان</item>
+        <item quantity="few">%d فيديوهات</item>
+        <item quantity="many">%d فيديو</item>
+        <item quantity="other">%d فيديو</item>
+    </plurals>
+    <string name="dialog_quoted">«%1$s»</string>
+    <string name="dialog_and">%1$s و%2$s</string>
 </resources>

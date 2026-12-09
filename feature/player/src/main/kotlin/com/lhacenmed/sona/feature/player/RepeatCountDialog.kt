@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ internal fun RepeatCountDialog(viewModel: PlayerViewModel, onDismiss: () -> Unit
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.player_repeat_times_title),
+        icon = SonaIcons.Repeat,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             if (isRunning) {

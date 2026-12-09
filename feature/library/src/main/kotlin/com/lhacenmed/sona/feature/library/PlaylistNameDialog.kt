@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ internal fun PlaylistNameDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = dialogTitle,
+        icon = SonaIcons.PlaylistAdd,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(

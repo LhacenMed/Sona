@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.debug.runtime
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
@@ -145,7 +146,8 @@ private fun ColumnScope.WorkSection() {
     }
     cancelling?.let { job ->
         SonaConfirmationDialog(
-            title = "Cancel this job?",
+            title = "Cancel job",
+            icon = SonaIcons.Close,
             message = job.tags.joinToString("\n"),
             confirmLabel = "Cancel job",
             successMessage = "Job cancelled",

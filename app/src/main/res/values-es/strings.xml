@@ -13,5 +13,5 @@
     <string name="app_settings">Ajustes</string>
     <string name="track_popup_failed">No se puede reproducir este archivo</string>
     <string name="storage_access_title">Permitir el acceso a tus archivos</string>
-    <string name="storage_access_message">Sona crea tu biblioteca con la música y los videos de este dispositivo, y los edita, mueve y elimina cuando se lo pides. Android concede este permiso en su propia página de ajustes.</string>
+    <string name="storage_access_message">Sona lo necesita para crear tu biblioteca y editar, mover o eliminar archivos cuando se lo pidas.</string>
 </resources>

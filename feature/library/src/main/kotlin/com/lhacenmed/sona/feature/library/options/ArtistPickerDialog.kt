@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.options
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ internal fun ArtistPickerDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.options_artist_details),
+        icon = SonaIcons.Artist,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         Column(modifier = Modifier.selectableGroup()) {

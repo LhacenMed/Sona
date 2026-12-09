@@ -166,6 +166,7 @@ data object GeneralDownloadSettingsScreen : Screen {
         if (isRemovingDownloader) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_remove_downloader_title),
+                icon = SonaIcons.Delete,
                 message = stringResource(R.string.downloads_settings_remove_downloader_message),
                 confirmLabel = stringResource(DesignR.string.settings_download_remove),
                 successMessage = stringResource(R.string.downloads_settings_downloader_removed),
@@ -181,6 +182,7 @@ data object GeneralDownloadSettingsScreen : Screen {
         if (isClearingHistory) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_history_title),
+                icon = SonaIcons.DeleteSweep,
                 message = stringResource(R.string.downloads_settings_clear_history_message),
                 confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(R.string.downloads_settings_history_cleared),

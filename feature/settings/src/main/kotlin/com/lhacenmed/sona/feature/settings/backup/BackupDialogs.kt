@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.backup
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +62,7 @@ internal fun NewPassphraseDialog(onConfirm: (String) -> Unit, onDismiss: () -> U
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.backup_passphrase_title),
+        icon = SonaIcons.Key,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onConfirm(typed) }, enabled = canSave)
@@ -95,6 +97,7 @@ internal fun BackupNowDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.backup_now_title),
+        icon = SonaIcons.Backup,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = backUpLabel, onClick = onBackUp)
@@ -124,6 +127,7 @@ internal fun StopBackupDialog(onPause: () -> Unit, onStop: () -> Unit, onDismiss
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.backup_stop_title),
+        icon = SonaIcons.StopCircle,
         buttons = {
             actionButton(label = keepGoingLabel, onClick = onDismiss)
             actionButton(label = pauseLabel, onClick = onPause)
@@ -149,6 +153,7 @@ internal fun DeleteBackupDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.backup_delete_title),
+        icon = SonaIcons.Delete,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = deleteLabel, onClick = { onDelete(fromDevice, fromDrive) }, enabled = fromDevice || fromDrive)
@@ -177,6 +182,7 @@ internal fun RestoreDialog(
         RestoreStep.Opening -> SonaDialog(
             onDismissRequest = onDismiss,
             title = stringResource(R.string.restore_dialog_title),
+            icon = SonaIcons.Restore,
             buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
         ) {
             Text(stringResource(R.string.restore_opening))
@@ -190,6 +196,7 @@ internal fun RestoreDialog(
             SonaDialog(
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.restore_passphrase_title),
+                icon = SonaIcons.Key,
                 buttons = {
                     actionButton(label = cancelLabel, onClick = onDismiss)
                     actionButton(label = openLabel, onClick = { onPassphrase(typed) }, enabled = typed.isNotEmpty())
@@ -211,6 +218,7 @@ internal fun RestoreDialog(
             SonaDialog(
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.restore_dialog_title),
+                icon = SonaIcons.Restore,
                 buttons = { actionButton(label = okLabel, onClick = onDismiss) },
             ) {
                 Text(stringResource(step.messageRes))
@@ -259,6 +267,7 @@ private fun RestorePreviewDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.restore_dialog_title),
+        icon = SonaIcons.Restore,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(

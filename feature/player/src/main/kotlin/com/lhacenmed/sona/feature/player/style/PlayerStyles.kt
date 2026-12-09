@@ -27,14 +27,13 @@ internal val PlayerStyle.lyricsPresentation: LyricsPresentation
     get() =
         when (this) {
             PlayerStyle.DEFAULT -> LyricsPresentation.SHEET
-            PlayerStyle.IMMERSIVE -> LyricsPresentation.IN_PLAYER
         }
 
 /** The colour of the sheet the expanded player is drawn on. */
 @Composable
 internal fun PlayerStyle.sheetColor(): Color =
     when (this) {
-        PlayerStyle.DEFAULT, PlayerStyle.IMMERSIVE -> DefaultPlayerColors.sheet
+        PlayerStyle.DEFAULT -> DefaultPlayerColors.sheet
     }
 
 /**
@@ -66,7 +65,7 @@ internal fun PlayerStyle.ExpandedPlayer(
     onSliderValueChangeFinished: () -> Unit,
 ) {
     when (this) {
-        PlayerStyle.DEFAULT, PlayerStyle.IMMERSIVE ->
+        PlayerStyle.DEFAULT ->
             DefaultPlayer(
                 track = track,
                 uiState = uiState,
@@ -104,7 +103,7 @@ internal fun PlayerStyle.QueueBar(
     onSleepTimerClick: () -> Unit,
 ) {
     when (this) {
-        PlayerStyle.DEFAULT, PlayerStyle.IMMERSIVE ->
+        PlayerStyle.DEFAULT ->
             DefaultQueueBar(
                 colors = colors,
                 isLyricsOpen = isLyricsOpen,

@@ -138,6 +138,7 @@ data object UpdatesScreen : Screen {
             SettingsSection(stringResource(R.string.updates_preferences_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.updates_channel_title),
+                    icon = SonaIcons.NewReleases,
                     options = UpdateChannel.entries.map { stringResource(channelLabelRes(it)) },
                     selectedIndex = channel.ordinal,
                     onSelect = { index ->
@@ -152,6 +153,7 @@ data object UpdatesScreen : Screen {
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.updates_auto_update_title),
+                    icon = SonaIcons.Download,
                     summary = stringResource(R.string.updates_auto_update_summary),
                     checked = autoUpdate,
                     onCheckedChange = viewModel::setAutoUpdate,
@@ -160,6 +162,7 @@ data object UpdatesScreen : Screen {
                 FoldingColumn(visible = autoUpdate) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.updates_mobile_data_title),
+                        icon = SonaIcons.SignalCellular,
                         summary = stringResource(R.string.updates_mobile_data_summary),
                         checked = usesMobileData,
                         onCheckedChange = viewModel::setUsesMobileData,
@@ -168,12 +171,14 @@ data object UpdatesScreen : Screen {
                 }
                 SettingsSwitchItem(
                     title = stringResource(R.string.updates_auto_prompt_title),
+                    icon = SonaIcons.OpenInNew,
                     summary = stringResource(R.string.updates_auto_prompt_summary),
                     checked = autoPrompt,
                     onCheckedChange = viewModel::setAutoPrompt,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.updates_notifications_title),
+                    icon = SonaIcons.Notifications,
                     summary = stringResource(R.string.updates_notifications_summary),
                     checked = notifications,
                     onCheckedChange = { enabled ->
@@ -187,6 +192,7 @@ data object UpdatesScreen : Screen {
             SettingsSection(stringResource(R.string.updates_development_section)) {
                 SettingsNavigationItem(
                     title = stringResource(R.string.updates_recent_commits),
+                    icon = SonaIcons.Code,
                     summary = stringResource(R.string.updates_commits_summary),
                     onClick = { navigator.go(CommitsScreen) },
                 )
@@ -258,6 +264,7 @@ private fun MessageDialog(title: String, onDismiss: () -> Unit, content: @Compos
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
+        icon = SonaIcons.NewReleases,
         buttons = { actionButton(label = okLabel, onClick = onDismiss) },
     ) {
         content()
@@ -277,6 +284,7 @@ private fun ConfirmationDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
+        icon = SonaIcons.NewReleases,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = okLabel, onClick = onConfirm)

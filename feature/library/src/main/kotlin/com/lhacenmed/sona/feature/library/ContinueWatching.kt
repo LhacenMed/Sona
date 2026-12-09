@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ internal fun ContinueWatchingDialog(video: Track, onAnswer: (continues: Boolean,
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.continue_watching_title),
+        icon = SonaIcons.VideoLibrary,
         buttons = {
             actionButton(label = fromStartLabel, onClick = {
                 onAnswer(false, remembers)

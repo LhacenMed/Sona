@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.download
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -47,6 +48,7 @@ fun rememberDownloadFolderPicker(onPick: (String) -> Unit): () -> Unit {
         SonaDialog(
             onDismissRequest = close,
             title = stringResource(R.string.download_folder_access_title),
+            icon = SonaIcons.FolderOpen,
             buttons = {
                 actionButton(label = cancelLabel, onClick = close)
                 actionButton(label = allowLabel, onClick = {

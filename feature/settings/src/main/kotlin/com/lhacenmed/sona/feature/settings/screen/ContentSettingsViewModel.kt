@@ -67,6 +67,20 @@ class ContentSettingsViewModel @Inject constructor(
         viewModelScope.launch { librarySettings.setHidesCollaborators(enabled) }
     }
 
+    val playsShownList: StateFlow<Boolean> = librarySettings.playsShownList.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.playsShownList.value)
+
+    fun setPlaysShownList(enabled: Boolean) {
+        viewModelScope.launch { librarySettings.setPlaysShownList(enabled) }
+    }
+
+    val detailPlaysAll: StateFlow<Boolean> = librarySettings.detailPlaysAll.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.detailPlaysAll.value)
+
+    fun setDetailPlaysAll(enabled: Boolean) {
+        viewModelScope.launch { librarySettings.setDetailPlaysAll(enabled) }
+    }
+
     val automaticReloading: StateFlow<Boolean> = librarySettings.automaticReloading.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.automaticReloading.value)
 

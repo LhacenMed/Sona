@@ -11,7 +11,7 @@
     <string name="feedback_post_on_github">Publier plutôt sur GitHub</string>
     <string name="feedback_github_note">Public, avec un compte GitHub. Ajoutez vos captures sur la page qui s’ouvre.</string>
     <string name="feedback_crash_title">Sona a cessé de fonctionner</string>
-    <string name="feedback_crash_message">L’appli s’est fermée de façon inattendue la dernière fois. Voulez-vous nous le signaler ? Une touche suffit : les détails sont ajoutés pour vous.</string>
+    <string name="feedback_crash_message">Sona s’est fermée de façon inattendue la dernière fois. Le signaler ne prend qu’un instant.</string>
     <string name="feedback_crash_not_now">Pas maintenant</string>
     <string name="feedback_crash_report">Signaler</string>
     <string name="feedback_crash_message_prefill">Sona s’est fermée de façon inattendue.</string>

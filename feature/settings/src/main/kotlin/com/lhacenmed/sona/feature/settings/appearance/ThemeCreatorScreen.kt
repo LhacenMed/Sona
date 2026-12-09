@@ -183,6 +183,7 @@ data object ThemeCreatorScreen : Screen {
             SonaDialog(
                 onDismissRequest = { importErrorText = null },
                 title = stringResource(R.string.theme_import_failed_title),
+                icon = SonaIcons.Error,
                 buttons = { actionButton(label = okLabel, onClick = { importErrorText = null }) },
             ) {
                 Text(

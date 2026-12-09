@@ -159,7 +159,7 @@ data object CookieProfilesScreen : Screen {
             SonaDialog(
                 onDismissRequest = { isShowingHelp = false },
                 title = stringResource(R.string.downloads_settings_cookies_help),
-                icon = { Icon(SonaIcons.Help, contentDescription = null) },
+                icon = SonaIcons.Help,
                 buttons = { actionButton(label = okLabel, onClick = { isShowingHelp = false }) },
             ) {
                 Text(stringResource(R.string.downloads_settings_cookies_usage))
@@ -169,6 +169,7 @@ data object CookieProfilesScreen : Screen {
         if (isClearing) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.downloads_settings_clear_cookies),
+                icon = SonaIcons.DeleteSweep,
                 message = stringResource(R.string.downloads_settings_clear_cookies_message),
                 confirmLabel = stringResource(DesignSystemR.string.action_clear),
                 successMessage = stringResource(R.string.download_cookies_cleared),
@@ -185,8 +186,9 @@ data object CookieProfilesScreen : Screen {
         if (isRemoving) {
             val removed = sites.filter { selection.isSelected(it.domain) }
             SonaConfirmationDialog(
-                title = stringResource(DesignSystemR.string.action_delete),
-                message = pluralStringResource(R.plurals.downloads_settings_remove_cookies_message, removed.size, removed.size),
+                title = stringResource(R.string.downloads_settings_delete_cookies_title),
+                icon = SonaIcons.Delete,
+                message = stringResource(R.string.downloads_settings_delete_cookies_note),
                 confirmLabel = stringResource(DesignSystemR.string.action_delete),
                 successMessage = stringResource(R.string.downloads_settings_cookies_removed),
                 failureMessage = stringResource(R.string.download_delete_failed),

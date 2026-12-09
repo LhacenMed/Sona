@@ -11,7 +11,7 @@
     <string name="feedback_post_on_github">Publicar en GitHub</string>
     <string name="feedback_github_note">Público, con una cuenta de GitHub. Añade tus capturas en la página que se abre.</string>
     <string name="feedback_crash_title">Sona dejó de funcionar</string>
-    <string name="feedback_crash_message">Se cerró inesperadamente la última vez que estuvo abierta. ¿Quieres avisarnos? Basta un toque: los detalles se añaden solos.</string>
+    <string name="feedback_crash_message">Se cerró de forma inesperada la última vez. Informar solo lleva un toque.</string>
     <string name="feedback_crash_not_now">Ahora no</string>
     <string name="feedback_crash_report">Informar</string>
     <string name="feedback_crash_message_prefill">Sona se cerró inesperadamente.</string>

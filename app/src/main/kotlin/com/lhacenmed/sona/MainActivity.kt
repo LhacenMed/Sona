@@ -55,7 +55,7 @@ import com.lhacenmed.sona.feature.onboarding.OnboardingScreen
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.scanner.MediaScanner
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
-import com.lhacenmed.sona.feature.settings.screen.StorageScreen
+import com.lhacenmed.sona.feature.settings.StorageSetting
 import com.lhacenmed.sona.feature.settings.updates.UpdatesScreen
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
 import com.google.android.material.color.MaterialColors
@@ -399,7 +399,7 @@ class MainActivity : SonaActivity() {
         val screen = when (entry) {
             AppEntry.UPDATES -> UpdatesScreen
             AppEntry.BACKUP -> BackupScreen
-            AppEntry.STORAGE -> StorageScreen
+            AppEntry.STORAGE -> StorageSetting
             AppEntry.AUTO_TAG -> AutoTagScreen()
             AppEntry.DOWNLOADS -> DownloadScreen(sharedLink, AppEntry.itemOf(intent))
             AppEntry.NOW_PLAYING, AppEntry.AS_LEFT, null -> return

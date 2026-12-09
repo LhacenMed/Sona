@@ -55,8 +55,9 @@ internal fun DebugSelectionBar(
 internal fun DeleteConfirmation(what: String, onDismiss: () -> Unit, delete: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     SonaConfirmationDialog(
-        title = "Delete $what?",
-        message = "This cannot be undone.",
+        title = "Delete $what",
+        icon = SonaIcons.Delete,
+        message = "This can't be undone.",
         confirmLabel = "Delete",
         successMessage = "Deleted $what",
         failureMessage = "Could not delete $what",

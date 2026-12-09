@@ -100,9 +100,8 @@
     <string name="options_share_too_many">العدد كبير جدًا لمشاركته دفعة واحدة</string>
     <string name="library_new_playlist">قائمة تشغيل جديدة</string>
     <string name="library_create">إنشاء</string>
-    <string name="removal_from_playlist">من %1$s. لا تُحذف الملفات نفسها.</string>
-    <string name="removal_from_recently_played">من «المشغَّلة مؤخرًا» حتى تُشغَّل مرة أخرى. لا تُحذف الملفات نفسها.</string>
-    <string name="removal_from_most_played">يبدأ عدد مرات تشغيلها من الصفر. لا تُحذف الملفات نفسها.</string>
+    <string name="removal_from_playlist">ستتم إزالة %1$s من %2$s. لا يُحذف شيء من مكتبتك.</string>
+    <string name="removal_from_most_played">ستتم إزالة %1$s من %2$s، وتبدأ عدّات التشغيل من جديد.</string>
     <plurals name="options_tracks_not_shared">
         <item quantity="zero">لا يمكن مشاركة %d عنصر</item>
         <item quantity="one">لا يمكن مشاركة عنصر واحد</item>
@@ -128,14 +127,13 @@
     <string name="properties_kbps">%1$d كيلوبت/ث</string>
     <string name="properties_hz">%1$d هرتز</string>
     <string name="exclude_folder_title">استبعاد المجلد</string>
-    <string name="exclude_folder_message">تخرج موسيقاه وفيديوهاته من مكتبتك. لا تُحذف الملفات نفسها.</string>
-    <string name="exclude_folders_message">تخرج موسيقاها وفيديوهاتها من مكتبتك. لا تُحذف الملفات نفسها.</string>
+    <string name="exclude_folder_message">ستُخفى أغاني وفيديوهات %1$s من مكتبتك. تبقى الملفات على جهازك.</string>
     <string name="exclude_confirm">استبعاد</string>
     <string name="exclude_folder_done">تم استبعاد المجلد</string>
     <string name="exclude_folder_failed">تعذّر استبعاد المجلد</string>
     <string name="exclude_folders_failed">تعذّر استبعاد المجلدات</string>
     <string name="delete_playlist_title">حذف قائمة التشغيل</string>
-    <string name="delete_playlist_message">لا تُحذف الأغاني والفيديوهات التي فيها.</string>
+    <string name="delete_playlist_message">سيتم حذف %1$s. تبقى الأغاني والفيديوهات في مكتبتك.</string>
     <string name="delete_playlist_done">تم حذف قائمة التشغيل</string>
     <string name="delete_playlist_failed">تعذّر حذف قائمة التشغيل</string>
     <string name="delete_playlists_failed">تعذّر حذف قوائم التشغيل</string>
@@ -144,16 +142,14 @@
     <string name="remove_track_failed">تعذّرت إزالة العنصر</string>
     <string name="remove_tracks_failed">تعذّرت إزالة العناصر</string>
     <string name="delete_track_title">حذف العنصر</string>
-    <string name="delete_track_message">سيُحذف ملفه من هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
-    <string name="delete_tracks_message">ستُحذف ملفاتها من هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="delete_track_message">سيتم حذف %1$s نهائيًا من جهازك.</string>
     <string name="delete_needs_all_files">بعد ذلك، اسمح لـ Sona بإدارة كل الملفات، فيحذف دون أن يسألك Android في كل مرة.</string>
     <string name="delete_track_done">تم الحذف</string>
     <string name="delete_track_failed">تعذّر حذف العنصر</string>
     <string name="delete_tracks_failed">تعذّر حذف العناصر</string>
     <string name="private_add_title">إضافة إلى المجلد الخاص</string>
     <string name="private_add_some_title">إضافة %1$s إلى المجلد الخاص</string>
-    <string name="private_add_message">يغادر مكتبتك إلى المجلد الخاص، الذي لا يفتحه أحد سواك.</string>
-    <string name="private_add_some_message">تغادر مكتبتك إلى المجلد الخاص، الذي لا يفتحه أحد سواك.</string>
+    <string name="private_add_message">سيتم نقل %1$s من مكتبتك إلى المجلد الخاص.</string>
     <string name="private_add_needs_all_files">بعد ذلك، اسمح لـ Sona بإدارة كل الملفات، فينقل دون أن يسألك Android في كل مرة.</string>
     <string name="private_add_done">أُضيف إلى المجلد الخاص</string>
     <string name="private_add_failed">تعذّرت الإضافة إلى المجلد الخاص</string>
@@ -256,8 +252,8 @@
     <string name="playlists_show_list">العرض كقائمة</string>
     <string name="most_played_choose">اختيار ما يُحتسب</string>
     <string name="most_played_counted_title">المحتسبة في «الأفضل لديك»</string>
-    <string name="continue_watching_title">متابعة المشاهدة؟</string>
-    <string name="continue_watching_message">المتابعة من %1$s، أول فيديو لم تُشاهده بعد، أم التشغيل من البداية؟</string>
+    <string name="continue_watching_title">متابعة المشاهدة</string>
+    <string name="continue_watching_message">تابع من %1$s، أو شغّل من البداية.</string>
     <string name="continue_watching_from_start">من البداية</string>
     <string name="continue_watching_dont_ask">عدم السؤال مجددًا</string>
     <string name="edit_playlist_save_failed">تعذّر حفظ قائمة التشغيل</string>
@@ -316,8 +312,7 @@
     <string name="track_picker_already_added">موجود بالفعل في قائمة التشغيل هذه</string>
     <string name="track_picker_the_playlist">قائمة التشغيل</string>
     <string name="track_picker_add_title">إضافة عنصر</string>
-    <string name="track_picker_add_message">سيُضاف إلى نهاية %1$s.</string>
-    <string name="track_picker_add_some_message">ستُضاف إلى نهاية %1$s.</string>
+    <string name="track_picker_add_message">ستتم إضافة %1$s إلى نهاية %2$s.</string>
     <string name="track_picker_added">تمت الإضافة</string>
     <string name="track_picker_add_failed">تعذّرت إضافة العنصر</string>
     <string name="track_picker_add_some_failed">تعذّرت إضافة العناصر</string>
@@ -507,4 +502,20 @@
         <item quantity="other">تشغيل</item>
     </plurals>
     <string name="stats_new_songs_title">جديد</string>
+    <plurals name="delete_playlists_count">
+        <item quantity="zero">%d قائمة تشغيل</item>
+        <item quantity="one">قائمة تشغيل واحدة</item>
+        <item quantity="two">قائمتا تشغيل</item>
+        <item quantity="few">%d قوائم تشغيل</item>
+        <item quantity="many">%d قائمة تشغيل</item>
+        <item quantity="other">%d قائمة تشغيل</item>
+    </plurals>
+    <plurals name="track_picker_add_count">
+        <item quantity="zero">%d عنصر</item>
+        <item quantity="one">هذا العنصر</item>
+        <item quantity="two">العنصران</item>
+        <item quantity="few">%d عناصر</item>
+        <item quantity="many">%d عنصرًا</item>
+        <item quantity="other">%d عنصر</item>
+    </plurals>
 </resources>

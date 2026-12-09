@@ -136,6 +136,7 @@ fun RenameFileDialog(name: String, onRename: (String) -> Unit, onDismiss: () -> 
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.tag_editor_rename_title),
+        icon = SonaIcons.DriveFileRenameOutline,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = renameLabel, enabled = canRename, onClick = {

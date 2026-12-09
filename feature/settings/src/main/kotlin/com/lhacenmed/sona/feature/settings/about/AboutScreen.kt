@@ -13,7 +13,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
+import com.lhacenmed.sona.feature.feedback.FeedbackScreen
 import com.lhacenmed.sona.feature.settings.R
+import com.lhacenmed.sona.feature.feedback.R as FeedbackR
 import com.lhacenmed.sona.core.designsystem.component.SonaMark
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsAvatar
 import com.lhacenmed.sona.feature.settings.component.SettingsHeader
@@ -78,6 +80,12 @@ data object AboutScreen : Screen {
             )
 
             SettingsSection(stringResource(R.string.about_project)) {
+                SettingsNavigationItem(
+                    title = stringResource(FeedbackR.string.feedback_title),
+                    summary = stringResource(R.string.feedback_category_summary),
+                    icon = SonaIcons.Feedback,
+                    onClick = { navigator.go(FeedbackScreen()) },
+                )
                 ProjectLinks.forEach { link ->
                     SettingsLinkItem(
                         title = stringResource(link.labelRes),

@@ -35,6 +35,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.TopBarSelection
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
+import com.lhacenmed.sona.core.designsystem.component.dialog.namedOrCounted
 import com.lhacenmed.sona.core.designsystem.component.dragSelection
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.rememberDragSelection
@@ -167,7 +168,8 @@ internal fun DownloadListSheets(state: DownloadListState, listed: List<Download>
         val ids = selected.map(Download::id)
         SonaConfirmationDialog(
             title = context.resources.getQuantityString(R.plurals.download_delete_title, ids.size, ids.size),
-            message = stringResource(R.string.download_delete_message),
+            icon = SonaIcons.Delete,
+            message = stringResource(R.string.download_delete_message, namedOrCounted(selected.map { it.title }, R.plurals.download_delete_count)),
             confirmLabel = stringResource(DesignR.string.action_delete),
             successMessage = context.resources.getQuantityString(R.plurals.download_deleted_count, ids.size, ids.size),
             failureMessage = stringResource(R.string.download_delete_failed),

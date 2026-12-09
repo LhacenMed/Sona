@@ -67,7 +67,7 @@ data object DownloadsSettingsScreen : Screen {
                 onClick = { navigator.go(WatchesScreen) },
             )
             SettingsNavigationItem(
-                title = stringResource(R.string.downloads_settings_terminal_title),
+                title = stringResource(R.string.download_terminal_title),
                 summary = stringResource(R.string.downloads_settings_terminal_summary),
                 icon = SonaIcons.Code,
                 onClick = { navigator.go(TerminalScreen) },

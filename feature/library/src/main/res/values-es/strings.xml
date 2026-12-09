@@ -82,9 +82,8 @@
     <string name="options_share_too_many">Son demasiados para compartir a la vez</string>
     <string name="library_new_playlist">Nueva lista de reproducción</string>
     <string name="library_create">Crear</string>
-    <string name="removal_from_playlist">De %1$s. Los archivos en sí no se eliminan.</string>
-    <string name="removal_from_recently_played">De Reproducido recientemente, hasta que vuelvan a reproducirse. Los archivos en sí no se eliminan.</string>
-    <string name="removal_from_most_played">Su número de reproducciones vuelve a empezar desde cero. Los archivos en sí no se eliminan.</string>
+    <string name="removal_from_playlist">Sona quitará %1$s de %2$s. No se elimina nada de tu biblioteca.</string>
+    <string name="removal_from_most_played">Sona quitará %1$s de %2$s y sus reproducciones vuelven a cero.</string>
     <plurals name="options_tracks_not_shared">
         <item quantity="one">%d elemento no se puede compartir</item>
         <item quantity="many">%d elementos no se pueden compartir</item>
@@ -107,14 +106,13 @@
     <string name="properties_kbps">%1$d kbps</string>
     <string name="properties_hz">%1$d Hz</string>
     <string name="exclude_folder_title">Excluir carpeta</string>
-    <string name="exclude_folder_message">Su música y sus videos salen de tu biblioteca. Los archivos en sí no se eliminan.</string>
-    <string name="exclude_folders_message">Su música y sus videos salen de tu biblioteca. Los archivos en sí no se eliminan.</string>
+    <string name="exclude_folder_message">Las canciones y vídeos de %1$s se ocultarán de tu biblioteca. Los archivos se quedan en tu dispositivo.</string>
     <string name="exclude_confirm">Excluir</string>
     <string name="exclude_folder_done">Carpeta excluida</string>
     <string name="exclude_folder_failed">No se pudo excluir la carpeta</string>
     <string name="exclude_folders_failed">No se pudieron excluir las carpetas</string>
     <string name="delete_playlist_title">Eliminar lista de reproducción</string>
-    <string name="delete_playlist_message">Las canciones y los videos que contiene no se eliminan.</string>
+    <string name="delete_playlist_message">Sona eliminará %1$s. Las canciones y vídeos se quedan en tu biblioteca.</string>
     <string name="delete_playlist_done">Lista de reproducción eliminada</string>
     <string name="delete_playlist_failed">No se pudo eliminar la lista de reproducción</string>
     <string name="delete_playlists_failed">No se pudieron eliminar las listas de reproducción</string>
@@ -123,16 +121,14 @@
     <string name="remove_track_failed">No se pudo quitar el elemento</string>
     <string name="remove_tracks_failed">No se pudieron quitar los elementos</string>
     <string name="delete_track_title">Eliminar elemento</string>
-    <string name="delete_track_message">Su archivo se elimina de este dispositivo. Esta acción no se puede deshacer.</string>
-    <string name="delete_tracks_message">Sus archivos se eliminan de este dispositivo. Esta acción no se puede deshacer.</string>
+    <string name="delete_track_message">Sona eliminará %1$s de tu dispositivo para siempre.</string>
     <string name="delete_needs_all_files">A continuación, permite que Sona gestione todos los archivos y eliminará sin que Android pregunte cada vez.</string>
     <string name="delete_track_done">Eliminado</string>
     <string name="delete_track_failed">No se pudo eliminar el elemento</string>
     <string name="delete_tracks_failed">No se pudieron eliminar los elementos</string>
     <string name="private_add_title">Añadir a Carpeta privada</string>
     <string name="private_add_some_title">Añadir %1$s a Carpeta privada</string>
-    <string name="private_add_message">Sale de tu biblioteca y pasa a Carpeta privada, que solo tú puedes abrir.</string>
-    <string name="private_add_some_message">Salen de tu biblioteca y pasan a Carpeta privada, que solo tú puedes abrir.</string>
+    <string name="private_add_message">Sona moverá %1$s de tu biblioteca a Carpeta privada.</string>
     <string name="private_add_needs_all_files">A continuación, permite que Sona gestione todos los archivos y moverá sin que Android pregunte cada vez.</string>
     <string name="private_add_done">Añadido a Carpeta privada</string>
     <string name="private_add_failed">No se pudo añadir a Carpeta privada</string>
@@ -208,8 +204,8 @@
     <string name="playlists_show_list">Mostrar en lista</string>
     <string name="most_played_choose">Elegir qué cuenta</string>
     <string name="most_played_counted_title">Lo que cuenta en Tu top</string>
-    <string name="continue_watching_title">¿Seguir viendo?</string>
-    <string name="continue_watching_message">¿Continuar en %1$s, el primer video que aún no has visto, o reproducir desde el principio?</string>
+    <string name="continue_watching_title">Seguir viendo</string>
+    <string name="continue_watching_message">Sigue en %1$s o empieza desde el principio.</string>
     <string name="continue_watching_from_start">Desde el principio</string>
     <string name="continue_watching_dont_ask">No volver a preguntar</string>
     <string name="edit_playlist_save_failed">No se pudo guardar la lista de reproducción</string>
@@ -268,8 +264,7 @@
     <string name="track_picker_already_added">Ya está en esta lista de reproducción</string>
     <string name="track_picker_the_playlist">la lista de reproducción</string>
     <string name="track_picker_add_title">Añadir elemento</string>
-    <string name="track_picker_add_message">Se coloca al final de %1$s.</string>
-    <string name="track_picker_add_some_message">Se colocan al final de %1$s.</string>
+    <string name="track_picker_add_message">Sona añadirá %1$s al final de %2$s.</string>
     <string name="track_picker_added">Añadido</string>
     <string name="track_picker_add_failed">No se pudo añadir el elemento</string>
     <string name="track_picker_add_some_failed">No se pudieron añadir los elementos</string>
@@ -420,4 +415,14 @@
         <item quantity="other">reproducciones</item>
     </plurals>
     <string name="stats_new_songs_title">Nuevo</string>
+    <plurals name="delete_playlists_count">
+        <item quantity="one">%d lista</item>
+        <item quantity="many">%d listas</item>
+        <item quantity="other">%d listas</item>
+    </plurals>
+    <plurals name="track_picker_add_count">
+        <item quantity="one">Este elemento</item>
+        <item quantity="many">%d elementos</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
 </resources>

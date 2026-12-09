@@ -1,5 +1,6 @@
 package com.lhacenmed.sona
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ fun StorageAccessPrompt() {
     SonaDialog(
         onDismissRequest = { isOffered = false },
         title = stringResource(R.string.storage_access_title),
+        icon = SonaIcons.Folder,
         buttons = {
             actionButton(label = cancelLabel, onClick = { isOffered = false })
             actionButton(label = allowLabel, onClick = {

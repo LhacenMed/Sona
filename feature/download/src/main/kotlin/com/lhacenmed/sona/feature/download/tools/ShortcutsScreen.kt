@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -58,7 +57,6 @@ data object ShortcutsScreen : Screen {
 
     @Composable
     override fun Content() {
-        val context = LocalContext.current
         val navigator = LocalNavigator.current
         val viewModel: ShortcutsViewModel = hiltViewModel()
         val shortcuts by viewModel.shortcuts.collectAsStateWithLifecycle()
@@ -112,6 +110,7 @@ data object ShortcutsScreen : Screen {
 
         if (isAdding) {
             SettingsTextFieldDialog(
+                icon = SonaIcons.Add,
                 title = stringResource(R.string.download_shortcuts_add),
                 initialValue = "",
                 onConfirm = { content ->
@@ -126,7 +125,8 @@ data object ShortcutsScreen : Screen {
             val ids = selection.selectedKeys.filterIsInstance<Long>()
             SonaConfirmationDialog(
                 title = stringResource(R.string.download_shortcuts_delete_title),
-                message = context.resources.getQuantityString(R.plurals.download_shortcuts_delete_message, ids.size, ids.size),
+                icon = SonaIcons.Delete,
+                message = stringResource(DesignR.string.dialog_cannot_undo),
                 confirmLabel = stringResource(DesignR.string.action_delete),
                 successMessage = stringResource(R.string.download_deleted),
                 failureMessage = stringResource(R.string.download_delete_failed),

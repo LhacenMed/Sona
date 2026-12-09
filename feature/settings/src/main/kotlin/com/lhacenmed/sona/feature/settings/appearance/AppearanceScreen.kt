@@ -8,6 +8,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsLeadingIcon
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,12 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
+import com.lhacenmed.sona.feature.settings.screen.VideoPlayerAppearanceRows
+import com.lhacenmed.sona.feature.settings.screen.BehaviorSettingsViewModel
+import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.datastore.CustomFont
-import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import com.lhacenmed.sona.core.datastore.MiniPlayerButton
 import com.lhacenmed.sona.core.datastore.PlayerBackgroundStyle
-import com.lhacenmed.sona.core.datastore.PlayerStyle
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.effect.isHighRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.rememberSupportedHighestFps
@@ -53,7 +58,7 @@ private val playerBackgroundOptions = PlayerBackgroundStyle.entries.filter {
     it != PlayerBackgroundStyle.BLUR || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 
-/** How the app looks: its language, its theme and colours, its typeface, the player, and how it moves. */
+/** How the app looks: its language, its theme and colours, its typeface, each player - the music's and the video's - and how it moves. */
 data object AppearanceScreen : Screen {
     override val titleRes: Int get() = R.string.appearance_title
 
@@ -62,6 +67,10 @@ data object AppearanceScreen : Screen {
         val navigator = LocalNavigator.current
         val context = LocalContext.current
         val viewModel: AppearanceSettingsViewModel = hiltViewModel()
+        val behaviorViewModel: BehaviorSettingsViewModel = hiltViewModel()
+        val hapticsEnabled by behaviorViewModel.hapticsEnabled.collectAsStateWithLifecycle()
+        val fastScrollTouchArea by behaviorViewModel.fastScrollTouchArea.collectAsStateWithLifecycle()
+        val areTipsOn by behaviorViewModel.areTipsOn.collectAsStateWithLifecycle()
         val theme by viewModel.theme.collectAsStateWithLifecycle()
         val player by viewModel.player.collectAsStateWithLifecycle()
         val roundMode by viewModel.roundMode.collectAsStateWithLifecycle()
@@ -93,6 +102,7 @@ data object AppearanceScreen : Screen {
             SettingsSection(stringResource(R.string.appearance_language_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.language_title),
+                    icon = SonaIcons.Language,
                     // Following the system names the device's language that gives, which need not be its first - and
                     // none where Sona is in none of them, as English then is no choice of the device's.
                     options = listOf(
@@ -112,6 +122,7 @@ data object AppearanceScreen : Screen {
                         title = stringResource(R.string.language_help_translate, emptyList<Locale>().nameOf(untranslated)),
                         summary = null,
                         url = TranslateUrl,
+                        leadingContent = { SettingsLeadingIcon(rememberVectorPainter(SonaIcons.Translate)) },
                     )
                 }
             }
@@ -121,6 +132,7 @@ data object AppearanceScreen : Screen {
             SettingsSection(stringResource(R.string.appearance_theme_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.theme_title),
+                    icon = SonaIcons.DarkMode,
                     options = ThemeMode.entries.map { themeModeLabel(it) },
                     selectedIndex = theme.mode.ordinal,
                     onSelect = { viewModel.setThemeMode(ThemeMode.entries[it]) },
@@ -129,6 +141,7 @@ data object AppearanceScreen : Screen {
                 FoldingColumn(visible = isDarkTheme) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.black_theme_title),
+                        icon = SonaIcons.Contrast,
                         summary = stringResource(R.string.black_theme_summary),
                         checked = theme.pureBlack,
                         onCheckedChange = viewModel::setPureBlack,
@@ -136,6 +149,7 @@ data object AppearanceScreen : Screen {
                 }
                 SettingsSwitchItem(
                     title = stringResource(R.string.dynamic_colors_title),
+                    icon = SonaIcons.AutoAwesome,
                     summary = stringResource(R.string.dynamic_colors_summary),
                     checked = theme.dynamicColors,
                     onCheckedChange = viewModel::setDynamicColors,
@@ -144,6 +158,7 @@ data object AppearanceScreen : Screen {
                 FoldingColumn(visible = !theme.dynamicColors) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.wallpaper_colors_title),
+                        icon = SonaIcons.Wallpaper,
                         summary = stringResource(
                             if (hasWallpaperColors) R.string.wallpaper_colors_summary else R.string.wallpaper_colors_unavailable,
                         ),
@@ -153,6 +168,7 @@ data object AppearanceScreen : Screen {
                     )
                     SettingsSwitchItem(
                         title = stringResource(R.string.cover_colors_title),
+                        icon = SonaIcons.CoverColors,
                         summary = stringResource(R.string.cover_colors_summary),
                         checked = usesCoverColors,
                         onCheckedChange = viewModel::setCoverColors,
@@ -160,21 +176,15 @@ data object AppearanceScreen : Screen {
                     FoldingColumn(visible = !usesWallpaperColors) {
                         SettingsNavigationItem(
                             title = stringResource(R.string.color_palette_title),
+                            icon = SonaIcons.Palette,
                             summary = colorPaletteLabel(theme.colorPalette),
                             onClick = { navigator.go(ColorPaletteScreen) },
                         )
                     }
                 }
                 SettingsChoiceItem(
-                    title = stringResource(R.string.app_icon_title),
-                    options = listOf(
-                        stringResource(R.string.app_icon_original),
-                        stringResource(R.string.app_icon_monochrome),
-                    ),
-                    defaultIndex = 0,
-                )
-                SettingsChoiceItem(
                     title = stringResource(R.string.font_title),
+                    icon = SonaIcons.Title,
                     options = AppFont.entries.map { fontLabel(it) },
                     selectedIndex = theme.font.ordinal,
                     defaultIndex = AppFont.Default.ordinal,
@@ -187,6 +197,7 @@ data object AppearanceScreen : Screen {
                 FoldingColumn(visible = theme.font == AppFont.CUSTOM) {
                     SettingsNavigationItem(
                         title = stringResource(R.string.custom_font_title),
+                        icon = SonaIcons.FileOpen,
                         summary = theme.customFont?.name?.ifBlank { null } ?: stringResource(R.string.custom_font_summary),
                         onClick = pickFont,
                     )
@@ -196,22 +207,15 @@ data object AppearanceScreen : Screen {
             SettingsSectionDivider()
 
             SettingsSection(stringResource(R.string.appearance_player_section)) {
-                // Listed straight from PlayerStyle, so an option's index is the style it names and a new
-                // style is offered here the moment it exists.
-                SettingsChoiceItem(
-                    title = stringResource(R.string.player_style_title),
-                    options = PlayerStyle.entries.map { playerStyleLabel(it) },
-                    selectedIndex = player.style.ordinal,
-                    defaultIndex = PlayerStyle.Default.ordinal,
-                    onSelect = { viewModel.setPlayerStyle(PlayerStyle.entries[it]) },
-                )
                 SettingsNavigationItem(
                     title = stringResource(R.string.player_slider_style_title),
+                    icon = SonaIcons.LinearScale,
                     summary = seekBarStyleLabel(player.sliderStyle),
                     onClick = { showSeekBarStyleDialog = true },
                 )
                 SettingsChoiceItem(
                     title = stringResource(R.string.player_background_title),
+                    icon = SonaIcons.Image,
                     options = playerBackgroundOptions.map { playerBackgroundLabel(it) },
                     selectedIndex = playerBackgroundOptions.indexOf(player.background).coerceAtLeast(0),
                     defaultIndex = playerBackgroundOptions.indexOf(PlayerBackgroundStyle.Default),
@@ -220,19 +224,14 @@ data object AppearanceScreen : Screen {
                 FoldingColumn(visible = player.background == PlayerBackgroundStyle.CUSTOM) {
                     SettingsNavigationItem(
                         title = stringResource(R.string.customized_background_title),
+                        icon = SonaIcons.AddPhotoAlternate,
                         summary = stringResource(R.string.customized_background_summary),
                         onClick = { navigator.go(CustomBackgroundScreen) },
                     )
                 }
                 SettingsChoiceItem(
-                    title = stringResource(R.string.mini_player_background_title),
-                    options = MiniPlayerBackgroundStyle.entries.map { miniPlayerBackgroundLabel(it) },
-                    selectedIndex = player.miniPlayerBackground.ordinal,
-                    defaultIndex = MiniPlayerBackgroundStyle.Default.ordinal,
-                    onSelect = { viewModel.setMiniPlayerBackground(MiniPlayerBackgroundStyle.entries[it]) },
-                )
-                SettingsChoiceItem(
                     title = stringResource(R.string.mini_player_button_title),
+                    icon = SonaIcons.SkipNext,
                     options = MiniPlayerButton.entries.map { miniPlayerButtonLabel(it) },
                     selectedIndex = player.miniPlayerButton.ordinal,
                     defaultIndex = MiniPlayerButton.Default.ordinal,
@@ -240,22 +239,30 @@ data object AppearanceScreen : Screen {
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_preview_title),
+                    icon = SonaIcons.Lyrics,
                     summary = stringResource(R.string.lyrics_preview_summary),
                     checked = player.showsLyricsPreview,
                     onCheckedChange = viewModel::setShowsLyricsPreview,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.hide_player_thumbnail_title),
+                    icon = SonaIcons.VisibilityOff,
                     summary = stringResource(R.string.hide_player_thumbnail_summary),
                     checked = player.hideThumbnail,
                     onCheckedChange = viewModel::setHideThumbnail,
                 )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.swipe_to_change_song_title),
-                    summary = stringResource(R.string.swipe_to_change_song_summary),
-                    checked = player.swipeToChangeTrack,
-                    onCheckedChange = viewModel::setSwipeToChangeTrack,
+                SettingsNavigationItem(
+                    title = stringResource(R.string.lyrics_title),
+                    summary = stringResource(R.string.lyrics_summary),
+                    onClick = { navigator.go(LyricsScreen) },
+                    icon = SonaIcons.Lyrics,
                 )
+            }
+
+            SettingsSectionDivider()
+
+            SettingsSection(stringResource(R.string.appearance_video_player_section)) {
+                VideoPlayerAppearanceRows()
             }
 
             SettingsSectionDivider()
@@ -263,12 +270,14 @@ data object AppearanceScreen : Screen {
             SettingsSection(stringResource(R.string.appearance_motion_section)) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.round_mode_title),
+                    icon = SonaIcons.RoundedCorner,
                     summary = stringResource(R.string.round_mode_summary),
                     checked = roundMode,
                     onCheckedChange = viewModel::setRoundMode,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.disable_animations_title),
+                    icon = SonaIcons.Animation,
                     summary = stringResource(R.string.disable_animations_summary),
                     checked = disableAnimations,
                     onCheckedChange = viewModel::setDisableAnimations,
@@ -278,10 +287,32 @@ data object AppearanceScreen : Screen {
                 val supportedHighestFps = rememberSupportedHighestFps()
                 SettingsSwitchItem(
                     title = stringResource(R.string.high_refresh_rate_title),
+                    icon = SonaIcons.Speed,
                     summary = stringResource(R.string.high_refresh_rate_summary, supportedHighestFps.roundToInt()),
                     checked = forceHighRefreshRate,
                     onCheckedChange = viewModel::setForceHighRefreshRate,
                     enabled = isHighRefreshRate(supportedHighestFps),
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.haptics_title),
+                    icon = SonaIcons.Vibration,
+                    summary = stringResource(R.string.haptics_summary),
+                    checked = hapticsEnabled,
+                    onCheckedChange = behaviorViewModel::setHapticsEnabled,
+                )
+                SettingsChoiceItem(
+                    title = stringResource(R.string.fast_scroll_touch_area_title),
+                    icon = SonaIcons.TouchApp,
+                    options = FastScrollTouchArea.entries.map { fastScrollTouchAreaLabel(it) },
+                    selectedIndex = fastScrollTouchArea.ordinal,
+                    onSelect = { behaviorViewModel.setFastScrollTouchArea(FastScrollTouchArea.entries[it]) },
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.tips_title),
+                    icon = SonaIcons.Lightbulb,
+                    summary = stringResource(R.string.tips_summary),
+                    checked = areTipsOn,
+                    onCheckedChange = behaviorViewModel::setTipsOn,
                 )
             }
         }
@@ -346,13 +377,6 @@ private fun fontLabel(font: AppFont): String =
     )
 
 @Composable
-private fun playerStyleLabel(style: PlayerStyle): String =
-    when (style) {
-        PlayerStyle.DEFAULT -> stringResource(R.string.player_style_default)
-        PlayerStyle.IMMERSIVE -> stringResource(R.string.player_style_immersive)
-    }
-
-@Composable
 private fun playerBackgroundLabel(style: PlayerBackgroundStyle): String =
     stringResource(
         when (style) {
@@ -368,16 +392,6 @@ private fun playerBackgroundLabel(style: PlayerBackgroundStyle): String =
     )
 
 @Composable
-private fun miniPlayerBackgroundLabel(style: MiniPlayerBackgroundStyle): String =
-    stringResource(
-        when (style) {
-            MiniPlayerBackgroundStyle.FOLLOW_THEME -> R.string.background_follow_theme
-            MiniPlayerBackgroundStyle.GRADIENT -> R.string.background_gradient
-            MiniPlayerBackgroundStyle.GLOW -> R.string.background_glow
-        },
-    )
-
-@Composable
 private fun miniPlayerButtonLabel(button: MiniPlayerButton): String =
     stringResource(
         when (button) {
@@ -387,3 +401,11 @@ private fun miniPlayerButtonLabel(button: MiniPlayerButton): String =
             MiniPlayerButton.FAVORITE -> R.string.mini_player_button_favorite
         },
     )
+
+@Composable
+private fun fastScrollTouchAreaLabel(touchArea: FastScrollTouchArea): String =
+    when (touchArea) {
+        FastScrollTouchArea.NARROW -> stringResource(R.string.fast_scroll_touch_area_narrow)
+        FastScrollTouchArea.STANDARD -> stringResource(R.string.fast_scroll_touch_area_standard)
+        FastScrollTouchArea.WIDE -> stringResource(R.string.fast_scroll_touch_area_wide)
+    }

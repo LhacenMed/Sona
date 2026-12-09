@@ -26,6 +26,19 @@ private val MirroredGlyphs = Icons.AutoMirrored.Rounded
  */
 object SonaIcons {
     val AccountCircle: ImageVector by icon { Glyphs.AccountCircle }
+    val Animation: ImageVector by icon { Glyphs.Animation }
+    val BlurOn: ImageVector by icon { Glyphs.BlurOn }
+    val Bluetooth: ImageVector by icon { Glyphs.Bluetooth }
+    val Contrast: ImageVector by icon { Glyphs.Contrast }
+    val FormatLineSpacing: ImageVector by icon { Glyphs.FormatLineSpacing }
+    val FormatSize: ImageVector by icon { Glyphs.FormatSize }
+    val Headphones: ImageVector by icon { Glyphs.Headphones }
+    val LinearScale: ImageVector by icon { Glyphs.LinearScale }
+    val RoundedCorner: ImageVector by icon { Glyphs.RoundedCorner }
+    val SwapHoriz: ImageVector by icon { Glyphs.SwapHoriz }
+    val VerticalAlignBottom: ImageVector by icon { Glyphs.VerticalAlignBottom }
+    val Vibration: ImageVector by icon { Glyphs.Vibration }
+    val StopCircle: ImageVector by icon { Glyphs.StopCircle }
     val Add: ImageVector by icon { Glyphs.Add }
     val AddPhotoAlternate: ImageVector by icon { Glyphs.AddPhotoAlternate }
     val AutoDelete: ImageVector by icon { Glyphs.AutoDelete }

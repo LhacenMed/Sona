@@ -348,6 +348,7 @@ internal fun LyricsLineTextDialog(initialText: String, onDismiss: () -> Unit, on
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_line),
+        icon = SonaIcons.EditNote,
         buttons = {
             actionButton(label = lineButton0, onClick = onDismiss)
             actionButton(label = lineButton1, onClick = { onDone(text.text.toString()) })
@@ -374,6 +375,7 @@ internal fun LyricsTextDialog(initialText: String, onDismiss: () -> Unit, onDone
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_text_title),
+        icon = SonaIcons.Notes,
         buttons = {
             actionButton(label = lyricsAsTextButton0, onClick = onDismiss)
             actionButton(label = lyricsAsTextButton1, onClick = { onDone(text.text.toString()) })
@@ -405,6 +407,7 @@ internal fun BatchEditDialog(onDismiss: () -> Unit, onAdjust: (deltaMs: Long) ->
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_batch_edit),
+        icon = SonaIcons.Tune,
         buttons = {
             actionButton(label = batchEditButton0, onClick = onDismiss)
             actionButton(label = batchEditButton1, onClick = { onAdjust(if (isEarlier) -offsetMs else offsetMs) }, enabled = offsetMs > 0L)
@@ -433,6 +436,7 @@ internal fun DeleteLyricsDialog(onDismiss: () -> Unit, onDelete: () -> Unit) {
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lyrics_editor_delete_title),
+        icon = SonaIcons.Delete,
         buttons = {
             actionButton(label = deleteEmbeddedLyricsButton0, onClick = onDismiss)
             actionButton(label = deleteEmbeddedLyricsButton1, onClick = onDelete)
@@ -451,6 +455,7 @@ internal fun DiscardChangesDialog(onKeepEditing: () -> Unit, onDiscard: () -> Un
     SonaDialog(
         onDismissRequest = onKeepEditing,
         title = stringResource(R.string.lyrics_editor_discard_title),
+        icon = SonaIcons.Close,
         buttons = {
             actionButton(label = discardChangesButton0, onClick = onKeepEditing)
             actionButton(label = discardChangesButton1, onClick = onDiscard)

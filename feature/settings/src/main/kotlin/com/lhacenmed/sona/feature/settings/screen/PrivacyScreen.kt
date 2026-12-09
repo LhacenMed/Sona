@@ -8,6 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermissionRequest
@@ -18,17 +21,28 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
 
-/**
- * Every permission Sona uses on this device and what it is for - one row each, read from [AppPermission] so
- * this screen lists exactly what the app asks for. Whether each is granted is its switch: on while Sona holds
- * it, off while it does not, as every other setting says which way it is set.
- */
-data object PermissionsScreen : Screen {
-    override val titleRes: Int get() = R.string.permissions_title
+/** What others can see of Sona - its screens in screenshots and recents - and what Sona is allowed to do on the device. */
+data object PrivacyScreen : Screen {
+    override val titleRes: Int get() = R.string.privacy_title
 
     @Composable
     override fun Content() {
+        val viewModel: BehaviorSettingsViewModel = hiltViewModel()
+        val blockScreenshots by viewModel.blockScreenshots.collectAsStateWithLifecycle()
+
         SettingsList {
+            SettingsSection(stringResource(R.string.behavior_privacy_section)) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.block_screenshots_title),
+                    summary = stringResource(R.string.block_screenshots_summary),
+                    checked = blockScreenshots,
+                    onCheckedChange = viewModel::setBlockScreenshots,
+                    icon = SonaIcons.Screenshot,
+                )
+            }
+
+            SettingsSectionDivider()
+
             SettingsSection(stringResource(R.string.permissions_section)) {
                 AppPermission.needed.forEach { permission -> PermissionItem(permission) }
             }

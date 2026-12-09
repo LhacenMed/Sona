@@ -148,6 +148,7 @@ data object PreferencesScreen : Screen {
         SonaDialog(
             onDismissRequest = onDismiss,
             title = item.key,
+            icon = SonaIcons.Tune,
             buttons = {
                 actionButton(label = "Cancel", onClick = onDismiss)
                 actionButton(

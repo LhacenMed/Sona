@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.vault
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +105,7 @@ internal data class VaultSecretCodeScreen(val hidesFolder: Boolean = false) : Sc
         if (isRemoving) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.vault_remove_secret_code),
+                icon = SonaIcons.Key,
                 message = stringResource(R.string.vault_remove_secret_code_message),
                 confirmLabel = stringResource(DesignR.string.settings_download_remove),
                 successMessage = stringResource(R.string.vault_secret_code_removed),

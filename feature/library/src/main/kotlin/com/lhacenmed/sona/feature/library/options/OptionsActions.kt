@@ -304,7 +304,7 @@ internal fun OptionsFollowUps(
 
         is FollowUp.RemoveFromList -> RemoveFromListDialog(
             list = followUp.list,
-            trackIds = listOf(followUp.target.track.id),
+            tracks = listOf(followUp.target.track),
             onDismiss = finish,
             onConfirmed = onActionDone,
         )

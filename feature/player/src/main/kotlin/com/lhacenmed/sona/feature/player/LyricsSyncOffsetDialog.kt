@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -75,7 +74,7 @@ internal fun LyricsSyncOffsetDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.player_lyrics_sync_offset),
-        icon = { Icon(SonaIcons.Speed, contentDescription = null) },
+        icon = SonaIcons.Sync,
         onReset = {
             sliderOffset = 0
             typedOffset.setTextAndPlaceCursorAtEnd("0")

@@ -15,7 +15,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** The stored video settings the [VideoScreen] rows are connected to. */
+/** The stored video settings the video rows - see [VideoPlayerAppearanceRows] are connected to. */
 @HiltViewModel
 class VideoSettingsViewModel @Inject constructor(
     private val videoSettings: VideoSettings,

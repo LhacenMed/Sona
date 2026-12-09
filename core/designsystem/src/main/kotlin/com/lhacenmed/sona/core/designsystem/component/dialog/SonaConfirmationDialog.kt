@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.designsystem.R
@@ -26,6 +27,7 @@ import com.lhacenmed.sona.core.designsystem.component.toast
 @Composable
 fun SonaConfirmationDialog(
     title: String,
+    icon: ImageVector,
     message: String,
     confirmLabel: String,
     successMessage: String,
@@ -41,6 +43,7 @@ fun SonaConfirmationDialog(
     SonaDialog(
         onDismissRequest = { if (!isRunning) onDismiss() },
         title = title,
+        icon = icon,
         isWorking = isRunning,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss, enabled = !isRunning)

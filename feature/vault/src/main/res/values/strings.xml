@@ -34,13 +34,11 @@
     <string name="vault_type_track">Song</string>
     <string name="vault_move_out">Move out of Private Folder</string>
     <string name="vault_delete_permanently">Delete permanently</string>
-    <string name="vault_delete_message">Its file is deleted from this device. This cannot be undone.</string>
-    <string name="vault_delete_some_message">Their files are deleted from this device. This cannot be undone.</string>
+    <string name="vault_delete_message">%1$s will be permanently deleted from your device.</string>
     <string name="vault_deleted">Deleted</string>
     <string name="vault_delete_failed">Could not delete</string>
     <string name="vault_delete_some_failed">Some could not be deleted - they\'re still selected</string>
-    <string name="vault_move_out_message">It goes back to your library, in %1$s.</string>
-    <string name="vault_move_out_some_message">They go back to your library, in %1$s.</string>
+    <string name="vault_move_out_message">%1$s will go back to your library, in %2$s.</string>
     <string name="vault_move_out_confirm">Move out</string>
     <string name="vault_moved_out">Moved out of Private Folder</string>
     <string name="vault_move_out_failed">Could not move out of Private Folder</string>

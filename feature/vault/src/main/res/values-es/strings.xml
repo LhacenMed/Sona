@@ -33,13 +33,11 @@
     <string name="vault_type_track">Canción</string>
     <string name="vault_move_out">Sacar de Carpeta privada</string>
     <string name="vault_delete_permanently">Eliminar permanentemente</string>
-    <string name="vault_delete_message">Su archivo se elimina de este dispositivo. Esta acción no se puede deshacer.</string>
-    <string name="vault_delete_some_message">Sus archivos se eliminan de este dispositivo. Esta acción no se puede deshacer.</string>
+    <string name="vault_delete_message">Sona eliminará %1$s de tu dispositivo para siempre.</string>
     <string name="vault_deleted">Eliminado</string>
     <string name="vault_delete_failed">No se pudo eliminar</string>
     <string name="vault_delete_some_failed">Algunos no se pudieron eliminar; siguen seleccionados</string>
-    <string name="vault_move_out_message">Vuelve a tu biblioteca, en %1$s.</string>
-    <string name="vault_move_out_some_message">Vuelven a tu biblioteca, en %1$s.</string>
+    <string name="vault_move_out_message">Sona devolverá %1$s a tu biblioteca, en %2$s.</string>
     <string name="vault_move_out_confirm">Sacar</string>
     <string name="vault_moved_out">Sacado de Carpeta privada</string>
     <string name="vault_move_out_failed">No se pudo sacar de Carpeta privada</string>

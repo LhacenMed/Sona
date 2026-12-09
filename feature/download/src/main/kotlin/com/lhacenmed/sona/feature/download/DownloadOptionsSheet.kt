@@ -282,6 +282,7 @@ internal fun <T> OptionDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
+        icon = SonaIcons.Tune,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         // The dialog scrolls a long list itself.
@@ -314,6 +315,7 @@ private fun ClipDialog(clip: ClipRange?, durationSeconds: Long?, onConfirm: (Cli
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.download_option_clip),
+        icon = SonaIcons.ContentCut,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = wholeLabel, onClick = { onConfirm(null); onDismiss() })
@@ -347,6 +349,7 @@ internal fun StartAtDialog(onConfirm: (Long?) -> Unit, onDismiss: () -> Unit) {
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.download_option_start_at),
+        icon = SonaIcons.Schedule,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = nowLabel, onClick = { onConfirm(null); onDismiss() })

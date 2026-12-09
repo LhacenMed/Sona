@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.core.designsystem.component.settings.LocalSettingsArrival
+import com.lhacenmed.sona.feature.settings.screen.LibrarySettingsScreen
 import com.lhacenmed.sona.feature.settings.screen.PlaybackScreen
 
 /**
@@ -25,3 +26,6 @@ data class SettingsRowScreen(val screen: Screen, @StringRes val rowTitleRes: Int
 
 /** Where quick play's source is chosen - what the library's quick play button opens to choose another. */
 val QuickPlaySourceSetting: Screen = SettingsRowScreen(PlaybackScreen, R.string.quick_play_source_title)
+
+/** Where the room Sona takes is shown, and its image cache cleared - what Android's "Manage space" opens. */
+val StorageSetting: Screen = SettingsRowScreen(LibrarySettingsScreen, R.string.storage_database_used_title)

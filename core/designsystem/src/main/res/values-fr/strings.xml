@@ -160,7 +160,20 @@
     <string name="listening_stats_title">Statistiques d’écoute</string>
     <string name="pause_listen_history_title">Suspendre l’historique d’écoute</string>
     <string name="clear_listen_history_title">Effacer l’historique d’écoute</string>
-    <string name="clear_listen_history_confirm">Toutes les écoutes sont effacées, les chiffres repartent de zéro et le mode aléatoire réapprend vos goûts. Les lectures antérieures à l’enregistrement des dates sont conservées. Cette action est irréversible.</string>
+    <string name="clear_listen_history_confirm">Toutes les écoutes et statistiques sont effacées. Cette action est irréversible.</string>
     <string name="clear_listen_history_done">Historique d’écoute effacé</string>
     <string name="clear_listen_history_failed">Impossible d’effacer l’historique d’écoute</string>
+    <string name="dialog_cannot_undo">Cette action est irréversible.</string>
+    <plurals name="dialog_songs">
+        <item quantity="one">%d chanson</item>
+        <item quantity="many">%d chansons</item>
+        <item quantity="other">%d chansons</item>
+    </plurals>
+    <plurals name="dialog_videos">
+        <item quantity="one">%d vidéo</item>
+        <item quantity="many">%d vidéos</item>
+        <item quantity="other">%d vidéos</item>
+    </plurals>
+    <string name="dialog_quoted">« %1$s »</string>
+    <string name="dialog_and">%1$s et %2$s</string>
 </resources>

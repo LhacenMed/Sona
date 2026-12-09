@@ -79,9 +79,8 @@
     <string name="options_share_too_many">Too many to share at once</string>
     <string name="library_new_playlist">New playlist</string>
     <string name="library_create">Create</string>
-    <string name="removal_from_playlist">From %1$s. The files themselves are not deleted.</string>
-    <string name="removal_from_recently_played">From Recently played, until they play again. The files themselves are not deleted.</string>
-    <string name="removal_from_most_played">Their play counts start again from zero. The files themselves are not deleted.</string>
+    <string name="removal_from_playlist">%1$s will be removed from %2$s. Nothing is deleted from your library.</string>
+    <string name="removal_from_most_played">%1$s will be removed from %2$s, and play counts start over.</string>
     <plurals name="options_tracks_not_shared">
         <item quantity="one">%d item cannot be shared</item>
         <item quantity="other">%d items cannot be shared</item>
@@ -105,14 +104,13 @@
     <string name="properties_hz">%1$d Hz</string>
     <!-- What an operation asks first, and how it went - see LibraryOperationDialogs -->
     <string name="exclude_folder_title">Exclude folder</string>
-    <string name="exclude_folder_message">Its music and videos leave your library. The files themselves are not deleted.</string>
-    <string name="exclude_folders_message">Their music and videos leave your library. The files themselves are not deleted.</string>
+    <string name="exclude_folder_message">Songs and videos in %1$s will be hidden from your library. The files stay on your device.</string>
     <string name="exclude_confirm">Exclude</string>
     <string name="exclude_folder_done">Folder excluded</string>
     <string name="exclude_folder_failed">Could not exclude folder</string>
     <string name="exclude_folders_failed">Could not exclude folders</string>
     <string name="delete_playlist_title">Delete playlist</string>
-    <string name="delete_playlist_message">The songs and videos in it are not deleted.</string>
+    <string name="delete_playlist_message">%1$s will be deleted. The songs and videos stay in your library.</string>
     <string name="delete_playlist_done">Playlist deleted</string>
     <string name="delete_playlist_failed">Could not delete playlist</string>
     <string name="delete_playlists_failed">Could not delete playlists</string>
@@ -121,16 +119,14 @@
     <string name="remove_track_failed">Could not remove item</string>
     <string name="remove_tracks_failed">Could not remove items</string>
     <string name="delete_track_title">Delete item</string>
-    <string name="delete_track_message">Its file is deleted from this device. This cannot be undone.</string>
-    <string name="delete_tracks_message">Their files are deleted from this device. This cannot be undone.</string>
+    <string name="delete_track_message">%1$s will be permanently deleted from your device.</string>
     <string name="delete_needs_all_files">Next, allow Sona to manage all files, and it deletes without Android asking each time.</string>
     <string name="delete_track_done">Deleted</string>
     <string name="delete_track_failed">Could not delete item</string>
     <string name="delete_tracks_failed">Could not delete items</string>
     <string name="private_add_title">Add to Private Folder</string>
     <string name="private_add_some_title">Add %1$s to Private Folder</string>
-    <string name="private_add_message">It leaves your library for the Private Folder, which only you can open.</string>
-    <string name="private_add_some_message">They leave your library for the Private Folder, which only you can open.</string>
+    <string name="private_add_message">%1$s will move from your library to your Private Folder.</string>
     <string name="private_add_needs_all_files">Next, allow Sona to manage all files, and it moves without Android asking each time.</string>
     <string name="private_add_done">Added to Private Folder</string>
     <string name="private_add_failed">Could not add to Private Folder</string>
@@ -199,8 +195,8 @@
     <string name="playlists_show_list">Show as list</string>
     <string name="most_played_choose">Choose what counts</string>
     <string name="most_played_counted_title">Counted in Your top</string>
-    <string name="continue_watching_title">Continue watching?</string>
-    <string name="continue_watching_message">Pick up at %1$s, the first video not watched yet, or play from the start?</string>
+    <string name="continue_watching_title">Continue watching</string>
+    <string name="continue_watching_message">Pick up at %1$s, or play from the start.</string>
     <string name="continue_watching_from_start">From the start</string>
     <string name="continue_watching_dont_ask">Don\'t ask again</string>
     <string name="edit_playlist_save_failed">Could not save playlist</string>
@@ -262,8 +258,7 @@
     <string name="track_picker_already_added">Already in this playlist</string>
     <string name="track_picker_the_playlist">the playlist</string>
     <string name="track_picker_add_title">Add item</string>
-    <string name="track_picker_add_message">It goes at the end of %1$s.</string>
-    <string name="track_picker_add_some_message">They go at the end of %1$s.</string>
+    <string name="track_picker_add_message">%1$s will be added to the end of %2$s.</string>
     <string name="track_picker_added">Added</string>
     <string name="track_picker_add_failed">Could not add item</string>
     <string name="track_picker_add_some_failed">Could not add items</string>
@@ -404,4 +399,12 @@
         <item quantity="other">plays</item>
     </plurals>
     <string name="stats_new_songs_title">New</string>
+    <plurals name="delete_playlists_count">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="track_picker_add_count">
+        <item quantity="one">This item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>

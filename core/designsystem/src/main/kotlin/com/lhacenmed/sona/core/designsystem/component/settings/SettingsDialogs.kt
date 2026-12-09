@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,7 +46,7 @@ fun SettingsChoiceDialog(
     defaultIndex: Int?,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
-    icon: ImageVector? = null,
+    icon: ImageVector,
 ) {
     // Read here rather than inside the group: a group builds its items outside composition.
     val cancelLabel = stringResource(R.string.confirmation_dialog_cancel)
@@ -57,7 +56,7 @@ fun SettingsChoiceDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
-        icon = icon?.let { { Icon(it, contentDescription = null) } },
+        icon = icon,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         Column(modifier = Modifier.selectableGroup()) {
@@ -89,7 +88,7 @@ fun SettingsTextFieldDialog(
     initialValue: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
-    icon: ImageVector? = null,
+    icon: ImageVector,
     description: String? = null,
     label: String? = null,
     suffix: String? = null,
@@ -126,7 +125,7 @@ fun SettingsTextFieldDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
-        icon = icon?.let { { Icon(it, contentDescription = null) } },
+        icon = icon,
         isWorking = isChecking,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)

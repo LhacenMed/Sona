@@ -638,6 +638,7 @@ private fun SaveProfileDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.eq_save_profile),
+        icon = SonaIcons.Save,
         buttons = {
             actionButton(label = closeLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(typed) }, enabled = typed.isNotEmpty())
@@ -667,6 +668,7 @@ private fun ManageProfilesDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.eq_profiles),
+        icon = SonaIcons.Equalizer,
         buttons = { actionButton(label = closeLabel, onClick = onDismiss) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

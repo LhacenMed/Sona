@@ -14,5 +14,5 @@
     <string name="app_settings">الإعدادات</string>
     <string name="track_popup_failed">تعذّر تشغيل هذا الملف</string>
     <string name="storage_access_title">اسمح بالوصول إلى ملفاتك</string>
-    <string name="storage_access_message">يبني Sona مكتبتك من الموسيقى والفيديوهات الموجودة على هذا الجهاز، ويعدّلها وينقلها ويحذفها عندما تطلب ذلك. يمنح Android هذا الإذن من صفحة الإعدادات الخاصة به.</string>
+    <string name="storage_access_message">يحتاجه Sona لبناء مكتبتك، ولتعديل الملفات أو نقلها أو حذفها عند طلبك.</string>
 </resources>

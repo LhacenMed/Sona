@@ -2,6 +2,7 @@ package com.lhacenmed.sona.feature.settings.screen
 
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -56,29 +57,34 @@ data object LyricsScreen : Screen {
             SettingsSection(stringResource(R.string.lyrics_display_section)) {
                 SettingsNavigationItem(
                     title = stringResource(R.string.lyrics_animation_style_title),
+                    icon = SonaIcons.Animation,
                     summary = stringResource(R.string.lyrics_animation_style_summary),
                     onClick = { navigator.go(LyricsAnimationScreen) },
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_click_change_title),
+                    icon = SonaIcons.TouchApp,
                     summary = stringResource(R.string.lyrics_click_change_summary),
                     checked = lyricsClick,
                     onCheckedChange = viewModel::setLyricsClick,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_auto_scroll_title),
+                    icon = SonaIcons.Sync,
                     summary = stringResource(R.string.lyrics_auto_scroll_summary),
                     checked = lyricsScroll,
                     onCheckedChange = viewModel::setLyricsScroll,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_blur_title),
+                    icon = SonaIcons.BlurOn,
                     summary = stringResource(R.string.lyrics_blur_summary),
                     checked = lyricsLineBlur,
                     onCheckedChange = viewModel::setLyricsLineBlur,
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_text_size_title),
+                    icon = SonaIcons.FormatSize,
                     value = lyricsTextSize,
                     onValueChangeFinished = viewModel::setLyricsTextSize,
                     valueRange = 16f..36f,
@@ -87,6 +93,7 @@ data object LyricsScreen : Screen {
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_line_spacing_title),
+                    icon = SonaIcons.FormatLineSpacing,
                     value = lyricsLineSpacing,
                     onValueChangeFinished = viewModel::setLyricsLineSpacing,
                     valueRange = 1.0f..2.0f,
@@ -95,6 +102,7 @@ data object LyricsScreen : Screen {
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_show_player_controls_title),
+                    icon = SonaIcons.PlayCircle,
                     summary = stringResource(R.string.lyrics_show_player_controls_summary),
                     checked = showLyricsPlayerControls,
                     onCheckedChange = viewModel::setShowLyricsPlayerControls,
@@ -106,6 +114,7 @@ data object LyricsScreen : Screen {
             SettingsSection(stringResource(R.string.lyrics_romanization_section)) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.romanize_arabic_title),
+                    icon = SonaIcons.Translate,
                     summary = stringResource(R.string.romanize_arabic_summary),
                     checked = romanizeArabic,
                     onCheckedChange = viewModel::setRomanizeArabic,
@@ -114,6 +123,7 @@ data object LyricsScreen : Screen {
                 // shipped, and its switch works once it is here.
                 SettingsDownloadItem(
                     title = stringResource(R.string.romanize_japanese_title),
+                    icon = SonaIcons.Translate,
                     summary = japaneseDictionarySummary(japaneseDictionary),
                     download = japaneseDictionary.asSettingsDownload(),
                     checked = romanizeJapanese,
@@ -124,24 +134,28 @@ data object LyricsScreen : Screen {
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.romanize_korean_title),
+                    icon = SonaIcons.Translate,
                     summary = stringResource(R.string.romanize_korean_summary),
                     checked = romanizeKorean,
                     onCheckedChange = viewModel::setRomanizeKorean,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.romanize_chinese_title),
+                    icon = SonaIcons.Translate,
                     summary = stringResource(R.string.romanize_chinese_summary),
                     checked = romanizeChinese,
                     onCheckedChange = viewModel::setRomanizeChinese,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.romanize_hindi_title),
+                    icon = SonaIcons.Translate,
                     summary = stringResource(R.string.romanize_hindi_summary),
                     checked = romanizeHindi,
                     onCheckedChange = viewModel::setRomanizeHindi,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.romanize_other_languages_title),
+                    icon = SonaIcons.Translate,
                     summary = stringResource(R.string.romanize_other_languages_summary),
                     checked = romanizeOtherLanguages,
                     onCheckedChange = viewModel::setRomanizeOtherLanguages,
@@ -150,6 +164,7 @@ data object LyricsScreen : Screen {
                 FoldingColumn(visible = romanizesAnyLanguage) {
                     SettingsSwitchItem(
                         title = stringResource(R.string.lyrics_romanization_only_title),
+                        icon = SonaIcons.Translate,
                         summary = stringResource(R.string.lyrics_romanization_only_summary),
                         checked = showsRomanizationOnly,
                         onCheckedChange = viewModel::setShowsRomanizationOnly,
@@ -162,6 +177,7 @@ data object LyricsScreen : Screen {
             SettingsSection(stringResource(R.string.lyrics_online_section)) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_find_missing_title),
+                    icon = SonaIcons.CloudDownload,
                     summary = stringResource(R.string.lyrics_find_missing_summary),
                     checked = findMissingLyrics,
                     onCheckedChange = viewModel::setFindMissingLyrics,

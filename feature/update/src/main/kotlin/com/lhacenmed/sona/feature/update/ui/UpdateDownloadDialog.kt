@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,6 +115,7 @@ fun UpdateDownloadDialog(release: Release, onClose: () -> Unit) {
             SonaDialog(
                 onDismissRequest = {},
                 title = title,
+                icon = SonaIcons.SystemUpdate,
                 buttons = { actionButton(label = cancelLabel, onClick = { UpdateService.cancel(context) }) },
             ) {
                 // The same shape from connecting to done, so nothing moves as the numbers arrive.
@@ -161,6 +161,7 @@ fun UpdateDownloadDialog(release: Release, onClose: () -> Unit) {
             SonaDialog(
                 onDismissRequest = onClose,
                 title = title,
+                icon = SonaIcons.SystemUpdate,
                 buttons = {
                     actionButton(label = cancelLabel, onClick = onClose)
                     actionButton(label = installLabel, onClick = { install(context, current) })
@@ -174,7 +175,7 @@ fun UpdateDownloadDialog(release: Release, onClose: () -> Unit) {
             val okLabel = stringResource(android.R.string.ok)
             SonaDialog(
                 onDismissRequest = onClose,
-                icon = { Icon(SonaIcons.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                icon = SonaIcons.Error,
                 title = stringResource(R.string.update_failed_title),
                 buttons = { actionButton(label = okLabel, onClick = onClose) },
             ) {

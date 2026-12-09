@@ -279,8 +279,14 @@ fun SettingsInfoItem(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
 ) {
-    SonaSettingsRow(title = title, summary = value, modifier = modifier.settingsScrollTarget(title))
+    SonaSettingsRow(
+        title = title,
+        summary = value,
+        modifier = modifier.settingsScrollTarget(title),
+        leading = icon?.let { { SettingsLeadingIcon(rememberVectorPainter(it)) } },
+    )
 }
 
 /** A row that turns something on or off. */
@@ -486,48 +492,6 @@ private val DownloadControlSize = 40.dp
 private val DownloadControlSpacing = 8.dp
 
 /**
- * A row whose value is one of a fixed set, shown beneath the title and picked from a dialog.
- *
- * The chosen option is the summary, so the row answers "what is this set to" without being opened -
- * which is the whole reason a settings list is worth scrolling. It starts at [selectedIndex]; options go by
- * their names, but for a look's, where [defaultIndex] is Default - see the stored one's.
- */
-@Composable
-fun SettingsChoiceItem(
-    title: String,
-    options: List<String>,
-    modifier: Modifier = Modifier,
-    selectedIndex: Int = 0,
-    defaultIndex: Int? = null,
-    icon: ImageVector? = null,
-) {
-    var selected by remember { mutableIntStateOf(selectedIndex) }
-    var isChoosing by remember { mutableStateOf(false) }
-
-    SonaSettingsRow(
-        title = title,
-        summary = if (selected == defaultIndex) settingsDefaultLabel() else options[selected],
-        onClick = { isChoosing = true },
-        leading = icon?.let { { SettingsLeadingIcon(rememberVectorPainter(it)) } },
-        modifier = modifier.settingsScrollTarget(title),
-    )
-
-    if (isChoosing) {
-        SettingsChoiceDialog(
-            title = title,
-            options = options,
-            selectedIndex = selected,
-            defaultIndex = defaultIndex,
-            onSelect = {
-                selected = it
-                isChoosing = false
-            },
-            onDismiss = { isChoosing = false },
-        )
-    }
-}
-
-/**
  * A row whose stored value is one of a fixed set, picked from a dialog. Each option goes by its own name,
  * which says what the setting does - Shuffle, Stable. Only a look, whose starting option is Sona's own and
  * has no better name, gives [defaultIndex]: that option is then named Default, and listed first. [summary],
@@ -560,7 +524,8 @@ fun SettingsChoiceItem(
     if (isChoosing) {
         SettingsChoiceDialog(
             title = title,
-            icon = icon,
+            // A row without an icon of its own still opens a dialog with one.
+            icon = icon ?: SonaIcons.Tune,
             options = options,
             selectedIndex = selectedIndex,
             defaultIndex = defaultIndex,
@@ -666,44 +631,6 @@ private val SliderRowPadding = 16.dp
 
 /** The room above and below a slider row's content. */
 private val SliderRowVerticalPadding = 12.dp
-
-/**
- * A row holding a piece of text the user types - a list of separator characters, a folder name.
- *
- * Edited in a dialog rather than in place: a field living in the list would take focus while the
- * list is being scrolled past, and the keyboard would cover the rows underneath it.
- */
-@Composable
-fun SettingsTextFieldItem(
-    title: String,
-    summary: String,
-    modifier: Modifier = Modifier,
-    initialValue: String = "",
-) {
-    var value by remember { mutableStateOf(initialValue) }
-    var isEditing by remember { mutableStateOf(false) }
-
-    SonaSettingsRow(
-        title = title,
-        // The value when there is one, the explanation when there is not, so the row is never a
-        // bare title with an empty line under it.
-        summary = value.ifEmpty { summary },
-        onClick = { isEditing = true },
-        modifier = modifier.settingsScrollTarget(title),
-    )
-
-    if (isEditing) {
-        SettingsTextFieldDialog(
-            title = title,
-            initialValue = value,
-            onConfirm = {
-                value = it
-                isEditing = false
-            },
-            onDismiss = { isEditing = false },
-        )
-    }
-}
 
 /** An explanation that belongs to the rows around it rather than to any one of them. */
 @Composable

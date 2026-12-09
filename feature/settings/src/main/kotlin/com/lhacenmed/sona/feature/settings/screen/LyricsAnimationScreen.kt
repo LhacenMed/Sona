@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.feature.settings.screen
 
 import androidx.compose.runtime.Composable
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,12 +32,14 @@ data object LyricsAnimationScreen : Screen {
             SettingsSection(stringResource(R.string.lyrics_animation_tuning_section)) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_line_bounce_title),
+                    icon = SonaIcons.Animation,
                     summary = stringResource(R.string.lyrics_line_bounce_summary),
                     checked = lrcBounceEnabled,
                     onCheckedChange = viewModel::setLrcBounceEnabled,
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_bounce_amplitude_title),
+                    icon = SonaIcons.Tune,
                     value = bounceFactor,
                     onValueChangeFinished = viewModel::setBounceFactor,
                     valueRange = 0f..2f,
@@ -44,6 +47,7 @@ data object LyricsAnimationScreen : Screen {
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_glow_intensity_title),
+                    icon = SonaIcons.Lightbulb,
                     value = glowFactor,
                     onValueChangeFinished = viewModel::setGlowFactor,
                     valueRange = 0f..2f,
@@ -51,6 +55,7 @@ data object LyricsAnimationScreen : Screen {
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_fill_smoothness_title),
+                    icon = SonaIcons.Tune,
                     value = fillTransitionWidth,
                     onValueChangeFinished = viewModel::setFillTransitionWidth,
                     valueRange = 2f..24f,

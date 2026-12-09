@@ -82,9 +82,8 @@
     <string name="options_share_too_many">Trop d’éléments à partager à la fois</string>
     <string name="library_new_playlist">Nouvelle playlist</string>
     <string name="library_create">Créer</string>
-    <string name="removal_from_playlist">De %1$s. Les fichiers eux-mêmes ne sont pas supprimés.</string>
-    <string name="removal_from_recently_played">De Lus récemment, jusqu’à leur prochaine lecture. Les fichiers eux-mêmes ne sont pas supprimés.</string>
-    <string name="removal_from_most_played">Leur nombre de lectures repart de zéro. Les fichiers eux-mêmes ne sont pas supprimés.</string>
+    <string name="removal_from_playlist">Sona retirera %1$s de %2$s. Rien n’est supprimé de votre bibliothèque.</string>
+    <string name="removal_from_most_played">Sona retirera %1$s de %2$s et ses écoutes repartiront de zéro.</string>
     <plurals name="options_tracks_not_shared">
         <item quantity="one">%d élément ne peut pas être partagé</item>
         <item quantity="many">%d éléments ne peuvent pas être partagés</item>
@@ -107,14 +106,13 @@
     <string name="properties_kbps">%1$d kbit/s</string>
     <string name="properties_hz">%1$d Hz</string>
     <string name="exclude_folder_title">Exclure le dossier</string>
-    <string name="exclude_folder_message">Sa musique et ses vidéos quittent votre bibliothèque. Les fichiers eux-mêmes ne sont pas supprimés.</string>
-    <string name="exclude_folders_message">Leur musique et leurs vidéos quittent votre bibliothèque. Les fichiers eux-mêmes ne sont pas supprimés.</string>
+    <string name="exclude_folder_message">Les chansons et vidéos de %1$s seront masquées de votre bibliothèque. Les fichiers restent sur votre appareil.</string>
     <string name="exclude_confirm">Exclure</string>
     <string name="exclude_folder_done">Dossier exclu</string>
     <string name="exclude_folder_failed">Impossible d’exclure le dossier</string>
     <string name="exclude_folders_failed">Impossible d’exclure les dossiers</string>
     <string name="delete_playlist_title">Supprimer la playlist</string>
-    <string name="delete_playlist_message">Les chansons et les vidéos qu’elle contient ne sont pas supprimées.</string>
+    <string name="delete_playlist_message">Sona supprimera %1$s. Les chansons et vidéos restent dans votre bibliothèque.</string>
     <string name="delete_playlist_done">Playlist supprimée</string>
     <string name="delete_playlist_failed">Impossible de supprimer la playlist</string>
     <string name="delete_playlists_failed">Impossible de supprimer les playlists</string>
@@ -123,16 +121,14 @@
     <string name="remove_track_failed">Impossible de retirer l’élément</string>
     <string name="remove_tracks_failed">Impossible de retirer les éléments</string>
     <string name="delete_track_title">Supprimer l’élément</string>
-    <string name="delete_track_message">Son fichier est supprimé de cet appareil. Cette action est irréversible.</string>
-    <string name="delete_tracks_message">Leurs fichiers sont supprimés de cet appareil. Cette action est irréversible.</string>
+    <string name="delete_track_message">Sona supprimera définitivement %1$s de votre appareil.</string>
     <string name="delete_needs_all_files">Ensuite, autorisez Sona à gérer tous les fichiers : la suppression se fera sans qu’Android demande à chaque fois.</string>
     <string name="delete_track_done">Supprimé</string>
     <string name="delete_track_failed">Impossible de supprimer l’élément</string>
     <string name="delete_tracks_failed">Impossible de supprimer les éléments</string>
     <string name="private_add_title">Ajouter au Dossier privé</string>
     <string name="private_add_some_title">Ajouter %1$s au Dossier privé</string>
-    <string name="private_add_message">Il quitte votre bibliothèque pour le Dossier privé, que vous seul pouvez ouvrir.</string>
-    <string name="private_add_some_message">Ils quittent votre bibliothèque pour le Dossier privé, que vous seul pouvez ouvrir.</string>
+    <string name="private_add_message">Sona déplacera %1$s de votre bibliothèque vers le Dossier privé.</string>
     <string name="private_add_needs_all_files">Ensuite, autorisez Sona à gérer tous les fichiers : le déplacement se fera sans qu’Android demande à chaque fois.</string>
     <string name="private_add_done">Ajouté au Dossier privé</string>
     <string name="private_add_failed">Impossible d’ajouter au Dossier privé</string>
@@ -208,8 +204,8 @@
     <string name="playlists_show_list">Afficher en liste</string>
     <string name="most_played_choose">Choisir ce qui compte</string>
     <string name="most_played_counted_title">Ce qui compte dans Votre top</string>
-    <string name="continue_watching_title">Reprendre le visionnage ?</string>
-    <string name="continue_watching_message">Reprendre à %1$s, la première vidéo pas encore vue, ou lire depuis le début ?</string>
+    <string name="continue_watching_title">Reprendre la lecture</string>
+    <string name="continue_watching_message">Reprenez à %1$s ou lisez depuis le début.</string>
     <string name="continue_watching_from_start">Depuis le début</string>
     <string name="continue_watching_dont_ask">Ne plus demander</string>
     <string name="edit_playlist_save_failed">Impossible d’enregistrer la playlist</string>
@@ -268,8 +264,7 @@
     <string name="track_picker_already_added">Déjà dans cette playlist</string>
     <string name="track_picker_the_playlist">la playlist</string>
     <string name="track_picker_add_title">Ajouter l’élément</string>
-    <string name="track_picker_add_message">Il se place à la fin de : %1$s.</string>
-    <string name="track_picker_add_some_message">Ils se placent à la fin de : %1$s.</string>
+    <string name="track_picker_add_message">Sona ajoutera %1$s à la fin de %2$s.</string>
     <string name="track_picker_added">Ajouté</string>
     <string name="track_picker_add_failed">Impossible d’ajouter l’élément</string>
     <string name="track_picker_add_some_failed">Impossible d’ajouter les éléments</string>
@@ -420,4 +415,14 @@
         <item quantity="other">lectures</item>
     </plurals>
     <string name="stats_new_songs_title">Nouveautés</string>
+    <plurals name="delete_playlists_count">
+        <item quantity="one">%d playlist</item>
+        <item quantity="many">%d playlists</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="track_picker_add_count">
+        <item quantity="one">Cet élément</item>
+        <item quantity="many">%d éléments</item>
+        <item quantity="other">%d éléments</item>
+    </plurals>
 </resources>

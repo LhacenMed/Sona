@@ -16,7 +16,7 @@
     <string name="feedback_github_note">Public, with a GitHub account. Add your screenshots on the page that opens.</string>
 
     <string name="feedback_crash_title">Sona stopped working</string>
-    <string name="feedback_crash_message">It closed unexpectedly the last time it was open. Want to let us know? It only takes a tap - the details are added for you.</string>
+    <string name="feedback_crash_message">It closed unexpectedly last time. Reporting it takes one tap.</string>
     <string name="feedback_crash_not_now">Not now</string>
     <string name="feedback_crash_report">Report</string>
     <string name="feedback_crash_message_prefill">Sona closed unexpectedly.</string>

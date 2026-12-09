@@ -119,7 +119,7 @@ internal fun YtDlpUpdateDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_update_title),
-        icon = { Icon(SonaIcons.SyncAlt, contentDescription = null) },
+        icon = SonaIcons.SyncAlt,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(pickedChannel, pickedInterval) })
@@ -190,7 +190,7 @@ internal fun SponsorBlockDialog(picked: Set<SponsorSegment>, onSave: (Set<Sponso
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_sponsorblock_title),
-        icon = { Icon(SonaIcons.MoneyOff, contentDescription = null) },
+        icon = SonaIcons.MoneyOff,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(segmentsNamed(named)) })
@@ -249,7 +249,7 @@ internal fun ArchiveDialog(content: String, onSave: (String) -> Unit, onDismiss:
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_edit_file),
-        icon = { Icon(SonaIcons.Edit, contentDescription = null) },
+        icon = SonaIcons.Edit,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(edited.text.toString()) })
@@ -280,7 +280,7 @@ internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDism
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_fragments_title),
-        icon = { Icon(SonaIcons.OfflineBolt, contentDescription = null) },
+        icon = SonaIcons.OfflineBolt,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(picked) })
@@ -326,7 +326,7 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_subtitle_languages),
-        icon = { Icon(SonaIcons.Language, contentDescription = null) },
+        icon = SonaIcons.Language,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(edited.text.toString()) })
@@ -372,7 +372,7 @@ internal fun OutputTemplateDialog(template: String, onSave: (String) -> Unit, on
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_output_template_title),
-        icon = { Icon(SonaIcons.FolderSpecial, contentDescription = null) },
+        icon = SonaIcons.FolderSpecial,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(
@@ -429,7 +429,7 @@ internal fun CommandFolderDialog(folder: String, onSave: (String) -> Unit, onDis
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_command_folder_title),
-        icon = { Icon(SonaIcons.Folder, contentDescription = null) },
+        icon = SonaIcons.Folder,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = ::save)

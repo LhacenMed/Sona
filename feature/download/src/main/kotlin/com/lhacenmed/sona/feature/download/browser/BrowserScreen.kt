@@ -984,6 +984,7 @@ private fun BookmarkDialog(edited: EditedBookmark, onSave: (BrowserBookmark) -> 
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (edited.replacing != null) R.string.browser_edit_bookmark else R.string.browser_add_bookmark),
+        icon = SonaIcons.BookmarkAdd,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, enabled = canSave, onClick = ::save)

@@ -156,7 +156,8 @@ data object WatchesScreen : Screen {
             val ids = selection.selectedKeys.filterIsInstance<Long>()
             SonaConfirmationDialog(
                 title = stringResource(R.string.download_watches_remove_title),
-                message = context.resources.getQuantityString(R.plurals.download_watches_remove_message, ids.size, ids.size),
+                icon = SonaIcons.RemoveCircleOutline,
+                message = stringResource(R.string.download_watches_remove_note),
                 confirmLabel = stringResource(R.string.download_watches_remove),
                 successMessage = stringResource(R.string.download_watches_removed),
                 failureMessage = stringResource(R.string.download_delete_failed),
@@ -188,6 +189,7 @@ private fun AddWatchDialog(onAdd: (url: String, latest: Int, kind: DownloadKind)
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.download_watches_add),
+        icon = SonaIcons.Subscriptions,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = addLabel, enabled = url != null, onClick = {

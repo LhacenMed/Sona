@@ -1,142 +1,66 @@
 package com.lhacenmed.sona.feature.settings
 
-import com.lhacenmed.sona.core.designsystem.R as DesignR
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.navigation.Screen
-import com.lhacenmed.sona.feature.feedback.FeedbackScreen
-import com.lhacenmed.sona.feature.library.stats.ListeningStatsScreen
+import com.lhacenmed.sona.feature.download.settings.DownloadsSettingsScreen
 import com.lhacenmed.sona.feature.settings.about.AboutScreen
 import com.lhacenmed.sona.feature.settings.appearance.AppearanceScreen
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
-import com.lhacenmed.sona.feature.download.DownloadScreen
-import com.lhacenmed.sona.feature.settings.screen.BehaviorScreen
-import com.lhacenmed.sona.feature.settings.screen.ContentScreen
-import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
-import com.lhacenmed.sona.feature.settings.screen.PermissionsScreen
+import com.lhacenmed.sona.feature.settings.screen.HistorySettingsScreen
+import com.lhacenmed.sona.feature.settings.screen.LibrarySettingsScreen
 import com.lhacenmed.sona.feature.settings.screen.PlaybackScreen
-import com.lhacenmed.sona.feature.settings.screen.StorageScreen
-import com.lhacenmed.sona.feature.settings.screen.VideoScreen
+import com.lhacenmed.sona.feature.settings.screen.PrivacyScreen
 import com.lhacenmed.sona.feature.settings.updates.UpdatesScreen
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
-/** The bands the settings home groups its categories into. */
+/** The bands the settings home groups its categories into, each under its name: what Sona does, then Sona itself. */
 enum class SettingsGroup(val titleRes: Int) {
-    LibraryAndPlayback(R.string.settings_group_library_and_playback),
-    YourMusic(R.string.settings_group_your_music),
+    General(R.string.settings_group_general),
     App(R.string.settings_group_app),
 }
 
 /**
- * Every category the settings home offers, in the order it offers them.
+ * Every category the settings home offers, in the order it offers them - each named for what the user comes to change, not
+ * for a kind of media: Playback is songs' and videos' alike.
  *
  * Declared as data rather than written out as rows, so a category is added in one place instead of
  * two and cannot end up in the list without a destination or with a title that disagrees with its
- * screen's. The home reads this; nothing else needs to know the order.
+ * screen's. A category has no title of its own: its row is named as the screen it opens is, from that screen's own
+ * string, so the two always read the same. The home reads this; nothing else needs to know the order.
  */
 enum class SettingsCategory(
     val group: SettingsGroup,
-    val titleRes: Int,
     val summaryRes: Int,
     val icon: ImageVector,
     val screen: Screen,
 ) {
-    Appearance(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.appearance_title,
-        summaryRes = R.string.appearance_summary,
-        icon = SonaIcons.Palette,
-        screen = AppearanceScreen,
+    Appearance(SettingsGroup.General, R.string.appearance_summary, SonaIcons.Palette, AppearanceScreen),
+    Playback(SettingsGroup.General, R.string.playback_summary, SonaIcons.PlayCircle, PlaybackScreen),
+    Library(
+        SettingsGroup.General,
+        R.string.library_settings_summary,
+        SonaIcons.LibraryMusic,
+        LibrarySettingsScreen,
     ),
-    Playback(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.playback_title,
-        summaryRes = R.string.playback_summary,
-        icon = SonaIcons.Song,
-        screen = PlaybackScreen,
+    History(
+        SettingsGroup.General,
+        R.string.history_settings_summary,
+        SonaIcons.History,
+        HistorySettingsScreen,
     ),
-    Video(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.video_title,
-        summaryRes = R.string.video_summary,
-        icon = SonaIcons.VideoLibrary,
-        screen = VideoScreen,
-    ),
-    Lyrics(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.lyrics_title,
-        summaryRes = R.string.lyrics_summary,
-        icon = SonaIcons.Lyrics,
-        screen = LyricsScreen,
-    ),
-    Content(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.content_title,
-        summaryRes = R.string.content_summary,
-        icon = SonaIcons.Language,
-        screen = ContentScreen,
-    ),
-    Behavior(
-        group = SettingsGroup.LibraryAndPlayback,
-        titleRes = R.string.behavior_title,
-        summaryRes = R.string.behavior_summary,
-        icon = SonaIcons.TouchApp,
-        screen = BehaviorScreen,
-    ),
+
+    // The downloads' own settings, as their screen's bar opens them too, and named as that screen is.
     Downloads(
-        group = SettingsGroup.YourMusic,
-        titleRes = R.string.downloads_settings_title,
-        summaryRes = R.string.downloads_settings_summary,
-        icon = SonaIcons.Download,
-        // The downloads themselves; their settings are a tap away in the screen's bar.
-        screen = DownloadScreen(),
+        SettingsGroup.General,
+        R.string.downloads_settings_summary,
+        SonaIcons.Download,
+        DownloadsSettingsScreen,
     ),
-    ListeningStats(
-        group = SettingsGroup.YourMusic,
-        titleRes = DesignR.string.listening_stats_title,
-        summaryRes = R.string.listening_stats_summary,
-        icon = SonaIcons.ShowChart,
-        screen = ListeningStatsScreen,
-    ),
-    Permissions(
-        group = SettingsGroup.App,
-        titleRes = R.string.permissions_title,
-        summaryRes = R.string.permissions_summary,
-        icon = SonaIcons.Security,
-        screen = PermissionsScreen,
-    ),
-    Storage(
-        group = SettingsGroup.App,
-        titleRes = R.string.storage_title,
-        summaryRes = R.string.storage_summary,
-        icon = SonaIcons.Storage,
-        screen = StorageScreen,
-    ),
-    Backup(
-        group = SettingsGroup.App,
-        titleRes = R.string.backup_title,
-        summaryRes = R.string.backup_summary,
-        icon = SonaIcons.Backup,
-        screen = BackupScreen,
-    ),
-    Updates(
-        group = SettingsGroup.App,
-        titleRes = R.string.updates_title,
-        summaryRes = R.string.updates_summary,
-        icon = SonaIcons.SystemUpdate,
-        screen = UpdatesScreen,
-    ),
-    Feedback(
-        group = SettingsGroup.App,
-        titleRes = R.string.feedback_category_title,
-        summaryRes = R.string.feedback_category_summary,
-        icon = SonaIcons.Feedback,
-        screen = FeedbackScreen(),
-    ),
-    About(
-        group = SettingsGroup.App,
-        titleRes = R.string.about_title,
-        summaryRes = R.string.about_summary,
-        icon = SonaIcons.Info,
-        screen = AboutScreen,
-    ),
+    Privacy(SettingsGroup.App, R.string.privacy_summary, SonaIcons.Shield, PrivacyScreen),
+    Backup(SettingsGroup.App, R.string.backup_summary, SonaIcons.Backup, BackupScreen),
+    Updates(SettingsGroup.App, R.string.updates_summary, SonaIcons.SystemUpdate, UpdatesScreen),
+    About(SettingsGroup.App, R.string.about_summary, SonaIcons.Info, AboutScreen),
 }
+
+/** The category's name: its screen's - every category's screen has a title, shown in its bar. */
+val SettingsCategory.titleRes: Int get() = checkNotNull(screen.titleRes) { "$name opens a screen without a title" }

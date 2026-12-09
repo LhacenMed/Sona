@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -13,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.stringResource
-import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import com.lhacenmed.sona.core.datastore.MiniPlayerButton
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -22,8 +22,6 @@ import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.datastore.PlayerAppearance
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
-import com.lhacenmed.sona.feature.player.background.MiniPlayerBackground
-import com.lhacenmed.sona.feature.player.background.rememberCoverGradientColors
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.absoluteOffset
 
@@ -53,10 +51,6 @@ internal fun MiniPlayer(
     modifier: Modifier = Modifier,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val gradientColors = rememberCoverGradientColors(
-        coverArtUri = track?.coverArtUri,
-        enabled = appearance.miniPlayerBackground != MiniPlayerBackgroundStyle.FOLLOW_THEME,
-    )
     val contentColors = rememberMiniPlayerContentColors()
     val action = when (appearance.miniPlayerButton) {
         MiniPlayerButton.SKIP_NEXT -> MiniPlayerAction(SonaIcons.SkipNext, stringResource(R.string.player_next), viewModel::onSkipNext)
@@ -97,11 +91,7 @@ internal fun MiniPlayer(
                     .absoluteOffset { IntOffset(offsetX.roundToInt(), 0) }
                     .clip(MaterialTheme.shapes.extraLarge),
         ) {
-            MiniPlayerBackground(
-                style = appearance.miniPlayerBackground,
-                gradientColors = gradientColors,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
             MiniPlayerContent(
                 track = track,
                 playback = playback,

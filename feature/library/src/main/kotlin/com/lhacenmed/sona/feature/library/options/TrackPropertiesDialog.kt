@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.options
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -47,6 +48,7 @@ internal fun TrackPropertiesDialog(track: Track, onDismiss: () -> Unit) {
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.properties_title),
+        icon = SonaIcons.Info,
         buttons = { actionButton(label = okLabel, onClick = onDismiss) },
     ) {
         PropertyRow(stringResource(R.string.properties_name), track.title)

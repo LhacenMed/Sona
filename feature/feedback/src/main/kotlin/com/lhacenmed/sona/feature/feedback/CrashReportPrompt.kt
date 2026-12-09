@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.feedback
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ fun CrashReportPrompt(crashReports: CrashReports) {
     SonaDialog(
         onDismissRequest = crashReports::dismiss,
         title = stringResource(R.string.feedback_crash_title),
+        icon = SonaIcons.BugReport,
         buttons = {
             actionButton(label = notNowLabel, onClick = crashReports::dismiss)
             actionButton(

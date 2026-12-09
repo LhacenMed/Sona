@@ -1065,7 +1065,7 @@ internal fun TrackListDetail(
     if (removableList != null && removingTracks.isNotEmpty()) {
         RemoveFromListDialog(
             list = removableList,
-            trackIds = removingTracks.map { it.id },
+            tracks = removingTracks,
             onDismiss = { removingTracks = emptyList() },
             // The selection ends once the removal is confirmed; cancelling leaves every row picked.
             onConfirmed = { selection.clear() },

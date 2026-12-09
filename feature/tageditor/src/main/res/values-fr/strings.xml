@@ -97,13 +97,13 @@
     <string name="lyrics_editor_line">Ligne</string>
     <string name="lyrics_editor_text_title">Paroles en texte</string>
     <string name="lyrics_editor_adjust">Ajuster</string>
-    <string name="lyrics_editor_offset_message">Décalez les horodatages des lignes sélectionnées.</string>
-    <string name="lyrics_editor_delete_title">Supprimer les paroles intégrées ?</string>
-    <string name="lyrics_editor_delete_message">Toutes les lignes sont retirées. Une fois enregistré, le fichier ne contient plus de paroles.</string>
-    <string name="lyrics_editor_discard_title">Abandonner les modifications ?</string>
+    <string name="lyrics_editor_offset_message">Décaler les temps des lignes sélectionnées.</string>
+    <string name="lyrics_editor_delete_title">Supprimer les paroles</string>
+    <string name="lyrics_editor_delete_message">Une fois enregistré, le fichier n’a plus de paroles.</string>
+    <string name="lyrics_editor_discard_title">Abandonner les modifications</string>
     <string name="lyrics_editor_keep_editing">Continuer à modifier</string>
     <string name="lyrics_editor_discard">Abandonner</string>
-    <string name="lyrics_editor_discard_message">Les modifications non conservées seront perdues.</string>
+    <string name="lyrics_editor_discard_message">Les modifications non enregistrées sont perdues.</string>
     <string name="autotag_title">Étiqueter automatiquement</string>
     <string name="autotag_find_tags">Trouver les tags</string>
     <string name="autotag_tracks_section">Chansons</string>
@@ -111,7 +111,7 @@
     <string name="autotag_find_message">La meilleure correspondance est choisie pour chaque chanson. Rien n’est écrit avant que vous ayez vérifié et enregistré ce qui a été trouvé.</string>
     <string name="autotag_pick_title">Chansons à étiqueter</string>
     <string name="autotag_pick_tab">Chansons</string>
-    <string name="autotag_finish_title">Terminer sans enregistrer ?</string>
+    <string name="autotag_finish_title">Terminer sans enregistrer</string>
     <string name="autotag_keep_reviewing">Poursuivre la vérification</string>
     <string name="autotag_finish">Terminer</string>
     <string name="autotag_find_choice_tags">Tags</string>

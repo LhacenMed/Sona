@@ -193,6 +193,7 @@ data object ListeningStatsScreen : Screen {
         if (isClearing) {
             SonaConfirmationDialog(
                 title = stringResource(DesignR.string.clear_listen_history_title),
+                icon = SonaIcons.DeleteSweep,
                 message = stringResource(DesignR.string.clear_listen_history_confirm),
                 confirmLabel = stringResource(DesignR.string.action_clear),
                 successMessage = stringResource(DesignR.string.clear_listen_history_done),

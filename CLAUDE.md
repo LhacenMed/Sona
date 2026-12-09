@@ -36,6 +36,12 @@ reports by using the component above.
 
 - A dialog that offers an action also offers the way out, first: `Cancel`, then the action. An error or a notice has `OK` alone.
 - Deleting is done on a selection, from the top bar, and confirmed with `SonaConfirmationDialog` - never a delete button in a dialog that does something else.
+- Every dialog opens the same way: its icon centred over its title - `SonaDialog` and `SonaConfirmationDialog` require
+  both. The title names the action as the control that opened it does (`Delete playlist`, `Clear image cache`), with no
+  question mark. The message says, in everyday words, what happens to exactly what was picked - one thing by its
+  name, several counted by kind (`namedMedia`, `namedOrCounted`): `"Blinding Lights" will be permanently deleted from
+  your device.`, `3 songs and 2 videos will be added to the end of "Road trip".` - and what stays. Never a question
+  repeating the title.
 - A row's tap opens it; a long press selects it, and a drag selects across its neighbours. Tapping while selecting toggles.
 - A browser moves within one screen, with back going up a level, rather than opening a screen per folder.
 
@@ -59,10 +65,17 @@ Sona is for everyday listeners. A screen shows what they came for; everything el
   and turn horizontal motion with the layout direction. What runs in time or by number stays left to right in every
   language - media playback (its controls, seek bars, times, a queue's covers and their swipes) and number pads: wrap it
   in `LeftToRight`.
+- Songs and videos are set side by side, never in a screen of their own: Appearance holds how each player looks
+  (the music player's, then the video player's), Playback how both behave - their sound, gestures and what they do
+  as they start and stop. The two players share their measures through `PlayerControls`.
 
 ## Words
 
 One thing has one name, the same on every screen. Before writing a label, find what the app already calls it.
+
+A row, button or menu entry that opens something is named exactly as what it opens - a screen by its title, a dialog
+by its title - read from that screen's own string, never a copy of it: a settings category takes its name from its
+screen's `titleRes`.
 
 | Say | For | Not |
 | --- | --- | --- |

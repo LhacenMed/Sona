@@ -215,6 +215,7 @@ private fun AutoTagReview(viewModel: AutoTagViewModel, session: AutoTagSession) 
         SonaDialog(
             onDismissRequest = { isConfirmingFinish = false },
             title = stringResource(R.string.autotag_finish_title),
+            icon = SonaIcons.Close,
             buttons = {
                 actionButton(label = finishWithoutSavingButton0, onClick = { isConfirmingFinish = false })
                 actionButton(label = finishWithoutSavingButton1, onClick = viewModel::discard)

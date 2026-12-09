@@ -100,13 +100,13 @@
     <string name="lyrics_editor_line">Line</string>
     <string name="lyrics_editor_text_title">Lyrics as text</string>
     <string name="lyrics_editor_adjust">Adjust</string>
-    <string name="lyrics_editor_offset_message">Offset the timestamps of the selected lines.</string>
-    <string name="lyrics_editor_delete_title">Delete embedded lyrics?</string>
-    <string name="lyrics_editor_delete_message">Every line is taken out. Once saved, the file holds no lyrics.</string>
-    <string name="lyrics_editor_discard_title">Discard changes?</string>
+    <string name="lyrics_editor_offset_message">Shift the times of the selected lines.</string>
+    <string name="lyrics_editor_delete_title">Delete lyrics</string>
+    <string name="lyrics_editor_delete_message">Once saved, the file has no lyrics.</string>
+    <string name="lyrics_editor_discard_title">Discard changes</string>
     <string name="lyrics_editor_keep_editing">Keep editing</string>
     <string name="lyrics_editor_discard">Discard</string>
-    <string name="lyrics_editor_discard_message">Changes that have not been kept will be lost.</string>
+    <string name="lyrics_editor_discard_message">Your unsaved changes are lost.</string>
     <!-- Auto-tag - see AutoTagScreen, AutoTagComponents, AutoTagger and AutoTagService -->
     <string name="autotag_title">Auto-tag</string>
     <string name="autotag_find_tags">Find tags</string>
@@ -115,7 +115,7 @@
     <string name="autotag_find_message">The best match is picked for every song. Nothing is written until you have looked over what was found and saved it.</string>
     <string name="autotag_pick_title">Songs to tag</string>
     <string name="autotag_pick_tab">Songs</string>
-    <string name="autotag_finish_title">Finish without saving?</string>
+    <string name="autotag_finish_title">Finish without saving</string>
     <string name="autotag_keep_reviewing">Keep reviewing</string>
     <string name="autotag_finish">Finish</string>
     <string name="autotag_find_choice_tags">Tags</string>

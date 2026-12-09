@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.feature.settings.screen
 
+import com.lhacenmed.sona.core.datastore.VolumeLevelling
+import com.lhacenmed.sona.core.datastore.Setting
 import com.lhacenmed.sona.core.common.coroutines.launchOperation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,6 +27,42 @@ class PlaybackSettingsViewModel @Inject constructor(
     private val quickPlaySettings: QuickPlaySettings,
     private val quickPlaySources: QuickPlaySourceRepository,
 ) : ViewModel() {
+
+    private fun <T> Setting<T>.state(): StateFlow<T> = flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), value)
+
+    private fun save(write: suspend PlaybackSettings.() -> Unit) {
+        viewModelScope.launch { playbackSettings.write() }
+    }
+
+    val skipsUnplayable = playbackSettings.skipsUnplayable.state()
+    fun setSkipsUnplayable(enabled: Boolean) = save { setSkipsUnplayable(enabled) }
+
+    val restoresQueue = playbackSettings.restoresQueue.state()
+    fun setRestoresQueue(enabled: Boolean) = save { setRestoresQueue(enabled) }
+
+    val skipsSilence = playbackSettings.skipsSilence.state()
+    fun setSkipsSilence(enabled: Boolean) = save { setSkipsSilence(enabled) }
+
+    val audioOffload = playbackSettings.audioOffload.state()
+    fun setAudioOffload(enabled: Boolean) = save { setAudioOffload(enabled) }
+
+    val pausesOnMute = playbackSettings.pausesOnMute.state()
+    fun setPausesOnMute(enabled: Boolean) = save { setPausesOnMute(enabled) }
+
+    val volumeLevelling = playbackSettings.volumeLevelling.state()
+    fun setVolumeLevelling(levelling: VolumeLevelling) = save { setVolumeLevelling(levelling) }
+
+    val volumeLevellingPreAmp = playbackSettings.volumeLevellingPreAmp.state()
+    fun setVolumeLevellingPreAmp(decibels: Int) = save { setVolumeLevellingPreAmp(decibels) }
+
+    val crossfadeSeconds = playbackSettings.crossfadeSeconds.state()
+    fun setCrossfadeSeconds(seconds: Int) = save { setCrossfadeSeconds(seconds) }
+
+    val bluetoothAutoplay = playbackSettings.bluetoothAutoplay.state()
+    fun setBluetoothAutoplay(enabled: Boolean) = save { setBluetoothAutoplay(enabled) }
+
+    val swapsSkipButtons = playbackSettings.swapsSkipButtons.state()
+    fun setSwapsSkipButtons(enabled: Boolean) = save { setSwapsSkipButtons(enabled) }
 
     val rememberPause: StateFlow<Boolean> = playbackSettings.rememberPause.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), playbackSettings.rememberPause.value)

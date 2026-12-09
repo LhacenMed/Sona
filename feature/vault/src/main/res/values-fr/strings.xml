@@ -33,13 +33,11 @@
     <string name="vault_type_track">Chanson</string>
     <string name="vault_move_out">Sortir du Dossier privé</string>
     <string name="vault_delete_permanently">Supprimer définitivement</string>
-    <string name="vault_delete_message">Son fichier est supprimé de cet appareil. Cette action est irréversible.</string>
-    <string name="vault_delete_some_message">Leurs fichiers sont supprimés de cet appareil. Cette action est irréversible.</string>
+    <string name="vault_delete_message">Sona supprimera définitivement %1$s de votre appareil.</string>
     <string name="vault_deleted">Supprimé</string>
     <string name="vault_delete_failed">Suppression impossible</string>
     <string name="vault_delete_some_failed">Certains n’ont pas pu être supprimés ; ils sont toujours sélectionnés</string>
-    <string name="vault_move_out_message">Il retourne dans votre bibliothèque, dans %1$s.</string>
-    <string name="vault_move_out_some_message">Ils retournent dans votre bibliothèque, dans %1$s.</string>
+    <string name="vault_move_out_message">Sona remettra %1$s dans votre bibliothèque, dans %2$s.</string>
     <string name="vault_move_out_confirm">Sortir</string>
     <string name="vault_moved_out">Sorti du Dossier privé</string>
     <string name="vault_move_out_failed">Impossible de sortir du Dossier privé</string>

@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +41,7 @@ internal fun PlaylistPickerDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
+        icon = SonaIcons.PlaylistAdd,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         Column(modifier = Modifier.selectableGroup()) {

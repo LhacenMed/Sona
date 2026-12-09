@@ -72,6 +72,7 @@ fun TranslateDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = title,
+        icon = SonaIcons.Translate,
         buttons = { actionButton(label = cancelLabel, onClick = onDismiss) },
     ) {
         OutlinedTextField(

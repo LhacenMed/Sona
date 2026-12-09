@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.operation
 
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.app.Activity
 import android.content.Context
 import android.os.Build
@@ -27,7 +28,9 @@ import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.options.OptionsActionsViewModel
 import com.lhacenmed.sona.feature.library.options.RemovableTrackList
-import com.lhacenmed.sona.feature.library.mediaCountLabel
+import com.lhacenmed.sona.core.designsystem.component.dialog.namedMedia
+import com.lhacenmed.sona.core.designsystem.component.dialog.namedOrCounted
+import com.lhacenmed.sona.core.designsystem.component.title
 
 /*
  * The confirmed operations more than one place in the library offers, each written once so its wording
@@ -51,7 +54,8 @@ internal fun ExcludeFoldersDialog(
     val isSingle = folderPaths.size == 1
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.exclude_folder_title) else pluralStringResource(R.plurals.exclude_folders_title, folderPaths.size, folderPaths.size),
-        message = stringResource(if (isSingle) R.string.exclude_folder_message else R.string.exclude_folders_message),
+        icon = SonaIcons.VisibilityOff,
+        message = stringResource(R.string.exclude_folder_message, namedOrCounted(folderPaths.map { it.trimEnd('/').substringAfterLast('/') }, R.plurals.library_folders)),
         confirmLabel = stringResource(R.string.exclude_confirm),
         successMessage = if (isSingle) stringResource(R.string.exclude_folder_done) else pluralStringResource(R.plurals.exclude_folders_done, folderPaths.size, folderPaths.size),
         failureMessage = stringResource(if (isSingle) R.string.exclude_folder_failed else R.string.exclude_folders_failed),
@@ -78,7 +82,8 @@ internal fun DeletePlaylistsDialog(
     val isSingle = playlists.size == 1
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.delete_playlist_title) else pluralStringResource(R.plurals.delete_playlists_title, playlists.size, playlists.size),
-        message = stringResource(R.string.delete_playlist_message),
+        icon = SonaIcons.Delete,
+        message = stringResource(R.string.delete_playlist_message, namedOrCounted(playlists.map { it.title }, R.plurals.delete_playlists_count)),
         confirmLabel = stringResource(DesignR.string.action_delete),
         successMessage = if (isSingle) stringResource(R.string.delete_playlist_done) else pluralStringResource(R.plurals.delete_playlists_done, playlists.size, playlists.size),
         failureMessage = stringResource(if (isSingle) R.string.delete_playlist_failed else R.string.delete_playlists_failed),
@@ -94,22 +99,24 @@ internal fun DeletePlaylistsDialog(
 }
 
 /**
- * Removing [trackIds] from [list] - a playlist or a listening history - from a track's options sheet inside it, or
+ * Removing [tracks] from [list] - a playlist or a listening history - from a track's options sheet inside it, or
  * its selection bar. [onConfirmed] runs the moment the removal starts, which is when a selection that asked for it
  * ends.
  */
 @Composable
 internal fun RemoveFromListDialog(
     list: RemovableTrackList,
-    trackIds: List<Long>,
+    tracks: List<Track>,
     onDismiss: () -> Unit,
     onConfirmed: () -> Unit = {},
 ) {
     val actionsViewModel: OptionsActionsViewModel = hiltViewModel()
+    val trackIds = tracks.map { it.id }
     val isSingle = trackIds.size == 1
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.remove_track_title) else pluralStringResource(R.plurals.remove_tracks_title, trackIds.size, trackIds.size),
-        message = list.removalMessage,
+        icon = SonaIcons.RemoveCircleOutline,
+        message = list.removalMessage(namedMedia(tracks)),
         confirmLabel = stringResource(DesignR.string.settings_download_remove),
         successMessage = if (isSingle) stringResource(R.string.remove_track_done) else pluralStringResource(R.plurals.remove_tracks_done, trackIds.size, trackIds.size),
         failureMessage = stringResource(if (isSingle) R.string.remove_track_failed else R.string.remove_tracks_failed),
@@ -145,8 +152,9 @@ internal fun DeleteFromDeviceDialog(
     val isSingle = tracks.size == 1
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.delete_track_title) else pluralStringResource(R.plurals.delete_tracks_title, tracks.size, tracks.size),
+        icon = SonaIcons.Delete,
         message = listOfNotNull(
-            stringResource(if (isSingle) R.string.delete_track_message else R.string.delete_tracks_message),
+            stringResource(R.string.delete_track_message, namedMedia(tracks)),
             stringResource(R.string.delete_needs_all_files).takeIf { needsAllFilesAccess(LocalContext.current) },
         ).joinToString("\n\n"),
         confirmLabel = stringResource(DesignR.string.action_delete),
@@ -178,9 +186,10 @@ internal fun AddToPrivateDialog(
     val deleteOriginals = rememberDeviceDeletion(tracks, onDeleted = onMoved)
     val isSingle = tracks.size == 1
     SonaConfirmationDialog(
-        title = if (isSingle) stringResource(R.string.private_add_title) else stringResource(R.string.private_add_some_title, mediaCountLabel(tracks)),
+        title = if (isSingle) stringResource(R.string.private_add_title) else stringResource(R.string.private_add_some_title, namedMedia(tracks)),
+        icon = SonaIcons.Lock,
         message = listOfNotNull(
-            stringResource(if (isSingle) R.string.private_add_message else R.string.private_add_some_message),
+            stringResource(R.string.private_add_message, namedMedia(tracks)),
             stringResource(R.string.private_add_needs_all_files).takeIf { needsAllFilesAccess(LocalContext.current) },
         ).joinToString("\n\n"),
         confirmLabel = stringResource(DesignR.string.action_add),
@@ -272,3 +281,7 @@ private fun deletionOutcome(count: Int, succeeded: Boolean): String = when {
     count == 1 -> stringResource(R.string.delete_track_failed)
     else -> stringResource(R.string.delete_tracks_failed)
 }
+
+/** [tracks] as a confirmation names them: one by its title, several counted as songs and videos. */
+@Composable
+private fun namedMedia(tracks: List<Track>): String = namedMedia(tracks.map { it.title }, tracks.count { it.isVideo })

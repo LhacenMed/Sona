@@ -117,7 +117,7 @@ internal object VideoPlayerTokens {
      * bar, all on the keyline - the bar's buttons by their bounds - and how far it stands from the bottom of the screen at
      * the least.
      */
-    val PortraitKeyline = 24.dp
+    val PortraitKeyline = PlayerControls.Keyline
 
     /** The portrait top bar's margin: its buttons' glyphs stand on the keyline, as the music player's do. */
     val PortraitTopBarMargin = PortraitKeyline - PlayerControls.BarGlyphInset
@@ -150,12 +150,12 @@ internal object VideoPlayerTokens {
      * [ScrubChapterHeight], and the thumb swells from [ThumbSize] to [ScrubThumbSize] - back to [ThumbSize] while snapped to
      * where the video is.
      */
-    val SeekTrackHeight = 4.dp
+    val SeekTrackHeight = PlayerControls.SeekTrackHeight
     val ScrubTrackHeight = 6.dp
     val ScrubChapterHeight = 12.dp
     val ChapterGap = 3.dp
     val ThumbClearance = 4.dp
-    val ThumbSize = DpSize(4.dp, 20.dp)
+    val ThumbSize = PlayerControls.SeekThumbSize
     val ScrubThumbSize = DpSize(6.dp, 28.dp)
 
     /** Each bookmark along the seek line: a dot, [BookmarkSize] across - [ScrubBookmarkSize] under a scrub - ringed to stand off any fill. */

@@ -9,15 +9,13 @@ package com.lhacenmed.sona.core.datastore
 enum class PlayerStyle {
     /** The player with its lyrics in a sheet of their own, opened from the queue bar. */
     DEFAULT,
-
-    /** The player with its lyrics in place, grown from the line above the seek bar. */
-    IMMERSIVE,
     ;
 
     companion object {
         /**
          * What it is until the user chooses otherwise - and for a style no longer offered, as the former
-         * `CINEMATIC` is, so everyone it was chosen for comes back to this one.
+         * `CINEMATIC` and `IMMERSIVE` are, so everyone they were chosen for comes back to this one. The only one for
+         * now, so nothing offers a choice; a new style here is one the settings can offer again.
          */
         val Default = DEFAULT
     }

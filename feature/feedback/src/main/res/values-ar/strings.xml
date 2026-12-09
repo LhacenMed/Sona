@@ -12,7 +12,7 @@
     <string name="feedback_post_on_github">النشر على GitHub بدلًا من ذلك</string>
     <string name="feedback_github_note">علنية، وتتطلب حسابًا على GitHub. أضف لقطات الشاشة في الصفحة التي ستُفتح.</string>
     <string name="feedback_crash_title">توقف Sona عن العمل</string>
-    <string name="feedback_crash_message">أُغلق بشكل غير متوقع آخر مرة كان مفتوحًا. هل تريد إخبارنا؟ يكفي ضغطة واحدة، وتُضاف التفاصيل تلقائيًا.</string>
+    <string name="feedback_crash_message">أُغلق بشكل غير متوقع في المرة الأخيرة. الإبلاغ يستغرق نقرة واحدة.</string>
     <string name="feedback_crash_not_now">ليس الآن</string>
     <string name="feedback_crash_report">إبلاغ</string>
     <string name="feedback_crash_message_prefill">أُغلق Sona بشكل غير متوقع.</string>

@@ -160,7 +160,20 @@
     <string name="listening_stats_title">Estadísticas de escucha</string>
     <string name="pause_listen_history_title">Pausar el historial de escucha</string>
     <string name="clear_listen_history_title">Borrar el historial de escucha</string>
-    <string name="clear_listen_history_confirm">Se borran todas las escuchas, los números vuelven a cero y el modo aleatorio aprende tus gustos de nuevo. Las reproducciones anteriores a que se guardaran fechas se conservan. Esta acción no se puede deshacer.</string>
+    <string name="clear_listen_history_confirm">Se borran todas las reproducciones y estadísticas. No se puede deshacer.</string>
     <string name="clear_listen_history_done">Historial de escucha borrado</string>
     <string name="clear_listen_history_failed">No se pudo borrar el historial de escucha</string>
+    <string name="dialog_cannot_undo">No se puede deshacer.</string>
+    <plurals name="dialog_songs">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <plurals name="dialog_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="many">%d videos</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="dialog_quoted">«%1$s»</string>
+    <string name="dialog_and">%1$s y %2$s</string>
 </resources>

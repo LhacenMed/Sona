@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,9 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -56,7 +59,8 @@ private val WorkingLineInset = 10.dp
 
 /**
  * The one dialog in the app - ArchiveTune's `DefaultDialog`: a surface in Material's dialog shape and
- * colour, [icon] centred over [title] when there is one, [content], then [buttons] at the end.
+ * colour, [icon] centred over [title], [content], then [buttons] at the end. Every dialog has both, so every one
+ * opens the same way: what it is about at a glance, then its name.
  *
  * [buttons] are a [SonaActionButtonGroup]'s, declared as it declares them: the way out first, the
  * action last. [onReset], for a dialog that edits a value, adds Reset at the start of the row, apart
@@ -75,9 +79,9 @@ private val WorkingLineInset = 10.dp
 fun SonaDialog(
     onDismissRequest: () -> Unit,
     buttons: ButtonGroupScope.() -> Unit,
+    title: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
-    title: String? = null,
-    icon: (@Composable () -> Unit)? = null,
     onReset: (() -> Unit)? = null,
     isWorking: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
@@ -239,26 +243,24 @@ private fun Modifier.acrossDialog(): Modifier = layout { measurable, constraints
     layout(constraints.maxWidth, placeable.height) { placeable.place(-inset, 0) }
 }
 
-/** The icon over the title, both centred; with no icon, the title alone at the start, as Material has it. */
+/** The icon over the title, both centred - Material's dialog with an icon. */
 @Composable
-private fun ColumnScope.DialogHeader(title: String?, icon: (@Composable () -> Unit)?) {
-    if (icon != null) {
-        CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
-            Box(modifier = Modifier.align(Alignment.CenterHorizontally).padding(start = DialogPadding, end = DialogPadding, bottom = 16.dp)) {
-                icon()
-            }
-        }
-    }
-    if (title != null) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = AlertDialogDefaults.titleContentColor,
-            modifier = Modifier
-                .align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally)
-                .padding(start = DialogPadding, end = DialogPadding, bottom = 16.dp),
-        )
-    }
+private fun ColumnScope.DialogHeader(title: String, icon: ImageVector) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = AlertDialogDefaults.iconContentColor,
+        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp),
+    )
+    Text(
+        text = title,
+        style = MaterialTheme.typography.headlineSmall,
+        color = AlertDialogDefaults.titleContentColor,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .padding(start = DialogPadding, end = DialogPadding, bottom = 16.dp),
+    )
 }
 
 @Composable

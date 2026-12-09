@@ -171,7 +171,8 @@ data object CommandsScreen : Screen {
             val ids = selection.selectedKeys.filterIsInstance<Long>()
             SonaConfirmationDialog(
                 title = stringResource(R.string.download_commands_delete_title),
-                message = context.resources.getQuantityString(R.plurals.download_commands_delete_message, ids.size, ids.size),
+                icon = SonaIcons.Delete,
+                message = stringResource(DesignR.string.dialog_cannot_undo),
                 confirmLabel = stringResource(DesignR.string.action_delete),
                 successMessage = stringResource(R.string.download_deleted),
                 failureMessage = stringResource(R.string.download_delete_failed),
@@ -215,6 +216,7 @@ private fun CommandDialog(command: DownloadCommand?, shortcuts: List<DownloadCom
     SonaDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (command == null) R.string.download_commands_add else R.string.download_commands_edit),
+        icon = SonaIcons.Terminal,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, enabled = name.text.isNotBlank() && arguments.text.isNotBlank(), onClick = {

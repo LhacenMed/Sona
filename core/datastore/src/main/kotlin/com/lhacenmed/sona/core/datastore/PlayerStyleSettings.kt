@@ -15,7 +15,6 @@ import kotlinx.coroutines.CoroutineScope
 private val PLAYER_STYLE = stringPreferencesKey("player_style")
 private val PLAYER_SLIDER_STYLE = stringPreferencesKey("player_slider_style")
 private val PLAYER_BACKGROUND_STYLE = stringPreferencesKey("player_background_style")
-private val MINI_PLAYER_BACKGROUND_STYLE = stringPreferencesKey("mini_player_background_style")
 private val MINI_PLAYER_BUTTON = stringPreferencesKey("mini_player_button")
 private val SHOWS_LYRICS_PREVIEW = booleanPreferencesKey("player_shows_lyrics_preview")
 private val HIDE_PLAYER_THUMBNAIL = booleanPreferencesKey("hide_player_thumbnail")
@@ -49,7 +48,6 @@ class PlayerStyleSettings @Inject constructor(
             style = preferences.enum(PLAYER_STYLE, PlayerStyle.Default),
             sliderStyle = preferences.enum(PLAYER_SLIDER_STYLE, PlayerSliderStyle.Default),
             background = preferences.enum(PLAYER_BACKGROUND_STYLE, PlayerBackgroundStyle.Default),
-            miniPlayerBackground = preferences.enum(MINI_PLAYER_BACKGROUND_STYLE, MiniPlayerBackgroundStyle.Default),
             miniPlayerButton = preferences.enum(MINI_PLAYER_BUTTON, MiniPlayerButton.Default),
             showsLyricsPreview = preferences[SHOWS_LYRICS_PREVIEW] ?: true,
             hideThumbnail = preferences[HIDE_PLAYER_THUMBNAIL] ?: false,
@@ -73,14 +71,11 @@ class PlayerStyleSettings @Inject constructor(
         dataStore.edit { it[key] = value }
     }
 
-    suspend fun setStyle(style: PlayerStyle) = set(PLAYER_STYLE, style.name)
 
     suspend fun setSliderStyle(style: PlayerSliderStyle) = set(PLAYER_SLIDER_STYLE, style.name)
 
     suspend fun setBackground(style: PlayerBackgroundStyle) = set(PLAYER_BACKGROUND_STYLE, style.name)
 
-    suspend fun setMiniPlayerBackground(style: MiniPlayerBackgroundStyle) =
-        set(MINI_PLAYER_BACKGROUND_STYLE, style.name)
 
     suspend fun setMiniPlayerButton(button: MiniPlayerButton) = set(MINI_PLAYER_BUTTON, button.name)
 
@@ -111,7 +106,6 @@ data class PlayerAppearance(
     val style: PlayerStyle,
     val sliderStyle: PlayerSliderStyle,
     val background: PlayerBackgroundStyle,
-    val miniPlayerBackground: MiniPlayerBackgroundStyle,
     /** What stands beside play and pause in the mini player. */
     val miniPlayerButton: MiniPlayerButton,
     /** The line playing beneath the title, in a player whose lyrics open in a sheet of their own. */

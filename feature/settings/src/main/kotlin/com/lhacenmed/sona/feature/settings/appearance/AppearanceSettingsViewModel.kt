@@ -6,12 +6,10 @@ import com.lhacenmed.sona.core.common.coroutines.launchOperation
 import com.lhacenmed.sona.core.data.background.CustomBackgroundImages
 import com.lhacenmed.sona.core.datastore.CustomFont
 import com.lhacenmed.sona.core.datastore.EffectSettings
-import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import com.lhacenmed.sona.core.datastore.MiniPlayerButton
 import com.lhacenmed.sona.core.datastore.PlayerAppearance
 import com.lhacenmed.sona.core.datastore.PlayerBackgroundStyle
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
-import com.lhacenmed.sona.core.datastore.PlayerStyle
 import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.ThemeChoices
 import com.lhacenmed.sona.core.datastore.ThemeSettings
@@ -55,11 +53,8 @@ class AppearanceSettingsViewModel @Inject constructor(
     fun setCustomFont(customFont: CustomFont) = write { themeSettings.setCustomFont(customFont) }
     fun setRoundMode(enabled: Boolean) = write { themeSettings.setRoundMode(enabled) }
 
-    fun setPlayerStyle(style: PlayerStyle) = write { playerStyleSettings.setStyle(style) }
     fun setSliderStyle(style: PlayerSliderStyle) = write { playerStyleSettings.setSliderStyle(style) }
     fun setPlayerBackground(style: PlayerBackgroundStyle) = write { playerStyleSettings.setBackground(style) }
-    fun setMiniPlayerBackground(style: MiniPlayerBackgroundStyle) =
-        write { playerStyleSettings.setMiniPlayerBackground(style) }
     fun setMiniPlayerButton(button: MiniPlayerButton) = write { playerStyleSettings.setMiniPlayerButton(button) }
     fun setShowsLyricsPreview(enabled: Boolean) = write { playerStyleSettings.setShowsLyricsPreview(enabled) }
     fun setHideThumbnail(enabled: Boolean) = write { playerStyleSettings.setHideThumbnail(enabled) }

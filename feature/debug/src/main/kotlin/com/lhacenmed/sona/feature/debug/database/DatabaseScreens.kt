@@ -173,6 +173,7 @@ internal data class TableScreen(val file: String, val table: String, val isView:
             SonaDialog(
                 onDismissRequest = { isSchemaShown = false },
                 title = table,
+                icon = SonaIcons.Storage,
                 buttons = { actionButton(label = "Close", onClick = { isSchemaShown = false }) },
             ) {
                 Text(schema.orEmpty(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
@@ -197,6 +198,7 @@ private fun RowDialog(
     SonaDialog(
         onDismissRequest = onDismiss,
         title = "Row ${row.rowId}",
+        icon = SonaIcons.Storage,
         buttons = {
             actionButton(label = "Cancel", onClick = onDismiss)
             actionButton(

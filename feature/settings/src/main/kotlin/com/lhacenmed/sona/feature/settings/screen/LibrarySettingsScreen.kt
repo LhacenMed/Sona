@@ -1,40 +1,53 @@
 package com.lhacenmed.sona.feature.settings.screen
 
+import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.datastore.CoverMode
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsInfoItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNote
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.FolderView
 import com.lhacenmed.sona.core.model.sort.SortDirection
 import com.lhacenmed.sona.core.model.sort.SortScope
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
+import com.lhacenmed.sona.feature.library.R as LibraryR
+import com.lhacenmed.sona.feature.library.tabs.LibraryTabsScreen
 import com.lhacenmed.sona.feature.settings.R
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
 import com.lhacenmed.sona.feature.settings.manage.ExcludedFoldersScreen
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
 
-/** Where the library comes from, what it is called, and what it is allowed to look like. */
-data object ContentScreen : Screen {
-    override val titleRes: Int get() = R.string.content_title
+/**
+ * The library, songs and videos alike: where it is read from and when, how its tabs list it, what a tapped song plays among,
+ * how its tags are read and its lists sorted, its covers, and the room it takes.
+ */
+data object LibrarySettingsScreen : Screen {
+    override val titleRes: Int get() = R.string.library_settings_title
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
+        val context = LocalContext.current
         val viewModel: ContentSettingsViewModel = hiltViewModel()
+        val behaviorViewModel: BehaviorSettingsViewModel = hiltViewModel()
+        val storageViewModel: StorageViewModel = hiltViewModel()
         val intelligentSortingEnabled by viewModel.intelligentSortingEnabled.collectAsStateWithLifecycle()
         val separateArtists by viewModel.separateArtists.collectAsStateWithLifecycle()
         val folderView by viewModel.folderView.collectAsStateWithLifecycle()
@@ -44,25 +57,55 @@ data object ContentScreen : Screen {
         val defaultSortScope by viewModel.defaultSortScope.collectAsStateWithLifecycle()
         val hidesCollaborators by viewModel.hidesCollaborators.collectAsStateWithLifecycle()
         val automaticReloading by viewModel.automaticReloading.collectAsStateWithLifecycle()
+        val playsShownList by viewModel.playsShownList.collectAsStateWithLifecycle()
+        val detailPlaysAll by viewModel.detailPlaysAll.collectAsStateWithLifecycle()
+        val pullToRefreshEnabled by behaviorViewModel.pullToRefreshEnabled.collectAsStateWithLifecycle()
+        val databaseBytes by storageViewModel.databaseBytes.collectAsStateWithLifecycle()
+        val imageCacheBytes by storageViewModel.imageCacheBytes.collectAsStateWithLifecycle()
+        val isScanning by storageViewModel.isScanning.collectAsStateWithLifecycle()
         var showResetSortingDialog by rememberSaveable { mutableStateOf(false) }
+        var showClearImageCacheDialog by rememberSaveable { mutableStateOf(false) }
+        val sizeOf = { bytes: Long? -> bytes?.let { Formatter.formatShortFileSize(context, it) }.orEmpty() }
 
         SettingsList {
-            SettingsSection(stringResource(R.string.content_library_section)) {
+            SettingsSection(stringResource(R.string.library_scanning_section)) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.automatic_reloading_title),
                     summary = stringResource(R.string.automatic_reloading_summary),
                     checked = automaticReloading,
                     onCheckedChange = viewModel::setAutomaticReloading,
+                    icon = SonaIcons.Sync,
+                )
+                SettingsActionItem(
+                    title = stringResource(R.string.storage_rescan_title),
+                    summary = stringResource(if (isScanning) R.string.storage_rescanning else R.string.storage_rescan_summary),
+                    onClick = storageViewModel::rescan,
+                    enabled = !isScanning,
+                    icon = SonaIcons.Refresh,
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.pull_to_refresh_title),
+                    summary = stringResource(R.string.pull_to_refresh_summary),
+                    checked = pullToRefreshEnabled,
+                    onCheckedChange = behaviorViewModel::setPullToRefreshEnabled,
+                    icon = SonaIcons.ArrowDownward,
                 )
                 SettingsNavigationItem(
                     title = stringResource(R.string.excluded_folders_title),
                     summary = stringResource(R.string.excluded_folders_summary),
                     onClick = { navigator.go(ExcludedFoldersScreen) },
+                    icon = SonaIcons.Folder,
                 )
+            }
+
+            SettingsSectionDivider()
+
+            SettingsSection(stringResource(R.string.library_tabs_section)) {
                 SettingsNavigationItem(
-                    title = stringResource(R.string.auto_tag_title),
-                    summary = stringResource(R.string.auto_tag_summary),
-                    onClick = { navigator.go(AutoTagScreen()) },
+                    title = stringResource(LibraryR.string.library_tabs_title),
+                    summary = stringResource(R.string.library_tabs_summary),
+                    onClick = { navigator.go(LibraryTabsScreen) },
+                    icon = SonaIcons.Tab,
                 )
                 SettingsChoiceItem(
                     title = stringResource(R.string.folder_view_title),
@@ -73,29 +116,58 @@ data object ContentScreen : Screen {
                     ),
                     selectedIndex = folderView.ordinal,
                     onSelect = { viewModel.setFolderView(FolderView.entries[it]) },
+                    icon = SonaIcons.FolderOpen,
+                )
+            }
+
+            SettingsSectionDivider()
+
+            SettingsSection(stringResource(R.string.library_playing_section)) {
+                SettingsChoiceItem(
+                    title = stringResource(R.string.play_from_library_title),
+                    options = listOf(stringResource(R.string.play_from_all_tracks), stringResource(R.string.play_from_shown_list)),
+                    selectedIndex = if (playsShownList) 1 else 0,
+                    onSelect = { viewModel.setPlaysShownList(it == 1) },
+                    icon = SonaIcons.Search,
+                )
+                SettingsChoiceItem(
+                    title = stringResource(R.string.play_from_details_title),
+                    options = listOf(stringResource(R.string.play_from_shown_item), stringResource(R.string.play_from_all_tracks)),
+                    selectedIndex = if (detailPlaysAll) 1 else 0,
+                    onSelect = { viewModel.setDetailPlaysAll(it == 1) },
+                    icon = SonaIcons.Album,
                 )
             }
 
             SettingsSectionDivider()
 
             SettingsSection(stringResource(R.string.content_tags_section)) {
+                SettingsNavigationItem(
+                    title = stringResource(R.string.auto_tag_title),
+                    summary = stringResource(R.string.auto_tag_summary),
+                    onClick = { navigator.go(AutoTagScreen()) },
+                    icon = SonaIcons.AutoFixHigh,
+                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.separate_artists_title),
                     summary = stringResource(R.string.separate_artists_summary),
                     checked = separateArtists,
                     onCheckedChange = viewModel::setSeparateArtists,
+                    icon = SonaIcons.Group,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.intelligent_sorting_title),
                     summary = stringResource(R.string.intelligent_sorting_summary),
                     checked = intelligentSortingEnabled,
                     onCheckedChange = viewModel::setIntelligentSortingEnabled,
+                    icon = SonaIcons.Sort,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.hide_collaborators_title),
                     summary = stringResource(R.string.hide_collaborators_summary),
                     checked = hidesCollaborators,
                     onCheckedChange = viewModel::setHidesCollaborators,
+                    icon = SonaIcons.Artist,
                 )
             }
 
@@ -111,6 +183,7 @@ data object ContentScreen : Screen {
                     ),
                     selectedIndex = newTracksDirection.ordinal,
                     onSelect = { viewModel.setNewTracksDirection(SortDirection.entries[it]) },
+                    icon = SonaIcons.FormatListNumbered,
                 )
                 SettingsChoiceItem(
                     title = stringResource(R.string.sort_default_scope_title),
@@ -121,17 +194,19 @@ data object ContentScreen : Screen {
                     ),
                     selectedIndex = defaultSortScope.ordinal,
                     onSelect = { viewModel.setDefaultSortScope(SortScope.entries[it]) },
+                    icon = SonaIcons.Sort,
                 )
                 SettingsActionItem(
                     title = stringResource(R.string.sort_reset_title),
                     summary = stringResource(R.string.sort_reset_summary),
                     onClick = { showResetSortingDialog = true },
+                    icon = SonaIcons.RestartAlt,
                 )
             }
 
             SettingsSectionDivider()
 
-            SettingsSection(stringResource(R.string.content_images_section)) {
+            SettingsSection(stringResource(R.string.library_covers_section)) {
                 SettingsChoiceItem(
                     title = stringResource(R.string.album_covers_title),
                     // In CoverMode's order, which is Auxio's, so an option's index is its mode.
@@ -144,26 +219,63 @@ data object ContentScreen : Screen {
                     ),
                     selectedIndex = coverMode.ordinal,
                     onSelect = { viewModel.setCoverMode(CoverMode.entries[it]) },
+                    icon = SonaIcons.Image,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.force_square_covers_title),
                     summary = stringResource(R.string.force_square_covers_summary),
                     checked = forceSquareCovers,
                     onCheckedChange = viewModel::setForceSquareCovers,
+                    icon = SonaIcons.AspectCrop,
                 )
             }
 
+            SettingsSectionDivider()
+
+            SettingsSection(stringResource(R.string.library_storage_section)) {
+                SettingsInfoItem(
+                    title = stringResource(R.string.storage_database_used_title),
+                    value = sizeOf(databaseBytes),
+                    icon = SonaIcons.Storage,
+                )
+                SettingsInfoItem(
+                    title = stringResource(R.string.storage_image_cache_used_title),
+                    value = sizeOf(imageCacheBytes),
+                    icon = SonaIcons.Image,
+                )
+                SettingsActionItem(
+                    title = stringResource(R.string.storage_clear_image_cache_title),
+                    summary = stringResource(R.string.storage_clear_image_cache_summary),
+                    onClick = { showClearImageCacheDialog = true },
+                    icon = SonaIcons.DeleteSweep,
+                )
+                SettingsNote(stringResource(R.string.storage_note))
+            }
         }
 
         if (showResetSortingDialog) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.sort_reset_title),
+                icon = SonaIcons.RestartAlt,
                 message = stringResource(R.string.sort_reset_confirm),
                 confirmLabel = stringResource(DesignR.string.dialog_reset),
                 successMessage = stringResource(R.string.sort_reset_done),
                 failureMessage = stringResource(R.string.sort_reset_failed),
                 onDismiss = { showResetSortingDialog = false },
                 operation = viewModel::resetSorting,
+            )
+        }
+
+        if (showClearImageCacheDialog) {
+            SonaConfirmationDialog(
+                title = stringResource(R.string.storage_clear_image_cache_title),
+                icon = SonaIcons.DeleteSweep,
+                message = stringResource(R.string.storage_clear_image_cache_confirm),
+                confirmLabel = stringResource(DesignR.string.action_clear),
+                successMessage = stringResource(R.string.storage_clear_image_cache_done),
+                failureMessage = stringResource(R.string.storage_clear_image_cache_failed),
+                onDismiss = { showClearImageCacheDialog = false },
+                operation = storageViewModel::clearImageCache,
             )
         }
     }

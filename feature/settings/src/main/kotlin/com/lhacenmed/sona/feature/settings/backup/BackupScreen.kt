@@ -101,6 +101,7 @@ data object BackupScreen : Screen {
             SettingsSection(stringResource(R.string.backup_section)) {
                 SettingsActionItem(
                     title = stringResource(R.string.backup_now_title),
+                    icon = SonaIcons.Backup,
                     summary = when {
                         isBackingUp -> runText(context, backupRun)
                         isBackupPaused -> stringResource(R.string.backup_paused)
@@ -117,12 +118,14 @@ data object BackupScreen : Screen {
                 )
                 SettingsChoiceItem(
                     title = stringResource(R.string.backup_schedule_title),
+                    icon = SonaIcons.Schedule,
                     options = BackupSchedule.entries.map { stringResource(it.labelRes) },
                     selectedIndex = schedule.ordinal,
                     onSelect = { viewModel.setSchedule(BackupSchedule.entries[it]) },
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.backup_encrypt_title),
+                    icon = SonaIcons.Lock,
                     checked = isEncrypted,
                     onCheckedChange = { encrypt ->
                         if (encrypt) {
@@ -136,6 +139,7 @@ data object BackupScreen : Screen {
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.backup_drive_title),
+                    icon = SonaIcons.Cloud,
                     summary = driveAccount,
                     checked = isDriveConnected,
                     onCheckedChange = { connect ->
@@ -151,12 +155,14 @@ data object BackupScreen : Screen {
                 )
                 SettingsActionItem(
                     title = stringResource(R.string.backup_folders_title),
+                    icon = SonaIcons.Folder,
                     summary = foldersSummary(folders),
                     onClick = { isChoosingFolders = true },
                     enabled = isDriveConnected,
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.backup_mobile_data_title),
+                    icon = SonaIcons.SignalCellular,
                     checked = usesMobileData,
                     onCheckedChange = viewModel::setUsesMobileData,
                     enabled = isDriveConnected,
@@ -168,6 +174,7 @@ data object BackupScreen : Screen {
             SettingsSection(stringResource(R.string.restore_section)) {
                 SettingsActionItem(
                     title = stringResource(R.string.restore_from_file_title),
+                    icon = SonaIcons.Restore,
                     summary = if (isRestoring) runText(context, restoreRun) else null,
                     onClick = { pickBackup.launch(BackupFileTypes) },
                     enabled = !isRestoring,
@@ -184,6 +191,7 @@ data object BackupScreen : Screen {
                 if (driveBackups == SettingsLoad.Failed) {
                     SettingsActionItem(
                         title = stringResource(R.string.restore_drive_failed),
+                        icon = SonaIcons.CloudOff,
                         summary = stringResource(R.string.restore_drive_failed_summary),
                         onClick = viewModel::retryDriveBackups,
                     )
@@ -248,6 +256,7 @@ data object BackupScreen : Screen {
         if (isDisconnectingDrive) {
             SonaConfirmationDialog(
                 title = stringResource(R.string.backup_drive_disconnect_title),
+                icon = SonaIcons.CloudOff,
                 message = stringResource(R.string.backup_drive_disconnect_message),
                 confirmLabel = stringResource(R.string.backup_drive_disconnect_action),
                 successMessage = stringResource(R.string.backup_drive_disconnected),

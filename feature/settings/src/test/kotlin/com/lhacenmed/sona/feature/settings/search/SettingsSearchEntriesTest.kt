@@ -2,6 +2,8 @@ package com.lhacenmed.sona.feature.settings.search
 
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.download.R as DownloadR
+import com.lhacenmed.sona.feature.equalizer.R as EqualizerR
+import com.lhacenmed.sona.feature.feedback.R as FeedbackR
 import com.lhacenmed.sona.feature.library.R as LibraryR
 import com.lhacenmed.sona.feature.settings.R
 import java.io.File
@@ -34,7 +36,7 @@ class SettingsSearchEntriesTest {
         val titles = screenFiles.flatMap { file -> SettingsRow.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
         // The settings' own strings, those of the screens features keep of their own - the Downloads settings - and the
         // library's and the design system's, whose names a settings row may share.
-        val namesById = (R.string::class.java.fields + DownloadR.string::class.java.fields + LibraryR.string::class.java.fields + DesignR.string::class.java.fields).associate { it.getInt(null) to it.name }
+        val namesById = (R.string::class.java.fields + DownloadR.string::class.java.fields + LibraryR.string::class.java.fields + DesignR.string::class.java.fields + EqualizerR.string::class.java.fields + FeedbackR.string::class.java.fields).associate { it.getInt(null) to it.name }
         val searchable = SettingsSearchEntries.mapTo(HashSet()) { namesById.getValue(it.titleRes) }
 
         assertEquals(emptySet<String>(), titles - searchable - Unsearched)
