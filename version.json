@@ -1,6 +1,6 @@
 {
-  "versionCode": 112019000,
-  "versionName": "1.12.1",
-  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.1/sona-1.12.1-release-universal.apk",
-  "notes": "### Changed\n\n- When your phone asks before installing an update, the notification opens its request at once.\n\n### Fixed\n\n- On phones where Play Protect checks every update, background updates now wait for you in a notification that installs them in one tap.\n- Updates downloaded in the background now install once Sona is closed, rather than waiting indefinitely.\n- Tapping the update notification opens the install, rather than nothing.\n- Open the install request once the notification's screen is showing."
+  "versionCode": 112029000,
+  "versionName": "1.12.2",
+  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.2/sona-1.12.2-release-universal.apk",
+  "notes": "### Fixed\n\n- Downloading works with the 32-bit APK on a 64-bit phone."
 }

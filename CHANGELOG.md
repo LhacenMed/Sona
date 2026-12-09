@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-09
+
+### Fixed
+
+- Downloading works with the 32-bit APK on a 64-bit phone.
+
 ## [1.12.1] - 2026-12-09
 
 ### Changed
