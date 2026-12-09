@@ -2,12 +2,18 @@ package com.lhacenmed.sona.feature.settings.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySource
 import com.lhacenmed.sona.core.datastore.QuickPlayMode
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.model.BuiltInList
 import com.lhacenmed.sona.core.model.PlaybackParent
@@ -56,6 +62,7 @@ data object PlaybackScreen : Screen {
         val quickPlayMode by viewModel.quickPlayMode.collectAsStateWithLifecycle()
         val quickPlaySource by viewModel.quickPlaySource.collectAsStateWithLifecycle()
         val navigator = LocalNavigator.current
+        var isResettingTaste by rememberSaveable { mutableStateOf(false) }
 
         SettingsList {
             SettingsSection(stringResource(R.string.playback_controls_section)) {
@@ -156,6 +163,11 @@ data object PlaybackScreen : Screen {
                     checked = rememberShuffleOrder,
                     onCheckedChange = viewModel::setRememberShuffleOrder,
                 )
+                SettingsActionItem(
+                    title = stringResource(R.string.shuffle_reset_taste_title),
+                    summary = stringResource(R.string.shuffle_reset_taste_summary),
+                    onClick = { isResettingTaste = true },
+                )
             }
 
             SettingsSectionDivider()
@@ -254,6 +266,18 @@ data object PlaybackScreen : Screen {
                     summary = stringResource(R.string.swap_headphone_buttons_summary),
                 )
             }
+        }
+
+        if (isResettingTaste) {
+            SonaConfirmationDialog(
+                title = stringResource(R.string.shuffle_reset_taste_title),
+                message = stringResource(R.string.shuffle_reset_taste_confirm),
+                confirmLabel = stringResource(DesignR.string.dialog_reset),
+                successMessage = stringResource(R.string.shuffle_reset_taste_done),
+                failureMessage = stringResource(R.string.shuffle_reset_taste_failed),
+                onDismiss = { isResettingTaste = false },
+                operation = viewModel::resetTaste,
+            )
         }
     }
 }

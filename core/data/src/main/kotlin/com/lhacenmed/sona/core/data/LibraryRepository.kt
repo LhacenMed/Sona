@@ -1,9 +1,14 @@
 package com.lhacenmed.sona.core.data
 
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.delay
+import com.lhacenmed.sona.core.data.taste.Tastes
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.di.DefaultDispatcher
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.data.playlist.cover
 import com.lhacenmed.sona.core.data.playlist.coverArtUris
@@ -17,8 +22,12 @@ import com.lhacenmed.sona.core.database.dao.ArrangementDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
+import com.lhacenmed.sona.core.data.stats.DatedSignal
 import com.lhacenmed.sona.core.data.stats.Listen
 import com.lhacenmed.sona.core.data.stats.ListeningRecord
+import com.lhacenmed.sona.core.data.stats.StatsPeriod
+import com.lhacenmed.sona.core.data.stats.StatsSpan
+import com.lhacenmed.sona.core.data.stats.likingIn
 import com.lhacenmed.sona.core.database.dao.MostPlayedCount
 import com.lhacenmed.sona.core.database.dao.LyricsOffsetDao
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
@@ -53,6 +62,8 @@ import com.lhacenmed.sona.core.model.sort.SortOrder
 import com.lhacenmed.sona.core.model.sort.SortTarget
 import com.lhacenmed.sona.core.model.sort.SortableList
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -116,6 +127,7 @@ class LibraryRepository @Inject constructor(
     private val sortOrders: LibrarySortOrders,
     librarySettings: LibrarySettings,
     private val playbackSettings: PlaybackSettings,
+    private val tasteSignals: TasteSignals,
     @ApplicationScope private val scope: CoroutineScope,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
@@ -133,15 +145,41 @@ class LibraryRepository @Inject constructor(
         .distinctUntilChanged()
         .stateIn(scope, SharingStarted.Eagerly, librarySettings.folderView.value)
 
+    /** Everything ever heard in the library - what Listening stats is worked out from. */
+    // shortcut: every listen is read into memory, worked out per period there; aggregate in SQL if records reach hundreds of thousands
+    val listeningRecord: Flow<ListeningRecord> = combine(
+        playStatsDao.observeListens(),
+        playStatsDao.observeUndatedPlays(),
+        playStatsDao.observeTasteSignals(since = 0L),
+        // Not favoriteTrackIds: declared below, it is not there yet.
+        playlistDao.observeTrackIds(FAVORITES_PLAYLIST_ID),
+    ) { listens, undated, signals, favorites ->
+        val zone = ZoneId.systemDefault()
+        ListeningRecord(
+            listens = listens.map { row ->
+                val at = Instant.ofEpochMilli(row.startedAt).atOffset(ZoneOffset.ofTotalSeconds(row.utcOffsetSeconds))
+                Listen(row, at.toLocalDate(), at.hour)
+            },
+            undatedPlays = undated.associate { it.trackId to it.playCount },
+            signals = signals.map { DatedSignal(it, Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate()) },
+            favorites = favorites.toSet(),
+        )
+    }.conflate().flowOn(defaultDispatcher)
+
     /**
-     * How many plays each track has, by its id: what every list sorted by play count is
-     * ranked by. Only a listen counting changes it, not one merely starting, so a track starting re-sorts
-     * nothing. Shared once read rather than from an empty start, so a list sorted by it is never shown in
-     * another order first.
+     * How much each track is liked over all time, as Listening stats ranks All time - see [likingIn]: what Your top and every
+     * list sorted by Top are ranked by. Taken at most once a minute, as a listen under way is written down again and again.
+     * Shared once read rather than from an empty start, so a list sorted by it is never shown in another order first.
      */
-    private val playCounts: SharedFlow<Map<Long, Int>> = playStatsDao.observePlayCounts()
-        .map { rows -> rows.associate { it.trackId to it.playCount } }
-        .distinctUntilChanged()
+    private val allTimeLiking: SharedFlow<AllTimeLiking> = combine(listeningRecord, trackDao.observeAll(isVideo = false)) { record, songs ->
+        AllTimeLiking(likingIn(record, songs.associate { it.id to it.toDomain() }, StatsPeriod.of(StatsSpan.ALL_TIME, LocalDate.now())), record.favorites)
+    }
+        .conflate()
+        .transform { liking ->
+            emit(liking)
+            delay(LikingEveryMs)
+        }
+        .flowOn(defaultDispatcher)
         .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
     /** The music - every track but the videos, which are the Videos tab's alone. */
@@ -261,7 +299,7 @@ class LibraryRepository @Inject constructor(
 
     /**
      * The section each of a collection's tracks sits in under that collection's own sort - [target]'s - read as its
-     * list holds it: with its play count, and in a playlist with when it joined it. See [trackSections]. Null while
+     * list holds it: with how much it is liked, and in a playlist with when it joined it. See [trackSections]. Null while
      * that sort names no sections - the user's own order, or one by disc and track number.
      */
     fun collectionTrackSections(target: SortTarget): Flow<((Track) -> String?)?> {
@@ -271,10 +309,10 @@ class LibraryRepository @Inject constructor(
         val joinedAt = target.instanceId?.takeIf { target.list == SortableList.PLAYLIST_TRACKS }?.let { playlistId ->
             playlistDao.observeTracks(playlistId.toLong()).map { rows -> rows.associate { it.track.id to it.addedAt } }
         } ?: flowOf(emptyMap())
-        return combine(sortOrders.order(target), intelligentSorting, playCounts, joinedAt) { order, intelligent, plays, joined ->
+        return combine(sortOrders.order(target), intelligentSorting, allTimeLiking, joinedAt) { order, intelligent, liking, joined ->
             if (!spec.namesSections(order)) return@combine null
             val sectionOf: (Track) -> String? = { track ->
-                val entry = ListEntry(track, addedAt = joined[track.id] ?: track.dateAddedSeconds, playCount = plays[track.id] ?: 0)
+                val entry = ListEntry(track, addedAt = joined[track.id] ?: track.dateAddedSeconds, liking = liking.ofTrack(track.id))
                 spec.section(entry, order, intelligent)
             }
             sectionOf
@@ -531,16 +569,18 @@ class LibraryRepository @Inject constructor(
 
     suspend fun removeTracksFromPlaylist(playlistId: Long, trackIds: List<Long>) {
         playlistDao.removeTracks(playlistId, trackIds, System.currentTimeMillis())
+        tasteSignals.recordSongs(TasteSignal.PLAYLIST_REMOVED, trackIds)
     }
 
     /** Adds tracks to a playlist as new ones, keeping the place and date of any already in it. */
     suspend fun addTracksToPlaylist(playlistId: Long, trackIds: List<Long>) {
         val addedAt = System.currentTimeMillis()
         playlistDao.addTracks(playlistId, membershipsOf(playlistId, trackIds, addedAt), addedAt)
+        tasteSignals.recordSongs(TasteSignal.PLAYLIST_ADDED, trackIds)
     }
 
     /** Erases every listen - see [PlayStatsDao.clear] for what stays. */
-    suspend fun clearListenHistory() = playStatsDao.clear()
+    suspend fun clearListenHistory() = playStatsDao.clear(TasteSignal.standingNames)
 
     /** Takes [trackIds] out of "Recent", their plays kept - see [PlayStatsDao.forgetLastPlayed]. */
     suspend fun removeFromRecentlyPlayed(trackIds: List<Long>) {
@@ -558,26 +598,16 @@ class LibraryRepository @Inject constructor(
             LibraryContent.Ready(entities.map { it.toDomain() })
         }
 
-    /** Videos among them as [PlaybackSettings.countsVideosInMostPlayed] has it. */
+    /**
+     * Videos among them as [PlaybackSettings.countsVideosInMostPlayed] has it. The most liked first, as Listening stats ranks
+     * All time - see [likingIn] - the most played first among the equally liked.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun mostPlayedTracks(): Flow<LibraryContent<Track>> =
-        playbackSettings.countsVideosInMostPlayed.flow.flatMapLatest(playStatsDao::observeMostPlayed).map { entities ->
-            LibraryContent.Ready(entities.map { it.toDomain() })
-        }
-
-    /** Everything ever heard in the library - what Listening stats is worked out from. */
-    // shortcut: every listen is read into memory, worked out per period there; aggregate in SQL if records reach hundreds of thousands
-    val listeningRecord: Flow<ListeningRecord> = combine(
-        playStatsDao.observeListens(),
-        playStatsDao.observeUndatedPlays(),
-    ) { listens, undated ->
-        ListeningRecord(
-            listens = listens.map { row ->
-                val at = Instant.ofEpochMilli(row.startedAt).atOffset(ZoneOffset.ofTotalSeconds(row.utcOffsetSeconds))
-                Listen(row.trackId, row.startedAt, at.toLocalDate(), at.hour, row.listenedMs, row.isPlay, row.isVideo)
-            },
-            undatedPlays = undated.associate { it.trackId to it.playCount },
-        )
+    fun mostPlayedTracks(): Flow<LibraryContent<Track>> = combine(
+        playbackSettings.countsVideosInMostPlayed.flow.flatMapLatest(playStatsDao::observeMostPlayed),
+        allTimeLiking,
+    ) { entities, liking ->
+        LibraryContent.Ready(entities.map { it.toDomain() }.sortedByDescending { liking.ofTrack(it.id) })
     }.conflate().flowOn(defaultDispatcher)
 
     /** [parent]'s tracks, in the order its own list shows them - what playing it from anywhere plays. */
@@ -634,6 +664,21 @@ class LibraryRepository @Inject constructor(
      */
     suspend fun setFavorites(trackIds: List<Long>, collections: List<PlaybackParent>, isFavorite: Boolean) {
         val changedAt = System.currentTimeMillis()
+        tasteSignals.recordSongs(if (isFavorite) TasteSignal.FAVORITED else TasteSignal.UNFAVORITED, trackIds)
+        if (isFavorite) {
+            val songs = tracksById.value.values
+            tasteSignals.record(
+                TasteSignal.COLLECTION_FAVORITED,
+                collections.flatMap { parent ->
+                    when (parent) {
+                        is PlaybackParent.Album -> songs.filter { it.albumId == parent.albumId }
+                        is PlaybackParent.Artist -> songs.filter { parent.artistId in it.artistIds }
+                        is PlaybackParent.Genre -> songs.filter { it.genreId == parent.genreId }
+                        else -> emptyList()
+                    }
+                },
+            )
+        }
         val collectionKeys = collections.map { it.toStorageKey() }
         if (isFavorite) {
             if (trackIds.isNotEmpty()) {
@@ -673,12 +718,12 @@ class LibraryRepository @Inject constructor(
         instanceId: String,
         toEntry: (R) -> ListEntry,
     ): Flow<List<ListEntry>> =
-        combine(this, arrangementDao.observe(spec.list, instanceId), playCounts, ::Triple)
-            .sortedFor(spec, instanceId) { (rows, arranged, plays) ->
+        combine(this, arrangementDao.observe(spec.list, instanceId), allTimeLiking, ::Triple)
+            .sortedFor(spec, instanceId) { (rows, arranged, liking) ->
                 val positions = arranged.associate { it.trackId to it.position }
                 rows.map { row ->
                     toEntry(row).let { entry ->
-                        entry.copy(position = positions[entry.track.id], playCount = plays[entry.track.id] ?: 0)
+                        entry.copy(position = positions[entry.track.id], liking = liking.ofTrack(entry.track.id))
                     }
                 }
             }
@@ -711,46 +756,45 @@ class LibraryRepository @Inject constructor(
 
     /**
      * [spec]'s sections under its list's current order, starting from the order already in memory - for each
-     * row's item, read as [spec]'s entry of it by [entryOf] with the play counts as they stand.
+     * row's item, read as [spec]'s entry of it by [entryOf] with how much each is liked as it stands.
      */
-    private fun <U, T> sectionsOf(spec: SortSpec<T>, entryOf: (U, playCounts: Map<Long, Int>) -> T): StateFlow<(U) -> String?> {
+    private fun <U, T> sectionsOf(spec: SortSpec<T>, entryOf: (U, liking: AllTimeLiking) -> T): StateFlow<(U) -> String?> {
         val target = SortTarget(spec.list, null)
-        fun sectionsFor(order: SortOrder, intelligent: Boolean, plays: Map<Long, Int>): (U) -> String? =
-            { item -> spec.section(entryOf(item, plays), order, intelligent) }
-        return combine(sortOrders.order(target), intelligentSorting, playCounts, ::sectionsFor).stateIn(
+        fun sectionsFor(order: SortOrder, intelligent: Boolean, liking: AllTimeLiking): (U) -> String? =
+            { item -> spec.section(entryOf(item, liking), order, intelligent) }
+        return combine(sortOrders.order(target), intelligentSorting, allTimeLiking, ::sectionsFor).stateIn(
             scope,
             SharingStarted.Eagerly,
-            sectionsFor(sortOrders.currentOrder(target), intelligentSorting.value, playCounts.replayCache.firstOrNull().orEmpty()),
+            sectionsFor(sortOrders.currentOrder(target), intelligentSorting.value, allTimeLiking.replayCache.firstOrNull() ?: AllTimeLiking()),
         )
     }
 
     private fun <T> sectionsOf(spec: SortSpec<T>): StateFlow<(T) -> String?> = sectionsOf(spec) { item: T, _ -> item }
 
     /** A library tab's track as its list holds it. */
-    private fun tabEntryOf(track: Track, playCounts: Map<Long, Int>) = ListEntry(track, playCount = playCounts[track.id] ?: 0)
+    private fun tabEntryOf(track: Track, liking: AllTimeLiking) = ListEntry(track, liking = liking.ofTrack(track.id))
 
     /** The music - or, where [isVideo], the videos - sorted as [spec], their tab's, says. */
     private fun sortedTabOf(isVideo: Boolean, spec: SortSpec<ListEntry>): StateFlow<LibraryContent<Track>> =
-        combine(trackDao.observeAll(isVideo), playCounts, ::Pair)
-            .sortedFor(spec) { (rows, plays) -> rows.map { tabEntryOf(it.toDomain(), plays) } }
+        combine(trackDao.observeAll(isVideo), allTimeLiking, ::Pair)
+            .sortedFor(spec) { (rows, liking) -> rows.map { tabEntryOf(it.toDomain(), liking) } }
             .map { entries -> entries.map { it.track } }
             .shareContent()
 
     /**
      * These collections' rows, with what each one's tracks add up to: the collections [keysOf] puts each track in,
-     * worked out afresh as the tracks or their play counts change.
+     * worked out afresh as the tracks or how much they are liked change.
      */
     private fun <R, K> Flow<List<R>>.withStatsBy(keysOf: (Track) -> Iterable<K>): Flow<Pair<List<R>, Map<K, CollectionStats>>> =
-        combine(this, everyTrack, playCounts) { rows, tracks, plays -> rows to tracks.statsBy(plays, keysOf) }
+        combine(this, everyTrack, allTimeLiking) { rows, tracks, liking -> rows to tracks.statsBy(liking, keysOf) }
 
     /** What the tracks of each collection [keysOf] puts them in add up to, by that collection. */
-    private fun <K> List<Track>.statsBy(playCounts: Map<Long, Int>, keysOf: (Track) -> Iterable<K>): Map<K, CollectionStats> {
-        val stats = HashMap<K, CollectionStats>()
-        for (track in this) {
-            val trackStats = CollectionStats(track.durationMs, playCounts[track.id] ?: 0, track.dateAddedSeconds)
-            for (key in keysOf(track)) stats.merge(key, trackStats, CollectionStats::plus)
+    private fun <K> List<Track>.statsBy(liking: AllTimeLiking, keysOf: (Track) -> Iterable<K>): Map<K, CollectionStats> {
+        val tracksByKey = HashMap<K, MutableList<Track>>()
+        for (track in this) for (key in keysOf(track)) tracksByKey.getOrPut(key, ::ArrayList) += track
+        return tracksByKey.mapValues { (_, tracks) ->
+            CollectionStats(tracks.sumOf { it.durationMs }, liking.ofTracks(tracks.map { it.id }), tracks.minOf { it.dateAddedSeconds })
         }
-        return stats
     }
 
     /** The stats of [key]'s collection - none for one holding no track. */
@@ -767,12 +811,12 @@ class LibraryRepository @Inject constructor(
             trackDao.observeFolderCoverArt(isVideo),
             view,
             (if (isVideo) videos else tracks).readyItems(),
-            playCounts,
-        ) { rows, coverRows, folderView, folderTracks, plays ->
+            allTimeLiking,
+        ) { rows, coverRows, folderView, folderTracks, liking ->
             val listedUnder = if (folderView == FolderView.GROUPED) topMostFoldersOf(rows.map { it.path }) else emptyMap()
             fun listedPathOf(path: String) = listedUnder[path] ?: path
             val coversByPath = coverRows.groupBy { listedPathOf(it.path) }
-            val statsByPath = folderTracks.statsBy(plays) { track -> listOf(listedPathOf(track.folderPath)) }
+            val statsByPath = folderTracks.statsBy(liking) { track -> listOf(listedPathOf(track.folderPath)) }
             rows.groupBy { listedPathOf(it.path) }.map { (path, group) ->
                 FolderRow(path, group.sumOf { it.trackCount }).toDomain(
                     coverArtUris = rankedCoverArtUris(
@@ -797,4 +841,14 @@ class LibraryRepository @Inject constructor(
         map { LibraryContent.Ready(it) as LibraryContent<T> }
             .distinctUntilChanged()
             .flowOn(defaultDispatcher)
+}
+
+/** How often what is liked is worked out again - see [LibraryRepository]'s allTimeLiking. */
+private const val LikingEveryMs = 60_000L
+
+/** How much each track is liked over all time, the hearted songs starting from the heart - see [likingIn]. */
+private class AllTimeLiking(private val tastes: Tastes = Tastes(), private val favorites: Set<Long> = emptySet()) {
+    fun ofTrack(trackId: Long): Double = tastes.likingOf(trackId, trackId in favorites)
+
+    fun ofTracks(trackIds: List<Long>): Double = tastes.likingOf(trackIds)
 }

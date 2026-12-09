@@ -27,7 +27,10 @@ internal class SortSpec<T>(
         listOfNotNull(SortCriterion.CUSTOM.takeIf { arrangement != null }) + orderings.keys
 
     /** [stored] if this list still offers it, otherwise the list's default. */
-    fun resolve(stored: SortOrder?): SortOrder = stored?.takeIf { it.criterion in criteria } ?: default
+    fun resolve(stored: SortOrder?): SortOrder =
+        // Play count was what Top is before liking ranked the library: a list sorted by it is sorted by Top.
+        stored?.let { if (it.criterion == SortCriterion.PLAY_COUNT && SortCriterion.TOP in criteria) it.copy(criterion = SortCriterion.TOP) else it }
+            ?.takeIf { it.criterion in criteria } ?: default
 
     /**
      * The section [item] sits in when sorted by an [order] this spec [resolve]d - see [sectionOf]. None in an

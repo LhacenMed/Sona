@@ -36,6 +36,10 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.MARK_WATCHED
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PIN
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAY
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAYLIST_ADD
+import com.lhacenmed.sona.feature.library.options.OptionsAction.KEEP_OUT_OF_SHUFFLE
+import com.lhacenmed.sona.feature.library.options.OptionsAction.LET_INTO_SHUFFLE
+import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAY_LESS
+import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAY_MORE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAY_NEXT
 import com.lhacenmed.sona.feature.library.options.OptionsAction.QUEUE_ADD
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SHARE
@@ -180,9 +184,15 @@ internal val OptionsTarget.playbackParent: PlaybackParent?
  * - going into the Private Folder, only while [offersAddToPrivate]: until it is set up, from past the end of Settings,
  *   nothing in the library gives it away;
  * - marking watched, only where [videoIds] - its videos - are any, and unwatched once every one is among [watchedVideoIds];
- * - pinning, only where it holds playlists the user made - see [userPlaylists] - and unpinning once every one is pinned.
+ * - pinning, only where it holds playlists the user made - see [userPlaylists] - and unpinning once every one is pinned;
+ * - letting a song back into shuffle in place of keeping it out, once it is among [keptOutOfShuffle].
  */
-fun OptionsTarget.actions(offersAddToPrivate: Boolean, videoIds: List<Long>, watchedVideoIds: Set<Long>): List<OptionsAction> =
+fun OptionsTarget.actions(
+    offersAddToPrivate: Boolean,
+    videoIds: List<Long>,
+    watchedVideoIds: Set<Long>,
+    keptOutOfShuffle: Set<Long>,
+): List<OptionsAction> =
     collectionActions().mapNotNull { action ->
         when (action) {
             MARK_WATCHED -> when {
@@ -192,6 +202,7 @@ fun OptionsTarget.actions(offersAddToPrivate: Boolean, videoIds: List<Long>, wat
             }
             PIN -> userPlaylists.takeIf { it.isNotEmpty() }?.let { playlists -> if (playlists.all { it.isPinned }) UNPIN else PIN }
             ADD_TO_PRIVATE -> action.takeIf { offersAddToPrivate }
+            KEEP_OUT_OF_SHUFFLE -> if ((this as OptionsTarget.ForTrack).track.id in keptOutOfShuffle) LET_INTO_SHUFFLE else action
             else -> action
         }
     }
@@ -223,7 +234,7 @@ private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this)
                 listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ARTIST_DETAILS, SONG_PROPERTIES, EDIT_TAGS, SHARE)
             TrackOptionsContext.FROM_ARTIST ->
                 listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, ALBUM_DETAILS, SONG_PROPERTIES, EDIT_TAGS, SHARE)
-        }
+        } + listOf(PLAY_MORE, PLAY_LESS, KEEP_OUT_OF_SHUFFLE)
     } + listOfNotNull(removableFrom?.removeAction, ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
 
     is OptionsTarget.ForAlbum -> when (context) {

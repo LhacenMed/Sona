@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,8 @@ import com.lhacenmed.sona.feature.player.style.lyricsPresentation
 import com.lhacenmed.sona.feature.player.style.sheetColor
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 
 private const val SeekbarSettleToleranceMs = 1_500L
@@ -132,6 +135,11 @@ internal fun BottomSheetPlayer(
         )
 
     val lyrics = rememberPlayerLyricsState(lyricsViewModel, presentation = playerStyle.lyricsPresentation)
+    val currentTrack by rememberUpdatedState(track)
+    // Opened by the user: left open as the player was, across recreation, is not opening them.
+    LaunchedEffect(lyrics) {
+        snapshotFlow { lyrics.isOpen }.drop(1).filter { it }.collect { currentTrack?.let(lyricsViewModel::onLyricsOpened) }
+    }
 
     // Asked from the queue bar and from the lyrics' menu alike: a running timer is stopped, otherwise one is set.
     var isSleepTimerDialogShown by remember { mutableStateOf(false) }

@@ -124,6 +124,7 @@
     <string name="sort_date">Date</string>
     <string name="sort_date_added">Date added</string>
     <string name="sort_play_count">Play count</string>
+    <string name="sort_top">Top</string>
     <string name="sort_ascending">Ascending</string>
     <string name="sort_descending">Descending</string>
     <string name="sort_new_tracks_bottom">At the bottom</string>

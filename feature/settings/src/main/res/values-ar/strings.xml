@@ -186,6 +186,11 @@
     <string name="playback_shuffle_section">الترتيب العشوائي</string>
     <string name="shuffle_by_taste_title">ترتيب عشوائي حسب الذوق</string>
     <string name="shuffle_by_taste_summary">الأغاني التي تحبها تأتي أولًا غالبًا</string>
+    <string name="shuffle_reset_taste_title">إعادة ضبط الذوق</string>
+    <string name="shuffle_reset_taste_summary">ينسى الترتيب العشوائي ما تحبه ويبدأ من جديد</string>
+    <string name="shuffle_reset_taste_confirm">سينسى الترتيب العشوائي ما تعلّمه عمّا تحبه. تبقى إحصاءات الاستماع.</string>
+    <string name="shuffle_reset_taste_done">أُعيد ضبط الذوق</string>
+    <string name="shuffle_reset_taste_failed">تعذّرت إعادة ضبط الذوق</string>
     <string name="keep_shuffle_title">الإبقاء على الترتيب العشوائي</string>
     <string name="keep_shuffle_summary">إبقاء الترتيب العشوائي مفعّلًا عند تشغيل أغنية جديدة</string>
     <string name="reshuffle_each_time_title">إعادة الخلط في كل مرة</string>

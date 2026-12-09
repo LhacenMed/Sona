@@ -52,6 +52,10 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     DELETE_FROM_DEVICE(SonaIcons.Delete, R.string.options_delete_from_device),
     EXCLUDE(SonaIcons.Block, R.string.options_exclude),
     SHARE(SonaIcons.Share, DesignR.string.action_share),
+    PLAY_MORE(SonaIcons.ThumbUp, R.string.options_play_more),
+    PLAY_LESS(SonaIcons.ThumbDown, R.string.options_play_less),
+    KEEP_OUT_OF_SHUFFLE(SonaIcons.Block, R.string.options_keep_out_of_shuffle),
+    LET_INTO_SHUFFLE(SonaIcons.Shuffle, R.string.options_let_into_shuffle),
 }
 
 /** What [this] action is called, as every sheet, menu and bar names it. */

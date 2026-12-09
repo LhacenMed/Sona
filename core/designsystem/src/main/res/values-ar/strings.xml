@@ -120,6 +120,7 @@
     <string name="sort_date">التاريخ</string>
     <string name="sort_date_added">تاريخ الإضافة</string>
     <string name="sort_play_count">عدد مرات التشغيل</string>
+    <string name="sort_top">الأفضل</string>
     <string name="sort_ascending">تصاعدي</string>
     <string name="sort_descending">تنازلي</string>
     <string name="sort_new_tracks_bottom">في الأسفل</string>

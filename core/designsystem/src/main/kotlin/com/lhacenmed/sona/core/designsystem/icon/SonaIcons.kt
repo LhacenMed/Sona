@@ -237,6 +237,7 @@ object SonaIcons {
     val SystemUpdate: ImageVector by icon { Glyphs.SystemUpdate }
     val Tab: ImageVector by icon { Glyphs.Tab }
     val Terminal: ImageVector by icon { Glyphs.Terminal }
+    val ThumbDown: ImageVector by icon { Glyphs.ThumbDown }
     val ThumbUp: ImageVector by icon { Glyphs.ThumbUp }
     val Timer: ImageVector by icon { Glyphs.Timer }
     val Title: ImageVector by icon { Glyphs.Title }

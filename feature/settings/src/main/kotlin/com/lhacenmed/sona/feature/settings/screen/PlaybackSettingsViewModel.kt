@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.screen
 
+import com.lhacenmed.sona.core.common.coroutines.launchOperation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySource
@@ -70,6 +71,10 @@ class PlaybackSettingsViewModel @Inject constructor(
 
     fun setShuffleByTaste(enabled: Boolean) {
         viewModelScope.launch { shuffleSettings.setByTaste(enabled) }
+    }
+
+    fun resetTaste(onFinished: (succeeded: Boolean) -> Unit) {
+        viewModelScope.launchOperation(onFinished) { shuffleSettings.resetTaste() }
     }
 
     val reshuffleEachTime: StateFlow<Boolean> = shuffleSettings.reshuffleEachTime.flow

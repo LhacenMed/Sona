@@ -26,6 +26,9 @@ enum class SortCriterion {
     /** When the item joined the list it is shown in: the library, or the playlist it sits in. */
     DATE_ADDED,
 
-    /** How many times it was listened to through - a collection, every one of its tracks together. */
+    /** How many times it was played - the Private Folder's items, which taste knows nothing of. */
     PLAY_COUNT,
+
+    /** How much it is liked, as Your top ranks it - a collection, every one of its tracks together. */
+    TOP,
 }

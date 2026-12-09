@@ -197,6 +197,11 @@
     <string name="playback_shuffle_section">Shuffle</string>
     <string name="shuffle_by_taste_title">Shuffle by taste</string>
     <string name="shuffle_by_taste_summary">Songs you like come up sooner</string>
+    <string name="shuffle_reset_taste_title">Reset taste</string>
+    <string name="shuffle_reset_taste_summary">Shuffle forgets what you like and starts over</string>
+    <string name="shuffle_reset_taste_confirm">Shuffle will forget what it learned of what you like. Your listening stats stay.</string>
+    <string name="shuffle_reset_taste_done">Taste reset</string>
+    <string name="shuffle_reset_taste_failed">Couldn’t reset taste</string>
     <string name="keep_shuffle_title">Keep shuffle</string>
     <string name="keep_shuffle_summary">Keep shuffle on when playing a new song</string>
     <string name="reshuffle_each_time_title">Reshuffle each time</string>

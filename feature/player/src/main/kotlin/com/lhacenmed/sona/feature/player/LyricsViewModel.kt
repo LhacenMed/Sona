@@ -6,6 +6,8 @@ import com.lhacenmed.sona.core.data.lyrics.DictionaryState
 import com.lhacenmed.sona.core.data.lyrics.JapaneseDictionary
 import com.lhacenmed.sona.core.data.lyrics.LyricsEntry
 import com.lhacenmed.sona.core.data.lyrics.LyricsTranslations
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.datastore.LyricsSettings
 import com.lhacenmed.sona.core.datastore.Setting
 import com.lhacenmed.sona.core.model.Track
@@ -31,6 +33,7 @@ class LyricsViewModel @Inject constructor(
     private val missingLyricsFinder: MissingLyricsFinder,
     private val lyricsTranslator: LyricsTranslator,
     private val lyricsTranslations: LyricsTranslations,
+    private val tasteSignals: TasteSignals,
 ) : ViewModel() {
 
     val lyricsClick: StateFlow<Boolean> = lyricsSettings.lyricsClick.state()
@@ -76,6 +79,9 @@ class LyricsViewModel @Inject constructor(
 
     /** Takes [track]'s translation away, its lines romanized again as the user has them. */
     fun removeTranslation(track: Track) = lyricsTranslator.remove(track.id)
+
+    /** The user opened [track]'s lyrics - followed along, which taste learns from. */
+    fun onLyricsOpened(track: Track) = tasteSignals.record(TasteSignal.LYRICS_OPENED, listOf(track))
 
     fun setShowLyricsPlayerControls(enabled: Boolean) {
         viewModelScope.launch { lyricsSettings.setShowLyricsPlayerControls(enabled) }

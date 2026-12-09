@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
+import com.lhacenmed.sona.core.data.taste.TasteShuffle
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
@@ -64,7 +67,15 @@ class OptionsActionsViewModel @Inject constructor(
     private val librarySettings: LibrarySettings,
     private val mediaScanner: MediaScanner,
     private val vaultRepository: VaultRepository,
+    private val tasteSignals: TasteSignals,
+    tasteShuffle: TasteShuffle,
 ) : ViewModel() {
+
+    /** The songs kept out of shuffle - what a song's options offer to change. */
+    val keptOutOfShuffle: StateFlow<Set<Long>> = tasteShuffle.keptOut
+
+    /** Tells taste that the user did [signal] to [tracks] - see [TasteSignal]. */
+    internal fun tellTaste(signal: TasteSignal, tracks: List<Track>) = tasteSignals.record(signal, tracks)
 
     internal fun renamePlaylist(playlistId: Long, name: String) {
         viewModelScope.launch { repository.renamePlaylist(playlistId, name) }

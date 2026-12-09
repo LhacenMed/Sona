@@ -171,6 +171,7 @@ fun SortCriterion.label(): String = stringResource(
         SortCriterion.DATE -> R.string.sort_date
         SortCriterion.DATE_ADDED -> R.string.sort_date_added
         SortCriterion.PLAY_COUNT -> R.string.sort_play_count
+        SortCriterion.TOP -> R.string.sort_top
     },
 )
 
