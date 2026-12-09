@@ -3,7 +3,6 @@ package com.lhacenmed.sona.feature.update
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import androidx.core.content.IntentCompat
 
 /**
@@ -13,12 +12,15 @@ import androidx.core.content.IntentCompat
  */
 class UpdateConfirmActivity : Activity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val confirm = IntentCompat.getParcelableExtra(intent, EXTRA_CONFIRM, Intent::class.java)
-        val isOpened = confirm != null && runCatching { startActivity(confirm) }.isSuccess
-        if (!isOpened) packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
-        finish()
+    override fun onResume() {
+        super.onResume()
+        // Asked once on screen, not as it is made: some phones open nothing for a screen not yet showing.
+        window.decorView.post {
+            val confirm = IntentCompat.getParcelableExtra(intent, EXTRA_CONFIRM, Intent::class.java)
+            val isOpened = confirm != null && runCatching { startActivity(confirm) }.isSuccess
+            if (!isOpened) packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+            finish()
+        }
     }
 
     internal companion object {
