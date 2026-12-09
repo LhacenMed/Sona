@@ -12,5 +12,10 @@ import kotlinx.coroutines.flow.map
  */
 fun isAppInForeground(): Flow<Boolean> =
     ProcessLifecycleOwner.get().lifecycle.currentStateFlow
-        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .map { it.isForeground }
         .distinctUntilChanged()
+
+/** Whether the app is in the foreground at this moment - see [isAppInForeground]. */
+val isAppInForegroundNow: Boolean get() = ProcessLifecycleOwner.get().lifecycle.currentState.isForeground
+
+private val Lifecycle.State.isForeground: Boolean get() = isAtLeast(Lifecycle.State.STARTED)

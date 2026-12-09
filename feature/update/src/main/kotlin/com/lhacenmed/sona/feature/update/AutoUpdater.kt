@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
 object AutoUpdater {
     private const val PREFS = "auto_updater"
     private const val KEY_LEFT_TO_USER_VERSION = "left_to_user_version"
-    private val UpdatePackage = AutoUpdater::class.java.packageName + "."
+    private val UpdatePackage = AutoUpdater::class.java.name.substringBeforeLast('.') + "."
 
     /**
      * [release]'s APK for the running build, staged: the one already there, or downloaded now. Null when it

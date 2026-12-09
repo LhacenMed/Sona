@@ -12,7 +12,6 @@
     <string name="update_download_size">%1$s / %2$s</string>
     <string name="update_download_speed">%1$s/s</string>
     <string name="update_downloaded">Descargada y lista para instalar.</string>
-    <string name="update_install">Instalar</string>
     <string name="update_failed_title">Error al actualizar</string>
     <string name="update_no_apk">Esta versión no tiene descarga para este dispositivo.</string>
     <string name="update_offline">Sin conexión a Internet. Conéctate a Internet para descargar la actualización.</string>

@@ -12,7 +12,6 @@
     <string name="update_download_size">%1$s / %2$s</string>
     <string name="update_download_speed">%1$s/ث</string>
     <string name="update_downloaded">تم التنزيل وهو جاهز للتثبيت.</string>
-    <string name="update_install">تثبيت</string>
     <string name="update_failed_title">فشل التحديث</string>
     <string name="update_no_apk">لا يتضمن هذا الإصدار ملفًا لهذا الجهاز.</string>
     <string name="update_offline">لا يوجد اتصال بالإنترنت. اتصل بالإنترنت لتنزيل التحديث.</string>

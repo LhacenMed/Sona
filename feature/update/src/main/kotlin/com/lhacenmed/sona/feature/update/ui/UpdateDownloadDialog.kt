@@ -157,7 +157,7 @@ fun UpdateDownloadDialog(release: Release, onClose: () -> Unit) {
         }
 
         is UpdateState.Downloaded -> {
-            val installLabel = stringResource(R.string.update_install)
+            val installLabel = stringResource(R.string.update_action)
             SonaDialog(
                 onDismissRequest = onClose,
                 title = title,

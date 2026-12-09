@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import com.lhacenmed.sona.core.common.lifecycle.UpdateHandover
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -31,6 +32,7 @@ object UpdateInstaller {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Whether this Android version can install an update without the user confirming it. */
+    @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     val canInstallUnattended: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     /** [install] from a press, which nothing waits on: the user is asked where Android wants them to be. */
@@ -45,6 +47,14 @@ object UpdateInstaller {
      */
     suspend fun install(context: Context, staged: StagedApk, isUnattended: Boolean): Boolean = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
+        val earlier = installer.mySessions.filter { it.appPackageName == context.packageName }
+        // An install already handed over may be waiting on the user - Play Protect's check, say - and starting another
+        // unasked would pull it out from under them: the update is theirs. One they ask for replaces it - they are here.
+        if (isUnattended && canInstallUnattended && earlier.any { it.isCommitted }) {
+            AutoUpdater.leaveToUser(context, staged.versionName)
+            return@withContext true
+        }
+        earlier.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         val size = staged.file.length()
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
