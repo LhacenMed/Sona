@@ -12,6 +12,7 @@ How a change travels from a commit to a user's phone, and what the maintainer do
 - [Every case](#every-case)
 - [When something goes wrong](#when-something-goes-wrong)
 - [Repository setup](#repository-setup)
+- [Push](#push)
 
 ## The pieces
 
@@ -152,6 +153,24 @@ The range:
 What the pipelines rely on, set once:
 
 - **Secrets**: `KEYSTORE_BASE64` (the release keystore, base64-encoded), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The same key must sign every release, or apps cannot update from one to the next.
+- **Push secrets**, both optional - without them releases build without push and are not pushed, and apps find them
+  by their scheduled check: `GOOGLE_SERVICES_JSON` (the Firebase project's `google-services.json`, its Android app
+  `com.lhacenmed.sona`) and `FIREBASE_SERVICE_ACCOUNT` (a service account's JSON key with the **Firebase Cloud
+  Messaging API Admin** role). See [Push](#push).
 - **Merging**: squash merging off; merge commits and rebase on.
 - **Ruleset "Protect main and dev"**: neither branch can be deleted or force-pushed. Checks are not required at the branch level: GitHub would then refuse the stable release's own push to `dev`, which carries no checks. Look at a pull request's checks before merging it.
 - **Actions**: allowed, with read and write permissions granted per workflow in the files themselves.
+
+## Push
+
+Once a release is published, `scripts/push-update.sh` sends a push to the `updates-stable` or `updates-artifact`
+topic. Apps that follow the channel - artifact followers hear releases too - check GitHub at once and announce or
+install the update as their scheduled check would. The push carries nothing but its kind.
+
+To test it without releasing:
+
+1. Put `google-services.json` at the project's root, and build and install a release APK older than the latest
+   release: `./gradlew :app:assembleRelease -Psona.version=1.0.0`.
+2. Open it once, with update notifications on in Settings › Updates, so it follows its topic. Then close it.
+3. Run `FIREBASE_SERVICE_ACCOUNT=path/to/key.json scripts/push-update.sh stable`. Within seconds the phone shows the
+   update notification for the latest release.

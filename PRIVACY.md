@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-11-15
+Last updated: 2026-12-09
 
 Sona does not collect, sell or share personal data. It has no accounts of its own, no analytics, no advertising and no crash reporting. This document lists everything the app stores, and every time it uses the network.
 
@@ -52,6 +52,7 @@ Sona has no server of its own. It connects only to the services below, each for 
 | Feature | When | What is sent | To |
 | --- | --- | --- | --- |
 | Update check | At launch and when the connection returns, if a release build is online; when you tap **Check now** in Settings › Updates | Nothing | `raw.githubusercontent.com` |
+| Update push | While **Update automatically** or update notifications are on in Settings › Updates, on devices with Google Play services | Nothing: Google Play services keeps a device-specific token, used only to deliver "a new version is out" to the update channel you follow | Firebase Cloud Messaging (Google) |
 | Update download | By itself once a newer version is found, on Wi-Fi unless you allow mobile data, while **Update automatically** is on in Settings › Updates; otherwise when you tap **Update** in the update dialog | Nothing | `github.com`, which redirects to GitHub's download servers |
 | Changelog, commits and avatars | When you open Settings › Updates or About | Nothing | `api.github.com`, `github.com` |
 | **Find missing lyrics** (off by default, in Settings › Lyrics) | While music plays and the device is online, for the playing, next and previous tracks whose files have no lyrics | Title, artist, album, length | The lyrics services below |
@@ -62,7 +63,7 @@ Sona has no server of its own. It connects only to the services below, each for 
 
 The lyrics services are LRCLIB (`lrclib.net`), Musixmatch (`apic-desktop.musixmatch.com`), NetEase Cloud Music (`music.163.com`), KuGou (`mobileservice.kugou.com`, `lyrics.kugou.com`), Genius (`genius.com`), SimpMusic (`api-lyrics.simpmusic.org`), BetterLyrics and Unison (`lyrics-api.boidu.dev`, `unison.boidu.dev`), and YouLyPlus (`lyricsplus.binimum.org`, `lyricsplus.prjktla.my.id`, `lyricsplus.prjktla.workers.dev`, `lyricsplus.atomix.one`, `lyricsplus-seven.vercel.app`). Turn off **Find missing lyrics** and Sona contacts them only when you search in the tag editor.
 
-Like any web request, each of these reveals your IP address and a standard HTTP user agent to the service it goes to, which handles it under its own privacy policy - GitHub's under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement), Google Drive's under the [Google Privacy Policy](https://policies.google.com/privacy).
+Like any web request, each of these reveals your IP address and a standard HTTP user agent to the service it goes to, which handles it under its own privacy policy - GitHub's under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement), Google Drive's and Firebase Cloud Messaging's under the [Google Privacy Policy](https://policies.google.com/privacy). Sona uses Firebase Cloud Messaging alone: no Firebase Analytics, Crashlytics or any other Firebase service.
 
 Nothing else in the app uses the network.
 

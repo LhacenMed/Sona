@@ -27,6 +27,10 @@ inputs:
     required: true
   github-token:
     required: true
+  google-services-json:
+    description: Firebase's config for push, as the Firebase console gives it - without it, the build has no push
+    required: false
+    default: ''
 
 outputs:
   version-code:
@@ -73,6 +77,13 @@ runs:
           echo "keyAlias=${KEY_ALIAS}"
           echo "keyPassword=${KEY_PASSWORD}"
         } > keystore.properties
+
+    - name: Write Firebase config
+      if: inputs.google-services-json != ''
+      shell: bash
+      env:
+        GOOGLE_SERVICES_JSON: ${{ inputs.google-services-json }}
+      run: printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
     - name: Build signed release APKs
       shell: bash
