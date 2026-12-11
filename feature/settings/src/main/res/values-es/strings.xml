@@ -64,6 +64,7 @@
     <string name="background_follow_theme">Según el tema</string>
     <string name="background_gradient">Degradado</string>
     <string name="background_blur">Desenfoque</string>
+    <string name="background_solid">Sólido</string>
     <string name="background_coloring">Coloreado</string>
     <string name="background_blur_gradient">Degradado desenfocado</string>
     <string name="background_glow">Resplandor</string>

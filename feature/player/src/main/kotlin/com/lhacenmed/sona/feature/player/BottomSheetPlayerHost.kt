@@ -35,7 +35,9 @@ import com.lhacenmed.sona.core.designsystem.component.PlayerSheetHeight
 import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.player.LocalPlayerCheckedColors
 import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.feature.player.background.SolidCoverTheme
 import com.lhacenmed.sona.feature.player.background.playerColors
+import com.lhacenmed.sona.core.datastore.PlayerBackgroundStyle
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 
@@ -175,6 +177,13 @@ fun BottomSheetPlayerHost(
                     },
         )
 
+        // In the playing cover's own two colours, mini player and all, where the player's background is solid.
+        SolidCoverTheme(
+            coverArtUri = uiState.currentTrack?.coverArtUri,
+            enabled = appearance.background == PlayerBackgroundStyle.SOLID,
+            // Only the player all but open lies under the status bar.
+            coversStatusBar = { state.progress > StatusBarCoveredProgress },
+        ) {
         // Every control within it - the player's, its lyrics sheet's and its queue bar's - is on in the one second accent.
         CompositionLocalProvider(LocalPlayerCheckedColors provides playerColors().checked, LocalLyricsWebSearch provides onSearchWeb) {
             BottomSheetPlayer(
@@ -194,5 +203,9 @@ fun BottomSheetPlayerHost(
                 trackOptionsSheet = trackOptionsSheet,
             )
         }
+        }
     }
 }
+
+/** How far open the player is once it lies under the status bar, which then reads against it rather than the screen beneath. */
+private const val StatusBarCoveredProgress = 0.9f

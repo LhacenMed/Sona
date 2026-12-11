@@ -64,6 +64,7 @@
     <string name="background_follow_theme">Selon le thème</string>
     <string name="background_gradient">Dégradé</string>
     <string name="background_blur">Flou</string>
+    <string name="background_solid">Uni</string>
     <string name="background_coloring">Coloration</string>
     <string name="background_blur_gradient">Dégradé flou</string>
     <string name="background_glow">Lueur</string>

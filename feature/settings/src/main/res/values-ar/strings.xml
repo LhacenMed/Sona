@@ -64,6 +64,7 @@
     <string name="background_follow_theme">اتباع السمة</string>
     <string name="background_gradient">تدرّج</string>
     <string name="background_blur">تمويه</string>
+    <string name="background_solid">لون واحد</string>
     <string name="background_coloring">تلوين</string>
     <string name="background_blur_gradient">تدرّج مموّه</string>
     <string name="background_glow">توهّج</string>

@@ -417,6 +417,7 @@ private fun playerBackgroundLabel(style: PlayerBackgroundStyle): String =
     stringResource(
         when (style) {
             PlayerBackgroundStyle.FOLLOW_THEME -> R.string.background_follow_theme
+            PlayerBackgroundStyle.SOLID -> R.string.background_solid
             PlayerBackgroundStyle.GRADIENT -> R.string.background_gradient
             PlayerBackgroundStyle.BLUR -> R.string.background_blur
             PlayerBackgroundStyle.COLORING -> R.string.background_coloring

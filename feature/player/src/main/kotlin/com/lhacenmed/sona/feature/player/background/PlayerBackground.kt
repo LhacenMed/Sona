@@ -71,7 +71,8 @@ internal fun PlayerBackground(
     val scrim = MaterialTheme.colorScheme.surface
     Box(modifier = modifier.fillMaxSize()) {
         when (style) {
-            PlayerBackgroundStyle.FOLLOW_THEME -> Unit
+            // The sheet's own surface is the cover's ground already - see SolidCoverTheme.
+            PlayerBackgroundStyle.FOLLOW_THEME, PlayerBackgroundStyle.SOLID -> Unit
 
             PlayerBackgroundStyle.BLUR ->
                 BlurredCover(coverArtUri) {

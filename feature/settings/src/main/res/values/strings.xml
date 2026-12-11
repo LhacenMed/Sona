@@ -69,6 +69,7 @@
     <string name="background_follow_theme">Follow theme</string>
     <string name="background_gradient">Gradient</string>
     <string name="background_blur">Blur</string>
+    <string name="background_solid">Solid</string>
     <string name="background_coloring">Coloring</string>
     <string name="background_blur_gradient">Blur gradient</string>
     <string name="background_glow">Glow</string>
