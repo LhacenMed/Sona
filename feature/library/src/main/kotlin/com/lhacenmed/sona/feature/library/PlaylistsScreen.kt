@@ -216,7 +216,13 @@ data object PlaylistsScreen : Screen {
                     }
                     // Dragged into order in the list, its whole: a search has narrowed it, and a grid's rows are no single playlists.
                     val reorderableRows = if (!isGrid && selection.isActive && searchQuery == null) {
-                        rememberReorderableRows(items.filterIsInstance<PlaylistsRow.OfPlaylist>(), ::keyOf, listState) { reordered ->
+                        rememberReorderableRows(
+                            items = items.filterIsInstance<PlaylistsRow.OfPlaylist>(),
+                            key = ::keyOf,
+                            listState = listState,
+                            // As the list orders them: Favorites, then the pinned, then the rest - each moved only among its own.
+                            groupOf = { row -> row.playlist.isBuiltIn to row.playlist.isPinned },
+                        ) { reordered ->
                             viewModel.sort.arrange(reordered.map { it.playlist.id })
                         }
                     } else {
@@ -253,6 +259,7 @@ data object PlaylistsScreen : Screen {
                                     isPlaying = { playback.isPlaying },
                                     onClick = { navigator.go(PlaylistDetailScreen(row.playlist.id)) },
                                     onOpenOptions = { optionsTarget = OptionsTarget.ForPlaylist(row.playlist) },
+                                    showsPin = true,
                                 )
                             }
                         }

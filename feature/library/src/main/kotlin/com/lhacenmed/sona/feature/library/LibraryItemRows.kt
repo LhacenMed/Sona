@@ -230,7 +230,10 @@ internal fun GenreRow(
     }
 }
 
-/** A playlist row: its stacked covers, name over how many tracks and videos it holds. */
+/**
+ * A playlist row: its stacked covers, name over how many tracks and videos it holds. Where [showsPin] - the Playlists
+ * list, the one place pinning orders - a pinned playlist carries its pin; elsewhere it is a playlist like any other.
+ */
 @Composable
 internal fun PlaylistRow(
     playlist: Playlist,
@@ -240,6 +243,7 @@ internal fun PlaylistRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    showsPin: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
@@ -252,7 +256,7 @@ internal fun PlaylistRow(
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
-        isPinned = playlist.isPinned,
+        isPinned = showsPin && playlist.isPinned,
         trailing = trailing,
     ) { isSelected ->
         SonaPlaylistCover(

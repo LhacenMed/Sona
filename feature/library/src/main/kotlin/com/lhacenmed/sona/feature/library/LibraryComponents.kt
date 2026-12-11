@@ -425,8 +425,23 @@ private fun <T> ReorderableColumn(
 internal class ReorderableRows<T>(
     val rows: List<T>,
     val state: ReorderableLazyListState,
+    private val key: (T) -> Any,
+    private val groupOf: ((T) -> Any?)?,
     private val onMoveTogether: (movedKeys: List<Any>, landsBefore: Any?) -> Unit,
 ) {
+    /** The key of the row being dragged by its handle, while one is. */
+    var draggedKey by mutableStateOf<Any?>(null)
+
+    /**
+     * Whether [row] is somewhere the dragged row may go: every row, but while a row of a group is dragged, only those of
+     * its group - the others are no place to land, so the drag passes over them rather than trading places.
+     */
+    fun takesDrop(row: T): Boolean {
+        val groupOf = groupOf ?: return true
+        val dragged = draggedKey?.let { dragged -> rows.firstOrNull { key(it) == dragged } } ?: return true
+        return groupOf(dragged) == groupOf(row)
+    }
+
     /**
      * Sets the rows of [movedKeys] down together, in that order, before the row of [landsBefore] - at the end, while it is
      * null - wherever each of them was: a selection moved as one. Written as a drop is.
@@ -456,6 +471,10 @@ internal class MovingRows(
  * sections above these rows moves the right ones.
  *
  * [listOverhang] is how much of the list lies past the screen's bottom, which the edge a drag scrolls from stands clear of.
+ *
+ * Given [groupOf], rows keep to their group - pinned playlists among the pinned, the rest among the rest - as the list
+ * itself keeps them: while a row is dragged, the other groups' rows are no place to land, so it passes over them and
+ * stays among its own, where it would stay once dropped.
  */
 @Composable
 internal fun <T> rememberReorderableRows(
@@ -463,6 +482,7 @@ internal fun <T> rememberReorderableRows(
     key: (T) -> Any,
     listState: LazyListState,
     listOverhang: Dp = 0.dp,
+    groupOf: ((T) -> Any?)? = null,
     onReorder: (List<T>) -> Unit,
 ): ReorderableRows<T> {
     val orderedRows = remember { mutableStateListOf<T>().apply { addAll(items) } }
@@ -517,7 +537,7 @@ internal fun <T> rememberReorderableRows(
     }
 
     return remember(reorderableState) {
-        ReorderableRows(orderedRows, reorderableState) { movedKeys, landsBefore ->
+        ReorderableRows(orderedRows, reorderableState, key, groupOf) { movedKeys, landsBefore ->
             val movedKeySet = movedKeys.toSet()
             val rowsByKey = orderedRows.associateBy(key)
             val moved = movedKeys.mapNotNull(rowsByKey::get)
@@ -552,9 +572,18 @@ internal fun <T> LazyListScope.reorderableRows(
             key = key,
             contentType = { LIST_ROW_CONTENT_TYPE },
         ) { item ->
-            ReorderableItem(state = reorderableRows.state, key = key(item), animateItemModifier = sectionItemAnimation()) {
+            ReorderableItem(
+                state = reorderableRows.state,
+                key = key(item),
+                enabled = reorderableRows.takesDrop(item),
+                animateItemModifier = sectionItemAnimation(),
+            ) {
                 // The row draws the handle itself, beside its menu button, and gives it this gesture.
-                CompositionLocalProvider(LocalDragHandle provides Modifier.draggableHandle()) {
+                val handle = Modifier.draggableHandle(
+                    onDragStarted = { reorderableRows.draggedKey = key(item) },
+                    onDragStopped = { reorderableRows.draggedKey = null },
+                )
+                CompositionLocalProvider(LocalDragHandle provides handle) {
                     row(item)
                 }
             }
