@@ -58,6 +58,13 @@ dependencies {
     implementation(libs.androidx.viewpager2)
     implementation(libs.google.material)
     implementation(libs.androidx.palette)
+    implementation(libs.accompanist.lyrics.ui)
+    implementation(libs.accompanist.lyrics.core)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
+    implementation(libs.androidx.compose.material3.adaptive)
+    testImplementation(libs.junit)
 }
 
 kotlin {

@@ -7,9 +7,9 @@ import androidx.compose.ui.unit.Dp
 import com.lhacenmed.sona.core.datastore.PlayerAppearance
 import com.lhacenmed.sona.core.datastore.PlayerStyle
 import com.lhacenmed.sona.core.model.Track
-import com.lhacenmed.sona.feature.player.LyricsPresentation
-import com.lhacenmed.sona.feature.player.PlayerLyricsState
-import com.lhacenmed.sona.feature.player.PlayerTitleActions
+import com.lhacenmed.sona.feature.player.lyrics.LyricsPresentation
+import com.lhacenmed.sona.feature.player.lyrics.PlayerLyricsState
+import com.lhacenmed.sona.feature.player.controls.PlayerTitleActions
 import com.lhacenmed.sona.feature.player.PlayerUiState
 import com.lhacenmed.sona.feature.player.PlayerViewModel
 import com.lhacenmed.sona.feature.player.background.PlayerColors

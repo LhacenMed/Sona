@@ -27,7 +27,7 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
-import com.lhacenmed.sona.feature.player.StyledPlaybackSlider
+import com.lhacenmed.sona.feature.player.controls.StyledPlaybackSlider
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.core.designsystem.component.settings.settingsDefaultLabel
 

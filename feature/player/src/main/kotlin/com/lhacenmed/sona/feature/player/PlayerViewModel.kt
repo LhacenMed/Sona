@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.feature.playback.Playhead
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -224,6 +225,9 @@ class PlayerViewModel @AssistedInject constructor(
 
     /** The player's position at this moment, for the seek bar to follow closer than [uiState] ticks. */
     fun currentPositionMs(): Long = playbackController.currentPositionMs()
+
+    /** Where the player is and how it moves at this moment, for what follows it frame by frame - the lyrics. */
+    fun playhead(): Playhead = playbackController.playhead()
 
     fun onTogglePlayPause() {
         playbackController.togglePlayPause()

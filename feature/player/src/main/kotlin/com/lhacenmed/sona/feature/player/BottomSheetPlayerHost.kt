@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.feature.player.lyrics.LocalLyricsWebSearch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +67,7 @@ fun BottomSheetPlayerHost(
     onGoToArtist: ((Long) -> Unit)?,
     onGoToPlayingFrom: ((PlaybackParent?) -> Unit)?,
     onOpenEqualizer: () -> Unit,
+    onOpenLyricsSettings: () -> Unit,
     onEditLyrics: ((trackId: Long) -> Unit)?,
     onSearchWeb: ((query: String) -> Unit)?,
     trackOptionsSheet: @Composable (track: Track, onDismissRequest: () -> Unit) -> Unit,
@@ -178,6 +180,7 @@ fun BottomSheetPlayerHost(
                 onGoToArtist = onGoToArtist,
                 onGoToPlayingFrom = onGoToPlayingFrom,
                 onOpenEqualizer = onOpenEqualizer,
+                onOpenLyricsSettings = onOpenLyricsSettings,
                 onEditLyrics = onEditLyrics,
                 trackOptionsSheet = trackOptionsSheet,
             )

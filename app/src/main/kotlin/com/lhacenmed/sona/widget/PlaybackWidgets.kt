@@ -40,7 +40,7 @@ import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.playback.labelRes
-import com.lhacenmed.sona.feature.player.InactiveToggleAlpha
+import com.lhacenmed.sona.feature.player.controls.InactiveToggleAlpha
 import com.lhacenmed.sona.feature.playback.transportIconRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean

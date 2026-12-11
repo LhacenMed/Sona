@@ -71,6 +71,7 @@ class PlaybackController @Inject constructor(
     private val videoPlayback: VideoPlayback,
     private val repeatCounter: RepeatCounter,
     private val tasteSignals: TasteSignals,
+    private val playbackPlayhead: PlaybackPlayhead,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -452,7 +453,26 @@ class PlaybackController @Inject constructor(
     }
 
     /** The player's position at this moment, for a screen that follows it closer than [playbackState] ticks. */
-    fun currentPositionMs(): Long = controller?.currentPosition ?: _playbackState.value.positionMs
+    fun currentPositionMs(): Long = playhead().positionMs
+
+    /**
+     * Where the player is and how it moves, at this moment - see [PlaybackPlayhead]. Read only on the main thread.
+     *
+     * The player itself, while it is on the song [playbackState] shows; for the moment the two differ as a song changes,
+     * the controller's reading of the song shown - so whatever follows it never runs one song's lyrics on another's time.
+     */
+    fun playhead(): Playhead {
+        val state = _playbackState.value
+        return playbackPlayhead.read()?.takeIf { it.trackId == state.currentTrackId }
+            ?: Playhead(
+                trackId = state.currentTrackId,
+                positionMs = controller?.currentPosition ?: state.positionMs,
+                isAdvancing = false,
+                speed = 1f,
+                durationMs = state.durationMs,
+                jumps = -1,
+            )
+    }
 
     /**
      * Moves to the next track - after the last, the first - whatever the repeat mode: a press in the app always skips.

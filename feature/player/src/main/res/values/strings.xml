@@ -56,8 +56,10 @@
     <string name="player_lyrics_search">Search</string>
     <string name="player_lyrics_search_web">Search the web</string>
     <string name="player_lyrics_web_query">%1$s lyrics</string>
-    <string name="player_lyrics_resume">Resume</string>
-    <string name="player_max_selection_limit">Up to %d lines can be selected</string>
+    <plurals name="player_share_as_image_limit">
+        <item quantity="one">For up to %d line</item>
+        <item quantity="other">For up to %d lines</item>
+    </plurals>
     <string name="player_share_lyrics">Share lyrics</string>
     <string name="player_edit">Edit lyrics</string>
     <string name="player_remove_translation">Remove translation</string>
@@ -67,4 +69,34 @@
     <string name="player_lyrics_sync_offset_milliseconds">Milliseconds</string>
     <string name="player_lyrics_sync_offset_custom_range">From %1$d to %2$d ms</string>
     <string name="player_show_lyrics_player_controls">Show player controls</string>
+    <string name="player_lyrics_settings">Lyrics settings</string>
+
+    <!-- Sharing lyrics: the selected lines, as text or as an image - ArchiveTune's. -->
+    <string name="player_lyrics_share_generating">Generating image</string>
+    <string name="player_share_as_image">Share as image</string>
+    <string name="player_share_as_text">Share as text</string>
+    <string name="player_lyrics_share_adjust">Adjust</string>
+    <string name="player_lyrics_share_background_blur">Background blur</string>
+    <string name="player_lyrics_share_background_dim">Background dim</string>
+    <string name="player_lyrics_share_export_failed">Failed to create image: %1$s</string>
+    <string name="player_lyrics_share_layout">Layout</string>
+    <string name="player_lyrics_share_layout_portrait">Portrait</string>
+    <string name="player_lyrics_share_layout_square">Square</string>
+    <string name="player_lyrics_share_layout_story">Story</string>
+    <string name="player_lyrics_share_show_cover">Show album cover</string>
+    <string name="player_lyrics_share_show_cover_desc">Include the artwork in the header of the exported image.</string>
+    <string name="player_lyrics_share_style">Style</string>
+    <string name="player_lyrics_share_style_album_tint">Album tint</string>
+    <string name="player_lyrics_share_style_clear_glass">Clear glass</string>
+    <string name="player_lyrics_share_style_deep_blur">Deep blur</string>
+    <string name="player_lyrics_share_style_frosted_dark">Frosted dark</string>
+    <string name="player_lyrics_share_style_frosted_light">Frosted light</string>
+    <string name="player_lyrics_share_style_vivid_glow">Vivid glow</string>
+    <string name="player_lyrics_share_background_blur_value" translatable="false">%1$d px</string>
+    <string name="player_lyrics_share_background_dim_value" translatable="false">%1$d%%</string>
+    <string name="player_lyrics_share_resolution_value" translatable="false">%1$d x %2$d</string>
+    <plurals name="player_lyrics_selected_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
 </resources>

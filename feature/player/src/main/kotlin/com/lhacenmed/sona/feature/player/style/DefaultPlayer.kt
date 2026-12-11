@@ -2,6 +2,9 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import com.lhacenmed.sona.feature.player.lyrics.Lyrics
+import com.lhacenmed.sona.feature.player.lyrics.LyricsSheet
+import com.lhacenmed.sona.feature.player.title
 import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
 import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
 import androidx.compose.runtime.mutableStateOf
@@ -11,7 +14,7 @@ import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.player.CountGlyph
 import com.lhacenmed.sona.core.designsystem.player.isOn
 import com.lhacenmed.sona.core.designsystem.component.longPress
-import com.lhacenmed.sona.feature.player.RepeatCountDialog
+import com.lhacenmed.sona.feature.player.controls.RepeatCountDialog
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import android.content.res.Configuration
@@ -76,31 +79,31 @@ import com.lhacenmed.sona.core.designsystem.player.transportIcon
 import com.lhacenmed.sona.core.designsystem.theme.iconTogglePressShapes
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
-import com.lhacenmed.sona.feature.player.InactiveToggleAlpha
-import com.lhacenmed.sona.feature.player.LyricsPillSlot
-import com.lhacenmed.sona.feature.player.NowPlayingHeader
+import com.lhacenmed.sona.feature.player.controls.InactiveToggleAlpha
+import com.lhacenmed.sona.feature.player.lyrics.LyricsPillSlot
+import com.lhacenmed.sona.feature.player.controls.NowPlayingHeader
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
 import com.lhacenmed.sona.feature.player.PlayerBarIconSize
 import com.lhacenmed.sona.feature.player.PlayerGapAboveSeekBar
 import com.lhacenmed.sona.feature.player.PlayerGlyphRowPadding
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
 import com.lhacenmed.sona.feature.player.PlayerSectionGap
-import com.lhacenmed.sona.feature.player.PlayerLyricsState
+import com.lhacenmed.sona.feature.player.lyrics.PlayerLyricsState
 import com.lhacenmed.sona.feature.player.PlayerPlayButtonSize
 import com.lhacenmed.sona.feature.player.PlayerSeekBarHeight
 import com.lhacenmed.sona.feature.player.PlayerSeekThumbSize
 import com.lhacenmed.sona.feature.player.PlayerSeekTimeGap
-import com.lhacenmed.sona.feature.player.PlayerSlider
-import com.lhacenmed.sona.feature.player.PlayerTitleActions
-import com.lhacenmed.sona.feature.player.PlayerTitleSection
+import com.lhacenmed.sona.feature.player.controls.PlayerSlider
+import com.lhacenmed.sona.feature.player.controls.PlayerTitleActions
+import com.lhacenmed.sona.feature.player.controls.PlayerTitleSection
 import com.lhacenmed.sona.feature.player.PlayerUiState
 import com.lhacenmed.sona.feature.player.PlayerViewModel
 import com.lhacenmed.sona.feature.player.R
-import com.lhacenmed.sona.feature.player.Thumbnail
+import com.lhacenmed.sona.feature.player.cover.Thumbnail
 import com.lhacenmed.sona.feature.player.background.PlayerColors
-import com.lhacenmed.sona.feature.player.favoriteIcon
-import com.lhacenmed.sona.feature.player.lyricsPane
-import com.lhacenmed.sona.feature.player.playPauseIcon
+import com.lhacenmed.sona.feature.player.controls.favoriteIcon
+import com.lhacenmed.sona.feature.player.lyrics.lyricsPane
+import com.lhacenmed.sona.feature.player.controls.playPauseIcon
 
 /** The sheet the default player is drawn on: the app theme's own surface, black under a black theme. */
 internal object DefaultPlayerColors {

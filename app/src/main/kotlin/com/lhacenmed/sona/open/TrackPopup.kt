@@ -63,7 +63,7 @@ import com.lhacenmed.sona.core.designsystem.player.PlayerElapsedTime
 import com.lhacenmed.sona.core.designsystem.player.PlayerEndTime
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.feature.playback.OutsideTrackPlayer
-import com.lhacenmed.sona.feature.player.StyledPlaybackSlider
+import com.lhacenmed.sona.feature.player.controls.StyledPlaybackSlider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject

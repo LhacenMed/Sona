@@ -17,7 +17,6 @@ import com.lhacenmed.sona.feature.download.settings.DownloadsSettingsScreen
 import com.lhacenmed.sona.feature.download.settings.GeneralDownloadSettingsScreen
 import com.lhacenmed.sona.feature.download.settings.NetworkSettingsScreen
 import com.lhacenmed.sona.feature.download.settings.SubtitleSettingsScreen
-import com.lhacenmed.sona.feature.settings.screen.LyricsAnimationScreen
 import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import com.lhacenmed.sona.feature.settings.screen.purposeRes
 import com.lhacenmed.sona.feature.settings.screen.titleRes
@@ -96,12 +95,10 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.tips_title, R.string.tips_summary),
     ) + section(
         R.string.lyrics_display_section,
-        row(R.string.lyrics_animation_style_title, R.string.lyrics_animation_style_summary, LyricsScreen),
         row(R.string.lyrics_click_change_title, screen = LyricsScreen),
-        row(R.string.lyrics_auto_scroll_title, screen = LyricsScreen),
         row(R.string.lyrics_blur_title, screen = LyricsScreen),
+        row(R.string.lyrics_staggered_scroll_title, R.string.lyrics_staggered_scroll_summary, LyricsScreen),
         row(R.string.lyrics_text_size_title, screen = LyricsScreen),
-        row(R.string.lyrics_line_spacing_title, screen = LyricsScreen),
         row(R.string.lyrics_show_player_controls_title, R.string.lyrics_show_player_controls_summary, LyricsScreen),
     ) + section(
         R.string.lyrics_romanization_section,
@@ -111,16 +108,9 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.romanize_chinese_title, R.string.romanize_chinese_summary, LyricsScreen),
         row(R.string.romanize_hindi_title, R.string.romanize_hindi_summary, LyricsScreen),
         row(R.string.romanize_other_languages_title, R.string.romanize_other_languages_summary, LyricsScreen),
-        row(R.string.lyrics_romanization_only_title, R.string.lyrics_romanization_only_summary, LyricsScreen),
     ) + section(
         R.string.lyrics_online_section,
         row(R.string.lyrics_find_missing_title, R.string.lyrics_find_missing_summary, LyricsScreen),
-    ) + section(
-        R.string.lyrics_animation_tuning_section,
-        row(R.string.lyrics_line_bounce_title, R.string.lyrics_line_bounce_summary, LyricsAnimationScreen),
-        row(R.string.lyrics_bounce_amplitude_title, screen = LyricsAnimationScreen),
-        row(R.string.lyrics_glow_intensity_title, screen = LyricsAnimationScreen),
-        row(R.string.lyrics_fill_smoothness_title, screen = LyricsAnimationScreen),
     )
 } + with(SettingsCategory.Playback) {
     section(

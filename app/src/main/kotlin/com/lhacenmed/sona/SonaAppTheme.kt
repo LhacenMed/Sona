@@ -26,7 +26,7 @@ import com.lhacenmed.sona.core.datastore.ThemeChoices
 import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.model.AppFont
 import com.lhacenmed.sona.feature.playback.PlaybackController
-import com.lhacenmed.sona.feature.player.swiper.CoverSlideDurationMillis
+import com.lhacenmed.sona.feature.player.cover.CoverSlideDurationMillis
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

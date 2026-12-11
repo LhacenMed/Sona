@@ -1,5 +1,6 @@
 package com.lhacenmed.sona
 
+import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +59,7 @@ class SonaPlayerOverlay @Inject constructor(
                 onGoToArtist = null,
                 onGoToPlayingFrom = null,
                 onOpenEqualizer = { navigator.go(EqualizerScreen) },
+                onOpenLyricsSettings = { navigator.go(LyricsScreen) },
                 onEditLyrics = null,
                 onSearchWeb = null,
                 trackOptionsSheet = { track, onDismissRequest -> VaultTrackOptionsSheet(track, onDismissRequest) },
@@ -78,6 +80,7 @@ class SonaPlayerOverlay @Inject constructor(
                     }
                 },
                 onOpenEqualizer = { navigator.go(EqualizerScreen) },
+                onOpenLyricsSettings = { navigator.go(LyricsScreen) },
                 // Over the lyrics sheet, which is still open on the way back, with the lyrics as saved.
                 onEditLyrics = { trackId -> navigator.go(LyricsEditorScreen(trackId)) },
                 // In the app's own browser, as its words: the search engine chosen for it.

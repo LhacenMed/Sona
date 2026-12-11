@@ -1,5 +1,20 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.feature.player.controls.rememberPlayerTitleActions
+import com.lhacenmed.sona.feature.player.lyrics.LocalLyricsWebSearch
+import com.lhacenmed.sona.feature.player.lyrics.Lyrics
+import com.lhacenmed.sona.feature.player.lyrics.LyricsMenuSheet
+import com.lhacenmed.sona.feature.player.lyrics.LyricsPreview
+import com.lhacenmed.sona.feature.player.lyrics.LyricsSheet
+import com.lhacenmed.sona.feature.player.lyrics.LyricsSheetTransition
+import com.lhacenmed.sona.feature.player.lyrics.LyricsViewModel
+import com.lhacenmed.sona.feature.player.lyrics.PlayerLyrics
+import com.lhacenmed.sona.feature.player.lyrics.rememberPlayerLyricsState
+import com.lhacenmed.sona.feature.player.lyrics.rememberTrackLyrics
+import com.lhacenmed.sona.feature.player.miniplayer.MiniPlayer
+import com.lhacenmed.sona.feature.player.miniplayer.MiniPlayerSeekBarState
+import com.lhacenmed.sona.feature.player.queue.Queue
+import com.lhacenmed.sona.feature.player.queue.SleepTimerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.only
@@ -75,6 +90,7 @@ internal fun BottomSheetPlayer(
     onGoToArtist: ((Long) -> Unit)?,
     onGoToPlayingFrom: ((PlaybackParent?) -> Unit)?,
     onOpenEqualizer: () -> Unit,
+    onOpenLyricsSettings: () -> Unit,
     onEditLyrics: ((trackId: Long) -> Unit)?,
     trackOptionsSheet: @Composable (track: Track, onDismissRequest: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -184,6 +200,8 @@ internal fun BottomSheetPlayer(
     // Read once for the player's every view of them - its line, the lyrics it opens, their menu - so the menu opens on
     // what is already read, at its full height, rather than growing as the rows that depend on them come in.
     val trackLyrics = track?.let { rememberTrackLyrics(it, duration, lyricsViewModel) }
+    // The lyrics take a moment to lay out: kept laid out while closed in the open player, so they open at once.
+    val keepsLyricsReady = state.isExpandedOrExpanding
 
     BottomSheet(
         state = state,
@@ -312,7 +330,7 @@ internal fun BottomSheetPlayer(
                 lyricsPreview = if (!appearance.showsLyricsPreview) null else { previewModifier ->
                     LyricsPreview(
                         lyrics = trackLyrics,
-                        positionMsProvider = viewModel::currentPositionMs,
+                        playhead = viewModel::playhead,
                         sliderPositionProvider = { sliderPosition },
                         lyricsSyncOffset = lyricsSyncOffset,
                         textColor = playerColors.content,
@@ -348,12 +366,13 @@ internal fun BottomSheetPlayer(
                 track = track,
                 lyrics = trackLyrics,
                 contentColor = playerColors.content,
-                positionMsProvider = viewModel::currentPositionMs,
+                playhead = viewModel::playhead,
                 sliderPositionProvider = { sliderPosition },
                 seekBarPositionMs = { sliderPosition ?: position },
                 lyricsSyncOffset = lyricsSyncOffset,
                 onSeek = viewModel::onSeek,
                 lyricsViewModel = lyricsViewModel,
+                keepsReady = keepsLyricsReady,
             )
         }
 
@@ -374,7 +393,7 @@ internal fun BottomSheetPlayer(
         )
 
         if (track != null && trackLyrics != null && !lyrics.opensInPlayer) {
-            LyricsSheetTransition(isOpen = lyrics.isOpen) {
+            LyricsSheetTransition(isOpen = lyrics.isOpen, keepsReady = keepsLyricsReady) { isShown ->
                 LyricsSheet(
                     track = track,
                     lyrics = trackLyrics,
@@ -390,6 +409,7 @@ internal fun BottomSheetPlayer(
                     onSliderValueChangeFinished = onSliderValueChangeFinished,
                     viewModel = viewModel,
                     lyricsViewModel = lyricsViewModel,
+                    isShown = isShown,
                 )
             }
         }
@@ -411,6 +431,7 @@ internal fun BottomSheetPlayer(
             onLyricsSyncOffsetChange = { viewModel.onLyricsOffsetChange(track.id, it) },
             showPlayerControls = lyrics.showsPlayerControls,
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
+            onOpenLyricsSettings = onOpenLyricsSettings,
             onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
             // Sent out to be translated only where its words may go online - as the web is searched for them.
             onTranslateLyrics = if (entries.any { it.text.isNotBlank() } && LocalLyricsWebSearch.current != null) ({ language -> lyricsViewModel.translateLyrics(track, entries, language) }) else null,

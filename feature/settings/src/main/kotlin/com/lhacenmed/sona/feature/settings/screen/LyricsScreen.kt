@@ -9,19 +9,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.lyrics.DictionaryState
-import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
-import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsDownload
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsDownloadItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSliderItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** How lyrics read, what they are romanized into, and whether missing ones are found online. Ported from ArchiveTune's `LyricsSettings`. */
@@ -30,13 +26,11 @@ data object LyricsScreen : Screen {
 
     @Composable
     override fun Content() {
-        val navigator = LocalNavigator.current
         val viewModel: LyricsSettingsViewModel = hiltViewModel()
         val lyricsClick by viewModel.lyricsClick.collectAsStateWithLifecycle()
-        val lyricsScroll by viewModel.lyricsScroll.collectAsStateWithLifecycle()
         val lyricsLineBlur by viewModel.lyricsLineBlur.collectAsStateWithLifecycle()
+        val staggeredLyricsScroll by viewModel.staggeredLyricsScroll.collectAsStateWithLifecycle()
         val lyricsTextSize by viewModel.lyricsTextSize.collectAsStateWithLifecycle()
-        val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsStateWithLifecycle()
         val showLyricsPlayerControls by viewModel.showLyricsPlayerControls.collectAsStateWithLifecycle()
         val romanizeArabic by viewModel.romanizeArabic.collectAsStateWithLifecycle()
         val japaneseDictionary by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
@@ -45,22 +39,12 @@ data object LyricsScreen : Screen {
         val romanizeChinese by viewModel.romanizeChinese.collectAsStateWithLifecycle()
         val romanizeHindi by viewModel.romanizeHindi.collectAsStateWithLifecycle()
         val romanizeOtherLanguages by viewModel.romanizeOtherLanguages.collectAsStateWithLifecycle()
-        val showsRomanizationOnly by viewModel.showsRomanizationOnly.collectAsStateWithLifecycle()
-        val romanizesAnyLanguage = romanizeArabic || (romanizeJapanese && japaneseDictionary == DictionaryState.Installed) ||
-            romanizeKorean || romanizeChinese || romanizeHindi || romanizeOtherLanguages
         val findMissingLyrics by viewModel.findMissingLyrics.collectAsStateWithLifecycle()
 
         val spFormat = stringResource(R.string.sp_format)
-        val lineSpacingFormat = stringResource(R.string.lyrics_line_spacing_format)
 
         SettingsList {
             SettingsSection(stringResource(R.string.lyrics_display_section)) {
-                SettingsNavigationItem(
-                    title = stringResource(R.string.lyrics_animation_style_title),
-                    icon = SonaIcons.Animation,
-                    summary = stringResource(R.string.lyrics_animation_style_summary),
-                    onClick = { navigator.go(LyricsAnimationScreen) },
-                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_click_change_title),
                     icon = SonaIcons.TouchApp,
@@ -69,18 +53,18 @@ data object LyricsScreen : Screen {
                     onCheckedChange = viewModel::setLyricsClick,
                 )
                 SettingsSwitchItem(
-                    title = stringResource(R.string.lyrics_auto_scroll_title),
-                    icon = SonaIcons.Sync,
-                    summary = stringResource(R.string.lyrics_auto_scroll_summary),
-                    checked = lyricsScroll,
-                    onCheckedChange = viewModel::setLyricsScroll,
-                )
-                SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_blur_title),
                     icon = SonaIcons.BlurOn,
                     summary = stringResource(R.string.lyrics_blur_summary),
                     checked = lyricsLineBlur,
                     onCheckedChange = viewModel::setLyricsLineBlur,
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.lyrics_staggered_scroll_title),
+                    icon = SonaIcons.Animation,
+                    summary = stringResource(R.string.lyrics_staggered_scroll_summary),
+                    checked = staggeredLyricsScroll,
+                    onCheckedChange = viewModel::setStaggeredLyricsScroll,
                 )
                 SettingsSliderItem(
                     title = stringResource(R.string.lyrics_text_size_title),
@@ -90,15 +74,6 @@ data object LyricsScreen : Screen {
                     valueRange = 16f..36f,
                     steps = 19,
                     formatValue = { spFormat.format(it.roundToInt()) },
-                )
-                SettingsSliderItem(
-                    title = stringResource(R.string.lyrics_line_spacing_title),
-                    icon = SonaIcons.FormatLineSpacing,
-                    value = lyricsLineSpacing,
-                    onValueChangeFinished = viewModel::setLyricsLineSpacing,
-                    valueRange = 1.0f..2.0f,
-                    steps = 19,
-                    formatValue = { String.format(Locale.getDefault(), lineSpacingFormat, it) },
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_show_player_controls_title),
@@ -160,16 +135,6 @@ data object LyricsScreen : Screen {
                     checked = romanizeOtherLanguages,
                     onCheckedChange = viewModel::setRomanizeOtherLanguages,
                 )
-                // Nothing is romanized for it to apply to while every language is off.
-                FoldingColumn(visible = romanizesAnyLanguage) {
-                    SettingsSwitchItem(
-                        title = stringResource(R.string.lyrics_romanization_only_title),
-                        icon = SonaIcons.Translate,
-                        summary = stringResource(R.string.lyrics_romanization_only_summary),
-                        checked = showsRomanizationOnly,
-                        onCheckedChange = viewModel::setShowsRomanizationOnly,
-                    )
-                }
             }
 
             SettingsSectionDivider()

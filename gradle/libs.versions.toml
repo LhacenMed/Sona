@@ -1,7 +1,7 @@
 [versions]
 agp = "9.1.0"
-kotlin = "2.2.10"
-ksp = "2.3.10"
+kotlin = "2.4.21"
+ksp = "2.3.14"
 coreKtx = "1.10.1"
 appcompat = "1.7.1"
 lifecycle = "2.8.7"
@@ -27,6 +27,11 @@ youtubedlAndroid = "0.18.1"
 newpipeExtractor = "v0.26.5"
 desugarJdkLibs = "2.1.5"
 palette = "1.0.0"
+# ArchiveTune's lyrics view - its own word sync, scroll and line animation - and the blur its sharing draws with.
+accompanistLyricsUi = "2.0.0-rc.4"
+accompanistLyricsCore = "0.5.1"
+haze = "2.1.0"
+material3Adaptive = "1.4.0-alpha03"
 materialKolor = "5.0.0-alpha07"
 hiltNavigationCompose = "1.2.0"
 material = "1.12.0"
@@ -43,6 +48,12 @@ playServicesAuth = "21.5.1"
 firebaseMessaging = "26.0.2"
 
 [libraries]
+accompanist-lyrics-ui = { group = "com.mocharealm.accompanist", name = "lyrics-ui", version.ref = "accompanistLyricsUi" }
+accompanist-lyrics-core = { group = "com.mocharealm.accompanist", name = "lyrics-core", version.ref = "accompanistLyricsCore" }
+haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
+haze-glass = { group = "dev.chrisbanes.haze", name = "haze-glass", version.ref = "haze" }
+androidx-compose-material3-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive", version.ref = "material3Adaptive" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }

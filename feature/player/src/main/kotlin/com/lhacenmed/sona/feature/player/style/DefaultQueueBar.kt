@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import com.lhacenmed.sona.feature.player.lyrics.Lyrics
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component.dialog
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -151,6 +152,7 @@ private fun Modifier.dialogSize(): Modifier = layout { measurable, constraints -
  * One choice in a dialog's list of them - a radio button and its label, over its [summary] where it says what the
  * label cannot, and [tag] at its end where it has one - Seal's Stable, Nightly - the whole row the target, its press reaching the dialog's edges as a list row's does while what it
  * holds stays in line with the rest. The rows go in a column marked `selectableGroup`, so they are read out as one set.
+ * One not [enabled] - not open to what was picked - is shown faded and cannot be chosen; its [summary] says why.
  */
 @Composable
 fun SonaDialogOption(
@@ -159,11 +161,13 @@ fun SonaDialogOption(
     onClick: () -> Unit,
     summary: String? = null,
     tag: String? = null,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
             .acrossDialog()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .alpha(if (enabled) 1f else DisabledOptionAlpha)
             .padding(horizontal = DialogPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -184,6 +188,9 @@ fun SonaDialogOption(
         }
     }
 }
+
+/** Material's faded content, for an option that cannot be chosen. */
+private const val DisabledOptionAlpha = 0.38f
 
 /**
  * A box a dialog's answer can be given with - "Don't ask again": a checkbox and its [label], the whole row the target, its

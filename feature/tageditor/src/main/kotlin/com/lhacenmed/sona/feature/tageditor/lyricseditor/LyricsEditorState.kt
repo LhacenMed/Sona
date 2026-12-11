@@ -138,7 +138,12 @@ class LyricsEditorState internal constructor(
 
     fun resetTime(lineId: Long) = update(lineId) { it.copy(timeMs = 0L) }
 
-    fun setText(lineId: Long, text: String) = update(lineId) { it.copy(text = text.trim()) }
+    /** Rewrites the line: its words' times are kept only while its words stay as they were. */
+    fun setText(lineId: Long, text: String) =
+        update(lineId) { line ->
+            val trimmed = text.trim()
+            if (trimmed == line.text) line else line.copy(text = trimmed, words = null, wordsEndOffsetMs = null)
+        }
 
     fun remove(lineId: Long) = edit(lines.filterNot { it.id == lineId })
 

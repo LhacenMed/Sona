@@ -76,8 +76,14 @@
     <string name="player_lyrics_search">بحث</string>
     <string name="player_lyrics_search_web">البحث في الويب</string>
     <string name="player_lyrics_web_query">كلمات %1$s</string>
-    <string name="player_lyrics_resume">استئناف</string>
-    <string name="player_max_selection_limit">يمكن تحديد %d سطر كحد أقصى</string>
+    <plurals name="player_share_as_image_limit">
+        <item quantity="zero">لعدد %d من الأسطر كحد أقصى</item>
+        <item quantity="one">لسطر واحد كحد أقصى</item>
+        <item quantity="two">لسطرين كحد أقصى</item>
+        <item quantity="few">لـ %d أسطر كحد أقصى</item>
+        <item quantity="many">لـ %d سطرًا كحد أقصى</item>
+        <item quantity="other">لـ %d سطر كحد أقصى</item>
+    </plurals>
     <string name="player_share_lyrics">مشاركة الكلمات</string>
     <string name="player_edit">تعديل الكلمات</string>
     <string name="player_remove_translation">إزالة الترجمة</string>
@@ -87,4 +93,35 @@
     <string name="player_lyrics_sync_offset_milliseconds">ميلي ثانية</string>
     <string name="player_lyrics_sync_offset_custom_range">من %1$d إلى %2$d ميلي ثانية</string>
     <string name="player_show_lyrics_player_controls">عرض أزرار التحكم في المشغّل</string>
+    <string name="player_lyrics_settings">إعدادات الكلمات</string>
+
+    <!-- Sharing lyrics: the selected lines, as text or as an image - ArchiveTune's. -->
+    <string name="player_lyrics_share_generating">جاري إنشاء الصورة</string>
+    <string name="player_share_as_image">المشاركة كصورة</string>
+    <string name="player_share_as_text">المشاركة كنص</string>
+    <string name="player_lyrics_share_adjust">ضبط</string>
+    <string name="player_lyrics_share_background_blur">ضبابية الخلفية</string>
+    <string name="player_lyrics_share_background_dim">تعتيم الخلفية</string>
+    <string name="player_lyrics_share_export_failed">فشل إنشاء الصورة: %1$s</string>
+    <string name="player_lyrics_share_layout">التخطيط</string>
+    <string name="player_lyrics_share_layout_portrait">عمودي</string>
+    <string name="player_lyrics_share_layout_square">مربع</string>
+    <string name="player_lyrics_share_layout_story">قصة</string>
+    <string name="player_lyrics_share_show_cover">إظهار غلاف الألبوم</string>
+    <string name="player_lyrics_share_show_cover_desc">تضمين الغلاف في ترويسة الصورة المصدرة.</string>
+    <string name="player_lyrics_share_style">النمط</string>
+    <string name="player_lyrics_share_style_album_tint">مسحة الألبوم</string>
+    <string name="player_lyrics_share_style_clear_glass">زجاج شفاف</string>
+    <string name="player_lyrics_share_style_deep_blur">ضبابية عميقة</string>
+    <string name="player_lyrics_share_style_frosted_dark">داكن متجمد</string>
+    <string name="player_lyrics_share_style_frosted_light">فاتح متجمد</string>
+    <string name="player_lyrics_share_style_vivid_glow">توهج حيوي</string>
+    <plurals name="player_lyrics_selected_lines">
+        <item quantity="zero">لا أسطر</item>
+        <item quantity="one">سطر واحد</item>
+        <item quantity="two">سطران</item>
+        <item quantity="few">%d أسطر</item>
+        <item quantity="many">%d سطرًا</item>
+        <item quantity="other">%d سطر</item>
+    </plurals>
 </resources>

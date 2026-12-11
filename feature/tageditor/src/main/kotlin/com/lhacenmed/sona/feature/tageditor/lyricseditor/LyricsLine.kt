@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.feature.tageditor.lyricseditor
 
+import kotlin.math.roundToLong
+import com.lhacenmed.sona.core.data.lyrics.LyricsEntry
 import androidx.compose.runtime.Immutable
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
 import com.lhacenmed.sona.feature.tageditor.lyrics.LyricsText
@@ -13,7 +15,18 @@ data class LyricsLine(
     val id: Long,
     val timeMs: Long,
     val text: String,
+    /**
+     * Its words, each with its own time, where the lyrics are timed word by word - [text], word by word. Null for a line
+     * timed as a whole. Their times are kept from the line's, so they move with it as it is retimed.
+     */
+    val words: List<LyricsWord>? = null,
+    /** Where its last word ends, from the line's time - where the lyrics say so, as a time after it. */
+    val wordsEndOffsetMs: Long? = null,
 )
+
+/** A word of a line timed word by word: how long after its line it is sung, and its text as the line spaces it. */
+@Immutable
+data class LyricsWord(val offsetMs: Long, val text: String)
 
 /** An LRC info tag - `[ar:Artist]`, `[offset:+120]` - which tells about the lyrics rather than being one of their lines. */
 private val InfoTag = Regex("""^\[[A-Za-z#]+:.*]$""")
@@ -24,7 +37,7 @@ private val InfoTag = Regex("""^\[[A-Za-z#]+:.*]$""")
  * it is sung in - as plain lyrics pasted in are, waiting to be timed. A blank line - where only music plays - is a line as
  * any other, but between timed ones, where it is only the file's spacing. Null where [raw] holds no lyrics.
  *
- * Lines are what the editor times, so lyrics timed word by word keep their lines' times and lose their words'.
+ * Lyrics timed word by word keep their words' times, each line with its own - see [LyricsLine.words].
  */
 internal fun lyricsLinesOf(raw: String, nextId: () -> Long): List<LyricsLine>? {
     // As a file holds them: TTML and QRC become LRC, and LRC and plain text stay as they are.
@@ -33,11 +46,23 @@ internal fun lyricsLinesOf(raw: String, nextId: () -> Long): List<LyricsLine>? {
     return lyrics.text.lines()
         .flatMap { line ->
             val trimmed = line.trim()
-            LyricsUtils.parseSyncedLine(trimmed)?.map { LyricsLine(nextId(), it.time, it.text) }
+            LyricsUtils.parseSyncedLine(trimmed)?.map { entry -> lyricsLineOf(nextId(), entry) }
                 ?: if ((trimmed.isEmpty() && !isPlain) || InfoTag.matches(trimmed)) emptyList() else listOf(LyricsLine(nextId(), 0L, trimmed))
         }
         .sortedBy { it.timeMs }
         .takeIf { it.isNotEmpty() }
+}
+
+/** [entry] as the editor's line [id], its words' times kept where they spell out its text. */
+private fun lyricsLineOf(id: Long, entry: LyricsEntry): LyricsLine {
+    val words = entry.words?.takeIf { words -> words.joinToString("") { it.text } == entry.text }
+    return LyricsLine(
+        id = id,
+        timeMs = entry.time,
+        text = entry.text,
+        words = words?.map { LyricsWord(offsetMs = (it.startTime * 1000).roundToLong() - entry.time, text = it.text) },
+        wordsEndOffsetMs = words?.last()?.endTime?.takeUnless(Double::isNaN)?.let { (it * 1000).roundToLong() - entry.time },
+    )
 }
 
 /**
@@ -48,12 +73,19 @@ internal fun lyricsLinesOf(raw: String, nextId: () -> Long): List<LyricsLine>? {
 internal fun lyricsTextOf(lines: List<LyricsLine>): String {
     val ordered = lines.sortedBy { it.timeMs }
     if (ordered.all { it.timeMs == 0L } && ordered.any { it.text.isNotBlank() }) return ordered.joinToString("\n") { it.text }
-    return ordered.joinToString("\n") { "[${lrcTimeOf(it.timeMs)}]${it.text}" }
+    return ordered.joinToString("\n") { "[${lrcTimeOf(it.timeMs)}]${it.timedText()}" }
+}
+
+/** The line's text, each of its words' times written before it - and where the last ends, after it - as LRC times words. */
+private fun LyricsLine.timedText(): String {
+    val words = words ?: return text
+    val end = wordsEndOffsetMs?.let { "<${lrcTimeOf(timeMs + it)}>" }.orEmpty()
+    return words.joinToString("") { "<${lrcTimeOf(timeMs + it.offsetMs)}>${it.text}" } + end
 }
 
 /** [timeMs] as LRC writes a time, to the millisecond - "01:02.345" - which every player reads. */
 private fun lrcTimeOf(timeMs: Long): String =
-    "%02d:%02d.%03d".format(Locale.ROOT, timeMs / 60_000, timeMs / 1_000 % 60, timeMs % 1_000)
+    timeMs.coerceAtLeast(0L).let { "%02d:%02d.%03d".format(Locale.ROOT, it / 60_000, it / 1_000 % 60, it % 1_000) }
 
 /**
  * The parts of a line's time the editor shows, takes typed in, and nudges each by its own step - as

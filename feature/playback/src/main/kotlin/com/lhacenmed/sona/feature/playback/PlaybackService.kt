@@ -92,6 +92,9 @@ class PlaybackService : MediaSessionService() {
     lateinit var repeatCounter: RepeatCounter
 
     @Inject
+    lateinit var playhead: PlaybackPlayhead
+
+    @Inject
     lateinit var shuffleSettings: ShuffleSettings
 
     @Inject
@@ -519,6 +522,7 @@ class PlaybackService : MediaSessionService() {
         resumePositionRecorder = ResumePositionRecorder(exoPlayer, resumePositions).also { it.attach() }
 
         forwardingPlayer = PlaybackForwardingPlayer(exoPlayer) { forwardingSettings }
+        playhead.attach(exoPlayer)
 
         mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setCallback(sessionCallback)
@@ -790,6 +794,7 @@ class PlaybackService : MediaSessionService() {
         crossfade.detach()
         playHistoryRecorder.detach()
         resumePositionRecorder.detach()
+        playhead.detach()
         serviceScope.cancel()
         mediaSession.release()
         // Before the player, while the audio session the effect is attached to still exists.

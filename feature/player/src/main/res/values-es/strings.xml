@@ -60,8 +60,10 @@
     <string name="player_lyrics_search">Buscar</string>
     <string name="player_lyrics_search_web">Buscar en la web</string>
     <string name="player_lyrics_web_query">%1$s letra</string>
-    <string name="player_lyrics_resume">Reanudar</string>
-    <string name="player_max_selection_limit">Se pueden seleccionar hasta %d líneas</string>
+    <plurals name="player_share_as_image_limit">
+        <item quantity="one">Para hasta %d línea</item>
+        <item quantity="other">Para hasta %d líneas</item>
+    </plurals>
     <string name="player_share_lyrics">Compartir letra</string>
     <string name="player_edit">Editar letra</string>
     <string name="player_remove_translation">Quitar traducción</string>
@@ -71,4 +73,32 @@
     <string name="player_lyrics_sync_offset_milliseconds">Milisegundos</string>
     <string name="player_lyrics_sync_offset_custom_range">De %1$d a %2$d ms</string>
     <string name="player_show_lyrics_player_controls">Mostrar los controles del reproductor</string>
+    <string name="player_lyrics_settings">Ajustes de letra</string>
+
+    <!-- Sharing lyrics: the selected lines, as text or as an image - ArchiveTune's. -->
+    <string name="player_lyrics_share_generating">Generando imagen</string>
+    <string name="player_share_as_image">Compartir como imagen</string>
+    <string name="player_share_as_text">Compartir como texto</string>
+    <string name="player_lyrics_share_adjust">Ajustar</string>
+    <string name="player_lyrics_share_background_blur">Fondo borroso</string>
+    <string name="player_lyrics_share_background_dim">Fondo tenue</string>
+    <string name="player_lyrics_share_export_failed">Error al crear la imagen: %1$s</string>
+    <string name="player_lyrics_share_layout">Disposición</string>
+    <string name="player_lyrics_share_layout_portrait">Retrato</string>
+    <string name="player_lyrics_share_layout_square">Cuadrado</string>
+    <string name="player_lyrics_share_layout_story">Historia</string>
+    <string name="player_lyrics_share_show_cover">Mostrar portada del álbum</string>
+    <string name="player_lyrics_share_show_cover_desc">Incluye la imagen en el encabezado de la imagen exportada.</string>
+    <string name="player_lyrics_share_style">Estilo</string>
+    <string name="player_lyrics_share_style_album_tint">Tono del álbum</string>
+    <string name="player_lyrics_share_style_clear_glass">Cristal transparente</string>
+    <string name="player_lyrics_share_style_deep_blur">Desenfoque profundo</string>
+    <string name="player_lyrics_share_style_frosted_dark">Mate oscuro</string>
+    <string name="player_lyrics_share_style_frosted_light">Luz esmerilada</string>
+    <string name="player_lyrics_share_style_vivid_glow">Brillo intenso</string>
+    <plurals name="player_lyrics_selected_lines">
+        <item quantity="one">%d línea</item>
+        <item quantity="many">%d líneas</item>
+        <item quantity="other">%d líneas</item>
+    </plurals>
 </resources>

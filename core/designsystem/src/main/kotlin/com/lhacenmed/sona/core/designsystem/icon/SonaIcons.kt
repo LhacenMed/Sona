@@ -142,6 +142,7 @@ object SonaIcons {
     val GridLayout: ImageVector by icon { Glyphs.GridView }
     val Group: ImageVector by icon { Glyphs.Group }
     val Help: ImageVector by icon { MirroredGlyphs.HelpOutline }
+    val HideImage: ImageVector by icon { Glyphs.HideImage }
     val HighQuality: ImageVector by icon { Glyphs.HighQuality }
     val History: ImageVector by icon { Glyphs.History }
     val HistoryToggleOff: ImageVector by icon { Glyphs.HistoryToggleOff }

@@ -32,6 +32,7 @@ object LyricsUtils {
     val TIME_REGEX = Regex("""\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\]""")
     private val WHITESPACE_REGEX = "\\s+".toRegex()
     private val ENHANCED_LRC_WORD_TIME_REGEX = Regex("""<\d{1,3}:\d{2}(?:[.:]\d{2,3})?>""")
+    private val ENHANCED_LRC_WORD_REGEX = Regex("""<(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?>([^<]*)""")
     private val INLINE_MILLISECONDS_TIME_REGEX = Regex("""<\d{1,8}(?:,\d{1,8})?>""")
     private val YRC_LINE_REGEX = Regex("""\[(\d{1,8}),\d{1,8}\](.*)""")
     private val YRC_WORD_TIME_REGEX = Regex("""\(\d{1,8},\d{1,8}(?:,\d{1,8})?\)""")
@@ -446,8 +447,24 @@ object LyricsUtils {
                 result.addAll(entries)
             }
         }
-        return result.distinctBy { it.time }.sorted()
+        return result.distinctBy { it.time }.sorted().withLastWordsClosed()
     }
+
+    /**
+     * Each line's last word, where no time closes it, held until the next line - but no longer than
+     * [OPEN_WORD_MAX_SECONDS], so it is not filled slowly across a break.
+     */
+    private fun List<LyricsEntry>.withLastWordsClosed(): List<LyricsEntry> =
+        mapIndexed { index, entry ->
+            val words = entry.words ?: return@mapIndexed entry
+            val last = words.last()
+            if (!last.endTime.isNaN()) return@mapIndexed entry
+            val nextLineSeconds = getOrNull(index + 1)?.time?.div(1000.0) ?: Double.MAX_VALUE
+            val end = minOf(nextLineSeconds, last.startTime + OPEN_WORD_MAX_SECONDS).coerceAtLeast(last.startTime)
+            entry.copy(words = words.dropLast(1) + last.copy(endTime = end))
+        }
+
+    private const val OPEN_WORD_MAX_SECONDS = 1.0
 
     fun normalizeLyricsText(lyrics: String): String {
         val raw =
@@ -611,22 +628,48 @@ object LyricsUtils {
         }
         val matchResult = LINE_REGEX.matchEntire(line.trim()) ?: return null
         val times = matchResult.groupValues[1]
-        val text = cleanInlineWordTimingText(matchResult.groupValues[3])
-        val timeMatchResults = TIME_REGEX.findAll(times)
+        val rawText = matchResult.groupValues[3]
+        val text = cleanInlineWordTimingText(rawText)
+        val lineTimes =
+            TIME_REGEX.findAll(times).map { lrcTimeMs(it.groupValues[1], it.groupValues[2], it.groupValues[3]) }.toList()
+        val words = parseEnhancedLrcWords(rawText)
 
-        return timeMatchResults
-            .map { timeMatchResult ->
-                val min = timeMatchResult.groupValues[1].toLong()
-                val sec = timeMatchResult.groupValues[2].toLong()
-                val milString = timeMatchResult.groupValues[3]
-                var mil = milString.toLongOrNull() ?: 0L
-                when (milString.length) {
-                    1 -> mil *= 100
-                    2 -> mil *= 10
-                }
-                val time = min * DateUtils.MINUTE_IN_MILLIS + sec * DateUtils.SECOND_IN_MILLIS + mil
-                LyricsEntry(time, text)
+        // A line sung more than once carries its words' times for the first; the others are moved along with it.
+        return lineTimes.map { time ->
+            val shiftSeconds = (time - lineTimes.first()) / 1000.0
+            LyricsEntry(
+                time,
+                text,
+                words = words?.map { it.copy(startTime = it.startTime + shiftSeconds, endTime = it.endTime + shiftSeconds) },
+            )
+        }
+    }
+
+    private fun lrcTimeMs(minutes: String, seconds: String, fraction: String): Long {
+        var mil = fraction.toLongOrNull() ?: 0L
+        when (fraction.length) {
+            1 -> mil *= 100
+            2 -> mil *= 10
+        }
+        return minutes.toLong() * DateUtils.MINUTE_IN_MILLIS + seconds.toLong() * DateUtils.SECOND_IN_MILLIS + mil
+    }
+
+    /**
+     * The words of an enhanced LRC line - `<00:06.44>All <00:06.84>my` - each sung until the next one's time. The last,
+     * where no closing time follows it, is left open (NaN) for [parseLyrics] to close at the next line.
+     */
+    private fun parseEnhancedLrcWords(text: String): List<WordTimestamp>? {
+        val marks =
+            ENHANCED_LRC_WORD_REGEX.findAll(text).map { match ->
+                val (minutes, seconds, fraction, word) = match.destructured
+                lrcTimeMs(minutes, seconds, fraction) / 1000.0 to word.replace(WHITESPACE_REGEX, " ").trimStart()
             }.toList()
+        return marks
+            .mapIndexedNotNull { index, (start, word) ->
+                if (word.isBlank()) return@mapIndexedNotNull null
+                WordTimestamp(text = word, startTime = start, endTime = marks.getOrNull(index + 1)?.first ?: Double.NaN)
+            }.takeIf { it.isNotEmpty() }
+            ?.let { words -> words.dropLast(1) + words.last().let { it.copy(text = it.text.trimEnd()) } }
     }
 
     private fun parseMillisecondsSyncedLine(line: String): List<LyricsEntry>? {

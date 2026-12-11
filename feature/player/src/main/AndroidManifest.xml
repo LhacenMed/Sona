@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Hands a lyrics image to the app it is shared with, before Android 10 - see ComposeToImage.saveBitmapAsFile. -->
+        <provider
+            android:name=".lyrics.share.LyricsImageFileProvider"
+            android:authorities="${applicationId}.lyricsimages"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/lyrics_image_paths" />
+        </provider>
+    </application>
+
+</manifest>
