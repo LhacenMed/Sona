@@ -1,10 +1,12 @@
 name: Translations
 
 # Brings the translations made on Codeberg Translate (Weblate) into the
-# repository, for review: Weblate's copy of the repository is fetched, read-only
-# and without credentials, and when it holds commits dev does not, they are put
-# on the translations branch with a pull request into dev. Nothing on Weblate's
-# side can write to this repository.
+# repository, for review. Weblate pushes its commits to LhacenMed/Sona-translations,
+# the one repository its SSH key may write to; that copy is fetched, read-only,
+# and when it holds commits dev does not, they are put on the translations branch
+# with a pull request into dev. Nothing on Weblate's side can write to this
+# repository. (Weblate's own git export now needs a signed-in user, so it is not
+# read directly.)
 #
 # Weblate commits what translators save once it is a day old (or when a
 # maintainer commits it from the project's Repository maintenance page), so a
@@ -25,7 +27,7 @@ permissions:
   pull-requests: write
 
 env:
-  WEBLATE_REPOSITORY: https://translate.codeberg.org/git/sona/app/
+  WEBLATE_REPOSITORY: https://github.com/LhacenMed/Sona-translations.git
   BRANCH: translations
 
 jobs:
@@ -52,8 +54,8 @@ jobs:
             echo "Nothing translated that dev does not have."
             exit 0
           fi
-          # Weblate rebases its commits onto dev as dev moves, so the branch is
-          # replaced rather than added to.
+          # Weblate merges dev into its copy as dev moves; the branch is replaced
+          # by that copy rather than added to.
           git push --force origin "refs/weblate/dev:refs/heads/$BRANCH"
 
       - name: Open the pull request
