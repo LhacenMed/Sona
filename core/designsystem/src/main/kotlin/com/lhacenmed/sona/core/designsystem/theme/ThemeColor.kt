@@ -3,7 +3,11 @@ package com.lhacenmed.sona.core.designsystem.theme
 import android.graphics.Bitmap
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.palette.graphics.Palette
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.scale
+import com.materialkolor.quantize.QuantizerCelebi
+import com.materialkolor.score.Score
+import kotlin.math.roundToInt
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemeSeedPalette
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
@@ -17,27 +21,26 @@ val DefaultThemeColor = Color(0xFFED5564)
 
 private fun Int.toComposeColor(): Color = Color(this.toLong() and 0xFFFFFFFFL)
 
+/** The longest side a cover is read at for its colour: plenty to tell its colours apart, and quick to read. */
+private const val SeedSampleSize = 128
+
+/** How many colours a cover is first narrowed to, before they are weighed against each other. */
+private const val SeedQuantizeColors = 128
+
 /**
- * Extracts a single representative seed color from this bitmap using Android's Palette API.
+ * The colour that stands for this bitmap - a cover, as a theme is grown from it - the way Android picks a wallpaper's:
+ * its pixels narrowed to their main colours, each weighed by how much of the image its hue fills and by how colourful it
+ * is, so the colour that makes up the cover wins over a small vivid one - the green ground of a cover, not the red of
+ * one detail. Greys and colours filling almost none of it are passed over; with nothing else, [DefaultThemeColor].
  *
- * Swatch priority: vibrant -> dominant -> muted -> light-vibrant -> dark-vibrant -> light-muted
- * -> dark-muted, falling back to [DefaultThemeColor] if every swatch is null.
- *
- * The bitmap must be a software (non-hardware) bitmap so Palette can read raw pixels.
+ * The bitmap must be a software (non-hardware) bitmap so its pixels can be read.
  */
 fun Bitmap.extractThemeColor(): Color {
-    val palette = Palette.from(this).maximumColorCount(16).generate()
-
-    val swatch =
-        palette.vibrantSwatch
-            ?: palette.dominantSwatch
-            ?: palette.mutedSwatch
-            ?: palette.lightVibrantSwatch
-            ?: palette.darkVibrantSwatch
-            ?: palette.lightMutedSwatch
-            ?: palette.darkMutedSwatch
-
-    return swatch?.rgb?.toComposeColor() ?: DefaultThemeColor
+    val scale = SeedSampleSize.toFloat() / maxOf(width, height)
+    val sample = if (scale < 1f) this.scale((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1)) else this
+    val pixels = IntArray(sample.width * sample.height).also { sample.getPixels(it, 0, sample.width, 0, 0, sample.width, sample.height) }
+    val populations = QuantizerCelebi.quantize(pixels, SeedQuantizeColors)
+    return Score.score(populations, desired = 1, fallbackColorArgb = DefaultThemeColor.toArgb(), filter = true).first().toComposeColor()
 }
 
 /**
