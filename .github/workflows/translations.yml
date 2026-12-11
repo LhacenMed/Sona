@@ -1,10 +1,14 @@
 name: Translations
 
 # Brings the translations made on Codeberg Translate (Weblate) into the
-# repository, for review: Weblate's copy of the repository is fetched, read-only
-# and without credentials, and when it holds commits dev does not, they are put
-# on the translations branch with a pull request into dev. Nothing on Weblate's
-# side can write to this repository.
+# repository, for review: Weblate's copy of the repository is fetched, read-only,
+# and when it holds commits dev does not, they are put on the translations branch
+# with a pull request into dev. Nothing on Weblate's side can write to this
+# repository.
+#
+# Codeberg Translate lets only signed-in users read its repositories, so the
+# fetch signs in as WEBLATE_USER with the API key in the WEBLATE_TOKEN secret -
+# the key from the user's profile on translate.codeberg.org, under API access.
 #
 # Weblate commits what translators save once it is a day old (or when a
 # maintainer commits it from the project's Repository maintenance page), so a
@@ -27,6 +31,7 @@ permissions:
 env:
   WEBLATE_REPOSITORY: https://translate.codeberg.org/git/sona/app/
   BRANCH: translations
+  WEBLATE_USER: LhacenMed
 
 jobs:
   sync:
@@ -41,7 +46,18 @@ jobs:
           fetch-depth: 0
 
       - name: Fetch Weblate's copy
-        run: git fetch --no-tags "$WEBLATE_REPOSITORY" "+dev:refs/weblate/dev"
+        env:
+          WEBLATE_TOKEN: ${{ secrets.WEBLATE_TOKEN }}
+        run: |
+          if [[ -z "$WEBLATE_TOKEN" ]]; then
+            echo "::error title=No Weblate key::Add the WEBLATE_TOKEN secret: the API key from translate.codeberg.org, Your profile, API access."
+            exit 1
+          fi
+          # A header rather than the URL, so the key never shows in git's messages.
+          auth="$(printf '%s:%s' "$WEBLATE_USER" "$WEBLATE_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=Authorization: Basic $auth" \
+            fetch --no-tags "$WEBLATE_REPOSITORY" "+dev:refs/weblate/dev"
 
       - name: Update the translations branch
         id: branch
