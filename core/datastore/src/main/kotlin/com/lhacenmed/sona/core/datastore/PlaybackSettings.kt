@@ -243,14 +243,14 @@ class PlaybackSettings @Inject constructor(
     }
 
     /** Decibels added to every levelled song, for those whose tags leave them quieter than wanted. */
-    val volumeLevellingPreAmp: Setting<Int> = cache.setting { (it[VOLUME_LEVELLING_PRE_AMP] ?: 0).coerceIn(PRE_AMP_RANGE) }
+    val volumeLevellingPreAmp: Setting<Int> = cache.setting { (it[VOLUME_LEVELLING_PRE_AMP] ?: DEFAULT_PRE_AMP).coerceIn(PRE_AMP_RANGE) }
 
     suspend fun setVolumeLevellingPreAmp(decibels: Int) {
         dataStore.edit { it[VOLUME_LEVELLING_PRE_AMP] = decibels.coerceIn(PRE_AMP_RANGE) }
     }
 
     /** How many seconds one song fades into the next as it ends by itself - none, it simply follows. */
-    val crossfadeSeconds: Setting<Int> = cache.setting { (it[CROSSFADE_SECONDS] ?: 0).coerceIn(CROSSFADE_RANGE) }
+    val crossfadeSeconds: Setting<Int> = cache.setting { (it[CROSSFADE_SECONDS] ?: DEFAULT_CROSSFADE_SECONDS).coerceIn(CROSSFADE_RANGE) }
 
     suspend fun setCrossfadeSeconds(seconds: Int) {
         dataStore.edit { it[CROSSFADE_SECONDS] = seconds.coerceIn(CROSSFADE_RANGE) }
@@ -273,6 +273,8 @@ class PlaybackSettings @Inject constructor(
     companion object {
         val PRE_AMP_RANGE = -15..15
         val CROSSFADE_RANGE = 0..12
+        const val DEFAULT_PRE_AMP = 0
+        const val DEFAULT_CROSSFADE_SECONDS = 0
     }
 }
 

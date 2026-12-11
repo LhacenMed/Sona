@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.search
 
+import com.lhacenmed.sona.feature.settings.appearance.CustomBackgroundScreen
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import androidx.annotation.StringRes
 import com.lhacenmed.sona.core.common.permission.AppPermission
@@ -74,6 +75,11 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.lyrics_preview_title, R.string.lyrics_preview_summary),
         row(R.string.hide_player_thumbnail_title, R.string.hide_player_thumbnail_summary),
         row(R.string.lyrics_title, R.string.lyrics_summary),
+    ) + section(
+        R.string.custom_background_adjustments,
+        row(R.string.custom_background_blur, screen = CustomBackgroundScreen),
+        row(R.string.custom_background_contrast, screen = CustomBackgroundScreen),
+        row(R.string.custom_background_brightness, screen = CustomBackgroundScreen),
     ) + section(
         R.string.appearance_video_player_section,
         row(R.string.video_keep_aspect_title, R.string.video_keep_aspect_summary),

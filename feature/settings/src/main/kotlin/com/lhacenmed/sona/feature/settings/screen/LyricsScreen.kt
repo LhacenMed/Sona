@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.screen
 
+import com.lhacenmed.sona.core.datastore.LyricsSettings
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -73,6 +74,7 @@ data object LyricsScreen : Screen {
                     onValueChangeFinished = viewModel::setLyricsTextSize,
                     valueRange = 16f..36f,
                     steps = 19,
+                    defaultValue = LyricsSettings.DEFAULT_LYRICS_TEXT_SIZE,
                     formatValue = { spFormat.format(it.roundToInt()) },
                 )
                 SettingsSwitchItem(

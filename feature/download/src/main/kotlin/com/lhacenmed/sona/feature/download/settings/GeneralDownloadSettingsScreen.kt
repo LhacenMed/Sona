@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.download.settings
 
+import com.lhacenmed.sona.core.model.DownloaderPreferences
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -101,6 +102,7 @@ data object GeneralDownloadSettingsScreen : Screen {
                     formatValue = { it.roundToInt().toString() },
                     icon = SonaIcons.Downloading,
                     steps = MaxDownloadsAtOnce - 2,
+                    defaultValue = DownloaderPreferences().downloadsAtOnce.toFloat(),
                 )
             }
 

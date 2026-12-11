@@ -54,9 +54,9 @@ class PlayerStyleSettings @Inject constructor(
             swipeToChangeTrack = preferences[SWIPE_TO_CHANGE_TRACK] ?: true,
             customBackground = CustomBackground(
                 imageUri = preferences[CUSTOM_BACKGROUND_IMAGE_URI],
-                blur = (preferences[CUSTOM_BACKGROUND_BLUR] ?: 0f).coerceIn(CustomBackground.BLUR_RANGE),
-                contrast = (preferences[CUSTOM_BACKGROUND_CONTRAST] ?: 1f).coerceIn(CustomBackground.TONE_RANGE),
-                brightness = (preferences[CUSTOM_BACKGROUND_BRIGHTNESS] ?: 1f).coerceIn(CustomBackground.TONE_RANGE),
+                blur = (preferences[CUSTOM_BACKGROUND_BLUR] ?: CustomBackground.DEFAULT_BLUR).coerceIn(CustomBackground.BLUR_RANGE),
+                contrast = (preferences[CUSTOM_BACKGROUND_CONTRAST] ?: CustomBackground.DEFAULT_TONE).coerceIn(CustomBackground.TONE_RANGE),
+                brightness = (preferences[CUSTOM_BACKGROUND_BRIGHTNESS] ?: CustomBackground.DEFAULT_TONE).coerceIn(CustomBackground.TONE_RANGE),
             ),
         )
     }
@@ -130,5 +130,9 @@ data class CustomBackground(
     companion object {
         val BLUR_RANGE = 0f..50f
         val TONE_RANGE = 0.5f..2f
+        const val DEFAULT_BLUR = 0f
+
+        /** The image's own contrast and brightness. */
+        const val DEFAULT_TONE = 1f
     }
 }

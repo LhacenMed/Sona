@@ -2,6 +2,14 @@
 
 package com.lhacenmed.sona.core.designsystem.component.settings
 
+import kotlin.math.abs
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
@@ -573,7 +581,11 @@ fun SettingsSliderItem(
  * under them across the row - all within the edges every row's content keeps, the title where every row's is.
  *
  * The slider follows the finger on its own and hands over [onValueChangeFinished] only once it is let
- * go, so dragging it writes the setting once rather than on every frame of the drag.
+ * go, so dragging it writes the setting once rather than on every frame of the drag - [onValueChange], where given,
+ * hears every frame, for what previews it.
+ *
+ * With a [defaultValue], the value comes home easily: dragged across it the slider settles there with a tick, as on a
+ * detent, and while it is elsewhere a reset button beside the value brings it back in one tap.
  */
 @Composable
 fun SettingsSliderItem(
@@ -586,15 +598,27 @@ fun SettingsSliderItem(
     icon: ImageVector? = null,
     steps: Int = 0,
     enabled: Boolean = true,
+    defaultValue: Float? = null,
+    onValueChange: ((Float) -> Unit)? = null,
 ) {
     var draggedValue by remember(value) { mutableFloatStateOf(value) }
+    val haptics = LocalHapticFeedback.current
+    val detentWidth = (valueRange.endInclusive - valueRange.start) * DefaultDetentFraction
+    val drag: (Float) -> Unit = { raw ->
+        // A stepped slider stops on its default anyway; a continuous one is drawn to it within the detent.
+        val next = if (defaultValue != null && steps == 0 && abs(raw - defaultValue) <= detentWidth) defaultValue else raw
+        if (next == defaultValue && draggedValue != defaultValue) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        draggedValue = next
+        onValueChange?.invoke(next)
+    }
     Column(
         modifier = modifier
             .settingsScrollTarget(title)
             .fillMaxWidth()
             .padding(horizontal = SliderRowPadding, vertical = SliderRowVerticalPadding),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = LeadingSize)) {
+        // Room for the reset button from the first, so the slider does not shift as it comes and goes.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = if (defaultValue != null) ResetButtonSize else LeadingSize)) {
             if (icon != null) {
                 CompositionLocalProvider(LocalContentColor provides if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else settingsDisabledColor()) {
                     SettingsLeadingIcon(rememberVectorPainter(icon))
@@ -613,10 +637,26 @@ fun SettingsSliderItem(
                 color = if (enabled) MaterialTheme.colorScheme.primary else settingsDisabledColor(),
                 modifier = Modifier.padding(start = SliderRowPadding),
             )
+            if (defaultValue != null) {
+                AnimatedVisibility(
+                    visible = enabled && draggedValue != defaultValue,
+                    enter = fadeIn() + expandHorizontally(),
+                    exit = fadeOut() + shrinkHorizontally(),
+                ) {
+                    SonaIconButton(
+                        onClick = {
+                            drag(defaultValue)
+                            onValueChangeFinished(defaultValue)
+                        },
+                        icon = SonaIcons.RestartAlt,
+                        contentDescription = stringResource(R.string.dialog_reset),
+                    )
+                }
+            }
         }
         Slider(
             value = draggedValue,
-            onValueChange = { draggedValue = it },
+            onValueChange = drag,
             onValueChangeFinished = { onValueChangeFinished(draggedValue) },
             valueRange = valueRange,
             steps = steps,
@@ -628,6 +668,12 @@ fun SettingsSliderItem(
 
 /** How far a slider row's content stands in from its edges, and from its icon: a list row's, so it lines up with the rest. */
 private val SliderRowPadding = 16.dp
+
+/** How near its default, as a share of its range, a continuous slider is drawn to it. */
+private const val DefaultDetentFraction = 0.03f
+
+/** A slider row's reset button: an icon button's touch target. */
+private val ResetButtonSize = 48.dp
 
 /** The room above and below a slider row's content. */
 private val SliderRowVerticalPadding = 12.dp

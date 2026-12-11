@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.appearance
 
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSliderItem
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,9 +63,6 @@ import com.lhacenmed.sona.feature.player.background.customBackgroundScrim
 import com.lhacenmed.sona.feature.settings.R
 import kotlin.math.roundToInt
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-
-private const val DefaultBlur = 0f
-private const val DefaultTone = 1f
 
 /** From this width the previews stand beside the adjustments rather than above them. */
 private val ExpandedContentBreakpoint = 840.dp
@@ -109,13 +105,13 @@ data object CustomBackgroundScreen : Screen {
                 onBlurChange = { blur = it },
                 onContrastChange = { contrast = it },
                 onBrightnessChange = { brightness = it },
-                onBlurChangeFinished = { viewModel.setCustomBackgroundBlur(blur) },
-                onContrastChangeFinished = { viewModel.setCustomBackgroundContrast(contrast) },
-                onBrightnessChangeFinished = { viewModel.setCustomBackgroundBrightness(brightness) },
+                onBlurChangeFinished = viewModel::setCustomBackgroundBlur,
+                onContrastChangeFinished = viewModel::setCustomBackgroundContrast,
+                onBrightnessChangeFinished = viewModel::setCustomBackgroundBrightness,
                 onReset = {
-                    viewModel.setCustomBackgroundBlur(DefaultBlur)
-                    viewModel.setCustomBackgroundContrast(DefaultTone)
-                    viewModel.setCustomBackgroundBrightness(DefaultTone)
+                    viewModel.setCustomBackgroundBlur(CustomBackground.DEFAULT_BLUR)
+                    viewModel.setCustomBackgroundContrast(CustomBackground.DEFAULT_TONE)
+                    viewModel.setCustomBackgroundBrightness(CustomBackground.DEFAULT_TONE)
                 },
             )
             FilledTonalButton(onClick = navigator::back, shapes = buttonPressShapes(), modifier = Modifier.fillMaxWidth()) {
@@ -296,11 +292,15 @@ private fun AdjustmentSection(
     onBlurChange: (Float) -> Unit,
     onContrastChange: (Float) -> Unit,
     onBrightnessChange: (Float) -> Unit,
-    onBlurChangeFinished: () -> Unit,
-    onContrastChangeFinished: () -> Unit,
-    onBrightnessChangeFinished: () -> Unit,
+    onBlurChangeFinished: (Float) -> Unit,
+    onContrastChangeFinished: (Float) -> Unit,
+    onBrightnessChangeFinished: (Float) -> Unit,
     onReset: () -> Unit,
 ) {
+    val blurUnit = stringResource(R.string.custom_background_blur_value)
+    val scaleUnit = stringResource(R.string.custom_background_scale_value)
+    val blurFormat = { value: Float -> blurUnit.format(value.roundToInt()) }
+    val scaleFormat = { value: Float -> scaleUnit.format((value * 100f).roundToInt()) }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.custom_background_adjustments),
@@ -318,65 +318,43 @@ private fun AdjustmentSection(
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
-            AdjustmentSlider(
-                label = stringResource(R.string.custom_background_blur),
-                valueLabel = stringResource(R.string.custom_background_blur_value, blur.roundToInt()),
+            SettingsSliderItem(
+                title = stringResource(R.string.custom_background_blur),
                 value = blur,
-                valueRange = CustomBackground.BLUR_RANGE,
                 onValueChange = onBlurChange,
                 onValueChangeFinished = onBlurChangeFinished,
+                valueRange = CustomBackground.BLUR_RANGE,
+                formatValue = blurFormat,
+                defaultValue = CustomBackground.DEFAULT_BLUR,
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)
-            AdjustmentSlider(
-                label = stringResource(R.string.custom_background_contrast),
-                valueLabel = stringResource(R.string.custom_background_scale_value, (contrast * 100f).roundToInt()),
+            SettingsSliderItem(
+                title = stringResource(R.string.custom_background_contrast),
                 value = contrast,
-                valueRange = CustomBackground.TONE_RANGE,
                 onValueChange = onContrastChange,
                 onValueChangeFinished = onContrastChangeFinished,
+                valueRange = CustomBackground.TONE_RANGE,
+                formatValue = scaleFormat,
+                defaultValue = CustomBackground.DEFAULT_TONE,
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)
-            AdjustmentSlider(
-                label = stringResource(R.string.custom_background_brightness),
-                valueLabel = stringResource(R.string.custom_background_scale_value, (brightness * 100f).roundToInt()),
+            SettingsSliderItem(
+                title = stringResource(R.string.custom_background_brightness),
                 value = brightness,
-                valueRange = CustomBackground.TONE_RANGE,
                 onValueChange = onBrightnessChange,
                 onValueChangeFinished = onBrightnessChangeFinished,
+                valueRange = CustomBackground.TONE_RANGE,
+                formatValue = scaleFormat,
+                defaultValue = CustomBackground.DEFAULT_TONE,
             )
         }
         OutlinedButton(
             onClick = onReset,
-            enabled = blur != DefaultBlur || contrast != DefaultTone || brightness != DefaultTone,
+            enabled = blur != CustomBackground.DEFAULT_BLUR || contrast != CustomBackground.DEFAULT_TONE || brightness != CustomBackground.DEFAULT_TONE,
             shapes = buttonPressShapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(DesignR.string.dialog_reset))
         }
-    }
-}
-
-@Composable
-private fun AdjustmentSlider(
-    label: String,
-    valueLabel: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(text = label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            Text(text = valueLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = valueRange,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        )
     }
 }

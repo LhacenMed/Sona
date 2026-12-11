@@ -50,7 +50,7 @@ class LyricsSettings @Inject constructor(
     suspend fun setLyricsClick(enabled: Boolean) = set(LYRICS_CLICK, enabled)
 
     /** In sp. */
-    val lyricsTextSize: Setting<Float> = cache.setting { it[LYRICS_TEXT_SIZE] ?: 26f }
+    val lyricsTextSize: Setting<Float> = cache.setting { it[LYRICS_TEXT_SIZE] ?: DEFAULT_LYRICS_TEXT_SIZE }
 
     suspend fun setLyricsTextSize(size: Float) = set(LYRICS_TEXT_SIZE, size)
 
@@ -105,4 +105,8 @@ class LyricsSettings @Inject constructor(
     val lyricsEditorFollowsPlayback: Setting<Boolean> = cache.setting { it[LYRICS_EDITOR_FOLLOWS_PLAYBACK] ?: true }
 
     suspend fun setLyricsEditorFollowsPlayback(enabled: Boolean) = set(LYRICS_EDITOR_FOLLOWS_PLAYBACK, enabled)
+
+    companion object {
+        const val DEFAULT_LYRICS_TEXT_SIZE = 26f
+    }
 }

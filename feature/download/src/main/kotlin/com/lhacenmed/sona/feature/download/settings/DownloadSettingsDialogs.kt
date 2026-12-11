@@ -281,6 +281,7 @@ internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDism
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_fragments_title),
         icon = SonaIcons.OfflineBolt,
+        onReset = { position = FragmentCounts.indexOf(DownloaderPreferences().concurrentFragments).toFloat() },
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(picked) })

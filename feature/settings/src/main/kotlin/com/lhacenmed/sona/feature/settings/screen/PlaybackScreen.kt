@@ -234,6 +234,7 @@ data object PlaybackScreen : Screen {
                         valueRange = PlaybackSettings.PRE_AMP_RANGE.first.toFloat()..PlaybackSettings.PRE_AMP_RANGE.last.toFloat(),
                         steps = PlaybackSettings.PRE_AMP_RANGE.last - PlaybackSettings.PRE_AMP_RANGE.first - 1,
                         formatValue = { decibelsFormat.format(it.roundToInt()) },
+                        defaultValue = PlaybackSettings.DEFAULT_PRE_AMP.toFloat(),
                         icon = SonaIcons.Tune,
                     )
                 }
@@ -244,6 +245,7 @@ data object PlaybackScreen : Screen {
                     valueRange = PlaybackSettings.CROSSFADE_RANGE.first.toFloat()..PlaybackSettings.CROSSFADE_RANGE.last.toFloat(),
                     steps = PlaybackSettings.CROSSFADE_RANGE.last - PlaybackSettings.CROSSFADE_RANGE.first - 1,
                     formatValue = { if (it.roundToInt() == 0) off else secondsFormat.format(it.roundToInt()) },
+                    defaultValue = PlaybackSettings.DEFAULT_CROSSFADE_SECONDS.toFloat(),
                     icon = SonaIcons.SwapHoriz,
                 )
                 SettingsSwitchItem(
