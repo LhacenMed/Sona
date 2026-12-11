@@ -61,6 +61,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -78,9 +79,6 @@ private const val LyricsPreviewTextSize = 15f
 
 /** A row's height, as a multiple of the text size. */
 private const val LyricsPreviewLineHeight = 1.35f
-
-/** How long into the song the first line must start for the dots to breathe before it - where the full lyrics show them. */
-private const val LyricsIntroDotsMinMs = 5_000
 
 /** The full lyrics' breathing dots, at the preview row's size. */
 private fun lyricsPreviewDots(color: Color) = KaraokeBreathingDotsDefaults(size = 8.dp, margin = 6.dp, breathingDotsColor = color)
@@ -203,21 +201,16 @@ private fun LyricsPreviewLines(
         )
     val latestSyncOffset = rememberUpdatedState(lyricsSyncOffset)
     val syncPositionMs: () -> Int =
-        remember(content, positionMs) { { content.syncPositionMs(positionMs.value, latestSyncOffset.value) } }
-    // The row playing: before a first line long in coming, the breathing dots' - row -1 - as the full lyrics show them.
-    val introEndMs = lines.first().start
-    val lineIndex by remember(content) {
-        derivedStateOf {
-            val position = syncPositionMs()
-            if (introEndMs > LyricsIntroDotsMinMs && position in 0 until introEndMs) -1 else content.syncedLyrics.lineIndexAt(position)
-        }
-    }
+        remember(positionMs) { { syncPositionMs(positionMs.value, latestSyncOffset.value) } }
+    // The lines and the pauses between them, in turn, as the full lyrics show them - one row each.
+    val steps = remember(content) { content.syncedLyrics.steps() }
+    val stepIndex by remember(steps) { derivedStateOf { steps.indexAt(syncPositionMs()) } }
 
-    // Where the lines stand, in lines: eased onto the one playing as the full lyrics scroll onto it.
-    val scrolledLines = remember(lines) { Animatable(lineIndex.toFloat()) }
+    // Where the rows stand, in rows: eased onto the one showing as the full lyrics scroll onto it.
+    val scrolledLines = remember(steps) { Animatable(stepIndex.toFloat()) }
     val animates = rememberUpdatedState(SonaEffects.shouldAnimate)
     LaunchedEffect(scrolledLines) {
-        snapshotFlow { lineIndex }.collectLatest { target ->
+        snapshotFlow { stepIndex }.collectLatest { target ->
             val distance = target - scrolledLines.value
             when {
                 !animates.value -> scrolledLines.snapTo(target.toFloat())
@@ -240,8 +233,8 @@ private fun LyricsPreviewLines(
                     .clipToBounds()
                     .smoothFadingEdge(vertical = fadeHeight),
         ) {
-            // The line playing and those either side, kept composed so each is ready as it slides in.
-            for (index in (lineIndex - 1).coerceAtLeast(-1)..(lineIndex + 1).coerceAtMost(lines.lastIndex)) {
+            // The row showing and those either side, kept composed so each is ready as it slides in.
+            for (index in (stepIndex - 1).coerceAtLeast(0)..(stepIndex + 1).coerceAtMost(steps.lastIndex)) {
                 key(index) {
                     val rowModifier =
                         Modifier
@@ -253,27 +246,30 @@ private fun LyricsPreviewLines(
                                 translationY = distance * lineHeightPx
                                 alpha = (1f - abs(distance)).coerceIn(0f, 1f)
                             }
-                    if (index < 0) {
-                        if (introEndMs > LyricsIntroDotsMinMs) {
-                            Box(contentAlignment = Alignment.CenterStart, modifier = rowModifier.padding(horizontal = LyricsTextInset)) {
+                    when (val step = steps[index]) {
+                        is LyricsStep.Pause ->
+                            // On the side the full lyrics draw them, by the screen's edges rather than its direction.
+                            Box(
+                                contentAlignment = if (step.isRightAligned) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft,
+                                modifier = rowModifier.padding(horizontal = LyricsTextInset),
+                            ) {
                                 KaraokeBreathingDots(
-                                    alignment = KaraokeAlignment.Start,
-                                    startTimeMs = 0,
-                                    endTimeMs = introEndMs,
+                                    alignment = if (step.isRightAligned) KaraokeAlignment.End else KaraokeAlignment.Start,
+                                    startTimeMs = step.start,
+                                    endTimeMs = step.end,
                                     currentTimeProvider = syncPositionMs,
                                     defaults = remember(textColor) { lyricsPreviewDots(textColor) },
                                     lineHeight = lineHeight,
                                 )
                             }
-                        }
-                    } else {
-                        LyricsPreviewLine(
-                            line = lines[index],
-                            syncPositionMs = syncPositionMs,
-                            textStyle = textStyle,
-                            textColor = textColor,
-                            modifier = rowModifier,
-                        )
+                        is LyricsStep.Line ->
+                            LyricsPreviewLine(
+                                line = step.line,
+                                syncPositionMs = syncPositionMs,
+                                textStyle = textStyle,
+                                textColor = textColor,
+                                modifier = rowModifier,
+                            )
                     }
                 }
             }
@@ -313,21 +309,26 @@ private fun LyricsPreviewLine(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier.fillMaxSize().then(if (overflowPx > 0) Modifier.withinKeylines(slidPx, overflowPx.toFloat()) else Modifier),
         ) {
-            KaraokeLineText(
-                line = previewLine,
-                currentTimeProvider = syncPositionMs,
-                normalLineTextStyle = textStyle,
-                activeColor = textColor,
-                showTranslation = false,
-                showPhonetic = false,
-                textMeasurer = textMeasurer,
-                modifier =
-                    Modifier
-                        .wrapContentWidth(Alignment.Start, unbounded = true)
-                        .requiredWidth(with(density) { (rowWidthPx + overflowPx).toDp() })
-                        .wrapContentHeight(unbounded = true)
-                        .graphicsLayer { if (overflowPx > 0) translationX = towardsStart * slidPx() },
-            )
+            // Done with once it ends, as the full lyrics are with theirs: drawn unlit again - the song's last line too,
+            // which no other follows to take its place.
+            val isOver by remember(previewLine) { derivedStateOf { syncPositionMs() >= previewLine.end } }
+            Crossfade(targetState = isOver, label = "lyricsPreviewLineOver") { over ->
+                KaraokeLineText(
+                    line = previewLine,
+                    currentTimeProvider = if (over) unlit(previewLine) else syncPositionMs,
+                    normalLineTextStyle = textStyle,
+                    activeColor = textColor,
+                    showTranslation = false,
+                    showPhonetic = false,
+                    textMeasurer = textMeasurer,
+                    modifier =
+                        Modifier
+                            .wrapContentWidth(Alignment.Start, unbounded = true)
+                            .requiredWidth(with(density) { (rowWidthPx + overflowPx).toDp() })
+                            .wrapContentHeight(unbounded = true)
+                            .graphicsLayer { if (overflowPx > 0) translationX = towardsStart * slidPx() },
+                )
+            }
         }
     }
 }
@@ -398,6 +399,9 @@ private fun ISyncedLine.asPreviewLine(): KaraokeLine.MainKaraokeLine =
                 accompanimentLines = null,
             )
     }
+
+/** A time before [line] begins: it drawn as not yet sung - how the karaoke view draws every line not playing. */
+private fun unlit(line: KaraokeLine): () -> Int = { line.start - 1 }
 
 private fun KaraokeLine.text(): String = syllables.joinToString("") { it.content }
 

@@ -108,7 +108,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 
-private const val LRC_LEAD_MS = 300L
 private const val MIN_KARAOKE_SYLLABLE_DURATION_MS = 1
 
 /** How many lines a shared image holds at most: more would not fit its card. Any number can be shared as text. */
@@ -132,12 +131,11 @@ internal val LyricsTextInset = 16.dp
 
 /**
  * A track's lyrics as they are drawn, built once for its whole view and its line beneath the title: [syncedLyrics] for
- * [KaraokeLyricsView], [leadMs] ahead of playback.
+ * [KaraokeLyricsView].
  */
 @Immutable
 internal class LyricsContent(
     val syncedLyrics: SyncedLyrics,
-    val leadMs: Long,
     val showsTranslation: Boolean,
     val showsPhonetic: Boolean,
     val layoutDirection: LayoutDirection,
@@ -164,7 +162,6 @@ internal fun rememberLyricsContent(timeline: LyricsTimeline): LyricsContent {
         val romanizationMap = romanizedTexts.mapIndexed { index, romanized -> index to listOf(romanized) }.toMap()
         LyricsContent(
             syncedLyrics = buildSyncedLyrics(entries, isWordSyncedFormat, romanizationMap),
-            leadMs = if (isWordSyncedFormat) 0L else LRC_LEAD_MS,
             showsTranslation = entries.any { translationOf(it) != null },
             showsPhonetic = romanizedTexts.any { it != null },
             layoutDirection =
@@ -177,9 +174,12 @@ internal fun rememberLyricsContent(timeline: LyricsTimeline): LyricsContent {
     }
 }
 
-/** Where the lyrics are drawn at [positionMs], moved by the user's [syncOffsetMs] and their own lead. */
-internal fun LyricsContent.syncPositionMs(positionMs: Long, syncOffsetMs: Int): Int =
-    (positionMs + syncOffsetMs.toLong() + leadMs).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+/**
+ * Where the lyrics are at [positionMs], moved only by the user's [syncOffsetMs]: every view draws them at the time heard,
+ * so a line lights and a word fills as it is sung, never before.
+ */
+internal fun syncPositionMs(positionMs: Long, syncOffsetMs: Int): Int =
+    (positionMs + syncOffsetMs.toLong()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
 /**
  * The full lyrics - in the player and in their own sheet alike - in ArchiveTune's karaoke view, its `LyricsEnhanced`:
@@ -227,7 +227,6 @@ internal fun Lyrics(
     val content = timeline?.let { rememberLyricsContent(it) }
     val syncedLyrics = content?.syncedLyrics ?: SyncedLyrics(emptyList())
     val latestLyricsSyncOffset = rememberUpdatedState(lyricsSyncOffset)
-    val latestLeadMs = rememberUpdatedState(content?.leadMs ?: 0L)
 
     val playbackPositionMs =
         rememberLyricsPlaybackPosition(
@@ -245,7 +244,7 @@ internal fun Lyrics(
 
     val playbackSyncPosition: () -> Int =
         remember(playbackPositionMs, content) {
-            { content?.syncPositionMs(playbackPositionMs.value, latestLyricsSyncOffset.value) ?: 0 }
+            { syncPositionMs(playbackPositionMs.value, latestLyricsSyncOffset.value) }
         }
 
     BackHandler(enabled = isSelectionModeActive) {
@@ -416,13 +415,7 @@ internal fun Lyrics(
                                     if (isSelectionModeActive) {
                                         toggleSelectedLine(line.selectionKey())
                                     } else if (lyricsClick && line.start > 0) {
-                                        onSeek(
-                                            (
-                                                line.start.toLong() -
-                                                    latestLyricsSyncOffset.value -
-                                                    latestLeadMs.value
-                                            ).coerceAtLeast(0L),
-                                        )
+                                        onSeek((line.start.toLong() - latestLyricsSyncOffset.value).coerceAtLeast(0L))
                                     }
                                 },
                                 onLinePressed = { line -> pressLine(line.selectionKey()) },
@@ -707,6 +700,57 @@ private fun ISyncedLine.selectionKey(text: String = lineText()): String = "$star
 /** The line sung at [positionMs] - the last begun - or the first, before any is. */
 internal fun SyncedLyrics.lineIndexAt(positionMs: Int): Int = lines.indexOfLast { it.start <= positionMs }.coerceAtLeast(0)
 
+/**
+ * What [KaraokeLyricsView] shows in turn, as its own timeline decides it: breathing dots before a first line long in
+ * coming, each line from its start, and dots again wherever the song pauses long between one line's end and the next's
+ * start. Every other view of the lyrics - the line beneath the title - walks the same steps, so all show the same thing.
+ */
+internal fun SyncedLyrics.steps(): List<LyricsStep> = buildList {
+    var previousEnd = 0
+    lines.forEachIndexed { index, line ->
+        if (line.start - previousEnd > LyricsPauseMinMs) {
+            add(LyricsStep.Pause(start = previousEnd, end = line.start, isRightAligned = line.isRightAligned()))
+        }
+        add(LyricsStep.Line(index, line))
+        previousEnd = maxOf(previousEnd, line.sungEnd())
+    }
+}
+
+/** The step showing at [positionMs]: the last begun, or the first before any is. */
+internal fun List<LyricsStep>.indexAt(positionMs: Int): Int = indexOfLast { it.start <= positionMs }.coerceAtLeast(0)
+
+/** One thing the lyrics show in turn, from [start]. */
+@Immutable
+internal sealed interface LyricsStep {
+    val start: Int
+
+    data class Line(val index: Int, val line: ISyncedLine) : LyricsStep {
+        override val start: Int get() = line.start
+    }
+
+    /**
+     * No one singing, from [start] to [end]: the breathing dots, filling it - against the right edge where
+     * [isRightAligned], as the line they lead into is drawn.
+     */
+    data class Pause(override val start: Int, val end: Int, val isRightAligned: Boolean) : LyricsStep
+}
+
+/**
+ * Whether the karaoke view draws [this] line against the right edge - whatever the screen's own direction: right-to-left
+ * text, unless the line is set to its end, which turns it over. Its breathing dots before it stand on the same side.
+ */
+private fun ISyncedLine.isRightAligned(): Boolean {
+    val isRtl = readingDirectionOf(lineText()) == LayoutDirection.Rtl
+    return if ((this as? KaraokeLine)?.alignment == KaraokeAlignment.End) !isRtl else isRtl
+}
+
+/** When a line is done with, its background vocals' too - as the karaoke view counts a pause from it. */
+private fun ISyncedLine.sungEnd(): Int =
+    (this as? KaraokeLine.MainKaraokeLine)?.accompanimentLines.orEmpty().maxOfOrNull { it.end }?.let { maxOf(end, it) } ?: end
+
+/** A pause longer than this is shown with the breathing dots - the karaoke view's own measure, matched. */
+private const val LyricsPauseMinMs = 5_000
+
 /** The line in the language the user had the lyrics translated into, where it says more than the line itself. */
 private fun translationOf(entry: LyricsEntry): String? =
     entry.translatedText
@@ -827,8 +871,24 @@ private fun buildSyncedLyrics(
         }
     }
 
-    return SyncedLyrics(lines = lines)
+    return SyncedLyrics(lines = lines.heldUntilNext())
 }
+
+/**
+ * Each line held until the next begins, where the song does not pause long enough for the breathing dots between them:
+ * the karaoke view moves on from a line as it ends, and would light the next one early, before a word of it is sung.
+ * Its words keep their own times, so it is sung through as before and simply stays lit.
+ */
+private fun List<ISyncedLine>.heldUntilNext(): List<ISyncedLine> =
+    mapIndexed { index, line ->
+        val nextStart = getOrNull(index + 1)?.start ?: return@mapIndexed line
+        if (line.end >= nextStart || nextStart - line.sungEnd() > LyricsPauseMinMs) return@mapIndexed line
+        when (line) {
+            is KaraokeLine.MainKaraokeLine -> line.copy(end = nextStart)
+            is SyncedLine -> line.copy(end = nextStart)
+            else -> line
+        }
+    }
 
 private fun buildLineSyncedLrcLine(
     entry: LyricsEntry,

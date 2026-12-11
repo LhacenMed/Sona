@@ -21,14 +21,6 @@ import com.lhacenmed.sona.core.model.Track
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
-/** Lead time offset for LRC-style line-synced lyrics (ms). */
-private const val LRC_LEAD_MS = 300L
-
-/** Lead time offset for TTML word-synced lyrics (ms). */
-private const val TTML_LEAD_MS = 0L
-
-private const val LYRIC_VISUAL_TUNING_OFFSET_MS = 150L
-
 /** Sentinel entry prepended so auto-scroll has headroom above the first line. */
 internal val HEAD_LYRICS_ENTRY = LyricsEntry(time = 0L, text = "")
 
@@ -44,16 +36,11 @@ internal class LyricsTimeline(
     val isSynced: Boolean,
     val isWordSynced: Boolean,
 ) {
-    private val leadMs = if (isWordSynced) TTML_LEAD_MS else LRC_LEAD_MS
-
     /** Where the lyrics are at [positionMs] of the track, moved by the user's [syncOffsetMs]. */
     fun lyricsPositionMs(positionMs: Long, syncOffsetMs: Int): Long = (positionMs + syncOffsetMs).coerceAtLeast(0L)
 
-    /** Where the highlight is drawn at [lyricsPositionMs]: a little ahead, so a line lights as it is sung. */
-    fun highlightPositionMs(lyricsPositionMs: Long): Long = lyricsPositionMs + leadMs + LYRIC_VISUAL_TUNING_OFFSET_MS
-
-    /** The line playing at [lyricsPositionMs]. */
-    fun lineIndexAt(lyricsPositionMs: Long): Int = findCurrentLineIndex(entries, highlightPositionMs(lyricsPositionMs), 0L)
+    /** The line playing at [lyricsPositionMs]: the last begun, as every view of the lyrics lights it - never one ahead. */
+    fun lineIndexAt(lyricsPositionMs: Long): Int = findCurrentLineIndex(entries, lyricsPositionMs + 1, leadMs = 0L)
 
     companion object {
         /**
