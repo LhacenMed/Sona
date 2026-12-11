@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.3] - 2026-12-11
+
+### Added
+
+- One lyrics view, timed to the player, with sharing as images.
+- Bring every slider back to its default easily.
+- Choose what the mini player is drawn over.
+- Choose the tab the library opens on by holding it in Library tabs.
+- A Solid player background, filled with the cover's own colour.
+
+### Changed
+
+- Videos sit apart from the other tabs, which are arranged in Library tabs.
+- The screen for a song without lyrics is simpler, with its two searches as round buttons.
+
+### Fixed
+
+- A playlist dragged in Playlists stays among the pinned, or among the rest, as it will once dropped.
+- The app's colours from a cover now follow the colour filling most of it, not one small bright detail.
+- Lyrics light each line as it is sung, no longer ahead of the song.
+- The lyrics line under the cover shows the same pauses and dots as the full lyrics.
+- Sona no longer crashes right after an update installs.
+- Songs tagged with several genres, separated by semicolons, appear under each of them.
+
 ## [1.12.2] - 2026-12-09
 
 ### Fixed
