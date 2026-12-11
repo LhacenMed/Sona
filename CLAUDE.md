@@ -116,6 +116,21 @@ The app is live, so a schema change needs an explicit additive migration: the de
 - `:feature:debug` exists only in debug builds. Nothing outside it may depend on it; it is reached through
   `core/navigation/.../DebugTools.kt`.
 
+## Files and folders
+
+A module reads like a table of contents: open its folder and see its parts, each named for what it is to the user.
+
+- A module's root holds only what ties it together - its entry point, its screen or shell, its view model and the
+  measures every part shares. Every part with more than one file gets a folder of its own, named for that part:
+  `player/lyrics`, `player/queue`, `player/miniplayer`. A part of a part nests inside it: `player/lyrics/share`.
+- A new file goes in the folder of the part it belongs to; a new part with a second file starts its own folder. Never
+  leave related files loose beside unrelated ones at a root.
+- Folders are named for the part, never for how it is built: `cover`, not `swiper`; `controls`, not `widgets` or
+  `utils`. No `common`, `misc` or `helpers` folder - a piece shared by two parts lives with the one that owns it, or
+  in the module's root when it is truly the module's.
+- One way of doing a thing: when a part is replaced, the old one is removed with every setting, string and file only
+  it used - not kept beside the new one as a second version.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
