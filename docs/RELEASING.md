@@ -119,6 +119,8 @@ The range:
 - **An artifact**: since the latest release of either kind. They are its GitHub release notes as they are.
 - **A stable release or hotfix**: since the last stable one, so every artifact's changes together. They are its `CHANGELOG.md` section, and its release notes unless `--notes`, `--notes-file` or `--edit` gives others - those reach the app's update sheet and the GitHub release, while `CHANGELOG.md` keeps the commits' own.
 
+A stable release always gets notes written for its users, in the voice [RELEASE_NOTES.md](RELEASE_NOTES.md) describes, passed with `--notes-file`.
+
 ## Every case
 
 | Case | What to do |
