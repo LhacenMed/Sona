@@ -172,7 +172,9 @@ object SonaIcons {
     val Lyrics: ImageVector by icon { Glyphs.Lyrics }
     val MoneyOff: ImageVector by icon { Glyphs.MoneyOff }
     val Monitor: ImageVector by icon { Glyphs.Monitor }
+    val LocationSearching: ImageVector by icon { Glyphs.LocationSearching }
     val MoreTime: ImageVector by icon { Glyphs.MoreTime }
+    val MyLocation: ImageVector by icon { Glyphs.MyLocation }
     val MoreVert: ImageVector by icon { symbolIcon("MoreVert", "M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z") }
     val Muted: ImageVector by icon { MirroredGlyphs.VolumeOff }
     val NewReleases: ImageVector by icon { Glyphs.NewReleases }
@@ -247,7 +249,6 @@ object SonaIcons {
     val Subtitles: ImageVector by icon { Glyphs.Subtitles }
     val Sync: ImageVector by icon { Glyphs.Sync }
     val SyncAlt: ImageVector by icon { Glyphs.SyncAlt }
-    val SyncDisabled: ImageVector by icon { Glyphs.SyncDisabled }
     val SystemUpdate: ImageVector by icon { Glyphs.SystemUpdate }
     val Tab: ImageVector by icon { Glyphs.Tab }
     val Terminal: ImageVector by icon { Glyphs.Terminal }

@@ -94,12 +94,13 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
     val selection = rememberSelectionState()
     val selectedLineIds = selection.selectedKeys.filterIsInstance<Long>().toSet()
 
-    // Beside play and pause on the mini player: whether the list follows the line the player is on.
+    // Beside play and pause on the mini player: whether the list follows the line the player is on - a target locked on
+    // it while it does, as a map's own position button is, and searching for it while it does not.
     ShowMiniPlayerSeekBar(
         action = if (isFollowingPlayback) {
-            TopBarAction(label = stringResource(R.string.lyrics_editor_stop_following), icon = SonaIcons.Sync) { state.setFollowsPlayback(false) }
+            TopBarAction(label = stringResource(R.string.lyrics_editor_stop_following), icon = SonaIcons.MyLocation) { state.setFollowsPlayback(false) }
         } else {
-            TopBarAction(label = stringResource(R.string.lyrics_editor_follow), icon = SonaIcons.SyncDisabled) { state.setFollowsPlayback(true) }
+            TopBarAction(label = stringResource(R.string.lyrics_editor_follow), icon = SonaIcons.LocationSearching) { state.setFollowsPlayback(true) }
         },
     )
     SonaExtendedFloatingActionButtons(
