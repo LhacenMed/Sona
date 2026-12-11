@@ -58,7 +58,12 @@ class PlayOnAfterUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED || !takePlaysOn(context)) return
         val pending = goAsync()
-        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
+        // Connected through the application: the context a receiver is handed may not bind to a service - Android throws
+        // ReceiverCallNotAllowedException - and the controller binds to PlaybackService to reach its session.
+        val appContext = context.applicationContext
+        val future =
+            MediaController.Builder(appContext, SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java)))
+                .buildAsync()
         future.addListener(
             {
                 val controller = runCatching { future.get() }.getOrNull()
