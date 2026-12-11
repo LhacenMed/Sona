@@ -1,5 +1,11 @@
 package com.lhacenmed.sona.feature.settings.appearance
 
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import androidx.compose.material3.Text
+import com.lhacenmed.sona.core.designsystem.component.actionButton
+import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.feature.player.background.isGlassBackgroundSupported
+import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -58,6 +64,11 @@ private val playerBackgroundOptions = PlayerBackgroundStyle.entries.filter {
     it != PlayerBackgroundStyle.BLUR || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 
+/** The mini player backgrounds this device can draw: glass needs Android 12 - as ArchiveTune offers it. */
+private val miniPlayerBackgroundOptions = MiniPlayerBackgroundStyle.entries.filter {
+    it != MiniPlayerBackgroundStyle.GLASS || isGlassBackgroundSupported
+}
+
 /** How the app looks: its language, its theme and colours, its typeface, each player - the music's and the video's - and how it moves. */
 data object AppearanceScreen : Screen {
     override val titleRes: Int get() = R.string.appearance_title
@@ -77,6 +88,7 @@ data object AppearanceScreen : Screen {
         val disableAnimations by viewModel.disableAnimations.collectAsStateWithLifecycle()
         val forceHighRefreshRate by viewModel.forceHighRefreshRate.collectAsStateWithLifecycle()
         var showSeekBarStyleDialog by rememberSaveable { mutableStateOf(false) }
+        var isConfirmingGlass by rememberSaveable { mutableStateOf(false) }
 
         val isDarkTheme = theme.mode.isDark()
         // What each colour switch stands for right now: dynamic colours are both at once, and hold both.
@@ -230,6 +242,21 @@ data object AppearanceScreen : Screen {
                     )
                 }
                 SettingsChoiceItem(
+                    title = stringResource(R.string.mini_player_background_title),
+                    icon = SonaIcons.BlurOn,
+                    options = miniPlayerBackgroundOptions.map { miniPlayerBackgroundLabel(it) },
+                    // Glass where it cannot be drawn is drawn blurred, and shown so.
+                    selectedIndex = miniPlayerBackgroundOptions.indexOf(
+                        player.miniPlayerBackground.takeIf { it in miniPlayerBackgroundOptions } ?: MiniPlayerBackgroundStyle.BLUR,
+                    ),
+                    defaultIndex = miniPlayerBackgroundOptions.indexOf(MiniPlayerBackgroundStyle.Default),
+                    onSelect = { index ->
+                        val style = miniPlayerBackgroundOptions[index]
+                        // Glass is costly to draw: taken only once its cost is accepted.
+                        if (style == MiniPlayerBackgroundStyle.GLASS) isConfirmingGlass = true else viewModel.setMiniPlayerBackground(style)
+                    },
+                )
+                SettingsChoiceItem(
                     title = stringResource(R.string.mini_player_button_title),
                     icon = SonaIcons.SkipNext,
                     options = MiniPlayerButton.entries.map { miniPlayerButtonLabel(it) },
@@ -324,6 +351,15 @@ data object AppearanceScreen : Screen {
                 onDismiss = { showSeekBarStyleDialog = false },
             )
         }
+        if (isConfirmingGlass) {
+            GlassDialog(
+                onApply = {
+                    viewModel.setMiniPlayerBackground(MiniPlayerBackgroundStyle.GLASS)
+                    isConfirmingGlass = false
+                },
+                onDismiss = { isConfirmingGlass = false },
+            )
+        }
     }
 }
 
@@ -390,6 +426,37 @@ private fun playerBackgroundLabel(style: PlayerBackgroundStyle): String =
             PlayerBackgroundStyle.CUSTOM -> R.string.background_custom
         },
     )
+
+@Composable
+private fun miniPlayerBackgroundLabel(style: MiniPlayerBackgroundStyle): String =
+    stringResource(
+        when (style) {
+            MiniPlayerBackgroundStyle.FOLLOW_THEME -> R.string.background_follow_theme
+            MiniPlayerBackgroundStyle.GRADIENT -> R.string.background_gradient
+            MiniPlayerBackgroundStyle.GLOW -> R.string.background_glow
+            MiniPlayerBackgroundStyle.ACRYLIC -> R.string.background_acrylic
+            MiniPlayerBackgroundStyle.BLUR -> R.string.background_blur
+            MiniPlayerBackgroundStyle.GLASS -> R.string.background_glass
+        },
+    )
+
+/** Glass's cost, said before it is taken - ArchiveTune's glass performance warning: Cancel, then Apply. */
+@Composable
+private fun GlassDialog(onApply: () -> Unit, onDismiss: () -> Unit) {
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val applyLabel = stringResource(DesignR.string.action_apply)
+    SonaDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.glass_dialog_title),
+        icon = SonaIcons.BlurOn,
+        buttons = {
+            actionButton(label = cancelLabel, onClick = onDismiss)
+            actionButton(label = applyLabel, onClick = onApply)
+        },
+    ) {
+        Text(text = stringResource(R.string.glass_dialog_message))
+    }
+}
 
 @Composable
 private fun miniPlayerButtonLabel(button: MiniPlayerButton): String =

@@ -163,6 +163,7 @@
     <string name="action_shuffle">Shuffle</string>
     <string name="action_stop">Stop</string>
     <string name="action_share">Share</string>
+    <string name="action_apply">Apply</string>
     <string name="action_add">Add</string>
     <string name="action_retry">Retry</string>
     <string name="action_rename">Rename</string>

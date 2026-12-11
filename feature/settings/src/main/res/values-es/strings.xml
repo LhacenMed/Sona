@@ -67,10 +67,15 @@
     <string name="background_coloring">Coloreado</string>
     <string name="background_blur_gradient">Degradado desenfocado</string>
     <string name="background_glow">Resplandor</string>
+    <string name="background_acrylic">Acrílico</string>
+    <string name="background_glass">Cristal</string>
     <string name="background_glow_animated">Resplandor animado</string>
     <string name="background_custom">Personalizado</string>
     <string name="customized_background_title">Fondo personalizado</string>
     <string name="customized_background_summary">Elige y ajusta la imagen</string>
+    <string name="mini_player_background_title">Estilo de fondo del mini reproductor</string>
+    <string name="glass_dialog_title">Aplicar cristal</string>
+    <string name="glass_dialog_message">El cristal puede ralentizar la app y gastar más batería, sobre todo en teléfonos menos potentes.</string>
     <string name="mini_player_button_title">Botón del mini reproductor</string>
     <string name="mini_player_button_skip_next">Saltar a la siguiente</string>
     <string name="mini_player_button_repeat">Modo de repetición</string>

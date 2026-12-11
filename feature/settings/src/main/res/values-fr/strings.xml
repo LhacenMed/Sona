@@ -67,10 +67,15 @@
     <string name="background_coloring">Coloration</string>
     <string name="background_blur_gradient">Dégradé flou</string>
     <string name="background_glow">Lueur</string>
+    <string name="background_acrylic">Acrylique</string>
+    <string name="background_glass">Verre</string>
     <string name="background_glow_animated">Lueur animée</string>
     <string name="background_custom">Personnalisé</string>
     <string name="customized_background_title">Arrière-plan personnalisé</string>
     <string name="customized_background_summary">Choisissez et réglez l’image</string>
+    <string name="mini_player_background_title">Style d’arrière-plan du mini-lecteur</string>
+    <string name="glass_dialog_title">Appliquer le verre</string>
+    <string name="glass_dialog_message">Le verre peut ralentir l’app et consommer plus de batterie, surtout sur les téléphones moins puissants.</string>
     <string name="mini_player_button_title">Bouton du mini-lecteur</string>
     <string name="mini_player_button_skip_next">Passer au suivant</string>
     <string name="mini_player_button_repeat">Mode de répétition</string>

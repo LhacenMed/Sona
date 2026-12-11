@@ -146,6 +146,7 @@
     <string name="action_shuffle">Aleatorio</string>
     <string name="action_stop">Detener</string>
     <string name="action_share">Compartir</string>
+    <string name="action_apply">Aplicar</string>
     <string name="action_add">Añadir</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_rename">Cambiar nombre</string>

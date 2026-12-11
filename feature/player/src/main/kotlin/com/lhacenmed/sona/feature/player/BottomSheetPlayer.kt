@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player
 
+import dev.chrisbanes.haze.HazeState
 import com.lhacenmed.sona.feature.player.controls.rememberPlayerTitleActions
 import com.lhacenmed.sona.feature.player.lyrics.LocalLyricsWebSearch
 import com.lhacenmed.sona.feature.player.lyrics.Lyrics
@@ -93,6 +94,8 @@ internal fun BottomSheetPlayer(
     onOpenLyricsSettings: () -> Unit,
     onEditLyrics: ((trackId: Long) -> Unit)?,
     trackOptionsSheet: @Composable (track: Track, onDismissRequest: () -> Unit) -> Unit,
+    /** The screen beneath, for the mini player's see-through backgrounds. */
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
     lyricsViewModel: LyricsViewModel = hiltViewModel(),
 ) {
@@ -287,6 +290,7 @@ internal fun BottomSheetPlayer(
                 position = position,
                 duration = duration,
                 appearance = appearance,
+                hazeState = hazeState,
                 viewModel = viewModel,
                 seekBar = miniPlayerSeekBarRequests.action?.let { action ->
                     MiniPlayerSeekBarState(

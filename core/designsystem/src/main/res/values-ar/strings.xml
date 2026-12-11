@@ -154,6 +154,7 @@
     <string name="action_shuffle">ترتيب عشوائي</string>
     <string name="action_stop">إيقاف</string>
     <string name="action_share">مشاركة</string>
+    <string name="action_apply">تطبيق</string>
     <string name="action_add">إضافة</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_rename">إعادة التسمية</string>

@@ -1,5 +1,8 @@
 package com.lhacenmed.sona.feature.player
 
+import com.lhacenmed.sona.feature.player.background.seesThrough
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
 import com.lhacenmed.sona.feature.player.lyrics.LocalLyricsWebSearch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -85,6 +88,8 @@ fun BottomSheetPlayerHost(
     // restored activity put back.
     val hasTrack = if (uiState.isResolved) uiState.currentTrack != null else null
 
+    val hazeState = rememberHazeState()
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val bottomInset = bottomSystemBarHeight
         val miniPlayerClearance = bottomInset + MiniPlayerBottomSpacing + MiniPlayerHeight
@@ -141,7 +146,10 @@ fun BottomSheetPlayerHost(
             LocalPlayerSheetHeight provides sheetHeight,
             LocalMiniPlayerSeekBarRequests provides miniPlayerSeekBarRequests,
         ) {
-            content()
+            // The screen, kept as the source the mini player's see-through backgrounds draw - only while one is chosen.
+            Box(modifier = Modifier.fillMaxSize().then(if (appearance.miniPlayerBackground.seesThrough) Modifier.hazeSource(hazeState) else Modifier)) {
+                content()
+            }
         }
 
         // The screen fading into its own colour beneath the mini player, from its foot up past its top - faintly, so the
@@ -173,6 +181,7 @@ fun BottomSheetPlayerHost(
                 state = state,
                 uiState = uiState,
                 appearance = appearance,
+                hazeState = hazeState,
                 sleepTimer = sleepTimer,
                 viewModel = viewModel,
                 miniPlayerSeekBarRequests = miniPlayerSeekBarRequests,

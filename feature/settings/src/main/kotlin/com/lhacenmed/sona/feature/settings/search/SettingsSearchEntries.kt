@@ -71,6 +71,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.player_slider_style_title),
         row(R.string.player_background_title),
         row(R.string.customized_background_title, R.string.customized_background_summary),
+        row(R.string.mini_player_background_title),
         row(R.string.mini_player_button_title),
         row(R.string.lyrics_preview_title, R.string.lyrics_preview_summary),
         row(R.string.hide_player_thumbnail_title, R.string.hide_player_thumbnail_summary),

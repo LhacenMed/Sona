@@ -1,5 +1,13 @@
 package com.lhacenmed.sona.feature.player.miniplayer
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.feature.player.background.rememberCoverGradientColors
+import com.lhacenmed.sona.feature.player.background.isFromCover
+import com.lhacenmed.sona.feature.player.background.MiniPlayerBackgroundPalette
+import com.lhacenmed.sona.feature.player.background.MiniPlayerBackground
+import androidx.compose.ui.graphics.Color
+import dev.chrisbanes.haze.HazeState
 import com.lhacenmed.sona.feature.player.MiniPlayerHeight
 import com.lhacenmed.sona.feature.player.PlayerViewModel
 import com.lhacenmed.sona.feature.player.R
@@ -32,7 +40,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 
 /**
  * The collapsed player: artwork ringed by progress, title and artist, and play beside the button [appearance] chooses,
- * over the background it chooses. Swiping it sideways changes track, while [appearance] allows it - and stretches it
+ * over the background it chooses - see [MiniPlayerBackground]. Swiping it sideways changes track, while [appearance] allows it - and stretches it
  * either way. Ported from ArchiveTune's `MiniPlayer`.
  *
  * Given a [seekBar] - while the screen beneath asks for it, see `ShowMiniPlayerSeekBar` - it shows where the
@@ -50,13 +58,20 @@ internal fun MiniPlayer(
     position: Long,
     duration: Long,
     appearance: PlayerAppearance,
+    hazeState: HazeState,
     viewModel: PlayerViewModel,
     seekBar: MiniPlayerSeekBarState?,
     isAtRest: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val contentColors = rememberMiniPlayerContentColors()
+    val backgroundStyle = appearance.miniPlayerBackground
+    val coverColors = rememberCoverGradientColors(coverArtUri = track?.coverArtUri, enabled = backgroundStyle.isFromCover)
+    val palette = remember(coverColors) { MiniPlayerBackgroundPalette.from(coverColors) }
+    val contentColors = rememberMiniPlayerContentColors(overCover = backgroundStyle.isFromCover && palette != null)
+    // Glass bends light along a rounded rectangle's corners: the theme's own large shape, as one.
+    val themeShape = MaterialTheme.shapes.extraLarge
+    val shape = remember(themeShape) { themeShape as? RoundedCornerShape ?: RoundedCornerShape(MiniPlayerCornerRadius) }
     val action = when (appearance.miniPlayerButton) {
         MiniPlayerButton.SKIP_NEXT -> MiniPlayerAction(SonaIcons.SkipNext, stringResource(R.string.player_next), viewModel::onSkipNext)
         MiniPlayerButton.REPEAT -> MiniPlayerAction(
@@ -94,9 +109,15 @@ internal fun MiniPlayer(
                     .fillMaxWidth()
                     .height(MiniPlayerHeight)
                     .absoluteOffset { IntOffset(offsetX.roundToInt(), 0) }
-                    .clip(MaterialTheme.shapes.extraLarge),
+                    .clip(shape),
         ) {
-            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            MiniPlayerBackground(
+                style = backgroundStyle,
+                palette = palette,
+                hazeState = hazeState,
+                shape = shape,
+                modifier = Modifier.fillMaxSize(),
+            )
             MiniPlayerContent(
                 track = track,
                 playback = playback,
@@ -113,22 +134,38 @@ internal fun MiniPlayer(
 }
 
 /**
- * The mini player's colours: the theme's own, over every background - each is drawn in the theme's tones, see
- * [MiniPlayerBackground].
+ * The mini player's colours: white over the cover's colours, which are drawn dark - see [MiniPlayerBackground] - and the
+ * theme's own over the rest, each drawn in the theme's surface. Play keeps the player's own colours over every one.
  */
 @Composable
-private fun rememberMiniPlayerContentColors(): MiniPlayerContentColors {
+private fun rememberMiniPlayerContentColors(overCover: Boolean): MiniPlayerContentColors {
     val colorScheme = MaterialTheme.colorScheme
-    return remember(colorScheme) {
-        MiniPlayerContentColors(
-            title = colorScheme.onSurface,
-            secondary = colorScheme.onSurfaceVariant,
-            progress = colorScheme.primary,
-            progressTrack = colorScheme.outline.copy(alpha = 0.18f),
-            artworkContainer = colorScheme.surfaceVariant,
-            artworkBorder = colorScheme.outline.copy(alpha = 0.2f),
-            secondaryButtonContainer = colorScheme.surfaceContainerHighest,
-            buttonIcon = colorScheme.onSurface,
-        )
+    return remember(colorScheme, overCover) {
+        if (overCover) {
+            MiniPlayerContentColors(
+                title = Color.White,
+                secondary = Color.White.copy(alpha = 0.72f),
+                progress = Color.White,
+                progressTrack = Color.White.copy(alpha = 0.24f),
+                artworkContainer = Color.White.copy(alpha = 0.14f),
+                artworkBorder = Color.White.copy(alpha = 0.22f),
+                secondaryButtonContainer = Color.Black.copy(alpha = 0.22f),
+                buttonIcon = Color.White,
+            )
+        } else {
+            MiniPlayerContentColors(
+                title = colorScheme.onSurface,
+                secondary = colorScheme.onSurfaceVariant,
+                progress = colorScheme.primary,
+                progressTrack = colorScheme.outline.copy(alpha = 0.18f),
+                artworkContainer = colorScheme.surfaceVariant,
+                artworkBorder = colorScheme.outline.copy(alpha = 0.2f),
+                secondaryButtonContainer = colorScheme.surfaceContainerHighest,
+                buttonIcon = colorScheme.onSurface,
+            )
+        }
     }
 }
+
+/** Material's extra large corner, should the theme's large shape not be a rounded rectangle. */
+private val MiniPlayerCornerRadius = 28.dp

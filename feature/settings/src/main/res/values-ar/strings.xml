@@ -67,10 +67,15 @@
     <string name="background_coloring">تلوين</string>
     <string name="background_blur_gradient">تدرّج مموّه</string>
     <string name="background_glow">توهّج</string>
+    <string name="background_acrylic">أكريليك</string>
+    <string name="background_glass">زجاج</string>
     <string name="background_glow_animated">توهّج متحرك</string>
     <string name="background_custom">مخصص</string>
     <string name="customized_background_title">خلفية مخصصة</string>
     <string name="customized_background_summary">اختر الصورة واضبطها</string>
+    <string name="mini_player_background_title">نمط خلفية المشغّل المصغّر</string>
+    <string name="glass_dialog_title">تطبيق الزجاج</string>
+    <string name="glass_dialog_message">قد يُبطئ الزجاج التطبيق ويستهلك المزيد من البطارية، خاصةً على الهواتف الأقل قوة.</string>
     <string name="mini_player_button_title">زر المشغّل المصغّر</string>
     <string name="mini_player_button_skip_next">التخطي إلى التالي</string>
     <string name="mini_player_button_repeat">وضع التكرار</string>

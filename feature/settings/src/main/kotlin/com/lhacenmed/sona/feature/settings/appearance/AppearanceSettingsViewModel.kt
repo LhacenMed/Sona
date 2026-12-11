@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.appearance
 
+import com.lhacenmed.sona.core.datastore.MiniPlayerBackgroundStyle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.common.coroutines.launchOperation
@@ -56,6 +57,7 @@ class AppearanceSettingsViewModel @Inject constructor(
     fun setSliderStyle(style: PlayerSliderStyle) = write { playerStyleSettings.setSliderStyle(style) }
     fun setPlayerBackground(style: PlayerBackgroundStyle) = write { playerStyleSettings.setBackground(style) }
     fun setMiniPlayerButton(button: MiniPlayerButton) = write { playerStyleSettings.setMiniPlayerButton(button) }
+    fun setMiniPlayerBackground(style: MiniPlayerBackgroundStyle) = write { playerStyleSettings.setMiniPlayerBackground(style) }
     fun setShowsLyricsPreview(enabled: Boolean) = write { playerStyleSettings.setShowsLyricsPreview(enabled) }
     fun setHideThumbnail(enabled: Boolean) = write { playerStyleSettings.setHideThumbnail(enabled) }
     fun setSwipeToChangeTrack(enabled: Boolean) = write { playerStyleSettings.setSwipeToChangeTrack(enabled) }

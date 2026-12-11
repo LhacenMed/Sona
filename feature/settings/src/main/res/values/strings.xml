@@ -72,10 +72,15 @@
     <string name="background_coloring">Coloring</string>
     <string name="background_blur_gradient">Blur gradient</string>
     <string name="background_glow">Glow</string>
+    <string name="background_acrylic">Acrylic</string>
+    <string name="background_glass">Glass</string>
     <string name="background_glow_animated">Glow animated</string>
     <string name="background_custom">Custom</string>
     <string name="customized_background_title">Custom background</string>
     <string name="customized_background_summary">Choose and adjust the image</string>
+    <string name="mini_player_background_title">Mini player background style</string>
+    <string name="glass_dialog_title">Apply glass</string>
+    <string name="glass_dialog_message">Glass may slow the app and use more battery, especially on less powerful phones.</string>
     <string name="mini_player_button_title">Mini player button</string>
     <string name="mini_player_button_skip_next">Skip to next</string>
     <string name="mini_player_button_repeat">Repeat mode</string>
