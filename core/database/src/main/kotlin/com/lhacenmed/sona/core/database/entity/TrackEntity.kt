@@ -57,6 +57,8 @@ data class TrackEntity(
     @ColumnInfo(defaultValue = "0") val width: Int,
     @ColumnInfo(defaultValue = "0") val height: Int,
     @ColumnInfo(defaultValue = "0") val sizeBytes: Long,
+    /** Every genre, as [artistIds] every artist - see [com.lhacenmed.sona.core.database.ArtistIdsConverter]. */
+    @ColumnInfo(defaultValue = "") val genreIds: List<Long>,
 )
 
 fun TrackEntity.toDomain() = Track(
@@ -83,6 +85,7 @@ fun TrackEntity.toDomain() = Track(
     width = width,
     height = height,
     sizeBytes = sizeBytes,
+    genreIds = genreIds,
 )
 
 fun Track.toEntity() = TrackEntity(
@@ -109,4 +112,5 @@ fun Track.toEntity() = TrackEntity(
     width = width,
     height = height,
     sizeBytes = sizeBytes,
+    genreIds = genreIds,
 )

@@ -93,7 +93,7 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         LyricsOffsetEntity::class,
         TasteSignalEntity::class,
     ],
-    version = 46,
+    version = 47,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)

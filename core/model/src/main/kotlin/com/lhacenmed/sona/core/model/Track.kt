@@ -8,7 +8,9 @@ data class Track(
     val artistId: Long,
     val album: String,
     val albumId: Long,
+    /** Every genre the track is in, joined - see [genres]. */
     val genre: String?,
+    /** The first of [genreIds]: the genre [genre] names first. */
     val genreId: Long?,
     val path: String,
     val folderPath: String,
@@ -26,6 +28,8 @@ data class Track(
      * one where its credit names several and the library separates them.
      */
     val artistIds: List<Long> = listOf(artistId),
+    /** Every genre the track is in, [genreId] leading: more than one where its tag names several - see [genreNamesIn]. */
+    val genreIds: List<Long> = listOfNotNull(genreId),
     /** A video's frame, in pixels - 0 for a track, or where it is not known. */
     val width: Int = 0,
     val height: Int = 0,

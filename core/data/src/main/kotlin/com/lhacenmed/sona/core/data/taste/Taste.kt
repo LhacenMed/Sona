@@ -159,7 +159,7 @@ private fun startsOf(
 ): Map<Long, Double> {
     val songs = tracksById.values.filter { !it.isVideo }
     fun Track.artistKeys() = if (artist == UnknownNames.ARTIST) emptyList() else artistIds
-    fun Track.genreKey() = genreId?.takeIf { genre != UnknownNames.GENRE }
+    fun Track.genreKeys() = if (genre == UnknownNames.GENRE) emptyList() else genreIds
     val artistPoints = HashMap<Long, Double>()
     val artistEvidence = HashMap<Long, Double>()
     val genrePoints = HashMap<Long, Double>()
@@ -171,7 +171,7 @@ private fun startsOf(
             artistPoints.merge(it, songPoints, Double::plus)
             artistEvidence.merge(it, songEvidence, Double::plus)
         }
-        song.genreKey()?.let {
+        song.genreKeys().forEach {
             genrePoints.merge(it, songPoints, Double::plus)
             genreEvidence.merge(it, songEvidence, Double::plus)
         }
@@ -181,7 +181,7 @@ private fun startsOf(
         val ownPoints = points[song.id] ?: 0.0
         val ownEvidence = evidence[song.id] ?: 0.0
         val groups = song.artistKeys().map { (artistPoints[it] ?: 0.0) - ownPoints to (artistEvidence[it] ?: 0.0) - ownEvidence } +
-            listOfNotNull(song.genreKey()?.let { (genrePoints[it] ?: 0.0) - ownPoints to (genreEvidence[it] ?: 0.0) - ownEvidence }) +
+            song.genreKeys().map { (genrePoints[it] ?: 0.0) - ownPoints to (genreEvidence[it] ?: 0.0) - ownEvidence } +
             listOfNotNull(companions[song.id]?.let { ids -> ids.sumOf { points[it] ?: 0.0 } to ids.sumOf { evidence[it] ?: 0.0 } })
         val liked = groups.filter { (_, groupEvidence) -> groupEvidence > 1e-9 }.map { (groupPoints, groupEvidence) -> pooled(groupPoints, groupEvidence) }
         if (liked.isNotEmpty()) starts[song.id] = NeutralScore + (liked.average() - NeutralScore) * KinTrust

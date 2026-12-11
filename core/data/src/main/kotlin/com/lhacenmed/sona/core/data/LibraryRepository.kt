@@ -240,7 +240,7 @@ class LibraryRepository @Inject constructor(
     }.stateIn(scope, SharingStarted.Eagerly, LibraryContent.Loading)
 
     val genres: StateFlow<LibraryContent<Genre>> = genreDao.observeAll()
-        .withStatsBy { track -> listOfNotNull(track.genreId) }
+        .withStatsBy { track -> track.genreIds }
         .sortedFor(LibrarySortSpecs.genres) { (rows, stats) -> rows.map { it.toDomain().copy(stats = stats.of(it.id)) } }
         .shareContent()
 
@@ -673,7 +673,7 @@ class LibraryRepository @Inject constructor(
                     when (parent) {
                         is PlaybackParent.Album -> songs.filter { it.albumId == parent.albumId }
                         is PlaybackParent.Artist -> songs.filter { parent.artistId in it.artistIds }
-                        is PlaybackParent.Genre -> songs.filter { it.genreId == parent.genreId }
+                        is PlaybackParent.Genre -> songs.filter { parent.genreId in it.genreIds }
                         else -> emptyList()
                     }
                 },

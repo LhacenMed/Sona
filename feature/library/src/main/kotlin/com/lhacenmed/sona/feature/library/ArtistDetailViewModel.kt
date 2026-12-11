@@ -9,6 +9,7 @@ import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.genres
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.sort.SortControl
@@ -68,6 +69,6 @@ class ArtistDetailViewModel @AssistedInject constructor(
 
     /** The genres the artist's tracks are filed under, for the header - Auxio's artist subhead. */
     val genreNames: StateFlow<List<String>> = tracks.map { tracks ->
-        tracks.itemsOrEmpty.mapNotNull { it.genre }.distinct()
+        tracks.itemsOrEmpty.flatMap { it.genres }.distinct()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }

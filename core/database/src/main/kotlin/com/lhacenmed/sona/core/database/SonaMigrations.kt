@@ -705,3 +705,14 @@ val MIGRATION_45_46 = object : Migration(45, 46) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_taste_signals_at` ON `taste_signals` (`at`)")
     }
 }
+
+/**
+ * A track can be in several genres, as in several artists: each row keeps the one it was in, until the rescan the
+ * scanner's schema version forces splits the tags naming several.
+ */
+val MIGRATION_46_47 = object : Migration(46, 47) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `tracks` ADD COLUMN `genreIds` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("UPDATE `tracks` SET `genreIds` = ',' || `genreId` || ',' WHERE `genreId` IS NOT NULL")
+    }
+}

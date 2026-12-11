@@ -177,7 +177,7 @@ fun listeningStatsOf(
         videos = rankedSongs(isVideo = true),
         artists = rankedBy { it.artistIds },
         albums = rankedBy { listOf(it.albumId) },
-        genres = rankedBy { listOfNotNull(it.genreId) },
+        genres = rankedBy { it.genreIds },
         newTrackIds = newTrackIds,
         cameBack = cameBack,
         undatedPlays = undatedPlays,

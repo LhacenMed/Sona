@@ -50,7 +50,8 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE artistIds LIKE '%,' || :artistId || ',%'")
     fun observeByArtist(artistId: Long): Flow<List<TrackEntity>>
 
-    @Query("SELECT * FROM tracks WHERE genreId = :genreId")
+    /** Every track in [genreId], whichever of its genres that is - matched as [observeByArtist] matches artists. */
+    @Query("SELECT * FROM tracks WHERE genreIds LIKE '%,' || :genreId || ',%'")
     fun observeByGenre(genreId: Long): Flow<List<TrackEntity>>
 
     @Query("SELECT * FROM tracks WHERE folderPath = :folderPath AND isVideo = :isVideo")

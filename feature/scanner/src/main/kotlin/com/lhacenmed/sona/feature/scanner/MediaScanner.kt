@@ -19,6 +19,9 @@ import com.lhacenmed.sona.core.datastore.ScanSettings
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.genreNamesIn
+import com.lhacenmed.sona.core.model.joinedGenreNames
+import com.lhacenmed.sona.core.model.genres
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.UnknownNames
 import com.lhacenmed.sona.feature.scanner.filesystem.ManualFileWalker
@@ -285,7 +288,7 @@ class MediaScanner @Inject constructor(
         // Dated before any album is made of them: an album is as old as most of its tracks.
         tracks = fileYears.dated(tracks)
 
-        // From here on every track names exactly one genre, and every genre is one row per name.
+        // From here on every track names the genres its tag does, and every genre is one row per name.
         tracks = canonicalGenreTracks(tracks, mediaStoreResult.genres)
 
         // And exactly one album, and the artists its credit names, each of them a row per name rather
@@ -368,7 +371,8 @@ class MediaScanner @Inject constructor(
     // dominant cost of every scan on any library past a few hundred tracks.
 
     /**
-     * Every track pointed at the one genre for its name, and named after it.
+     * Every track pointed at the one genre for each name its tag has - several where it names several, see
+     * [genreNamesIn] - and named after them.
      *
      * MediaStore hands out a genre row per tag occurrence rather than per genre, so the same name
      * arrives several times under different ids - which is what listed "Urbano latino" twice. Auxio
@@ -379,14 +383,15 @@ class MediaScanner @Inject constructor(
     private fun canonicalGenreTracks(tracks: List<Track>, genres: List<Genre>): List<Track> {
         val nameByMediaStoreId = genres.associate { it.id to it.name.trim() }
         val names = tracks.map { track ->
-            track.genreId?.let { nameByMediaStoreId[it] }?.takeIf { it.isNotEmpty() }
-                ?: track.genre?.trim()?.takeIf { it.isNotEmpty() }
-                ?: UnknownNames.GENRE
+            // MediaStore's genre row reads a numbered ID3v1 genre for what it is, but holds one genre of a tag naming
+            // several: the file's own tag wins where it names more.
+            val ofRow = genreNamesIn(track.genreId?.let { nameByMediaStoreId[it] })
+            val ofTag = genreNamesIn(track.genre)
+            (if (ofTag.size > ofRow.size) ofTag else ofRow).ifEmpty { listOf(UnknownNames.GENRE) }
         }
-        val spellings = commonestSpellings(names)
+        val spellings = commonestSpellings(names.flatten())
         return tracks.mapIndexed { index, track ->
-            val name = spellings.getValue(nameKey(names[index]))
-            track.copy(genre = name, genreId = genreIdOf(name))
+            track.inGenres(names[index].map { spellings.getValue(nameKey(it)) }.distinctBy(::nameKey))
         }
     }
 
@@ -479,7 +484,7 @@ class MediaScanner @Inject constructor(
 
     /** The genres [tracks] name, one row per name - the only genres that can exist after the pass above. */
     private fun genresOf(tracks: List<Track>): List<Genre> =
-        tracks.mapNotNull { it.genre }.distinct().map { name ->
+        tracks.flatMap { it.genres }.distinctBy(::nameKey).map { name ->
             Genre(
                 id = genreIdOf(name),
                 name = name,
@@ -543,7 +548,7 @@ class MediaScanner @Inject constructor(
     }
 
     private fun recomputeGenres(genres: List<Genre>, albums: List<Album>, tracks: List<Track>): List<Genre> {
-        val tracksByGenreId = tracks.groupBy { it.genreId }
+        val tracksByGenreId = tracks.groupByEach { it.genreIds }
         val collageCoverOf = collageCovers(albums)
         return genres.mapNotNull { genre ->
             val genreTracks = tracksByGenreId[genre.id]
@@ -635,17 +640,18 @@ class MediaScanner @Inject constructor(
                 ).also { newAlbums += it }
             }
 
-            // A manual file names its genre or joins the unknown one, the rule every track follows.
-            val taggedGenre = track.genre?.trim()?.takeIf { it.isNotEmpty() } ?: UnknownNames.GENRE
-            val genre = genreByName.getOrPut(nameKey(taggedGenre)) {
-                Genre(
-                    id = genreIdOf(taggedGenre),
-                    name = taggedGenre,
-                    trackCount = 0,
-                    artistCount = 0,
-                    coverArtUris = emptyList(),
-                ).also { newGenres += it }
-            }
+            // A manual file names its genres or joins the unknown one, the rule every track follows.
+            val genres = genreNamesIn(track.genre).ifEmpty { listOf(UnknownNames.GENRE) }.map { taggedGenre ->
+                genreByName.getOrPut(nameKey(taggedGenre)) {
+                    Genre(
+                        id = genreIdOf(taggedGenre),
+                        name = taggedGenre,
+                        trackCount = 0,
+                        artistCount = 0,
+                        coverArtUris = emptyList(),
+                    ).also { newGenres += it }
+                }.name
+            }.distinctBy(::nameKey)
 
             track.copy(
                 artist = credit,
@@ -653,9 +659,7 @@ class MediaScanner @Inject constructor(
                 artistIds = artistIds,
                 album = album.title,
                 albumId = album.id,
-                genre = genre.name,
-                genreId = genre.id,
-            )
+            ).inGenres(genres)
         }
 
         val allTracks = existingTracks + resolvedTracks
@@ -739,3 +743,9 @@ private fun albumIdOf(artistName: String, title: String): Long = stableIdOf("alb
 
 /** A genre's id, derived from its name. */
 private fun genreIdOf(name: String): Long = stableIdOf("genre", nameKey(name))
+
+/** [this] track in [names]' genres, the first leading - each spelled as its row is, and none twice. */
+private fun Track.inGenres(names: List<String>): Track {
+    val ids = names.map(::genreIdOf)
+    return copy(genre = joinedGenreNames(names), genreId = ids.first(), genreIds = ids)
+}
