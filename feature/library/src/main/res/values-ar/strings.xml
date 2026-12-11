@@ -292,6 +292,11 @@
     <string name="shortcuts_more">اختصارات أخرى</string>
     <string name="library_tabs_title">علامات تبويب المكتبة</string>
     <string name="library_tabs_opened_at_launch">تُفتح عند التشغيل</string>
+    <string name="library_tabs_open_at_launch">الفتح عند التشغيل</string>
+    <string name="library_tabs_open_at_launch_message">ستُفتح المكتبة على \"%1$s\".</string>
+    <string name="library_tabs_open_hidden_at_launch_message">سيظهر \"%1$s\"، وستُفتح المكتبة عليه.</string>
+    <string name="library_tabs_reset_launch">إعادة تعيين تبويب البدء</string>
+    <string name="library_tabs_reset_launch_message">ستُفتح المكتبة مجددًا على أول تبويب للأغاني، أيًّا كان ما تضعه أولًا.</string>
     <string name="sort_this_album">هذا الألبوم</string>
     <string name="sort_all_albums">كل الألبومات</string>
     <string name="sort_this_artist">هذا الفنان</string>

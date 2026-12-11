@@ -230,14 +230,9 @@ class LibraryViewModel @Inject constructor(
     val visibleTabs: StateFlow<List<LibraryTab>> = librarySettings.visibleTabs.flow
         .stateIn(viewModelScope, SharingStarted.Eagerly, librarySettings.visibleTabs.value)
 
-    /**
-     * Moves the tab shown [from]th to where the [to]th is, as the strip's drag leaves it - among every tab, the hidden ones
-     * keeping their places between the rest.
-     */
-    fun moveTab(from: Int, to: Int) {
-        val shown = visibleTabs.value
-        viewModelScope.launch { librarySettings.moveTab(shown[from], shown[to]) }
-    }
+    /** Where the library opens, and where back from another tab returns to - see [LibrarySettings.launchTab]. */
+    val launchTab: StateFlow<LibraryTab?> = librarySettings.launchTab.flow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, librarySettings.launchTab.value)
 
     val isScanning: StateFlow<Boolean> = mediaScanner.isScanning
 

@@ -236,6 +236,11 @@
     <string name="shortcuts_more">More shortcuts</string>
     <string name="library_tabs_title">Library tabs</string>
     <string name="library_tabs_opened_at_launch">Opened at launch</string>
+    <string name="library_tabs_open_at_launch">Open at launch</string>
+    <string name="library_tabs_open_at_launch_message">The library will open on \"%1$s\".</string>
+    <string name="library_tabs_open_hidden_at_launch_message">\"%1$s\" will be shown, and the library will open on it.</string>
+    <string name="library_tabs_reset_launch">Reset launch tab</string>
+    <string name="library_tabs_reset_launch_message">The library will open on its first tab of songs again, whichever you put first.</string>
     <!-- Where a sort applies - see SortSheet -->
     <string name="sort_this_album">This album</string>
     <string name="sort_all_albums">All albums</string>

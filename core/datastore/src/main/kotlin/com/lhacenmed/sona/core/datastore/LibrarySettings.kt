@@ -29,6 +29,7 @@ private val DEFAULT_HIDDEN_TABS = setOf(LibraryTab.GENRES.name, LibraryTab.FOLDE
 
 // Stored as names, separated, so a tab added later - named nowhere in it - simply joins the end.
 private val TAB_ORDER = stringPreferencesKey("tab_order")
+private val LAUNCH_TAB = stringPreferencesKey("launch_tab")
 private const val TAB_ORDER_SEPARATOR = ","
 
 private val INTELLIGENT_SORTING_ENABLED = booleanPreferencesKey("intelligent_sorting_enabled")
@@ -70,36 +71,55 @@ class LibrarySettings @Inject constructor(
         dataStore.edit { it[EXCLUDED_FOLDERS] = (it[EXCLUDED_FOLDERS] ?: emptySet()) - paths.toSet() }
     }
 
-    /** Every tab, shown or not, in the order the library's strip lists them - its first shown is where the library opens. */
+    /**
+     * Every tab, shown or not, in the order the library's strip lists them: Videos first, then the tabs of songs in the
+     * order the user set - see [launchTab] for where the library opens.
+     */
     val tabOrder: Setting<List<LibraryTab>> = cache.setting(::readTabOrder)
 
     suspend fun setTabOrder(order: List<LibraryTab>) {
         dataStore.edit { it[TAB_ORDER] = order.joinToString(TAB_ORDER_SEPARATOR) { tab -> tab.name } }
     }
 
-    /** Moves [tab] to where [target] is in [tabOrder], the tabs between them stepping aside. */
-    suspend fun moveTab(tab: LibraryTab, target: LibraryTab) {
-        dataStore.edit { preferences ->
-            val order = readTabOrder(preferences).toMutableList()
-            val place = order.indexOf(target)
-            order.add(place, order.removeAt(order.indexOf(tab)))
-            preferences[TAB_ORDER] = order.joinToString(TAB_ORDER_SEPARATOR) { it.name }
-        }
-    }
-
     /** The tabs shown, in [tabOrder]. */
-    val visibleTabs: Setting<List<LibraryTab>> = cache.setting { preferences ->
-        val hidden = (preferences[HIDDEN_TABS] ?: DEFAULT_HIDDEN_TABS).mapNotNullTo(mutableSetOf()) { name ->
-            runCatching { LibraryTab.valueOf(name) }.getOrNull()
-        }
-        readTabOrder(preferences) - hidden
-    }
+    val visibleTabs: Setting<List<LibraryTab>> = cache.setting(::readVisibleTabs)
 
+    /**
+     * Hides or shows [tab]. A tab hidden is no longer opened at launch: the choice goes with it, back to the first tab of
+     * songs - so showing it again later shows it, and opens nothing differently.
+     */
     suspend fun setTabVisible(tab: LibraryTab, visible: Boolean) {
         dataStore.edit { preferences ->
             val hidden = (preferences[HIDDEN_TABS] ?: DEFAULT_HIDDEN_TABS).toMutableSet()
             if (visible) hidden.remove(tab.name) else hidden.add(tab.name)
             preferences[HIDDEN_TABS] = hidden
+            if (!visible && preferences[LAUNCH_TAB] == tab.name) preferences.remove(LAUNCH_TAB)
+        }
+    }
+
+    /** The tab the user chose to open the library on - null while it is the first tab of songs, as it is by default. */
+    val chosenLaunchTab: Setting<LibraryTab?> = cache.setting(::readChosenLaunchTab)
+
+    /**
+     * Where the library opens: the tab chosen, or - with none chosen - the first tab of songs shown, following the order
+     * as it changes; Videos only when no tab of songs is shown.
+     */
+    val launchTab: Setting<LibraryTab?> = cache.setting { preferences ->
+        val visible = readVisibleTabs(preferences)
+        readChosenLaunchTab(preferences)?.takeIf { it in visible }
+            ?: visible.firstOrNull { it != LibraryTab.VIDEOS }
+            ?: visible.firstOrNull()
+    }
+
+    /** Opens the library on [tab] - shown, if it was hidden - or, with null, on the first tab of songs again. */
+    suspend fun setLaunchTab(tab: LibraryTab?) {
+        dataStore.edit { preferences ->
+            if (tab == null) {
+                preferences.remove(LAUNCH_TAB)
+                return@edit
+            }
+            preferences[HIDDEN_TABS] = (preferences[HIDDEN_TABS] ?: DEFAULT_HIDDEN_TABS) - tab.name
+            preferences[LAUNCH_TAB] = tab.name
         }
     }
 
@@ -187,10 +207,21 @@ class LibrarySettings @Inject constructor(
     }
 }
 
+private fun readVisibleTabs(preferences: Preferences): List<LibraryTab> {
+    val hidden = (preferences[HIDDEN_TABS] ?: DEFAULT_HIDDEN_TABS).mapNotNullTo(mutableSetOf()) { name ->
+        runCatching { LibraryTab.valueOf(name) }.getOrNull()
+    }
+    return readTabOrder(preferences) - hidden
+}
+
+private fun readChosenLaunchTab(preferences: Preferences): LibraryTab? =
+    preferences[LAUNCH_TAB]?.let { name -> runCatching { LibraryTab.valueOf(name) }.getOrNull() }
+
 /** The stored order, any tab it does not name - one added since, or every tab before an order was chosen - after it. */
 private fun readTabOrder(preferences: Preferences): List<LibraryTab> {
     val stored = preferences[TAB_ORDER]?.split(TAB_ORDER_SEPARATOR).orEmpty()
         .mapNotNull { name -> runCatching { LibraryTab.valueOf(name) }.getOrNull() }
         .distinct()
-    return stored + (LibraryTab.entries - stored.toSet())
+    // Videos always first, a group of their own before the tabs of songs, whatever order was kept before.
+    return listOf(LibraryTab.VIDEOS) + (stored + (LibraryTab.entries - stored.toSet()) - LibraryTab.VIDEOS)
 }

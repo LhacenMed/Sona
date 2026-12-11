@@ -42,6 +42,9 @@ enum class Tip(@StringRes internal val text: Int, internal val glyph: TipGlyph, 
 
     /** The mini player's swipe, which changes song - acted out by the player itself: see [tipAnchor]'s demo. */
     MINI_PLAYER_SWIPE(R.string.tip_mini_player_swipe, TipGlyph.SWIPE, TipStyle.POINTER),
+
+    /** A library tab's long press in Library tabs, which opens the library on it. */
+    LIBRARY_TAB_HOLD(R.string.tip_library_tab_hold, TipGlyph.HOLD, TipStyle.POINTER),
 }
 
 /** How a tip is shown on its control - see [TipLayer]. */

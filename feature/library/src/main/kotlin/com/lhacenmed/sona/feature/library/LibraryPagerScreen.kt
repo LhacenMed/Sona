@@ -2,7 +2,6 @@ package com.lhacenmed.sona.feature.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import com.lhacenmed.sona.core.data.itemsOrNull
 import androidx.compose.animation.core.Animatable
@@ -22,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -116,6 +114,7 @@ fun LibraryPagerScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val visibleTabs by viewModel.visibleTabs.collectAsStateWithLifecycle()
+    val launchTab by viewModel.launchTab.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     // Not paused with the activity, as the rest is: it is changed from another screen - the settings - and is
     // then already there for the first frame back, rather than arriving just after it.
@@ -127,26 +126,16 @@ fun LibraryPagerScreen(
     val openPrivateFolder = rememberPrivateFolderOpener()
     if (visibleTabs.isEmpty()) return
 
-    // Keyed on which tabs are shown, not their order: one shown or hidden resets the pager to the first tab - a settings
+    // Keyed on which tabs are shown, not their order: one shown or hidden resets the pager to the home tab - a settings
     // change rare enough that starting over is the simplest correct behaviour - while a reorder keeps everything as it is.
     key(visibleTabs.toSet()) {
-        val pagerState = rememberPagerState(pageCount = { visibleTabs.size })
+        // Videos stand first, apart from the tabs of songs; the library opens on the tab chosen to, or the first of those.
+        val homePage = visibleTabs.indexOf(launchTab).coerceAtLeast(0)
+        val pagerState = rememberPagerState(initialPage = homePage, pageCount = { visibleTabs.size })
         val tabTitles = visibleTabs.map { it.label }
+        val tabGroupEnds = if (visibleTabs.firstOrNull() == LibraryTab.VIDEOS) setOf(0) else emptySet()
         val selection = rememberSelectionState()
         val scope = rememberCoroutineScope()
-
-        // A tab dragged along the strip leaves the one on screen on screen, at its new place. Which tab that is was read
-        // as it was let go - its page and the order still agreeing then, as the pager may follow the new order by itself
-        // before this does. Moved to before anything is laid out, so the strip's pill is on it in the very frame the strip
-        // takes the new order.
-        var followedTab by remember { mutableStateOf<FollowedTab?>(null) }
-        SideEffect {
-            val followed = followedTab
-            if (followed != null && followed.order != visibleTabs) {
-                pagerState.requestScrollToPage(visibleTabs.indexOf(followed.tab))
-                followedTab = null
-            }
-        }
 
         // Each tab's list position, held here rather than inside the list so a tap on the tab can
         // reach it. Saved, so a list keeps its place across a configuration change as before - and,
@@ -248,10 +237,10 @@ fun LibraryPagerScreen(
         // The tab the strip is on, or already sliding to.
         val destinationPage = requestedPage ?: pagerState.settledPage
 
-        // Back returns to the first tab - the one the library opens on - the way it would to a home screen,
+        // Back returns to the home tab - the one the library opens on - the way it would to a home screen,
         // and only from there leaves the app. Composed before the bar, so a selection or a search,
         // whose back handler the bar composes later, is still what a back press closes first.
-        BackHandler(enabled = destinationPage != 0) { requestedPage = 0 }
+        BackHandler(enabled = destinationPage != homePage) { requestedPage = homePage }
 
         // One selection for every tab, as Auxio's is: rows picked on one tab stay picked on the next,
         // so albums, artists and single tracks can be gathered into a single set of tracks.
@@ -363,11 +352,7 @@ fun LibraryPagerScreen(
                                     .padding(vertical = TabsVerticalPadding)
                                     .launchEntrance(LaunchOrder.TABS, rise = LaunchRise),
                                 edgePadding = SonaComponentStyle.ContentHorizontalPadding,
-                                // Held and dragged, a tab takes another place - the first being where the library opens.
-                                onMoveTab = { from, to ->
-                                    followedTab = FollowedTab(visibleTabs[pagerState.settledPage], visibleTabs)
-                                    viewModel.moveTab(from, to)
-                                },
+                                groupEnds = tabGroupEnds,
                             )
                         }
 
@@ -478,9 +463,6 @@ private val WordmarkStyle = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, font
 
 /** The Sona mark before the library's title. */
 private val LibraryMarkSize = 28.dp
-
-/** The tab on screen as a tab was moved along the strip, and the order it was moved in - see [LibraryPagerScreen]. */
-private class FollowedTab(val tab: LibraryTab, val order: List<LibraryTab>)
 
 /**
  * The motion a tap gives the pager, as stiff as the pill's expressive spring - see `pillMotion` - so the two arrive

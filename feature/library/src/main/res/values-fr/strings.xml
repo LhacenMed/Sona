@@ -244,6 +244,11 @@
     <string name="shortcuts_more">Plus de raccourcis</string>
     <string name="library_tabs_title">Onglets de la bibliothèque</string>
     <string name="library_tabs_opened_at_launch">Ouvert au lancement</string>
+    <string name="library_tabs_open_at_launch">Ouvrir au lancement</string>
+    <string name="library_tabs_open_at_launch_message">La bibliothèque s\'ouvrira sur « %1$s ».</string>
+    <string name="library_tabs_open_hidden_at_launch_message">« %1$s » sera affiché, et la bibliothèque s\'ouvrira dessus.</string>
+    <string name="library_tabs_reset_launch">Réinitialiser l\'onglet de lancement</string>
+    <string name="library_tabs_reset_launch_message">La bibliothèque s\'ouvrira de nouveau sur son premier onglet de chansons, celui que vous placez en premier.</string>
     <string name="sort_this_album">Cet album</string>
     <string name="sort_all_albums">Tous les albums</string>
     <string name="sort_this_artist">Cet artiste</string>

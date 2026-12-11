@@ -165,6 +165,7 @@
     <string name="action_copy">نسخ</string>
     <string name="tip_got_it">فهمت</string>
     <string name="tip_quick_play_hold">اضغط مطولًا لاختيار ما يُشغَّل</string>
+    <string name="tip_library_tab_hold">اضغط مطولًا على تبويب لفتح المكتبة عليه</string>
     <string name="tip_mini_player_swipe">اسحب للتخطي</string>
     <string name="listening_stats_title">إحصاءات الاستماع</string>
     <string name="pause_listen_history_title">إيقاف سجل الاستماع مؤقتًا</string>

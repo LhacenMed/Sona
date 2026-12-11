@@ -174,6 +174,7 @@
     <string name="action_copy">Copy</string>
     <string name="tip_got_it">Got it</string>
     <string name="tip_quick_play_hold">Hold to choose what plays</string>
+    <string name="tip_library_tab_hold">Hold a tab to open the library on it</string>
     <string name="tip_mini_player_swipe">Swipe to skip</string>
     <string name="listening_stats_title">Listening stats</string>
     <string name="pause_listen_history_title">Pause listening history</string>

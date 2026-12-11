@@ -244,6 +244,11 @@
     <string name="shortcuts_more">Más atajos</string>
     <string name="library_tabs_title">Pestañas de la biblioteca</string>
     <string name="library_tabs_opened_at_launch">Se abre al iniciar</string>
+    <string name="library_tabs_open_at_launch">Abrir al iniciar</string>
+    <string name="library_tabs_open_at_launch_message">La biblioteca se abrirá en \"%1$s\".</string>
+    <string name="library_tabs_open_hidden_at_launch_message">\"%1$s\" se mostrará y la biblioteca se abrirá en ella.</string>
+    <string name="library_tabs_reset_launch">Restablecer pestaña de inicio</string>
+    <string name="library_tabs_reset_launch_message">La biblioteca volverá a abrirse en su primera pestaña de canciones, la que pongas primero.</string>
     <string name="sort_this_album">Este álbum</string>
     <string name="sort_all_albums">Todos los álbumes</string>
     <string name="sort_this_artist">Este artista</string>

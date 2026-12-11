@@ -157,6 +157,7 @@
     <string name="action_copy">Copier</string>
     <string name="tip_got_it">Compris</string>
     <string name="tip_quick_play_hold">Maintenez appuyé pour choisir quoi lire</string>
+    <string name="tip_library_tab_hold">Maintenez un onglet appuyé pour y ouvrir la bibliothèque</string>
     <string name="tip_mini_player_swipe">Balayez pour passer</string>
     <string name="listening_stats_title">Statistiques d’écoute</string>
     <string name="pause_listen_history_title">Suspendre l’historique d’écoute</string>

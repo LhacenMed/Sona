@@ -34,6 +34,19 @@ class LibraryTabsViewModel @Inject constructor(
         }
     }
 
+    /** Where the library opens - see [LibrarySettings.launchTab]. */
+    val launchTab: StateFlow<LibraryTab?> = librarySettings.launchTab.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.launchTab.value)
+
+    /** The tab chosen to open at launch, null while the library opens on its first tab of songs. */
+    val chosenLaunchTab: StateFlow<LibraryTab?> = librarySettings.chosenLaunchTab.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.chosenLaunchTab.value)
+
+    /** Opens the library on [tab] - shown, if hidden - or, with null, on its first tab of songs again. */
+    fun setLaunchTab(tab: LibraryTab?) {
+        viewModelScope.launch { librarySettings.setLaunchTab(tab) }
+    }
+
     /** Keeps [rows] - every tab, as a drag left them - as the strip's order. */
     fun arrange(rows: List<LibraryTabRow>) {
         viewModelScope.launch { librarySettings.setTabOrder(rows.map { it.tab }) }
