@@ -62,6 +62,7 @@
     <string name="player_lyrics_web_query">%1$s paroles</string>
     <plurals name="player_share_as_image_limit">
         <item quantity="one">Pour %d ligne au plus</item>
+        <item quantity="many">Pour %d de lignes au plus</item>
         <item quantity="other">Pour %d lignes au plus</item>
     </plurals>
     <string name="player_share_lyrics">Partager les paroles</string>

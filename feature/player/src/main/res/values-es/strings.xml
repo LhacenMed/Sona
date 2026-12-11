@@ -62,6 +62,7 @@
     <string name="player_lyrics_web_query">%1$s letra</string>
     <plurals name="player_share_as_image_limit">
         <item quantity="one">Para hasta %d línea</item>
+        <item quantity="many">Para hasta %d de líneas</item>
         <item quantity="other">Para hasta %d líneas</item>
     </plurals>
     <string name="player_share_lyrics">Compartir letra</string>
