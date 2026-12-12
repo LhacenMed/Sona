@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import com.lhacenmed.sona.core.designsystem.component.LocalPlayerSheetHeight
 import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
 import com.lhacenmed.sona.core.designsystem.component.PlayerSheetHeight
 import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
+import com.lhacenmed.sona.core.designsystem.motion.LocalScreenAway
 import com.lhacenmed.sona.core.designsystem.player.LocalPlayerCheckedColors
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.feature.player.background.playerColors
@@ -110,18 +112,26 @@ fun BottomSheetPlayerHost(
 
         // Read from where the sheet is going rather than where it is, so a track arriving while the sheet
         // is still sliding away brings it back instead of being missed.
-        LaunchedEffect(hasTrack, isExpandPending) {
+        // Where the sheet belongs for the track as it is: slid there, or put there at once.
+        val settle = { animate: Boolean ->
             when (hasTrack) {
                 true -> if (isExpandPending) {
-                    state.expandSoft()
+                    if (animate) state.expandSoft() else state.jumpTo(EXPANDED_ANCHOR)
                     isExpandPending = false
                 } else if (state.isDismissedOrDismissing) {
-                    state.collapseSoft()
+                    if (animate) state.collapseSoft() else state.jumpTo(COLLAPSED_ANCHOR)
                 }
-                false -> if (!state.isDismissedOrDismissing) state.dismiss()
+                false -> if (!state.isDismissedOrDismissing) {
+                    if (animate) state.dismiss() else state.jumpTo(DISMISSED_ANCHOR)
+                }
                 null -> Unit
             }
         }
+        // A track that came or went while the screen was away is shown as it now is on its return, not slid in or out:
+        // settled as the frame is applied, before it is laid out and drawn - an effect would start only after it.
+        val screenAway = LocalScreenAway.current
+        SideEffect { if (screenAway.isAway) settle(false) }
+        LaunchedEffect(hasTrack, isExpandPending) { if (!screenAway.isAway) settle(true) }
 
         // Something asked for beneath the player - a library tab - is shown: the open player steps aside to the mini player.
         LaunchedEffect(collapseKey) {

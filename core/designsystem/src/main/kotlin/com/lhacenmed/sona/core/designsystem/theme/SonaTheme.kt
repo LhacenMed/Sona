@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import com.lhacenmed.sona.core.designsystem.motion.LocalScreenAway
+import com.lhacenmed.sona.core.designsystem.motion.ScreenAway
+import com.lhacenmed.sona.core.designsystem.motion.rememberScreenAway
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import com.lhacenmed.sona.core.model.ThemeMode
 
@@ -62,17 +65,20 @@ fun SonaTheme(
     // Told by the colours drawn rather than the mode, as a Vivid cover can be light in a dark theme.
     SystemBarsFollowing(darkTheme = targetColorScheme.surface.luminance() < 0.5f)
 
+    val screenAway = rememberScreenAway()
+
     // Round mode reaches every shape from here: Material's through the theme, Sona's own through
     // [LocalIsRounded] - see `SonaShapes`. Everything moves on Material 3 Expressive's springs, which overshoot and
     // settle: Material's own components - switches, sliders, sheets, button groups, menus - and every one of the app's
     // that reads [MaterialTheme.motionScheme].
     MaterialTheme(
-        colorScheme = animateColorSchemeAsState(targetColorScheme),
+        colorScheme = animateColorSchemeAsState(targetColorScheme, screenAway),
         motionScheme = MotionScheme.expressive(),
         shapes = if (coverStyle.isRounded) MaterialTheme.shapes else SquareShapes,
         typography = rememberTypography(config.font, config.customFontFamily),
     ) {
         CompositionLocalProvider(
+            LocalScreenAway provides screenAway,
             LocalIsRounded provides coverStyle.isRounded,
             LocalCoverStyle provides coverStyle,
             LocalFastScrollTouchArea provides fastScrollTouchArea,
@@ -141,19 +147,27 @@ private class ColorSchemeTransition(initial: ColorScheme) {
  * One progress value drives every role, so no colour can lead or trail another: whatever reads the
  * theme - a bar, a card, a row - is on the same frame of the same transition. A target that changes
  * mid-transition starts the next one from the colours on screen at that moment, so nothing jumps. The
- * first scheme is applied as it is: there is nothing on screen yet to move from.
+ * first scheme is applied as it is: there is nothing on screen yet to move from, and so is one the screen
+ * comes back to after a change it was away for - [ScreenAway] - so it returns in the colours of now.
  */
 @Composable
-private fun animateColorSchemeAsState(target: ColorScheme): ColorScheme {
+private fun animateColorSchemeAsState(target: ColorScheme, screenAway: ScreenAway): ColorScheme {
     val transition = remember { ColorSchemeTransition(target) }
     LaunchedEffect(target) {
         if (target === transition.to) return@LaunchedEffect
+        if (screenAway.isAway) {
+            transition.from = target
+            transition.to = target
+            transition.progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         transition.from = transition.current
         transition.to = target
         transition.progress.snapTo(0f)
         transition.progress.animateTo(1f, tween(durationMillis = ThemeTransitionDurationMillis))
     }
-    return transition.current
+    // Read in composition, not left to the effect above: the first frame back is drawn already in the new colours.
+    return if (screenAway.isAway) target else transition.current
 }
 
 private fun ColorScheme.lerp(to: ColorScheme, fraction: Float) = ColorScheme(

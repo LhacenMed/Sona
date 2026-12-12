@@ -245,6 +245,17 @@ internal class BottomSheetState(
         expand(BottomSheetSoftAnimationSpec)
     }
 
+    /** Straight to [anchor], with no slide - for a change the screen was away for, see `ScreenAway`. */
+    fun jumpTo(anchor: Int) {
+        updateAnchor(anchor)
+        val bound = when (anchor) {
+            DISMISSED_ANCHOR -> dismissedBound
+            EXPANDED_ANCHOR -> expandedBound
+            else -> collapsedBound
+        }
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) { animatable.snapTo(bound) }
+    }
+
     fun dismiss() {
         updateAnchor(DISMISSED_ANCHOR)
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {

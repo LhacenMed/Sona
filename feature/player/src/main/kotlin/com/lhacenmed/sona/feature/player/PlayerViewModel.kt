@@ -144,7 +144,9 @@ class PlayerViewModel @AssistedInject constructor(
     )
 
     // Started from what is already in memory, so a screen opened mid-playback draws the player on its
-    // first frame rather than one frame later.
+    // first frame rather than one frame later. Kept current while no one watches - a screen under another, its frames
+    // held - so the screen comes back to the song playing now, never its last for a frame: nothing here moves with the
+    // position, so it costs only a change of track or state.
     val uiState: StateFlow<PlayerUiState> = combine(
         steadyPlaybackState,
         queue,
@@ -153,7 +155,7 @@ class PlayerViewModel @AssistedInject constructor(
         ::resolveUiState,
     ).stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         playbackController.playbackState.value.withoutPosition().copy(isBuffering = false).let { playback ->
             resolveUiState(
                 playback = playback,
@@ -167,6 +169,7 @@ class PlayerViewModel @AssistedInject constructor(
     /**
      * What the queue is playing from, for the player's header - renamed as its collection is.
      * Started from the library already in memory, so the line is right on the player's first frame.
+     * Kept current as [uiState] is, for the same return.
      */
     internal val playingFrom: StateFlow<PlayingFrom?> = if (space == PlaybackSpace.Private) {
         // The Private Folder plays from none of the library's collections.
@@ -181,7 +184,7 @@ class PlayerViewModel @AssistedInject constructor(
         resolvePlayingFrom(parent, albums, artists, genres, playlists, folders, videoFolders)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
+        SharingStarted.Eagerly,
         resolvePlayingFrom(
             parent = playbackController.playbackState.value.parent,
             albums = repository.albums.value,

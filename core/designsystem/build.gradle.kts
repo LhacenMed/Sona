@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
     // The base of SonaActivity, which every activity of the app is - so exposed to every module that has one.
     api(libs.androidx.appcompat)
