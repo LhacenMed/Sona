@@ -45,6 +45,13 @@
     <string name="wallpaper_colors_unavailable">Nécessite Android 12 ou plus récent</string>
     <string name="cover_colors_title">Couleurs de la pochette</string>
     <string name="cover_colors_summary">Les couleurs de la pochette de la chanson en cours</string>
+    <string name="cover_colors_tinted">Teinté</string>
+    <string name="cover_colors_vivid">Vif</string>
+    <string name="cover_colors_tinted_summary">Votre thème, teinté de la couleur de la pochette</string>
+    <string name="cover_colors_vivid_summary">Toute l’app aux couleurs de la pochette</string>
+    <string name="cover_colors_experimental">Expérimental</string>
+    <string name="cover_colors_vivid_dialog_title">Appliquer Vif</string>
+    <string name="cover_colors_vivid_dialog_message">Vif est expérimental : il reprend les couleurs exactes de la pochette, quel que soit votre thème, et certaines couleurs et icônes peuvent ne pas s’accorder.</string>
     <string name="color_palette_title">Palette de couleurs</string>
     <string name="color_palette_custom">Personnalisée</string>
     <string name="font_title">Police</string>
@@ -60,11 +67,10 @@
     <string name="player_slider_style_title">Style de la barre de progression</string>
     <string name="player_slider_style_standard">Standard</string>
     <string name="player_slider_style_circular">Circulaire</string>
-    <string name="player_background_title">Arrière-plan</string>
+    <string name="player_background_title">Arrière-plan du lecteur</string>
     <string name="background_follow_theme">Selon le thème</string>
     <string name="background_gradient">Dégradé</string>
     <string name="background_blur">Flou</string>
-    <string name="background_solid">Uni</string>
     <string name="background_coloring">Coloration</string>
     <string name="background_blur_gradient">Dégradé flou</string>
     <string name="background_glow">Lueur</string>
@@ -74,7 +80,7 @@
     <string name="background_custom">Personnalisé</string>
     <string name="customized_background_title">Arrière-plan personnalisé</string>
     <string name="customized_background_summary">Choisissez et réglez l’image</string>
-    <string name="mini_player_background_title">Style d’arrière-plan du mini-lecteur</string>
+    <string name="mini_player_background_title">Arrière-plan du mini-lecteur</string>
     <string name="glass_dialog_title">Appliquer le verre</string>
     <string name="glass_dialog_message">Le verre peut ralentir l’app et consommer plus de batterie, surtout sur les téléphones moins puissants.</string>
     <string name="mini_player_button_title">Bouton du mini-lecteur</string>

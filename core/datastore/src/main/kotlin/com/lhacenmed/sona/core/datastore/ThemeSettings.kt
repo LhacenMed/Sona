@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.datastore
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.AppFont
+import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -22,6 +24,7 @@ private val PURE_BLACK = booleanPreferencesKey("pure_black")
 private val DYNAMIC_COLORS = booleanPreferencesKey("dynamic_theme_enabled")
 private val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
 private val COVER_COLORS = booleanPreferencesKey("cover_colors")
+private val COVER_COLOR_STYLE = stringPreferencesKey("cover_color_style")
 private val COLOR_PALETTE = stringPreferencesKey("color_palette")
 
 private val FONT = stringPreferencesKey("font")
@@ -32,6 +35,8 @@ private val ROUND_MODE = booleanPreferencesKey("round_mode")
 
 private val LAST_COVER_URI = stringPreferencesKey("last_cover_uri")
 private val LAST_COVER_COLOR = intPreferencesKey("last_cover_color")
+private val LAST_COVER_GROUND_COLOR = intPreferencesKey("last_cover_ground_color")
+private val LAST_COVER_INK_COLOR = intPreferencesKey("last_cover_ink_color")
 
 /**
  * How the app is themed: light or dark, where its colours come from, and the typeface it is set in -
@@ -59,6 +64,7 @@ class ThemeSettings @Inject constructor(
             dynamicColors = preferences.dynamicColors(),
             wallpaperColors = preferences.wallpaperColors(),
             coverColors = preferences.coverColors(),
+            coverColorStyle = preferences.coverColorStyle(),
             colorPalette = preferences[COLOR_PALETTE],
             font = preferences.font(),
             customFont = preferences.customFont(),
@@ -102,6 +108,12 @@ class ThemeSettings @Inject constructor(
         dataStore.edit { it[COVER_COLORS] = enabled }
     }
 
+    val coverColorStyle: Setting<CoverColorStyle> = cache.setting { it.coverColorStyle() }
+
+    suspend fun setCoverColorStyle(style: CoverColorStyle) {
+        dataStore.edit { it[COVER_COLOR_STYLE] = style.name }
+    }
+
     /**
      * The chosen palette, written as ArchiveTune writes its `CustomThemeColorKey`: a preset's id, or a
      * custom theme's encoded seeds. Read by the theme's palette codec, which knows every form.
@@ -143,13 +155,22 @@ class ThemeSettings @Inject constructor(
      * cover has coloured it.
      */
     val lastCoverColor: Setting<LastCoverColor?> = cache.setting { preferences ->
-        preferences[LAST_COVER_URI]?.let { LastCoverColor(coverArtUri = it, argb = preferences[LAST_COVER_COLOR]) }
+        preferences[LAST_COVER_URI]?.let { uri ->
+            LastCoverColor(
+                coverArtUri = uri,
+                argb = preferences[LAST_COVER_COLOR],
+                groundArgb = preferences[LAST_COVER_GROUND_COLOR],
+                inkArgb = preferences[LAST_COVER_INK_COLOR],
+            )
+        }
     }
 
     suspend fun setLastCoverColor(last: LastCoverColor) {
         dataStore.edit {
             it[LAST_COVER_URI] = last.coverArtUri
-            if (last.argb != null) it[LAST_COVER_COLOR] = last.argb else it.remove(LAST_COVER_COLOR)
+            it.putOrRemove(LAST_COVER_COLOR, last.argb)
+            it.putOrRemove(LAST_COVER_GROUND_COLOR, last.groundArgb)
+            it.putOrRemove(LAST_COVER_INK_COLOR, last.inkArgb)
         }
     }
 }
@@ -159,6 +180,7 @@ private fun Preferences.pureBlack() = this[PURE_BLACK] ?: false
 private fun Preferences.dynamicColors() = this[DYNAMIC_COLORS] ?: true
 private fun Preferences.wallpaperColors() = this[WALLPAPER_COLORS] ?: true
 private fun Preferences.coverColors() = this[COVER_COLORS] ?: false
+private fun Preferences.coverColorStyle() = enum(COVER_COLOR_STYLE, CoverColorStyle.Default)
 private fun Preferences.font() = enum(FONT, AppFont.Default)
 private fun Preferences.customFont() =
     this[CUSTOM_FONT_URI]?.let { CustomFont(uri = it, name = this[CUSTOM_FONT_NAME].orEmpty()) }
@@ -170,13 +192,21 @@ data class ThemeChoices(
     val dynamicColors: Boolean,
     val wallpaperColors: Boolean,
     val coverColors: Boolean,
+    val coverColorStyle: CoverColorStyle,
     val colorPalette: String?,
     val font: AppFont,
     val customFont: CustomFont?,
 )
 
-/** [argb], the colour taken from the cover at [coverArtUri] - empty while none was playing - or null where it gave none. */
-data class LastCoverColor(val coverArtUri: String, val argb: Int?)
+/**
+ * The colours taken from the cover at [coverArtUri] - empty while none was playing: [argb] its main colour, and
+ * [groundArgb] and [inkArgb] its own two that Vivid paints the app in - each null where it gave none.
+ */
+data class LastCoverColor(val coverArtUri: String, val argb: Int?, val groundArgb: Int? = null, val inkArgb: Int? = null)
 
 /** A font file the user picked: where it is, and what it is called. */
 data class CustomFont(val uri: String, val name: String)
+
+private fun MutablePreferences.putOrRemove(key: Preferences.Key<Int>, value: Int?) {
+    if (value != null) this[key] = value else remove(key)
+}

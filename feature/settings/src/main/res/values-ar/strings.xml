@@ -45,6 +45,13 @@
     <string name="wallpaper_colors_unavailable">يتطلب Android 12 أو أحدث</string>
     <string name="cover_colors_title">ألوان الغلاف</string>
     <string name="cover_colors_summary">ألوان من غلاف الأغنية قيد التشغيل</string>
+    <string name="cover_colors_tinted">مُلوَّن بخفة</string>
+    <string name="cover_colors_vivid">زاهٍ</string>
+    <string name="cover_colors_tinted_summary">سمتك بلمسة من لون الغلاف</string>
+    <string name="cover_colors_vivid_summary">التطبيق كله بألوان الغلاف نفسها</string>
+    <string name="cover_colors_experimental">تجريبي</string>
+    <string name="cover_colors_vivid_dialog_title">تطبيق الزاهي</string>
+    <string name="cover_colors_vivid_dialog_message">الزاهي ميزة تجريبية: يستخدم ألوان الغلاف كما هي مهما كانت سمتك، لذا قد لا تتناسق بعض الألوان والأيقونات.</string>
     <string name="color_palette_title">لوحة الألوان</string>
     <string name="color_palette_custom">مخصصة</string>
     <string name="font_title">الخط</string>
@@ -60,11 +67,10 @@
     <string name="player_slider_style_title">نمط شريط التقدم</string>
     <string name="player_slider_style_standard">عادي</string>
     <string name="player_slider_style_circular">دائري</string>
-    <string name="player_background_title">الخلفية</string>
+    <string name="player_background_title">خلفية المشغّل</string>
     <string name="background_follow_theme">اتباع السمة</string>
     <string name="background_gradient">تدرّج</string>
     <string name="background_blur">تمويه</string>
-    <string name="background_solid">لون واحد</string>
     <string name="background_coloring">تلوين</string>
     <string name="background_blur_gradient">تدرّج مموّه</string>
     <string name="background_glow">توهّج</string>
@@ -74,7 +80,7 @@
     <string name="background_custom">مخصص</string>
     <string name="customized_background_title">خلفية مخصصة</string>
     <string name="customized_background_summary">اختر الصورة واضبطها</string>
-    <string name="mini_player_background_title">نمط خلفية المشغّل المصغّر</string>
+    <string name="mini_player_background_title">خلفية المشغّل المصغّر</string>
     <string name="glass_dialog_title">تطبيق الزجاج</string>
     <string name="glass_dialog_message">قد يُبطئ الزجاج التطبيق ويستهلك المزيد من البطارية، خاصةً على الهواتف الأقل قوة.</string>
     <string name="mini_player_button_title">زر المشغّل المصغّر</string>

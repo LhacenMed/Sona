@@ -50,6 +50,13 @@
     <string name="wallpaper_colors_unavailable">Needs Android 12 or later</string>
     <string name="cover_colors_title">Cover colors</string>
     <string name="cover_colors_summary">Colors from the playing song\'s cover</string>
+    <string name="cover_colors_tinted">Tinted</string>
+    <string name="cover_colors_vivid">Vivid</string>
+    <string name="cover_colors_tinted_summary">Your theme, tinted by the cover\'s color</string>
+    <string name="cover_colors_vivid_summary">The whole app in the cover\'s own colors</string>
+    <string name="cover_colors_experimental">Experimental</string>
+    <string name="cover_colors_vivid_dialog_title">Apply Vivid</string>
+    <string name="cover_colors_vivid_dialog_message">Vivid is experimental: it uses the cover\'s exact colors, whatever your theme, so some colors and icons may not match.</string>
     <string name="color_palette_title">Color palette</string>
     <string name="color_palette_custom">Custom</string>
     <string name="font_title">Font</string>
@@ -65,11 +72,10 @@
     <string name="player_slider_style_title">Seek bar style</string>
     <string name="player_slider_style_standard">Standard</string>
     <string name="player_slider_style_circular">Circular</string>
-    <string name="player_background_title">Background</string>
+    <string name="player_background_title">Player background</string>
     <string name="background_follow_theme">Follow theme</string>
     <string name="background_gradient">Gradient</string>
     <string name="background_blur">Blur</string>
-    <string name="background_solid">Solid</string>
     <string name="background_coloring">Coloring</string>
     <string name="background_blur_gradient">Blur gradient</string>
     <string name="background_glow">Glow</string>
@@ -79,7 +85,7 @@
     <string name="background_custom">Custom</string>
     <string name="customized_background_title">Custom background</string>
     <string name="customized_background_summary">Choose and adjust the image</string>
-    <string name="mini_player_background_title">Mini player background style</string>
+    <string name="mini_player_background_title">Mini player background</string>
     <string name="glass_dialog_title">Apply glass</string>
     <string name="glass_dialog_message">Glass may slow the app and use more battery, especially on less powerful phones.</string>
     <string name="mini_player_button_title">Mini player button</string>

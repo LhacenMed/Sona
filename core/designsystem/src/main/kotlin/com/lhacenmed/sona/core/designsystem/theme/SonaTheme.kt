@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import com.lhacenmed.sona.core.model.ThemeMode
@@ -58,7 +59,8 @@ fun SonaTheme(
     // and the transition below only ever needs its two ends.
     val targetColorScheme = remember(config.colors, config.pureBlack, darkTheme) { config.colorScheme(context, darkTheme) }
 
-    SystemBarsFollowing(darkTheme)
+    // Told by the colours drawn rather than the mode, as a Vivid cover can be light in a dark theme.
+    SystemBarsFollowing(darkTheme = targetColorScheme.surface.luminance() < 0.5f)
 
     // Round mode reaches every shape from here: Material's through the theme, Sona's own through
     // [LocalIsRounded] - see `SonaShapes`. Everything moves on Material 3 Expressive's springs, which overshoot and
@@ -99,6 +101,9 @@ fun ThemeConfig.colorScheme(context: Context, isDark: Boolean): ColorScheme {
                 materialKolorDynamicColorScheme(seedColor = DefaultThemeColor, isDark = isDark)
             }
         is ThemeColors.Seed -> materialKolorDynamicColorScheme(seedColor = colors.color, isDark = isDark)
+        // The cover's own colours, light or dark as it is: neither the theme's mode nor its black surfaces apply.
+        is ThemeColors.Vivid ->
+            return vividColorScheme(colors.ground, colors.ink, base = materialKolorDynamicColorScheme(seedColor = colors.ground, isDark = isDark))
         is ThemeColors.Palette -> paletteColorScheme(seeds = colors.seeds, isDark = isDark)
     }
     // Every bar, row and sheet is `surface`, while a Scaffold - and any screen that paints nothing

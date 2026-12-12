@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.datastore.ThemeChoices
 import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.model.AppFont
+import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -49,6 +50,11 @@ class AppearanceSettingsViewModel @Inject constructor(
     fun setDynamicColors(enabled: Boolean) = write { themeSettings.setDynamicColors(enabled) }
     fun setWallpaperColors(enabled: Boolean) = write { themeSettings.setWallpaperColors(enabled) }
     fun setCoverColors(enabled: Boolean) = write { themeSettings.setCoverColors(enabled) }
+    /** Picking a style is asking for the cover's colours in it, so they are turned on with it. */
+    fun setCoverColorStyle(style: CoverColorStyle) = write {
+        themeSettings.setCoverColorStyle(style)
+        themeSettings.setCoverColors(true)
+    }
     fun setColorPalette(palette: String) = write { themeSettings.setColorPalette(palette) }
     fun setFont(font: AppFont) = write { themeSettings.setFont(font) }
     fun setCustomFont(customFont: CustomFont) = write { themeSettings.setCustomFont(customFont) }

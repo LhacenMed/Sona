@@ -45,6 +45,13 @@
     <string name="wallpaper_colors_unavailable">Necesita Android 12 o posterior</string>
     <string name="cover_colors_title">Colores de la carátula</string>
     <string name="cover_colors_summary">Colores de la carátula de la canción en reproducción</string>
+    <string name="cover_colors_tinted">Matizado</string>
+    <string name="cover_colors_vivid">Intenso</string>
+    <string name="cover_colors_tinted_summary">Tu tema, con un matiz del color de la carátula</string>
+    <string name="cover_colors_vivid_summary">Toda la app con los colores de la carátula</string>
+    <string name="cover_colors_experimental">Experimental</string>
+    <string name="cover_colors_vivid_dialog_title">Aplicar Intenso</string>
+    <string name="cover_colors_vivid_dialog_message">Intenso es experimental: usa los colores exactos de la carátula, sea cual sea tu tema, así que algunos colores e iconos pueden no combinar.</string>
     <string name="color_palette_title">Paleta de colores</string>
     <string name="color_palette_custom">Personalizada</string>
     <string name="font_title">Fuente</string>
@@ -60,11 +67,10 @@
     <string name="player_slider_style_title">Estilo de la barra de progreso</string>
     <string name="player_slider_style_standard">Estándar</string>
     <string name="player_slider_style_circular">Circular</string>
-    <string name="player_background_title">Fondo</string>
+    <string name="player_background_title">Fondo del reproductor</string>
     <string name="background_follow_theme">Según el tema</string>
     <string name="background_gradient">Degradado</string>
     <string name="background_blur">Desenfoque</string>
-    <string name="background_solid">Sólido</string>
     <string name="background_coloring">Coloreado</string>
     <string name="background_blur_gradient">Degradado desenfocado</string>
     <string name="background_glow">Resplandor</string>
@@ -74,7 +80,7 @@
     <string name="background_custom">Personalizado</string>
     <string name="customized_background_title">Fondo personalizado</string>
     <string name="customized_background_summary">Elige y ajusta la imagen</string>
-    <string name="mini_player_background_title">Estilo de fondo del mini reproductor</string>
+    <string name="mini_player_background_title">Fondo del mini reproductor</string>
     <string name="glass_dialog_title">Aplicar cristal</string>
     <string name="glass_dialog_message">El cristal puede ralentizar la app y gastar más batería, sobre todo en teléfonos menos potentes.</string>
     <string name="mini_player_button_title">Botón del mini reproductor</string>

@@ -26,8 +26,11 @@ sealed interface ThemeColors {
     /** Material You: the system's colours from the wallpaper. Android 12 and later only. */
     data object Wallpaper : ThemeColors
 
-    /** A scheme grown from one colour - the playing cover's. */
+    /** A scheme grown from one colour - the playing cover's - its surfaces calm and tinted by it. */
     data class Seed(val color: Color) : ThemeColors
+
+    /** The playing cover's own two colours, filling every surface whatever the theme - see [vividColorScheme]. */
+    data class Vivid(val ground: Color, val ink: Color) : ThemeColors
 
     /** A scheme grown from a palette's four seeds, one per tonal role. */
     data class Palette(val seeds: ThemeSeedPalette) : ThemeColors

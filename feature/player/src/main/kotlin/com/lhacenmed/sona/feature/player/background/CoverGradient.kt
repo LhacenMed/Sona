@@ -30,12 +30,12 @@ private const val CachedCoverCount = 24
  * and shared, so opening the player or the lyrics over the mini player finds them already there.
  */
 private object CoverGradients {
-    private val cache = LruCache<String, CoverColors>(CachedCoverCount)
+    private val cache = LruCache<String, List<Color>>(CachedCoverCount)
 
-    fun cached(coverArtUri: String): CoverColors? = cache.get(coverArtUri)
+    fun cached(coverArtUri: String): List<Color>? = cache.get(coverArtUri)
 
-    /** Null when the cover cannot be read - and then not kept, so it is tried again next time. */
-    suspend fun load(context: Context, coverArtUri: String): CoverColors? {
+    /** Empty when the cover cannot be read - and then not kept, so it is tried again next time. */
+    suspend fun load(context: Context, coverArtUri: String): List<Color> {
         cache.get(coverArtUri)?.let { return it }
         val request = ImageRequest.Builder(context)
             .data(coverArtUri)
@@ -44,21 +44,18 @@ private object CoverGradients {
             .build()
         val colors = try {
             val bitmap = withContext(Dispatchers.IO) { context.imageLoader.execute(request) }.image?.toBitmap()
-                ?: return null
+                ?: return emptyList()
             val palette = withContext(Dispatchers.Default) {
                 Palette.from(bitmap)
                     .maximumColorCount(PlayerColorExtractor.Config.MAX_COLOR_COUNT)
                     .resizeBitmapArea(PlayerColorExtractor.Config.BITMAP_AREA)
                     .generate()
             }
-            CoverColors(
-                gradient = PlayerColorExtractor.extractGradientColors(palette = palette, fallbackColor = Color.Black.toArgb()),
-                solid = SolidCoverColors.of(palette),
-            )
+            PlayerColorExtractor.extractGradientColors(palette = palette, fallbackColor = Color.Black.toArgb())
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            return null
+            return emptyList()
         }
         cache.put(coverArtUri, colors)
         return colors
@@ -73,33 +70,18 @@ private object CoverGradients {
  */
 @Composable
 internal fun rememberCoverGradientColors(coverArtUri: String?, enabled: Boolean): List<Color> {
-    val colors = rememberCoverColors(coverArtUri, enabled)?.gradient.orEmpty()
+    val context = LocalContext.current
+    val colors by produceState(
+        initialValue = coverArtUri?.takeIf { enabled }?.let(CoverGradients::cached).orEmpty(),
+        coverArtUri,
+        enabled,
+    ) {
+        value = if (enabled && coverArtUri != null) CoverGradients.load(context.applicationContext, coverArtUri) else emptyList()
+    }
     // Whether the theme is dark rather than its colours, which move through every frame of a change of theme.
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return remember(colors, isDarkTheme) { colors.map { it.tonedFor(isDarkTheme) } }
 }
-
-/** [coverArtUri]'s two colours, as [PlayerBackgroundStyle.SOLID][com.lhacenmed.sona.core.datastore.PlayerBackgroundStyle.SOLID] paints the player in them - null as [rememberCoverGradientColors]' are empty. */
-@Composable
-internal fun rememberSolidCoverColors(coverArtUri: String?, enabled: Boolean): SolidCoverColors? =
-    rememberCoverColors(coverArtUri, enabled)?.solid
-
-/** What is drawn from a cover, read once and shared by every style - kept from one cover until the next's are ready. */
-@Composable
-private fun rememberCoverColors(coverArtUri: String?, enabled: Boolean): CoverColors? {
-    val context = LocalContext.current
-    val colors by produceState(
-        initialValue = coverArtUri?.takeIf { enabled }?.let(CoverGradients::cached),
-        coverArtUri,
-        enabled,
-    ) {
-        value = if (enabled && coverArtUri != null) CoverGradients.load(context.applicationContext, coverArtUri) else null
-    }
-    return colors
-}
-
-/** Everything a cover is drawn into: the gradient styles' colours, and the solid style's two. */
-private class CoverColors(val gradient: List<Color>, val solid: SolidCoverColors?)
 
 /**
  * This colour at a tone the theme's own text reads over - ArchiveTune's comfortable colours, for either theme:

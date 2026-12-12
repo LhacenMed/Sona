@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player.cover
 
+import com.lhacenmed.sona.core.designsystem.motion.LocalScreenAway
 import com.lhacenmed.sona.feature.player.PlayerArtworkCornerRadius
 import com.lhacenmed.sona.feature.player.PlayerArtworkMinGap
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
@@ -70,6 +71,7 @@ internal fun Thumbnail(
                 )
             }
         } else {
+            val screenAway = LocalScreenAway.current
             AndroidView(
                 factory = { viewContext -> QueueCoverPager(viewContext, PlayerArtworkCornerRadius) },
                 update = { pager ->
@@ -77,7 +79,7 @@ internal fun Thumbnail(
                     pager.onTap = onTap
                     pager.isSwipeEnabled = isPlayerExpanded && swipeToChangeTrack
                     pager.isRounded = isRounded
-                    pager.show(uiState.queue, uiState.currentQueueIndex)
+                    pager.show(uiState.queue, uiState.currentQueueIndex, isAway = screenAway.isAway)
                 },
                 modifier = Modifier.size(artworkSize),
             )

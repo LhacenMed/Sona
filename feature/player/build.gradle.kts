@@ -36,7 +36,6 @@ dependencies {
     implementation(project(":feature:tageditor"))
 
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.materialkolor)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)

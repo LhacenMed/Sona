@@ -130,11 +130,23 @@ internal class QueueCoverPager(
      * Shows [queue], turned to the player's slot [index] - once the frame the change itself redraws
      * has been drawn. A track change redraws the whole player around the cover, and a slide started
      * inside that frame spends its duration there and lands as a jump. Auxio's `updatePager`.
+     *
+     * While [isAway] - the screen coming back to a track that changed while it was away, see `ScreenAway` - the cover is
+     * turned at once, in the frame being drawn, rather than slid there after it.
      */
-    fun show(queue: List<QueueTrack>, index: Int) {
+    fun show(queue: List<QueueTrack>, index: Int, isAway: Boolean = false) {
         if (queue == playerQueue && index == playerIndex) return
         playerQueue = queue
         playerIndex = index
+
+        if (isAway) {
+            swipedIndex = null
+            // The covers already in place - the same queue - can be turned now; a new queue is turned once it is in.
+            val isSameQueue = queue.map { it.entry.key } == coverAdapter.currentList.map { it.entry.key }
+            if (isSameQueue && index in 0 until coverAdapter.itemCount) pager.setCurrentItem(index, false)
+            coverAdapter.submitList(queue) { turnToPlayer(animate = false) }
+            return
+        }
 
         pager.apply {
             if (!isAttachedToWindow) {

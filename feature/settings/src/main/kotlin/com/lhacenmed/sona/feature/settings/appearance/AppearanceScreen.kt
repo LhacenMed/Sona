@@ -38,6 +38,7 @@ import com.lhacenmed.sona.core.designsystem.effect.isHighRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.rememberSupportedHighestFps
 import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
 import com.lhacenmed.sona.core.model.AppFont
+import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -50,6 +51,8 @@ import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchSplitItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceDialog
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -89,6 +92,8 @@ data object AppearanceScreen : Screen {
         val forceHighRefreshRate by viewModel.forceHighRefreshRate.collectAsStateWithLifecycle()
         var showSeekBarStyleDialog by rememberSaveable { mutableStateOf(false) }
         var isConfirmingGlass by rememberSaveable { mutableStateOf(false) }
+        var isChoosingCoverColorStyle by rememberSaveable { mutableStateOf(false) }
+        var isConfirmingVivid by rememberSaveable { mutableStateOf(false) }
 
         val isDarkTheme = theme.mode.isDark()
         // What each colour switch stands for right now: dynamic colours are both at once, and hold both.
@@ -178,12 +183,13 @@ data object AppearanceScreen : Screen {
                         onCheckedChange = viewModel::setWallpaperColors,
                         enabled = hasWallpaperColors,
                     )
-                    SettingsSwitchItem(
+                    SettingsSwitchSplitItem(
                         title = stringResource(R.string.cover_colors_title),
                         icon = SonaIcons.CoverColors,
-                        summary = stringResource(R.string.cover_colors_summary),
+                        summary = if (usesCoverColors) coverColorStyleSummary(theme.coverColorStyle) else stringResource(R.string.cover_colors_summary),
                         checked = usesCoverColors,
                         onCheckedChange = viewModel::setCoverColors,
+                        onClick = { isChoosingCoverColorStyle = true },
                     )
                     FoldingColumn(visible = !usesWallpaperColors) {
                         SettingsNavigationItem(
@@ -219,12 +225,6 @@ data object AppearanceScreen : Screen {
             SettingsSectionDivider()
 
             SettingsSection(stringResource(R.string.appearance_player_section)) {
-                SettingsNavigationItem(
-                    title = stringResource(R.string.player_slider_style_title),
-                    icon = SonaIcons.LinearScale,
-                    summary = seekBarStyleLabel(player.sliderStyle),
-                    onClick = { showSeekBarStyleDialog = true },
-                )
                 SettingsChoiceItem(
                     title = stringResource(R.string.player_background_title),
                     icon = SonaIcons.Image,
@@ -243,7 +243,7 @@ data object AppearanceScreen : Screen {
                 }
                 SettingsChoiceItem(
                     title = stringResource(R.string.mini_player_background_title),
-                    icon = SonaIcons.BlurOn,
+                    icon = SonaIcons.Image,
                     options = miniPlayerBackgroundOptions.map { miniPlayerBackgroundLabel(it) },
                     // Glass where it cannot be drawn is drawn blurred, and shown so.
                     selectedIndex = miniPlayerBackgroundOptions.indexOf(
@@ -263,6 +263,12 @@ data object AppearanceScreen : Screen {
                     selectedIndex = player.miniPlayerButton.ordinal,
                     defaultIndex = MiniPlayerButton.Default.ordinal,
                     onSelect = { viewModel.setMiniPlayerButton(MiniPlayerButton.entries[it]) },
+                )
+                SettingsNavigationItem(
+                    title = stringResource(R.string.player_slider_style_title),
+                    icon = SonaIcons.LinearScale,
+                    summary = seekBarStyleLabel(player.sliderStyle),
+                    onClick = { showSeekBarStyleDialog = true },
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.lyrics_preview_title),
@@ -351,6 +357,33 @@ data object AppearanceScreen : Screen {
                 onDismiss = { showSeekBarStyleDialog = false },
             )
         }
+        if (isChoosingCoverColorStyle) {
+            SettingsChoiceDialog(
+                title = stringResource(R.string.cover_colors_title),
+                icon = SonaIcons.CoverColors,
+                options = CoverColorStyle.entries.map { coverColorStyleLabel(it) },
+                tags = CoverColorStyle.entries.map { if (it == CoverColorStyle.VIVID) stringResource(R.string.cover_colors_experimental) else null },
+                selectedIndex = theme.coverColorStyle.ordinal,
+                // Both named, as the names say what each does.
+                defaultIndex = null,
+                onSelect = {
+                    val style = CoverColorStyle.entries[it]
+                    // Vivid ignores the theme, so it is taken only once that is accepted.
+                    if (style == CoverColorStyle.VIVID && theme.coverColorStyle != style) isConfirmingVivid = true else viewModel.setCoverColorStyle(style)
+                    isChoosingCoverColorStyle = false
+                },
+                onDismiss = { isChoosingCoverColorStyle = false },
+            )
+        }
+        if (isConfirmingVivid) {
+            VividDialog(
+                onApply = {
+                    viewModel.setCoverColorStyle(CoverColorStyle.VIVID)
+                    isConfirmingVivid = false
+                },
+                onDismiss = { isConfirmingVivid = false },
+            )
+        }
         if (isConfirmingGlass) {
             GlassDialog(
                 onApply = {
@@ -417,7 +450,6 @@ private fun playerBackgroundLabel(style: PlayerBackgroundStyle): String =
     stringResource(
         when (style) {
             PlayerBackgroundStyle.FOLLOW_THEME -> R.string.background_follow_theme
-            PlayerBackgroundStyle.SOLID -> R.string.background_solid
             PlayerBackgroundStyle.GRADIENT -> R.string.background_gradient
             PlayerBackgroundStyle.BLUR -> R.string.background_blur
             PlayerBackgroundStyle.COLORING -> R.string.background_coloring
@@ -460,6 +492,23 @@ private fun GlassDialog(onApply: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun VividDialog(onApply: () -> Unit, onDismiss: () -> Unit) {
+    val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
+    val applyLabel = stringResource(DesignR.string.action_apply)
+    SonaDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.cover_colors_vivid_dialog_title),
+        icon = SonaIcons.CoverColors,
+        buttons = {
+            actionButton(label = cancelLabel, onClick = onDismiss)
+            actionButton(label = applyLabel, onClick = onApply)
+        },
+    ) {
+        Text(text = stringResource(R.string.cover_colors_vivid_dialog_message))
+    }
+}
+
+@Composable
 private fun miniPlayerButtonLabel(button: MiniPlayerButton): String =
     stringResource(
         when (button) {
@@ -477,3 +526,19 @@ private fun fastScrollTouchAreaLabel(touchArea: FastScrollTouchArea): String =
         FastScrollTouchArea.STANDARD -> stringResource(R.string.fast_scroll_touch_area_standard)
         FastScrollTouchArea.WIDE -> stringResource(R.string.fast_scroll_touch_area_wide)
     }
+
+@Composable
+private fun coverColorStyleLabel(style: CoverColorStyle): String = stringResource(
+    when (style) {
+        CoverColorStyle.TINTED -> R.string.cover_colors_tinted
+        CoverColorStyle.VIVID -> R.string.cover_colors_vivid
+    },
+)
+
+@Composable
+private fun coverColorStyleSummary(style: CoverColorStyle): String = stringResource(
+    when (style) {
+        CoverColorStyle.TINTED -> R.string.cover_colors_tinted_summary
+        CoverColorStyle.VIVID -> R.string.cover_colors_vivid_summary
+    },
+)

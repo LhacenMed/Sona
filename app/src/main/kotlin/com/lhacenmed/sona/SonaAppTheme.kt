@@ -19,12 +19,14 @@ import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
 import com.lhacenmed.sona.core.designsystem.theme.DefaultThemeColor
 import com.lhacenmed.sona.core.designsystem.theme.ThemeColors
 import com.lhacenmed.sona.core.designsystem.theme.ThemeConfig
-import com.lhacenmed.sona.core.designsystem.theme.extractThemeColor
+import com.lhacenmed.sona.core.designsystem.theme.CoverColors
+import com.lhacenmed.sona.core.designsystem.theme.extractCoverColors
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
 import com.lhacenmed.sona.core.datastore.LastCoverColor
 import com.lhacenmed.sona.core.datastore.ThemeChoices
 import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.model.AppFont
+import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.player.cover.CoverSlideDurationMillis
 import dagger.Binds
@@ -105,11 +107,11 @@ class SonaAppTheme @Inject constructor(
         }
     }.filterNotNull().distinctUntilChanged()
 
-    /** The colour the theme last took from a cover - see [ThemeSettings.lastCoverColor]. */
-    private val rememberedCoverColor: Color? get() = themeSettings.lastCoverColor.value?.argb?.let(::Color)
+    /** The colours the theme last took from a cover - see [ThemeSettings.lastCoverColor]. */
+    private val rememberedCoverColors: CoverColors? get() = themeSettings.lastCoverColor.value?.coverColors()
 
     /**
-     * The playing cover's colour while the theme takes one, and null otherwise - or while nothing with a
+     * The playing cover's colours while the theme takes them, and null otherwise - or while nothing with a
      * cover is playing. Nothing is loaded or extracted while the theme takes none.
      *
      * Until playback knows what it plays, it is the colour the app was left in, so a window opened as the app starts
@@ -123,7 +125,7 @@ class SonaAppTheme @Inject constructor(
      * while the cover slides; only applying it waits for [RecolorHoldMillis]. A cover that changes again
      * meanwhile - skipping through several - cancels it, so only the last one recolours.
      */
-    private val coverColor: Flow<Color?> = themeSettings.choices.flow
+    private val coverColors: Flow<CoverColors?> = themeSettings.choices.flow
         .map { it.usesCoverColors }
         .distinctUntilChanged()
         .flatMapLatest { usesCoverColors ->
@@ -133,15 +135,20 @@ class SonaAppTheme @Inject constructor(
                 currentCoverArtUri.withIndex()
                     .mapLatest { (index, coverArtUri) ->
                         val remembered = themeSettings.lastCoverColor.value
-                        if (remembered?.coverArtUri == coverArtUri) return@mapLatest remembered.argb?.let(::Color)
+                        // One kept before its two colours were is read again to take them.
+                        if (remembered?.coverArtUri == coverArtUri && (remembered.argb == null || remembered.groundArgb != null)) {
+                            return@mapLatest remembered.coverColors()
+                        }
                         val changedAt = SystemClock.uptimeMillis()
-                        val color = coverArtUri.takeIf { it.isNotEmpty() }?.let { loadBitmap(it)?.extractThemeColor() }
+                        val colors = coverArtUri.takeIf { it.isNotEmpty() }?.let { loadBitmap(it)?.extractCoverColors() }
                         // The first cover is the one already showing - nothing slides in for it.
                         if (index > 0) delay(RecolorHoldMillis - (SystemClock.uptimeMillis() - changedAt))
-                        themeSettings.setLastCoverColor(LastCoverColor(coverArtUri, color?.toArgb()))
-                        color
+                        themeSettings.setLastCoverColor(
+                            LastCoverColor(coverArtUri, colors?.seed?.toArgb(), colors?.ground?.toArgb(), colors?.ink?.toArgb()),
+                        )
+                        colors
                     }
-                    .onStart { if (!playbackController.playbackState.value.isReady) emit(rememberedCoverColor) }
+                    .onStart { if (!playbackController.playbackState.value.isReady) emit(rememberedCoverColors) }
             }
         }
 
@@ -162,7 +169,7 @@ class SonaAppTheme @Inject constructor(
     // Kept for the process, as the theme is process state: every window - the widgets' too, with none open - starts
     // from the config already worked out, never the default, and the cover's colour kept for the next launch follows
     // every track, whether or not a window is open as it changes.
-    override val config: StateFlow<ThemeConfig> = combine(themeSettings.choices.flow, coverColor, customFontFamily, ::configOf)
+    override val config: StateFlow<ThemeConfig> = combine(themeSettings.choices.flow, coverColors, customFontFamily, ::configOf)
         // Marked resolved only once the config is in place, so whatever waits for it finds it there.
         .transform { config ->
             emit(config)
@@ -172,7 +179,7 @@ class SonaAppTheme @Inject constructor(
             scope,
             SharingStarted.Eagerly,
             themeSettings.choices.value.let { choices ->
-                configOf(choices, coverColor = rememberedCoverColor.takeIf { choices.usesCoverColors }, customFontFamily = null)
+                configOf(choices, coverColors = rememberedCoverColors.takeIf { choices.usesCoverColors }, customFontFamily = null)
             },
         )
 
@@ -193,24 +200,38 @@ class SonaAppTheme @Inject constructor(
 /** Dynamic colours are the wallpaper's and the cover's together; without them, each is the user's to choose. */
 private val ThemeChoices.usesCoverColors: Boolean get() = dynamicColors || coverColors
 
-private fun configOf(choices: ThemeChoices, coverColor: Color?, customFontFamily: FontFamily?) = ThemeConfig(
+private fun configOf(choices: ThemeChoices, coverColors: CoverColors?, customFontFamily: FontFamily?) = ThemeConfig(
     mode = choices.mode,
     pureBlack = choices.pureBlack,
-    colors = colorsOf(choices, coverColor),
+    colors = colorsOf(choices, coverColors),
     font = choices.font,
     customFontFamily = customFontFamily,
 )
 
 /**
- * Where the colours come from: the playing cover's, while the theme takes them and one is playing; the
- * wallpaper's where it takes those and the device has them; and the chosen palette otherwise. Dynamic
- * colours with nothing playing on a device without wallpaper colours keep the one seed they always had.
+ * Where the colours come from: the playing cover's, while the theme takes them and one is playing - its own two
+ * where cover colours are on and Vivid, a tint of it otherwise, dynamic colours' included; the wallpaper's where it
+ * takes those and the device has them; and the chosen palette otherwise. Dynamic colours with nothing playing on a
+ * device without wallpaper colours keep the one seed they always had.
  */
-private fun colorsOf(choices: ThemeChoices, coverColor: Color?): ThemeColors = when {
-    coverColor != null -> ThemeColors.Seed(coverColor)
-    (choices.dynamicColors || choices.wallpaperColors) && hasWallpaperColors -> ThemeColors.Wallpaper
-    choices.dynamicColors -> ThemeColors.Seed(DefaultThemeColor)
-    else -> ThemeColors.Palette(ThemePalettes.seedsOf(choices.colorPalette))
+private fun colorsOf(choices: ThemeChoices, coverColors: CoverColors?): ThemeColors {
+    val ground = coverColors?.ground
+    val ink = coverColors?.ink
+    return when {
+        ground != null && ink != null && choices.isVivid -> ThemeColors.Vivid(ground, ink)
+        coverColors != null -> ThemeColors.Seed(coverColors.seed)
+        (choices.dynamicColors || choices.wallpaperColors) && hasWallpaperColors -> ThemeColors.Wallpaper
+        choices.dynamicColors -> ThemeColors.Seed(DefaultThemeColor)
+        else -> ThemeColors.Palette(ThemePalettes.seedsOf(choices.colorPalette))
+    }
+}
+
+/** Vivid applies only through its own switch: dynamic colours tint the theme. */
+private val ThemeChoices.isVivid: Boolean get() = coverColors && !dynamicColors && coverColorStyle == CoverColorStyle.VIVID
+
+/** The colours kept as these - null where the cover gave none. */
+private fun LastCoverColor.coverColors(): CoverColors? = argb?.let { seed ->
+    CoverColors(seed = Color(seed), ground = groundArgb?.let(::Color), ink = inkArgb?.let(::Color))
 }
 
 @Module

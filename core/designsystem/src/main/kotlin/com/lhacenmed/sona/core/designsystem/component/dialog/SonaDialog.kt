@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.core.designsystem.component.dialog
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -161,6 +163,8 @@ fun SonaDialogOption(
     onClick: () -> Unit,
     summary: String? = null,
     tag: String? = null,
+    // Outlined for a note - Experimental - rather than a highlight.
+    isTagOutlined: Boolean = false,
     enabled: Boolean = true,
 ) {
     Row(
@@ -182,7 +186,13 @@ fun SonaDialogOption(
         }
         if (tag != null) {
             Spacer(modifier = Modifier.weight(1f))
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 12.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = if (isTagOutlined) Color.Transparent else MaterialTheme.colorScheme.primary,
+                contentColor = if (isTagOutlined) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+                border = if (isTagOutlined) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.padding(start = 12.dp),
+            ) {
                 Text(text = tag, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }

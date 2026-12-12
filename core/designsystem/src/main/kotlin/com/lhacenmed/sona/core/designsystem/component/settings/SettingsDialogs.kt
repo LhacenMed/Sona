@@ -36,7 +36,8 @@ import kotlinx.coroutines.flow.drop
  * the option at [defaultIndex], Sona's own, first and named Default, and the rest after it - under its row's
  * [icon], centred over the title, where it has one.
  *
- * Picking an option is the whole interaction, so there is no confirm button - only a way out.
+ * Picking an option is the whole interaction, so there is no confirm button - only a way out. An option with a tag in
+ * [tags], at its index, carries it in an outlined pill - Experimental.
  */
 @Composable
 fun SettingsChoiceDialog(
@@ -47,6 +48,7 @@ fun SettingsChoiceDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
     icon: ImageVector,
+    tags: List<String?> = emptyList(),
 ) {
     // Read here rather than inside the group: a group builds its items outside composition.
     val cancelLabel = stringResource(R.string.confirmation_dialog_cancel)
@@ -65,6 +67,7 @@ fun SettingsChoiceDialog(
                     label = if (index == defaultIndex) defaultLabel else options[index],
                     selected = index == selectedIndex,
                     onClick = { onSelect(index) },
+                    tag = tags.getOrNull(index),
                 )
             }
         }
