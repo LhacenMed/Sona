@@ -43,6 +43,19 @@ subprojects {
             }
         }
     }
+
+    // AGP hands a module's generated R classes to its compiler as a jar of its own, off the compile classpath an editor
+    // imports, so outside Android Studio - VS Code's Kotlin language server - every R is unresolved. While an editor
+    // syncs (both set idea.sync.active), the jars the last build left are put on that classpath too; builds are untouched.
+    // A resource added since the last build resolves after the next build and sync.
+    if (providers.systemProperty("idea.sync.active").orNull == "true") {
+        fun rClassesOf(jarDir: String, task: String) = listOf("debug", "release").forEach { variant ->
+            val name = variant.replaceFirstChar(Char::uppercase)
+            dependencies.add("${variant}CompileOnly", files(layout.buildDirectory.file("intermediates/$jarDir/$variant/${task.format(name)}/R.jar")))
+        }
+        plugins.withId("com.android.library") { rClassesOf("compile_r_class_jar", "generate%sRFile") }
+        plugins.withId("com.android.application") { rClassesOf("compile_and_runtime_r_class_jar", "process%sResources") }
+    }
 }
 
 // Every button presses as the design system says - Material 3 Expressive's shape morph, tightening while held - and every
