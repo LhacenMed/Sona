@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.4] - 2026-12-13
+
+### Added
+
+- A Vivid style that fills the whole app with the cover's own colours.
+- A download resumes when its site moves the file to a new link, and a link pasted again resumes its unfinished download instead of adding another.
+
+### Changed
+
+- Updating yt-dlp waits until no download is running.
+
+### Fixed
+
+- Give the lyrics image limit its many form in Spanish and French.
+- Come back to a screen as it is now, not animating what changed while away.
+- The player's buttons give their light tick on a press again.
+- Subtitles and other player settings reach downloads played while they are still downloading.
+
 ## [1.12.3] - 2026-12-11
 
 ### Added
