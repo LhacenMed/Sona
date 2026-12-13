@@ -1,4 +1,4 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.theme
 
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.datastore.LibrarySettings
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.stateIn
  * the user chose.
  */
 @Singleton
-class SonaFastScrollTouchArea @Inject constructor(
+class SonaAppFastScrollTouchArea @Inject constructor(
     @ApplicationScope scope: CoroutineScope,
     librarySettings: LibrarySettings,
 ) : AppFastScrollTouchArea {
@@ -35,5 +35,5 @@ class SonaFastScrollTouchArea @Inject constructor(
 @InstallIn(SingletonComponent::class)
 abstract class FastScrollTouchAreaModule {
     @Binds
-    abstract fun bindAppFastScrollTouchArea(touchArea: SonaFastScrollTouchArea): AppFastScrollTouchArea
+    abstract fun bindAppFastScrollTouchArea(touchArea: SonaAppFastScrollTouchArea): AppFastScrollTouchArea
 }

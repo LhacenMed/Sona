@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** How long a YouTube channel's id is - a video's is 11. */
-private const val ChannelIdLength = 24
+private const val CHANNEL_ID_LENGTH = 24
 
 /**
  * The channels and playlists the user watches - YTDLnis's observed sources: each looked at now and then, and every video that
@@ -81,7 +81,7 @@ class WatchChecker @Inject constructor(
         if (new.isEmpty()) return
         val choices = settings.choices.value.copy(kind = kind)
         // Listed as one, under the channel's name, with whatever else it has queued.
-        val batch = DownloadBatch("$WatchBatchPrefix$id", title)
+        val batch = DownloadBatch("$WATCH_BATCH_PREFIX$id", title)
         queue.add(new.reversed().map { DownloadRequest(it.url, it.title, it.thumbnailUrl, it.uploader, choices, batch = batch) })
         dao.setKnownIds(id, (known + new.map { it.id }).joinToString("\n"))
     }
@@ -99,5 +99,5 @@ class WatchChecker @Inject constructor(
     private suspend fun readFresh(url: String) = resolver.forget(url).let { resolver.resolve(url, settings.preferences.value).info }
 
     /** Whether [id] is a YouTube channel's - a tab's, read from its main page - not a video's. */
-    private fun isChannelId(id: String) = id.startsWith("UC") && id.length == ChannelIdLength
+    private fun isChannelId(id: String) = id.startsWith("UC") && id.length == CHANNEL_ID_LENGTH
 }

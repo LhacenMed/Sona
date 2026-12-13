@@ -469,10 +469,10 @@ private val LibraryMarkSize = 28.dp
  * together though they cover different distances, without the pill's bounce. A tap on the chosen tab moves its list back
  * to the top with the same motion.
  */
-private val TabMotion = spring<Float>(stiffness = ExpressiveFastSpatialStiffness)
+private val TabMotion = spring<Float>(stiffness = EXPRESSIVE_FAST_SPATIAL_STIFFNESS)
 
 /** Material 3 Expressive's fast spatial spring's stiffness - `MotionScheme.expressive().fastSpatialSpec()`. */
-private const val ExpressiveFastSpatialStiffness = 800f
+private const val EXPRESSIVE_FAST_SPATIAL_STIFFNESS = 800f
 
 /**
  * Takes the list to its first row in one short glide, however far down it is.

@@ -9,8 +9,8 @@ import android.os.Bundle
 import android.view.Choreographer
 import android.view.View
 import android.view.ViewTreeObserver
-import androidx.annotation.RequiresApi
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,19 +20,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.color.MaterialColors
 import com.lhacenmed.sona.core.common.entry.AppEntry
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.LibraryTab
 import com.lhacenmed.sona.core.datastore.OnboardingSettings
-import com.lhacenmed.sona.core.designsystem.MaxFirstFrameHoldMillis
+import com.lhacenmed.sona.core.designsystem.MAX_FIRST_FRAME_HOLD_MILLIS
 import com.lhacenmed.sona.core.designsystem.SonaActivity
 import com.lhacenmed.sona.core.designsystem.component.LaunchEntrance
 import com.lhacenmed.sona.core.designsystem.component.LaunchEntranceHost
@@ -54,20 +55,22 @@ import com.lhacenmed.sona.feature.library.playingListOf
 import com.lhacenmed.sona.feature.onboarding.OnboardingScreen
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.scanner.MediaScanner
-import com.lhacenmed.sona.feature.settings.backup.BackupScreen
 import com.lhacenmed.sona.feature.settings.StorageSetting
+import com.lhacenmed.sona.feature.settings.backup.BackupScreen
 import com.lhacenmed.sona.feature.settings.updates.UpdatesScreen
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
-import com.google.android.material.color.MaterialColors
+import com.lhacenmed.sona.prompts.StorageAccessPrompt
+import com.lhacenmed.sona.shortcut.QuickPlayShortcut
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Duration
 import java.time.Instant
-import kotlin.coroutines.resume
 import javax.inject.Inject
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -156,7 +159,7 @@ class MainActivity : SonaActivity() {
         // not known in time is arrived at all the same when it is, over the library by then on screen.
         val opening = lifecycleScope.launch {
             if (entry == AppEntry.NOW_PLAYING) {
-                withTimeoutOrNull(MaxFirstFrameHoldMillis) { arriveAtPlaying().join() }
+                withTimeoutOrNull(MAX_FIRST_FRAME_HOLD_MILLIS.milliseconds) { arriveAtPlaying().join() }
             } else {
                 if (savedInstanceState == null) arriveAtScreenOf(intent, entry)
             }
@@ -187,7 +190,7 @@ class MainActivity : SonaActivity() {
                     // drawn and a while has passed with nothing handed over, the mark starts without it.
                     else -> afterFirstDraw {
                         lifecycleScope.launch {
-                            delay(SplashHandOffWaitMillis)
+                            delay(SPLASH_HAND_OFF_WAIT_MILLIS.milliseconds)
                             if (!isSplashHandedOff) splashEntrance.flyFromCentre()
                         }
                     }
@@ -253,7 +256,7 @@ class MainActivity : SonaActivity() {
             val iconAt = IntArray(2).also(icon::getLocationInWindow)
             val contentAt = IntArray(2).also(findViewById<View>(android.R.id.content)::getLocationInWindow)
             // Drawn at the size Android gives an icon without a background - not the icon view's, which it overflows.
-            val side = SplashIconSizeDp * resources.displayMetrics.density * SplashMarkFraction
+            val side = SPLASH_ICON_SIZE_DP * resources.displayMetrics.density * SPLASH_MARK_FRACTION
             val left = iconAt[0] - contentAt[0] + (icon.width - side) / 2f
             val top = iconAt[1] - contentAt[1] + (icon.height - side) / 2f
             val cookieColor = Color(MaterialColors.getColor(icon, com.google.android.material.R.attr.colorPrimaryContainer))
@@ -263,11 +266,11 @@ class MainActivity : SonaActivity() {
                 Duration.between(Instant.now(), start.plus(splash.iconAnimationDuration ?: Duration.ZERO)).toMillis()
             } ?: 0L
             lifecycleScope.launch {
-                delay(iconAnimationLeft.coerceAtLeast(0L))
+                delay((iconAnimationLeft.coerceAtLeast(0L)).milliseconds)
                 entrance.holdAt(Rect(left, top, left + side, top + side), cookieColor, noteColor, backdropColor)
                 // The copy drawn, then on screen a frame later. A window that never draws it - left before it could - does
                 // not keep the launch screen up for good.
-                withTimeoutOrNull(MaxSplashHandOffMillis) { entrance.awaitHeldOnScreen() }
+                withTimeoutOrNull(MAX_SPLASH_HAND_OFF_MILLIS.milliseconds) { entrance.awaitHeldOnScreen() }
                 awaitNextFrame()
                 splash.remove()
                 entrance.fly()
@@ -409,19 +412,19 @@ class MainActivity : SonaActivity() {
 }
 
 /** How big Android draws a launch screen's icon that has no background of its own, in dp: its splash screen guidelines' 288. */
-private const val SplashIconSizeDp = 288f
+private const val SPLASH_ICON_SIZE_DP = 288f
 
 /** The mark's share of the launch screen's icon: 202 of its 432 units - see `ic_splash_anim`. */
-private const val SplashMarkFraction = 202f / 432f
+private const val SPLASH_MARK_FRACTION = 202f / 432f
 
 /**
  * How long the launch screen waits at most for the app to draw its copy of it beneath. Long enough for a busy first frame:
  * taken away before the copy is drawn, a frame would show no mark at all. Only a window that never draws waits it out.
  */
-private const val MaxSplashHandOffMillis = 2_000L
+private const val MAX_SPLASH_HAND_OFF_MILLIS = 2_000L
 
 /** How long after the first frame is drawn the launch screen has to hand its icon over before the mark starts without it. */
-private const val SplashHandOffWaitMillis = 500L
+private const val SPLASH_HAND_OFF_WAIT_MILLIS = 500L
 
 /** Waits for the display's next frame. */
 private suspend fun awaitNextFrame() = suspendCancellableCoroutine { continuation ->

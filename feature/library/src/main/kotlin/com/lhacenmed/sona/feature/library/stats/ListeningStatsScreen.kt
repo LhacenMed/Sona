@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,7 +31,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,27 +73,28 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.stats.StatsMedia
 import com.lhacenmed.sona.core.data.stats.StatsSpan
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
-import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.title
-import com.lhacenmed.sona.core.model.BuiltInList
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
+import com.lhacenmed.sona.core.model.BuiltInList
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.RecentlyPlayedScreen
 import com.lhacenmed.sona.feature.library.uncounted.CountedCollectionsScreen
-import com.lhacenmed.sona.core.designsystem.R as DesignR
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 internal val SectionSpacing = 32.dp
@@ -101,9 +102,9 @@ private val TwoColumnsFrom = 600.dp
 private val ColumnSpacing = 48.dp
 private val TwoColumnPadding = 32.dp
 /** The most of its row the filter takes, the rest the period's name's. */
-private const val FilterShare = 0.45f
-private const val HeroMaxFontScale = 1.3f
-private const val SkeletonAfterMillis = 200L
+private const val FILTER_SHARE = 0.45f
+private const val HERO_MAX_FONT_SCALE = 1.3f
+private const val SKELETON_AFTER_MILLIS = 200L
 
 /** Text at this screen's own sizes, in the app's own face. */
 @Composable
@@ -217,7 +218,7 @@ private fun stateOf(content: StatsContent?): StatsState = when {
 
 /** What stands in [content]'s second part: Your top, then the hours where [hasHours], and what is new or back. */
 @Composable
-private fun ColumnScope.Highlights(content: StatsContent, viewModel: ListeningStatsViewModel, hasHours: Boolean) {
+private fun Highlights(content: StatsContent, viewModel: ListeningStatsViewModel, hasHours: Boolean) {
     Appearing(content.takeIf { it.top.isNotEmpty() }) { YourTop(it, viewModel) }
     if (hasHours) WhenYouListen(content)
     NewAndBack(content, viewModel)
@@ -280,7 +281,7 @@ private fun PeriodPicker(choice: StatsChoice, content: StatsContent?, viewModel:
     val firstDay = content?.stats?.firstDay
     // Its arrows' glyphs, rather than their touch targets, stand on the screen's keyline.
     BoxWithConstraints(modifier = Modifier.padding(top = 8.dp).outdented(12.dp).fillMaxWidth()) {
-        val filterWidth = maxWidth * FilterShare
+        val filterWidth = maxWidth * FILTER_SHARE
         Row(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             SonaIconButton(
                 onClick = viewModel::onEarlier,
@@ -374,7 +375,7 @@ private fun Summary(content: StatsContent) {
         FlowRow(modifier = Modifier.semantics(mergeDescendants = true) { }) {
             // Large as it is, it grows only so far with the user's text size, so a long time still fits.
             val fontScale = LocalDensity.current.fontScale
-            val scale = minOf(fontScale, HeroMaxFontScale) / fontScale
+            val scale = minOf(fontScale, HERO_MAX_FONT_SCALE) / fontScale
             parts.forEach { (number, unit) ->
                 // Kept together, so a time too wide breaks between its hours and minutes.
                 key(unit) {
@@ -555,7 +556,7 @@ internal fun IconAndLabel(icon: ImageVector, label: String) {
 private fun StatsSkeleton() {
     var isShown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(SkeletonAfterMillis)
+        delay(SKELETON_AFTER_MILLIS.milliseconds)
         isShown = true
     }
     if (!isShown) return

@@ -47,9 +47,9 @@ import kotlin.math.ceil
 import kotlin.math.sin
 import com.lhacenmed.sona.core.designsystem.component.rememberFollowingSliderState
 
-private const val SegmentsPerWavelength = 10
-private const val TwoPi = 2 * PI.toFloat()
-private const val SquigglesLoopDurationMillis = 4_000
+private const val SEGMENTS_PER_WAVELENGTH = 10
+private const val TWO_PI = 2 * PI.toFloat()
+private const val SQUIGGLES_LOOP_DURATION_MILLIS = 4_000
 
 /**
  * ```
@@ -199,7 +199,7 @@ private fun rememberSquigglesAnimationProgress(): State<Float> =
         targetValue = 1f,
         animationSpec =
             infiniteRepeatable(
-                animation = tween(durationMillis = SquigglesLoopDurationMillis, easing = LinearEasing),
+                animation = tween(durationMillis = SQUIGGLES_LOOP_DURATION_MILLIS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
         label = "Squiggles",
@@ -216,13 +216,13 @@ private fun DrawScope.buildSquiggles(
     val waveStartOffset = startOffset.x + (squigglesSpec.strokeWidth.toPx() / 2)
     val waveEndOffset = (endOffset.x - (squigglesSpec.strokeWidth.toPx() / 2)).coerceAtLeast(waveStartOffset)
 
-    val segmentWidth = squigglesSpec.wavelength.toPx() / SegmentsPerWavelength
+    val segmentWidth = squigglesSpec.wavelength.toPx() / SEGMENTS_PER_WAVELENGTH
     val numOfPoints = ceil((waveEndOffset - waveStartOffset) / segmentWidth).toInt() + 1
 
     var pointX = waveStartOffset
     for (point in 0..numOfPoints) {
         val proportionOfWavelength = (pointX - waveStartOffset) / squigglesSpec.wavelength.toPx()
-        val radiansX = proportionOfWavelength * TwoPi + (TwoPi * animationProgress)
+        val radiansX = proportionOfWavelength * TWO_PI + (TWO_PI * animationProgress)
         val offsetY = center.y + (sin(radiansX) * squigglesSpec.amplitude.toPx())
 
         if (point == 0) path.moveTo(pointX, offsetY) else path.lineTo(pointX, offsetY)

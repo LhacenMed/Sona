@@ -994,7 +994,7 @@ object LyricsUtils {
             text
         } else {
             withContext(Dispatchers.Default) {
-                genericRomanizationTransliterator.get().transliterate(text)
+                checkNotNull(genericRomanizationTransliterator.get()).transliterate(text)
             }
         }
 

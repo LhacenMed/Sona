@@ -114,7 +114,7 @@ private const val MIN_KARAOKE_SYLLABLE_DURATION_MS = 1
 private const val MAX_IMAGE_LINES = 5
 
 /** How long romanizations are let arrive before the view is laid out with them. */
-private const val RomanizationSettleMs = 300L
+private const val ROMANIZATION_SETTLE_MS = 300L
 
 private val LyricsItemSpacing = 16.dp
 internal val LyricsScrollAnimationSpec =
@@ -153,7 +153,7 @@ internal fun rememberLyricsContent(timeline: LyricsTimeline): LyricsContent {
         if (entries.isEmpty()) {
             flowOf(emptyList())
         } else {
-            combine(entries.map { it.romanizedTextFlow }) { it.toList() }.debounce(RomanizationSettleMs)
+            combine(entries.map { it.romanizedTextFlow }) { it.toList() }.debounce(ROMANIZATION_SETTLE_MS)
         }
     }.collectAsStateWithLifecycle(initialValue = entries.map { it.romanizedTextFlow.value })
     val baseLayoutDirection = LocalLayoutDirection.current
@@ -708,7 +708,7 @@ internal fun SyncedLyrics.lineIndexAt(positionMs: Int): Int = lines.indexOfLast 
 internal fun SyncedLyrics.steps(): List<LyricsStep> = buildList {
     var previousEnd = 0
     lines.forEachIndexed { index, line ->
-        if (line.start - previousEnd > LyricsPauseMinMs) {
+        if (line.start - previousEnd > LYRICS_PAUSE_MIN_MS) {
             add(LyricsStep.Pause(start = previousEnd, end = line.start, isRightAligned = line.isRightAligned()))
         }
         add(LyricsStep.Line(index, line))
@@ -749,7 +749,7 @@ private fun ISyncedLine.sungEnd(): Int =
     (this as? KaraokeLine.MainKaraokeLine)?.accompanimentLines.orEmpty().maxOfOrNull { it.end }?.let { maxOf(end, it) } ?: end
 
 /** A pause longer than this is shown with the breathing dots - the karaoke view's own measure, matched. */
-private const val LyricsPauseMinMs = 5_000
+private const val LYRICS_PAUSE_MIN_MS = 5_000
 
 /** The line in the language the user had the lyrics translated into, where it says more than the line itself. */
 private fun translationOf(entry: LyricsEntry): String? =
@@ -882,7 +882,7 @@ private fun buildSyncedLyrics(
 private fun List<ISyncedLine>.heldUntilNext(): List<ISyncedLine> =
     mapIndexed { index, line ->
         val nextStart = getOrNull(index + 1)?.start ?: return@mapIndexed line
-        if (line.end >= nextStart || nextStart - line.sungEnd() > LyricsPauseMinMs) return@mapIndexed line
+        if (line.end >= nextStart || nextStart - line.sungEnd() > LYRICS_PAUSE_MIN_MS) return@mapIndexed line
         when (line) {
             is KaraokeLine.MainKaraokeLine -> line.copy(end = nextStart)
             is SyncedLine -> line.copy(end = nextStart)

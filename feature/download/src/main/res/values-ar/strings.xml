@@ -422,6 +422,7 @@
     <string name="downloads_settings_ytdlp_settings">إعدادات التحديث</string>
     <string name="downloads_settings_ytdlp_up_to_date">تستخدم أحدث إصدار من yt-dlp (%1$s)</string>
     <string name="downloads_settings_ytdlp_update_failed">تعذّر تثبيت أحدث إصدار من yt-dlp. تأكد من اتصالك بالإنترنت.</string>
+    <string name="downloads_settings_ytdlp_update_busy">هناك تنزيلات جارية. حدّث yt-dlp بعد انتهائها.</string>
     <string name="downloads_settings_update_title">التحديث</string>
     <string name="downloads_settings_update_channel">قناة التحديث</string>
     <string name="downloads_settings_channel_stable">مستقرة</string>

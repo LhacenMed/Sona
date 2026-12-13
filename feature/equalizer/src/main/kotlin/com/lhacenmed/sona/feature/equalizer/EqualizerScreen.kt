@@ -33,6 +33,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,7 +55,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,6 +70,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,24 +81,20 @@ import com.lhacenmed.sona.core.datastore.EqualizerControlMode
 import com.lhacenmed.sona.core.datastore.EqualizerProfile
 import com.lhacenmed.sona.core.datastore.EqualizerSelection
 import com.lhacenmed.sona.core.datastore.EqualizerSound
-import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
+import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.navigation.Screen
 import kotlin.math.roundToInt
-import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** How wide the controls grow, centred beyond it - on a tablet or in landscape. */
 private val ContentMaxWidth = 840.dp
@@ -543,7 +543,7 @@ private fun LevelSlider(
             )
             ValuePill(formatDecibels(levelMb))
         }
-        Slider(
+        SonaSlider(
             value = levelMb.toFloat(),
             onValueChange = { onLevelChange(it.roundToInt()) },
             onValueChangeFinished = onLevelChangeFinished,
@@ -582,7 +582,7 @@ private fun ToggleSlider(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Slider(
+                    SonaSlider(
                         value = value.toFloat(),
                         onValueChange = { onValueChange(it.roundToInt()) },
                         onValueChangeFinished = onValueChangeFinished,

@@ -2,6 +2,7 @@ package com.lhacenmed.sona.feature.download
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.common.storage.storageFolderAt
 import com.lhacenmed.sona.core.database.dao.DownloadDao
@@ -16,6 +17,7 @@ import com.lhacenmed.sona.core.downloader.DownloadWorkspaces
 import com.lhacenmed.sona.core.downloader.DownloadedBeforeException
 import com.lhacenmed.sona.core.downloader.EmbeddedExtras
 import com.lhacenmed.sona.core.downloader.Extraction
+import com.lhacenmed.sona.core.downloader.HeldBytes
 import com.lhacenmed.sona.core.downloader.LiveDownloads
 import com.lhacenmed.sona.core.downloader.MediaInfo
 import com.lhacenmed.sona.core.downloader.MediaResolver
@@ -35,6 +37,7 @@ import com.lhacenmed.sona.feature.scanner.MediaScanner
 import com.lhacenmed.sona.feature.tageditor.SongTagging
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,6 +80,7 @@ class DownloadRunner @Inject constructor(
     private val logs: DownloadLogs,
     private val live: LiveDownloads,
     private val libraryCopies: LibraryCopies,
+    private val heldBytes: HeldBytes,
 ) {
     /**
      * Runs what is queued until nothing is left that can start now. Whether any of it waits for the connection to come back -
@@ -270,12 +274,43 @@ class DownloadRunner @Inject constructor(
                 .firstOrNull { it.isOf(formOf(download.choices, download.options)) && (download.batch == null || it.isExact) }
                 ?.let { throw AlreadySavedException(it.path) }
         }
+        if (!info.isPlaylist && kind != DownloadKind.SUBTITLES) carryOnFromStopped(download, info, preferences, onEvent)
         // One video's page, read as no one - not where the user goes by way of a proxy.
         val pageHeatmap = info.durationSeconds?.takeIf { !info.isPlaylist && preferences.activeProxy == null && download.choices.kind.isMedia }?.let { duration ->
-            async { runCatching { playerHotspots.heatmapJson(download.url, duration) }.getOrNull() }
+            async { runSuspendCatching { playerHotspots.heatmapJson(download.url, duration) }.getOrNull() }
         }
         transfer(download, extraction, preferences, workspace, outputDir, onEvent)
         pageHeatmap?.await()
+    }
+
+    /**
+     * Carries [download] on from what a stopped download of the same [info] fetched - paused or failed, its link since expired
+     * or given again - where every byte of it is the file [download]'s link serves: see [HeldBytes]. The stopped one is then
+     * the same download, and leaves the list for this one.
+     */
+    private suspend fun carryOnFromStopped(download: Download, info: MediaInfo, preferences: DownloaderPreferences, onEvent: (DownloadEvent) -> Unit) {
+        heldBytes.mark(download.id, info)
+        dao.stoppedBut(download.id).map(DownloadEntity::toDomain)
+            .filter { fetchesSame(it.choices, it.options, download.choices, download.options) && heldBytes.isSameMedia(it.id, it.url, info, download.url) }
+            .forEach { stopped ->
+                val carried = try {
+                    heldBytes.carryOver(stopped.id, download.id, info, download.options.requestHeaders, preferences) {
+                        (dao.deleteStopped(stopped.id) > 0).also { taken ->
+                            if (taken) {
+                                queue.release(stopped.id)
+                                live.finish(stopped.id, null)
+                                logs.discard(listOf(stopped.id))
+                                DownloadNotifications.cancelSettled(context, stopped.id)
+                            }
+                        }
+                    }
+                } catch (e: IOException) {
+                    // Left as it is, to be carried on another time: this download goes on from what it holds.
+                    onEvent(DownloadEvent.Log("[sona] Could not compare what an earlier download of it fetched: ${e.message}"))
+                    null
+                } ?: return@forEach
+                onEvent(DownloadEvent.Log("[sona] Carrying on from the $carried bytes an earlier download of it fetched, the same file at this link"))
+            }
     }
 
     private suspend fun transfer(
@@ -290,7 +325,16 @@ class DownloadRunner @Inject constructor(
         // The saved commands added to its kind and for its link, as they stand when it starts, beside the one picked.
         val options = download.options.copy(commandArguments = dao.commandArgumentsFor(download.choices.kind, download.url, download.options.commandArguments))
         directTransfer.formatFor(info, download.choices, options, preferences)?.let { format ->
-            directTransfer.download(info, format, preferences, workspace, outputDir, options.fileName, onEvent)
+            try {
+                directTransfer.download(info, format, preferences, workspace, outputDir, options.fileName, onEvent)
+            } catch (e: IOException) {
+                if (!isStaleRead(e)) throw e
+                // As yt-dlp's below: its streams no longer served, the link is read again and the download carried on from it -
+                // from its last byte where the new link answers for the same file, from its start where not: see DirectTransfer.fetch.
+                val fresh = resolver.readAgain(download.url, preferences, download.options.requestHeaders).info
+                val again = directTransfer.formatFor(fresh, download.choices, options, preferences) ?: throw e
+                directTransfer.download(fresh, again, preferences, workspace, outputDir, options.fileName, onEvent)
+            }
             return
         }
 
@@ -311,7 +355,7 @@ class DownloadRunner @Inject constructor(
                 if (infoFile == null || !isStaleRead(e)) throw e
                 // The read was the failure, not the link: its streams were no longer served. Read again - the way it was read, so
                 // a YouTube video is not left to yt-dlp's own read, which YouTube can refuse - it downloads.
-                infoFile.writeText(resolver.readAgain(download.url, preferences).json)
+                infoFile.writeText(resolver.readAgain(download.url, preferences, download.options.requestHeaders).json)
                 ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
             }
         } catch (_: DownloadedBeforeException) {
@@ -338,6 +382,6 @@ class DownloadRunner @Inject constructor(
                 synchronized(this) { if (--left == 0) continuation.resume(Unit) }
             }
         }
-        runCatching { mediaScanner.refresh() }
+        runSuspendCatching { mediaScanner.refresh() }
     }
 }

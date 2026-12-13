@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -323,7 +322,6 @@ private fun BoxScope.FloatingActionButtons(stack: FloatingActionButtonStackState
 }
 
 /** A screen's second button: Material's FAB, as the scroll button is - see [SonaSecondaryFloatingActionButton]. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SecondaryButtonFab(content: SecondaryButtonContent, visible: Boolean, modifier: Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -365,7 +363,6 @@ private class LastScrollTarget {
  * an arrow while that is the list's top and the playing bars while it is the playing row, crossfading as it
  * turns from one to the other.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ScrollButton(target: ScrollTarget?, onClick: (ScrollTarget) -> Unit, modifier: Modifier) {
     val lastTarget = remember { LastScrollTarget() }

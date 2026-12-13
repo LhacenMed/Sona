@@ -49,7 +49,7 @@ internal val LocalVideoAccentColors = staticCompositionLocalOf<PlayerAccentColor
 internal object VideoPlayerTokens {
     val Accent: Color @Composable @ReadOnlyComposable get() = LocalVideoAccentColors.current.button
     val ContentColor = Color.White
-    val SecondaryContent = Color.White.copy(alpha = PlayerControls.SecondaryAlpha)
+    val SecondaryContent = Color.White.copy(alpha = PlayerControls.SECONDARY_ALPHA)
     val UnchosenContent = Color.White.copy(alpha = 0.78f)
     val TertiaryContent = Color.White.copy(alpha = 0.62f)
     val DimmedContent = Color.White.copy(alpha = 0.5f)
@@ -181,9 +181,9 @@ internal object VideoPlayerTokens {
     val DownloadedColor = Color.White.copy(alpha = 0.42f)
     val ScrubbedColor = Color.White.copy(alpha = 0.62f)
 
-    /** Under a scrub: the picture dimmed by [ScrubDim], and the top bar faded to [ScrubbingTopBarAlpha]. */
+    /** Under a scrub: the picture dimmed by [ScrubDim], and the top bar faded to [SCRUBBING_TOP_BAR_ALPHA]. */
     val ScrubDim = Color.Black.copy(alpha = 0.38f)
-    const val ScrubbingTopBarAlpha = 0.35f
+    const val SCRUBBING_TOP_BAR_ALPHA = 0.35f
 
     /** The widest the time a scrub has reached stands, with the title of the chapter it is in. */
     val PreviewLabelMaxWidth = 240.dp
@@ -215,50 +215,50 @@ internal object VideoPlayerTokens {
     val MeterEdgeMargin = 28.dp
 
     /** How much of the screen's height the ripple of a double tap spans, and how far past the edge its centre lies. */
-    const val RippleHeightRatio = 1.436f
-    const val RippleCentreOutsideRatio = 0.051f
+    const val RIPPLE_HEIGHT_RATIO = 1.436f
+    const val RIPPLE_CENTRE_OUTSIDE_RATIO = 0.051f
 
     /** How long the controls stay up untouched while the video plays. */
-    const val ControlsTimeoutMs = 4_000L
+    const val CONTROLS_TIMEOUT_MS = 4_000L
 
     /** How long the unlock button stays up after a tap on the locked screen. */
-    const val LockedHintTimeoutMs = 2_500L
+    const val LOCKED_HINT_TIMEOUT_MS = 2_500L
 
     /** How long the resume prompt stays up once the video plays. */
-    const val ResumePromptTimeoutMs = 6_000L
-    const val ResumePromptFadeMs = 240
+    const val RESUME_PROMPT_TIMEOUT_MS = 6_000L
+    const val RESUME_PROMPT_FADE_MS = 240
 
     /** How long a gesture's feedback stays up after the finger lifts. */
-    const val FeedbackTimeoutMs = 600L
+    const val FEEDBACK_TIMEOUT_MS = 600L
 
     /** How often the shown position follows the player while it is paused - every frame while it plays. */
-    const val PositionTickMs = 250L
+    const val POSITION_TICK_MS = 250L
 
     /** How often a subtitle file's lines are matched to the player's position - closer than the eye can tell. */
-    const val SubtitleTickMs = 50L
+    const val SUBTITLE_TICK_MS = 50L
 
     /** How much of a video one drag across the whole screen seeks through - all of a shorter one. */
-    const val SeekDragSweepMs = 120_000L
+    const val SEEK_DRAG_SWEEP_MS = 120_000L
 
     /** How long the video has to wait for data before the loader shows - so a quick seek never flashes it. */
-    const val LoaderDelayMs = 500L
+    const val LOADER_DELAY_MS = 500L
 
     /** A step of the subtitle sync, and how a held button repeats it. */
-    const val SyncStepMs = 100L
-    const val SoundDelayStepMs = 50L
-    const val SyncRepeatDelayMs = 400L
-    const val SyncRepeatMs = 80L
+    const val SYNC_STEP_MS = 100L
+    const val SOUND_DELAY_STEP_MS = 50L
+    const val SYNC_REPEAT_DELAY_MS = 400L
+    const val SYNC_REPEAT_MS = 80L
 
-    const val ChromeFadeMs = 220
-    const val ScrubFadeMs = 90
-    const val HeatmapRevealMs = 240
-    const val SeekMotionMs = 160
-    const val ScrubChromeFadeMs = 180
-    const val SubtitleLiftMs = 220
-    const val MeterFadeMs = 120
+    const val CHROME_FADE_MS = 220
+    const val SCRUB_FADE_MS = 90
+    const val HEATMAP_REVEAL_MS = 240
+    const val SEEK_MOTION_MS = 160
+    const val SCRUB_CHROME_FADE_MS = 180
+    const val SUBTITLE_LIFT_MS = 220
+    const val METER_FADE_MS = 120
 
-    val ControlsEnter = fadeIn(tween(durationMillis = ChromeFadeMs))
-    val ControlsExit = fadeOut(tween(durationMillis = ChromeFadeMs))
+    val ControlsEnter = fadeIn(tween(durationMillis = CHROME_FADE_MS))
+    val ControlsExit = fadeOut(tween(durationMillis = CHROME_FADE_MS))
 }
 
 /** The player's type sizes. Set in the app's own font - see [PlayerText]. */

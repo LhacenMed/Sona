@@ -71,14 +71,14 @@ class FileTransferTest {
     fun `a file is split into near even parts, none smaller than the least`() {
         assertEquals(listOf(0L..3L, 4L..6L, 7L..9L), splitToRange(size = 10, minPartBytes = 1, maxParts = 3))
         assertEquals(listOf(0L..9L), splitToRange(size = 10, minPartBytes = 10, maxParts = 8))
-        val parts = splitToRange(size = 100 * MinPartBytes + 7, minPartBytes = MinPartBytes, maxParts = ConnectionsPerDownload)
-        assertEquals(ConnectionsPerDownload, parts.size)
-        assertEquals(100 * MinPartBytes + 6, parts.last().last)
+        val parts = splitToRange(size = 100 * MIN_PART_BYTES + 7, minPartBytes = MIN_PART_BYTES, maxParts = CONNECTIONS_PER_DOWNLOAD)
+        assertEquals(CONNECTIONS_PER_DOWNLOAD, parts.size)
+        assertEquals(100 * MIN_PART_BYTES + 6, parts.last().last)
     }
 
     @Test
     fun `a connection free takes a part no one fetches, then half of the largest - never what is held`() {
-        val size = 8 * MinPartBytes
+        val size = 8 * MIN_PART_BYTES
         val parts = FileParts(listOf(FilePart(0, size - 1)))
         val first = checkNotNull(parts.next(done = null))
         val held = parts.claim(first, 64 * 1024)
@@ -92,7 +92,7 @@ class FileTransferTest {
 
     @Test
     fun `a part too small to be worth a connection is not split`() {
-        val parts = FileParts(listOf(FilePart(0, MinPartBytes)))
+        val parts = FileParts(listOf(FilePart(0, MIN_PART_BYTES)))
         parts.next(done = null)
         assertNull(parts.next(done = null))
     }

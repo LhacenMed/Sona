@@ -22,7 +22,7 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
 
 /** How far a list has to be from its top for a way back to be offered: a quarter of a screen. */
-private const val AwayFromTopFraction = 0.25f
+private const val AWAY_FROM_TOP_FRACTION = 0.25f
 
 /** The row a list marks as playing: where it sits among the list's items, and whether playback is going. */
 @Immutable
@@ -81,7 +81,7 @@ internal abstract class ScreenList {
 
     /** Whether the list is far enough from its top for a way back to be worth offering. */
     val isAwayFromTop: Boolean
-        get() = canScroll && scrolledPx > viewportPx * AwayFromTopFraction
+        get() = canScroll && scrolledPx > viewportPx * AWAY_FROM_TOP_FRACTION
 
     /** Where the row at [index] lies from the list's top, in pixels - null while it is not laid out. */
     protected open fun rowSpanPx(index: Int): ClosedFloatingPointRange<Float>? = null

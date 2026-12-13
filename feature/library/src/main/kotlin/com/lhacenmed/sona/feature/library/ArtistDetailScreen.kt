@@ -7,7 +7,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaArtistCover
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -36,7 +36,7 @@ data class ArtistDetailScreen(val artistId: Long) : Screen {
                 info = listOf(
                     countLabel(R.plurals.library_albums, artist?.albumCount ?: 0),
                     trackCountLabel(tracks.itemsOrEmpty.size),
-                ).joinToString(InfoSeparator),
+                ).joinToString(INFO_SEPARATOR),
                 cover = {
                     SonaArtistCover(
                         coverArtUris = artist?.coverArtUris.orEmpty(),

@@ -11,7 +11,7 @@ internal object HttpsUrl {
     private val literal = Regex("([0-9a-fA-F]*:[0-9a-fA-F:.]*)|([\\d.]+)")
     private val numericLabel = Regex("(?:[0-9]+|0[xX][0-9a-fA-F]+)")
     private val scheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
-    private const val Hex = "0123456789abcdefABCDEF"
+    private const val HEX = "0123456789abcdefABCDEF"
 
     /** [raw] read as such an address, its fragment left out - null for anything else. */
     fun parse(raw: String): HttpUrl? {
@@ -29,7 +29,7 @@ internal object HttpsUrl {
         val query = if ('?' in afterAuthority) afterAuthority.substringAfter('?') else null
         if (path != parsed.encodedPath || query != parsed.encodedQuery) return null
         for (index in value.indices) {
-            if (value[index] == '%' && (index + 2 >= value.length || value[index + 1] !in Hex || value[index + 2] !in Hex)) return null
+            if (value[index] == '%' && (index + 2 >= value.length || value[index + 1] !in HEX || value[index + 2] !in HEX)) return null
         }
         return parsed
     }

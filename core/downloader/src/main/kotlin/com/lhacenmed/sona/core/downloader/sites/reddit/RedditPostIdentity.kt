@@ -11,13 +11,13 @@ import okhttp3.HttpUrl
 internal class RedditPostIdentity private constructor(val fetchUrl: String, val postId: String?, val videoId: String?) {
     companion object {
         private val hosts = setOf("reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "m.reddit.com", "np.reddit.com", "sh.reddit.com")
-        private const val Name = "[A-Za-z0-9_-]{1,64}"
-        private const val Id = "[a-z0-9]{1,16}"
-        private val post = Regex("/(?:(?:r|user|u)/($Name)/)?comments/($Id)(?:/([A-Za-z0-9_%-]{1,300}))?(?:/[a-z0-9]{1,16})?/?")
-        private val share = Regex("/(?:r|u|user)/$Name/s/[A-Za-z0-9]{1,32}/?")
-        private val video = Regex("/($Id)/?")
-        private val videoPage = Regex("/video/($Id)/?")
-        private val gallery = Regex("/gallery/($Id)/?")
+        private const val NAME = "[A-Za-z0-9_-]{1,64}"
+        private const val ID = "[a-z0-9]{1,16}"
+        private val post = Regex("/(?:(?:r|user|u)/($NAME)/)?comments/($ID)(?:/([A-Za-z0-9_%-]{1,300}))?(?:/[a-z0-9]{1,16})?/?")
+        private val share = Regex("/(?:r|u|user)/$NAME/s/[A-Za-z0-9]{1,32}/?")
+        private val video = Regex("/($ID)/?")
+        private val videoPage = Regex("/video/($ID)/?")
+        private val gallery = Regex("/gallery/($ID)/?")
         private val loginWall = Regex("/(?:login|account/login|register)/?")
 
         fun parse(raw: String): RedditPostIdentity? = HttpsUrl.parse(raw)?.let(::parse)

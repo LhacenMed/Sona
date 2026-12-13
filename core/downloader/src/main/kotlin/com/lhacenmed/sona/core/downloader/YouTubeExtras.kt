@@ -43,14 +43,14 @@ internal object YouTubeExtras {
 
     /** The first of [value]'s texts, depth first, that [read] reads. */
     private fun <T : Any> firstText(value: Any?, depth: Int, read: (String) -> T?): T? = when {
-        depth > MaxDepth -> null
+        depth > MAX_DEPTH -> null
         value is String -> read(value)
         value is JSONObject -> value.keys().asSequence().firstNotNullOfOrNull { firstText(value.opt(it), depth + 1, read) }
         value is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { firstText(value.opt(it), depth + 1, read) }
         else -> null
     }
 
-    private const val MaxDepth = 64
+    private const val MAX_DEPTH = 64
     private val LikeWords = Regex("""like this video along with (\d[\d,.   ]*) other""", RegexOption.IGNORE_CASE)
 
     /**
@@ -98,13 +98,13 @@ internal object YouTubeExtras {
 
     /** "0:00 Intro" lines, or "Intro 0:00" ones - yt-dlp's two ways of reading them. */
     private fun descriptionChapters(description: String): List<Pair<Double, String>>? {
-        val timeFirst = Regex("""(?m)^\s*($Time)\b\W*\s(.+?)\s*$""").findAll(description).map { secondsOf(it.groupValues[1]) to it.groupValues[2] }.toList()
+        val timeFirst = Regex("""(?m)^\s*($TIME)\b\W*\s(.+?)\s*$""").findAll(description).map { secondsOf(it.groupValues[1]) to it.groupValues[2] }.toList()
         if (timeFirst.isNotEmpty()) return timeFirst.mapNotNull { (start, title) -> start?.let { it to title } }
-        return Regex("""(?m)^\s*(.+?)\b\W*\s($Time)\s*$""").findAll(description)
+        return Regex("""(?m)^\s*(.+?)\b\W*\s($TIME)\s*$""").findAll(description)
             .mapNotNull { match -> secondsOf(match.groupValues[2])?.let { it to match.groupValues[1] } }.toList().ifEmpty { null }
     }
 
-    private const val Time = """(?:\d+:)?\d{1,2}:\d{2}"""
+    private const val TIME = """(?:\d+:)?\d{1,2}:\d{2}"""
 
     /** "1:02:03" in seconds. */
     private fun secondsOf(time: String): Double? =

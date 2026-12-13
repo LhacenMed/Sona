@@ -15,12 +15,12 @@ import org.json.JSONObject
  * Its search returns the whole record in one answer, so there is nothing left for [details] to fill in.
  */
 internal object ItunesCatalogue : Catalogue {
-    private const val Api = "https://itunes.apple.com"
+    private const val API = "https://itunes.apple.com"
 
     override val name = "iTunes"
 
     override suspend fun search(query: String, limit: Int): List<CatalogueMatch>? =
-        Http.json("$Api/search?term=${Http.encode(query)}&entity=song&limit=$limit")
+        Http.json("$API/search?term=${Http.encode(query)}&entity=song&limit=$limit")
             ?.objects("results")
             ?.map { it.toMatch() }
             ?.filter { it.isUsable }

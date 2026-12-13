@@ -22,12 +22,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /** The folder under Pictures every screenshot of a video is saved in. */
-private const val ScreenshotFolder = "Sona"
+private const val SCREENSHOT_FOLDER = "Sona"
 
-private const val JpegQuality = 95
+private const val JPEG_QUALITY = 95
 
 /** The longest a video's name runs in a screenshot's file name. */
-private const val MaxNameLength = 60
+private const val MAX_NAME_LENGTH = 60
 
 /** What a file name cannot hold, on any storage the device may save to. */
 private val UnsafeNameCharacters = Regex("""[\\/:*?"<>|\x00-\x1F]""")
@@ -88,16 +88,16 @@ private suspend fun Context.decodeFrame(uri: Uri, positionMs: Long): Bitmap? = w
  */
 internal suspend fun Context.saveScreenshot(frame: Bitmap, videoName: String): Boolean = withContext(Dispatchers.IO) {
     val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-    val name = "${videoName.replace(UnsafeNameCharacters, "_").trim().take(MaxNameLength).ifEmpty { "Sona" }}_$stamp.jpg"
+    val name = "${videoName.replace(UnsafeNameCharacters, "_").trim().take(MAX_NAME_LENGTH).ifEmpty { "Sona" }}_$stamp.jpg"
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, name)
         put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
         put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$ScreenshotFolder")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$SCREENSHOT_FOLDER")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         } else {
-            val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ScreenshotFolder)
+            val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), SCREENSHOT_FOLDER)
             folder.mkdirs()
             @Suppress("DEPRECATION")
             put(MediaStore.Images.Media.DATA, File(folder, name).path)
@@ -106,7 +106,7 @@ internal suspend fun Context.saveScreenshot(frame: Bitmap, videoName: String): B
     val uri = runCatching { contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) }.getOrNull()
         ?: return@withContext false
     val isWritten = runCatching {
-        checkNotNull(contentResolver.openOutputStream(uri)).use { check(frame.compress(Bitmap.CompressFormat.JPEG, JpegQuality, it)) }
+        checkNotNull(contentResolver.openOutputStream(uri)).use { check(frame.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
         }

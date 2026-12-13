@@ -586,8 +586,8 @@ class PopupMenu(
         if (!boundsReady) return -1
         val x = rawX.toInt()
         val y = rawY.toInt()
-        if (x < windowLeft || x >= windowRight) return -1
-        return itemTops.indices.firstOrNull { i -> y >= itemTops[i] && y < itemBottoms[i] } ?: -1
+        if (x !in windowLeft..<windowRight) return -1
+        return itemTops.indices.firstOrNull { i -> y in itemTops[i]..<itemBottoms[i] } ?: -1
     }
 
     /**

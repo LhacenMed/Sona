@@ -53,7 +53,7 @@ class TagEditorViewModel @AssistedInject constructor(
     private val libraryRepository: LibraryRepository,
     private val trackTagsRepository: TrackTagsRepository,
     private val fileChanges: TrackFileChanges,
-    private val converter: MediaConverter,
+    converter: MediaConverter,
     private val downloaderRuntime: DownloaderRuntime,
     private val playbackController: PlaybackController,
     private val autoTagger: AutoTagger,

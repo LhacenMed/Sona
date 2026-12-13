@@ -9,13 +9,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val Id = "1790000000000000001"
-private const val Page = "https://x.com/someone/status/$Id"
+private const val ID = "1790000000000000001"
+private const val PAGE = "https://x.com/someone/status/$ID"
 
 class XReaderTest {
     private val fixture = checkNotNull(javaClass.getResource("/sites/x/syndication-video.json")).readText()
     private fun root() = JSONObject(fixture)
-    private fun build(root: JSONObject = root(), index: Int? = null) = XVideoInfo.build(root, Id, index, Page)
+    private fun build(root: JSONObject = root(), index: Int? = null) = XVideoInfo.build(root, ID, index, PAGE)
     private fun info(root: JSONObject = root()) = JSONObject(checkNotNull(build(root)))
     private fun ids(info: JSONObject) = info.getJSONArray("formats").let { formats -> (0 until formats.length()).map { formats.getJSONObject(it).getString("format_id") } }
     private fun variants(root: JSONObject) = root.getJSONArray("mediaDetails").getJSONObject(0).getJSONObject("video_info").getJSONArray("variants")
@@ -24,23 +24,23 @@ class XReaderTest {
     @Test
     fun mirrorsUseOnlyThePostId() {
         for (host in listOf("fxtwitter.com", "vxtwitter.com", "fixupx.com", "fixvx.com")) for (prefix in listOf("", "www.")) {
-            val identity = checkNotNull(XPostIdentity.parse("https://$prefix$host/synthetic/status/$Id"))
+            val identity = checkNotNull(XPostIdentity.parse("https://$prefix$host/synthetic/status/$ID"))
             assertTrue(identity.syndicationUrl.startsWith("https://cdn.syndication.twimg.com/"))
-            assertEquals("https://x.com/i/status/$Id", identity.canonicalUrl)
-            assertNull(XPostIdentity.parse("https://$host.evil.com/synthetic/status/$Id"))
+            assertEquals("https://x.com/i/status/$ID", identity.canonicalUrl)
+            assertNull(XPostIdentity.parse("https://$host.evil.com/synthetic/status/$ID"))
         }
     }
 
     @Test
     fun acceptedPostShapesKeepOnlyTheNumericId() {
-        for (url in listOf("https://x.com/someone/status/$Id", "https://twitter.com/someone/status/$Id/",
-            "https://mobile.twitter.com/some_one/status/$Id?s=20&t=Synthetic", "https://www.x.com/someone/status/$Id",
-            "https://x.com/i/status/$Id", "https://x.com/i/web/status/$Id", "https://x.com/someone/status/$Id/photo/1",
-            "https://x.com/someone/status/$Id/photo/4", "https://twitter.com/someone/status/$Id/video/1", "https://X.com/someone/status/$Id",
-            "https://m.x.com/someone/status/$Id?s=20", "https://d.fxtwitter.com/someone/status/$Id", "https://fxtwitter.com/someone/status/$Id/ar"))
-            assertEquals(url, Id, XPostIdentity.parse(url)?.postId)
-        assertEquals(2, XPostIdentity.parse("https://x.com/someone/status/$Id/video/2")?.mediaIndex)
-        assertNull(XPostIdentity.parse("https://fxtwitter.com/someone/status/$Id/video/2")?.mediaIndex)
+        for (url in listOf("https://x.com/someone/status/$ID", "https://twitter.com/someone/status/$ID/",
+            "https://mobile.twitter.com/some_one/status/$ID?s=20&t=Synthetic", "https://www.x.com/someone/status/$ID",
+            "https://x.com/i/status/$ID", "https://x.com/i/web/status/$ID", "https://x.com/someone/status/$ID/photo/1",
+            "https://x.com/someone/status/$ID/photo/4", "https://twitter.com/someone/status/$ID/video/1", "https://X.com/someone/status/$ID",
+            "https://m.x.com/someone/status/$ID?s=20", "https://d.fxtwitter.com/someone/status/$ID", "https://fxtwitter.com/someone/status/$ID/ar"))
+            assertEquals(url, ID, XPostIdentity.parse(url)?.postId)
+        assertEquals(2, XPostIdentity.parse("https://x.com/someone/status/$ID/video/2")?.mediaIndex)
+        assertNull(XPostIdentity.parse("https://fxtwitter.com/someone/status/$ID/video/2")?.mediaIndex)
     }
 
     @Test
@@ -50,7 +50,7 @@ class XReaderTest {
             "https://x.com/i/spaces/1AbC", "https://x.com/a.b/status/12", "https://x.com/abcdefghijklmnop/status/12",
             "https://x.com.evil.example/a/status/12", "https://evilx.com/a/status/12", "http://x.com/a/status/12",
             "https://x.com:8443/a/status/12", "https://user@x.com/a/status/12", "https://x.com/a/status/99999999999999999999",
-            "https://x.com/someone/status/$Id/ar", "https://e.fxtwitter.com/someone/status/$Id"))
+            "https://x.com/someone/status/$ID/ar", "https://e.fxtwitter.com/someone/status/$ID"))
             assertNull(url, XPostIdentity.parse(url))
     }
 
@@ -60,7 +60,7 @@ class XReaderTest {
             XPostIdentity.parse("https://x.com/someone/status/1234567890123456789?s=46")?.syndicationUrl)
         val vectors = listOf("1221368500568277588" to "2yl1itydzdl", "1395494634720187923" to "3ds2q3ifpkb",
             "1136879138292273062" to "2r7m1rfnds", "1606832857977215304" to "3w8ija5eh5", "1839042189418924927" to "4ghirrxe9a5",
-            "1" to "bhi2ay3f28n", "20" to "6dq1a2xwd93", "123456789" to "ng9m4sqe3h", Id to "4c7g8auqyik")
+            "1" to "bhi2ay3f28n", "20" to "6dq1a2xwd93", "123456789" to "ng9m4sqe3h", ID to "4c7g8auqyik")
         for ((id, token) in vectors) assertEquals(id, token, XPostIdentity.token(id))
         val radix = listOf(0.5 to "0.i", 1.0 / 3 to "0.c", 123.456 to "3f.gez4w97ry", 1e20 to "l3r41ifs0p800",
             1152921504606859300.0 to "8rc4kbdvt1k0", 0.1 to "0.3lllllllllm", 0.0 to "0", 35.0 to "z", 36.0 to "10")
@@ -81,7 +81,7 @@ class XReaderTest {
         assertEquals("Synthetic Author", info.getString("uploader"))
         assertEquals(13.04, info.getDouble("duration"), 0.001)
         assertEquals("Twitter", info.getString("extractor_key"))
-        assertEquals(Page, info.getString("webpage_url"))
+        assertEquals(PAGE, info.getString("webpage_url"))
         assertEquals("https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/SyntheticPoster.jpg?name=orig", info.getString("thumbnail"))
     }
 

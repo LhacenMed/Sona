@@ -12,9 +12,9 @@ import kotlin.math.abs
  * names are likest do. Each gives its synced lyrics, and the first to have them its plain ones too.
  */
 internal object LrcLibSource : LyricsSource {
-    private const val Api = "https://lrclib.net/api/search"
-    private const val MaxDurationDeltaSeconds = 2
-    private const val MaxResults = 5
+    private const val API = "https://lrclib.net/api/search"
+    private const val MAX_DURATION_DELTA_SECONDS = 2
+    private const val MAX_RESULTS = 5
 
     override val name = "LrcLib"
 
@@ -22,7 +22,7 @@ internal object LrcLibSource : LyricsSource {
 
     override suspend fun fetchAll(query: LyricsQuery): List<SourceLyrics> {
         val url = buildString {
-            append("$Api?track_name=${Http.encode(query.title)}&artist_name=${Http.encode(query.artist)}")
+            append("$API?track_name=${Http.encode(query.title)}&artist_name=${Http.encode(query.artist)}")
             query.album?.takeIf { it.isNotBlank() }?.let { append("&album_name=${Http.encode(it)}") }
         }
         val entries = Http.jsonArray(url)?.objects().orEmpty()
@@ -35,7 +35,7 @@ internal object LrcLibSource : LyricsSource {
             }
         } else {
             entries
-                .filter { abs(it.durationSeconds.toInt() - query.durationSeconds) <= MaxDurationDeltaSeconds }
+                .filter { abs(it.durationSeconds.toInt() - query.durationSeconds) <= MAX_DURATION_DELTA_SECONDS }
                 .sortedBy { abs(it.durationSeconds.toInt() - query.durationSeconds) }
         }
         var hasPlain = false
@@ -49,7 +49,7 @@ internal object LrcLibSource : LyricsSource {
                     hasPlain = true
                 }
             }
-        }.take(MaxResults)
+        }.take(MAX_RESULTS)
     }
 
     private fun likeness(a: String, b: String): Double = TrackMatcher.similarity(a.trim().lowercase(), b.trim().lowercase())

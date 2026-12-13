@@ -40,7 +40,7 @@ import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.playback.labelRes
-import com.lhacenmed.sona.feature.player.controls.InactiveToggleAlpha
+import com.lhacenmed.sona.feature.player.controls.INACTIVE_TOGGLE_ALPHA
 import com.lhacenmed.sona.feature.playback.transportIconRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -64,10 +64,10 @@ import kotlin.math.roundToInt
 import com.lhacenmed.sona.feature.playback.R as PlaybackR
 
 /** The side a cover is loaded at: as sharp as the widget ever shows it, and well within what a widget may hold. */
-private const val CoverSizePx = 512
+private const val COVER_SIZE_PX = 512
 
 /** The timeline's level once played to its end - see `widget_progress`. */
-private const val MaxTimelineLevel = 10_000
+private const val MAX_TIMELINE_LEVEL = 10_000
 
 
 /**
@@ -124,7 +124,9 @@ class PlaybackWidgets @Inject constructor(
                     configuration.value = Configuration(newConfig)
                 }
 
-                @Deprecated("Deprecated in Java")
+                // Required by the interface, though Android now sends memory pressure as onTrimMemory - and a widget has
+                // nothing to free for either.
+                @Suppress("OVERRIDE_DEPRECATION")
                 override fun onLowMemory() = Unit
             },
         )
@@ -237,7 +239,7 @@ class PlaybackWidgets @Inject constructor(
         val key = ArtworkKey(coverArtUri, content.theme.isDark)
         artwork?.takeIf { it.key == key }?.let { return it }
         return withContext(Dispatchers.Default) {
-            val source = coverArtUri?.let { loadCover(it) } ?: drawDefaultCover(context, content.theme.isDark, CoverSizePx)
+            val source = coverArtUri?.let { loadCover(it) } ?: drawDefaultCover(context, content.theme.isDark, COVER_SIZE_PX)
             Artwork(key, WidgetKind.entries.associateWith { source.toWidgetCover(it.coverCornerFraction) })
         }.also { artwork = it }
     }
@@ -245,7 +247,7 @@ class PlaybackWidgets @Inject constructor(
     private suspend fun loadCover(uri: String): Bitmap? = withContext(Dispatchers.IO) {
         val request = ImageRequest.Builder(context)
             .data(uri)
-            .size(CoverSizePx)
+            .size(COVER_SIZE_PX)
             .scale(Scale.FILL)
             // Cut to the widget's shape, and sent to the launcher - neither of which a hardware bitmap allows.
             .allowHardware(false)
@@ -282,7 +284,7 @@ class PlaybackWidgets @Inject constructor(
                 if (content.isFavorite) PlaybackR.string.playback_action_remove_favorite else PlaybackR.string.playback_action_add_favorite,
             ),
         )
-        // The toggles as the player draws them: one glyph each, whole while on and faint while off - see InactiveToggleAlpha.
+        // The toggles as the player draws them: one glyph each, whole while on and faint while off - see INACTIVE_TOGGLE_ALPHA.
         setImageViewResource(R.id.widget_shuffle, CommonR.drawable.icon_shuffle)
         setInt(R.id.widget_shuffle, "setImageAlpha", toggleAlpha(isOn = content.isShuffled))
         setContentDescription(
@@ -317,7 +319,7 @@ class PlaybackWidgets @Inject constructor(
         setTextViewText(R.id.widget_duration, formatDuration(timeline.durationSeconds * 1000))
         val played = if (timeline.durationSeconds > 0) timeline.elapsedSeconds.toFloat() / timeline.durationSeconds else 0f
         // Never 0: a scaled drawable at level 0 is not drawn at all, and the dot would vanish at the start.
-        setInt(R.id.widget_progress, "setImageLevel", (played.coerceIn(0f, 1f) * MaxTimelineLevel).toInt().coerceAtLeast(1))
+        setInt(R.id.widget_progress, "setImageLevel", (played.coerceIn(0f, 1f) * MAX_TIMELINE_LEVEL).toInt().coerceAtLeast(1))
     }
 }
 
@@ -361,8 +363,8 @@ private class WidgetColors(scheme: ColorScheme) {
     val timelineTrack = scheme.outlineVariant.toArgb()
 }
 
-/** A toggle's image alpha, out of 255: whole while [isOn], [InactiveToggleAlpha] of it while off. */
-private fun toggleAlpha(isOn: Boolean): Int = if (isOn) 255 else (InactiveToggleAlpha * 255).roundToInt()
+/** A toggle's image alpha, out of 255: whole while [isOn], [INACTIVE_TOGGLE_ALPHA] of it while off. */
+private fun toggleAlpha(isOn: Boolean): Int = if (isOn) 255 else (INACTIVE_TOGGLE_ALPHA * 255).roundToInt()
 
 /** The icons drawn in the plain icon colour. */
 private val TintedIcons = intArrayOf(

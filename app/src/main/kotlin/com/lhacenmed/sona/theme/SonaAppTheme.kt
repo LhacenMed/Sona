@@ -1,4 +1,4 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.theme
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -14,21 +14,21 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.data.LibraryRepository
+import com.lhacenmed.sona.core.datastore.LastCoverColor
+import com.lhacenmed.sona.core.datastore.ThemeChoices
+import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.designsystem.theme.AppTheme
+import com.lhacenmed.sona.core.designsystem.theme.CoverColors
 import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
 import com.lhacenmed.sona.core.designsystem.theme.DefaultThemeColor
 import com.lhacenmed.sona.core.designsystem.theme.ThemeColors
 import com.lhacenmed.sona.core.designsystem.theme.ThemeConfig
-import com.lhacenmed.sona.core.designsystem.theme.CoverColors
 import com.lhacenmed.sona.core.designsystem.theme.extractCoverColors
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
-import com.lhacenmed.sona.core.datastore.LastCoverColor
-import com.lhacenmed.sona.core.datastore.ThemeChoices
-import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.model.AppFont
 import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.feature.playback.PlaybackController
-import com.lhacenmed.sona.feature.player.cover.CoverSlideDurationMillis
+import com.lhacenmed.sona.feature.player.cover.COVER_SLIDE_DURATION_MILLIS
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -36,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,7 +64,7 @@ import kotlinx.coroutines.withContext
  * How long after a track change its colour waits before it is applied: the player's cover slide, and
  * the frame or two the slide itself waits for before it starts.
  */
-private const val RecolorHoldMillis = CoverSlideDurationMillis + 100L
+private const val RECOLOR_HOLD_MILLIS = COVER_SLIDE_DURATION_MILLIS + 100L
 
 /** Whether this device has wallpaper colours to give: Material You arrived with Android 12. */
 private val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -122,7 +123,7 @@ class SonaAppTheme @Inject constructor(
      * reads a theme colour on every one of those frames, the player around the cover included. A track
      * change is also when the new cover slides in, so a recolour started as soon as the colour was ready
      * took the frames the slide runs on. The colour is still worked out at once, off the main thread,
-     * while the cover slides; only applying it waits for [RecolorHoldMillis]. A cover that changes again
+     * while the cover slides; only applying it waits for [RECOLOR_HOLD_MILLIS]. A cover that changes again
      * meanwhile - skipping through several - cancels it, so only the last one recolours.
      */
     private val coverColors: Flow<CoverColors?> = themeSettings.choices.flow
@@ -142,7 +143,7 @@ class SonaAppTheme @Inject constructor(
                         val changedAt = SystemClock.uptimeMillis()
                         val colors = coverArtUri.takeIf { it.isNotEmpty() }?.let { loadBitmap(it)?.extractCoverColors() }
                         // The first cover is the one already showing - nothing slides in for it.
-                        if (index > 0) delay(RecolorHoldMillis - (SystemClock.uptimeMillis() - changedAt))
+                        if (index > 0) delay((RECOLOR_HOLD_MILLIS - (SystemClock.uptimeMillis() - changedAt)).milliseconds)
                         themeSettings.setLastCoverColor(
                             LastCoverColor(coverArtUri, colors?.seed?.toArgb(), colors?.ground?.toArgb(), colors?.ink?.toArgb()),
                         )

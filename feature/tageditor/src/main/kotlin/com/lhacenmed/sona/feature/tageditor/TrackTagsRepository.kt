@@ -38,9 +38,9 @@ import kotlinx.coroutines.withContext
 class TrackEdit(val track: Track, val tags: TrackTags, val cover: CoverChoice)
 
 /** The longest side a picture from the device is embedded at - a catalogue's own size. */
-private const val DeviceCoverMaxSidePx = 1200
+private const val DEVICE_COVER_MAX_SIDE_PX = 1200
 
-private const val DeviceCoverJpegQuality = 90
+private const val DEVICE_COVER_JPEG_QUALITY = 90
 
 /**
  * A track's tags as its file holds them, and the one way they are changed - written into the file, then
@@ -184,24 +184,24 @@ class TrackTagsRepository @Inject constructor(
     }
 }
 
-/** The picture at [uri] as a JPEG no larger than [DeviceCoverMaxSidePx] - a photo is many times what a cover needs. */
+/** The picture at [uri] as a JPEG no larger than [DEVICE_COVER_MAX_SIDE_PX] - a photo is many times what a cover needs. */
 internal fun scaledCoverOf(context: Context, uri: Uri): ByteArray {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
     var sampleSize = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= DeviceCoverMaxSidePx) sampleSize *= 2
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= DEVICE_COVER_MAX_SIDE_PX) sampleSize *= 2
     val sampled = resolver.openInputStream(uri).use {
         BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sampleSize })
     } ?: error("The picture could not be read")
-    val scale = DeviceCoverMaxSidePx.toFloat() / maxOf(sampled.width, sampled.height)
+    val scale = DEVICE_COVER_MAX_SIDE_PX.toFloat() / maxOf(sampled.width, sampled.height)
     val cover = if (scale < 1f) {
         Bitmap.createScaledBitmap(sampled, (sampled.width * scale).toInt(), (sampled.height * scale).toInt(), true)
     } else {
         sampled
     }
     return ByteArrayOutputStream().use { output ->
-        cover.compress(Bitmap.CompressFormat.JPEG, DeviceCoverJpegQuality, output)
+        cover.compress(Bitmap.CompressFormat.JPEG, DEVICE_COVER_JPEG_QUALITY, output)
         output.toByteArray()
     }
 }

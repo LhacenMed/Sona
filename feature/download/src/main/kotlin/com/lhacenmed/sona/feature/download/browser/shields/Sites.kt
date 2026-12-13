@@ -11,12 +11,12 @@ internal fun siteOf(host: String): String {
     sites[host]?.let { return it }
     val site = "http://$host/".toHttpUrlOrNull()?.topPrivateDomain() ?: host
     // A page's requests go to a few dozen hosts, asked of again and again - each looked up once, not each time.
-    if (sites.size > MaxCachedSites) sites.clear()
+    if (sites.size > MAX_CACHED_SITES) sites.clear()
     sites[host] = site
     return site
 }
 
-private const val MaxCachedSites = 4096
+private const val MAX_CACHED_SITES = 4096
 private val sites = ConcurrentHashMap<String, String>()
 
 /** Whether [host] is no site's on the open web - an address, this device, a local network's or Tor's - which HTTPS is never asked of. */

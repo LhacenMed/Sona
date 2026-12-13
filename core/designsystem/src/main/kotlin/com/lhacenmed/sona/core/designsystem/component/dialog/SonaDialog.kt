@@ -171,7 +171,7 @@ fun SonaDialogOption(
         modifier = Modifier
             .acrossDialog()
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (enabled) 1f else DisabledOptionAlpha)
+            .alpha(if (enabled) 1f else DISABLED_OPTION_ALPHA)
             .padding(horizontal = DialogPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,7 +200,7 @@ fun SonaDialogOption(
 }
 
 /** Material's faded content, for an option that cannot be chosen. */
-private const val DisabledOptionAlpha = 0.38f
+private const val DISABLED_OPTION_ALPHA = 0.38f
 
 /**
  * A box a dialog's answer can be given with - "Don't ask again": a checkbox and its [label], the whole row the target, its

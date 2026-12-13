@@ -30,7 +30,7 @@ import com.lhacenmed.sona.feature.download.R
 import kotlin.math.roundToInt
 
 /** The most downloads run at once: past it, yt-dlp's processes only slow each other down on a phone. */
-private const val MaxDownloadsAtOnce = 10
+private const val MAX_DOWNLOADS_AT_ONCE = 10
 
 /**
  * Seal's General download settings: the downloader it needs - Python, FFmpeg and yt-dlp, downloaded here once and removed
@@ -98,10 +98,10 @@ data object GeneralDownloadSettingsScreen : Screen {
                     title = stringResource(R.string.downloads_settings_at_once_title),
                     value = preferences.downloadsAtOnce.toFloat(),
                     onValueChangeFinished = { value -> viewModel.updatePreferences { it.copy(downloadsAtOnce = value.roundToInt()) } },
-                    valueRange = 1f..MaxDownloadsAtOnce.toFloat(),
+                    valueRange = 1f..MAX_DOWNLOADS_AT_ONCE.toFloat(),
                     formatValue = { it.roundToInt().toString() },
                     icon = SonaIcons.Downloading,
-                    steps = MaxDownloadsAtOnce - 2,
+                    steps = MAX_DOWNLOADS_AT_ONCE - 2,
                     defaultValue = DownloaderPreferences().downloadsAtOnce.toFloat(),
                 )
             }

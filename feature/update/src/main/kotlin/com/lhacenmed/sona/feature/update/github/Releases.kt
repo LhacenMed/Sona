@@ -8,9 +8,9 @@ import com.lhacenmed.sona.core.datastore.UpdateChannel
  * Artifact channel. Kept on the device between asks - see [CachedGitHubResource].
  */
 object Releases {
-    private const val PageSize = 30
+    private const val PAGE_SIZE = 30
 
-    private val resource = CachedGitHubResource("releases", "/releases?per_page=$PageSize", Release::listFromGitHub)
+    private val resource = CachedGitHubResource("releases", "/releases?per_page=$PAGE_SIZE", Release::listFromGitHub)
 
     /** The kept releases on [channel], newest first; empty when none have been kept. */
     fun cached(context: Context, channel: UpdateChannel): List<Release> = resource.cached(context).orEmpty().on(channel)

@@ -267,7 +267,7 @@ data class BrowserScreen(val page: String? = null) : Screen {
                     onToggleBookmark = {
                         if (url == null) return@BottomBar
                         if (browser.isBookmarked(url)) browser.remove(url)
-                        else editedBookmark = EditedBookmark(BrowserBookmark(url, tab?.title.orEmpty()), replacing = null)
+                        else editedBookmark = EditedBookmark(BrowserBookmark(url, tab.title.orEmpty()), replacing = null)
                     },
                     onTabs = { areTabsOpen = true },
                     onMenu = { isMenuOpen = true },
@@ -619,7 +619,7 @@ private fun BottomBar(
             iconButton(SonaIcons.ArrowBack, backLabel, { tab?.goBack() }, enabled = tab?.canGoBack == true)
             iconButton(SonaIcons.ArrowForward, forwardLabel, { tab?.goForward() }, enabled = tab?.canGoForward == true)
             iconButton(if (isLoading) SonaIcons.Close else SonaIcons.Refresh, reloadLabel, {
-                if (isLoading) tab?.stopLoading() else tab?.reload()
+                if (isLoading) tab.stopLoading() else tab?.reload()
             }, enabled = hasPage)
         }
         Spacer(modifier = Modifier.weight(1f))
@@ -744,7 +744,7 @@ private fun TabsSheet(tabs: BrowserTabs, onOpenNew: (String?) -> Unit, onDismiss
         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
             items(tabs.tabs, key = BrowserTab::id) { item ->
                 ListItem(
-                    headlineContent = { Text(item.title ?: item.url ?: stringResource(R.string.browser_blank), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    content = { Text(item.title ?: item.url ?: stringResource(R.string.browser_blank), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { PageIcon(item) },
                     trailingContent = {
                         SonaIconButton(onClick = { tabs.closeTab(item) }, icon = SonaIcons.Close, contentDescription = stringResource(R.string.browser_close_tab))
@@ -896,7 +896,7 @@ private fun ZoomBar(tab: BrowserTab, onClose: () -> Unit) {
         Icon(SonaIcons.ZoomIn, contentDescription = null, modifier = Modifier.padding(horizontal = 12.dp))
         Text(stringResource(R.string.browser_zoom), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         SonaIconButtonGroup {
-            iconButton(SonaIcons.Remove, zoomOutLabel, { tab.setTextZoom(tab.textZoom - TextZoomStep) }, enabled = tab.textZoom > MinTextZoom)
+            iconButton(SonaIcons.Remove, zoomOutLabel, { tab.setTextZoom(tab.textZoom - TEXT_ZOOM_STEP) }, enabled = tab.textZoom > MIN_TEXT_ZOOM)
         }
         Text(
             stringResource(R.string.browser_zoom_percent, tab.textZoom),
@@ -905,7 +905,7 @@ private fun ZoomBar(tab: BrowserTab, onClose: () -> Unit) {
             modifier = Modifier.widthIn(min = 56.dp),
         )
         SonaIconButtonGroup {
-            iconButton(SonaIcons.Add, zoomInLabel, { tab.setTextZoom(tab.textZoom + TextZoomStep) }, enabled = tab.textZoom < MaxTextZoom)
+            iconButton(SonaIcons.Add, zoomInLabel, { tab.setTextZoom(tab.textZoom + TEXT_ZOOM_STEP) }, enabled = tab.textZoom < MAX_TEXT_ZOOM)
             iconButton(SonaIcons.Close, closeLabel, onClose)
         }
     }
@@ -958,7 +958,7 @@ private fun BookmarksSheet(
         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
             items(bookmarks, key = BrowserBookmark::url) { bookmark ->
                 ListItem(
-                    headlineContent = { Text(bookmark.title.ifEmpty { bookmark.url }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    content = { Text(bookmark.title.ifEmpty { bookmark.url }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(bookmark.url, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { Icon(SonaIcons.Language, contentDescription = null) },
                     trailingContent = {

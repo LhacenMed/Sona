@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -170,7 +171,7 @@ internal class DriveApi @Inject constructor(
                 }
                 val start = offset
                 val length = minOf(CHUNK_BYTES, size - start)
-                val range = if (size == 0L) "bytes */0" else "bytes $start-${start + length - 1}/$size"
+                val range = "bytes $start-${start + length - 1}/$size"
                 onProgress(start)
                 val chunk = FileSlice(file, start, length) { written -> onProgress(start + written) }
                 // Never sent again blind, as other requests are: part of it may have arrived, so Drive is asked first.
@@ -184,7 +185,7 @@ internal class DriveApi @Inject constructor(
             } catch (e: IOException) {
                 if (++failures >= CHUNK_ATTEMPTS) throw e
                 isResuming = session != null
-                delay(failures * RETRY_DELAY_MS)
+                delay((failures * RETRY_DELAY_MS).milliseconds)
             }
         }
     }
@@ -278,12 +279,12 @@ internal class DriveApi @Inject constructor(
                 throw e
             } catch (e: IOException) {
                 if (request.build().method == "POST" || ++attempt >= CALL_ATTEMPTS) throw e
-                delay(backoff(attempt))
+                delay(backoff(attempt).milliseconds)
                 continue
             }
             if (response.isTransient() && ++attempt < CALL_ATTEMPTS) {
                 response.close()
-                delay(backoff(attempt))
+                delay(backoff(attempt).milliseconds)
                 continue
             }
             return checked(response)

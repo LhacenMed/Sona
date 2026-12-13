@@ -20,7 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.common.format.formatDuration
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.namedMedia
@@ -189,7 +189,7 @@ private fun Context.needsStoragePermission(): Boolean =
 
 /** A video's length; a track's artist and album, as the library's own rows read. */
 internal val VaultItem.subtitle: String
-    get() = if (isVideo) formatDuration(durationMs) else "$artist$InfoSeparator$album"
+    get() = if (isVideo) formatDuration(durationMs) else "$artist$INFO_SEPARATOR$album"
 
 @HiltViewModel
 internal class VaultItemOptionsViewModel @Inject constructor(

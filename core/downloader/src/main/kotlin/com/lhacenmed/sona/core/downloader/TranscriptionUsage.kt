@@ -43,11 +43,11 @@ sealed interface KeyCheck {
     data object Unreachable : KeyCheck
 }
 
-private const val SupadataMeApi = "https://api.supadata.ai/v1/me"
-private const val Prefs = "transcription_usage"
-private const val GroqLeft = "groq_left"
-private const val GroqLimit = "groq_limit"
-private const val GroqResetsAt = "groq_resets_at"
+private const val SUPADATA_ME_API = "https://api.supadata.ai/v1/me"
+private const val PREFS = "transcription_usage"
+private const val GROQ_LEFT = "groq_left"
+private const val GROQ_LIMIT = "groq_limit"
+private const val GROQ_RESETS_AT = "groq_resets_at"
 
 /**
  * Each transcription service's allowance, as live as the service lets it be known: Supadata's asked of its account endpoint,
@@ -56,12 +56,12 @@ private const val GroqResetsAt = "groq_resets_at"
  */
 @Singleton
 class TranscriptionUsage @Inject constructor(@ApplicationContext context: Context) {
-    private val prefs = context.getSharedPreferences(Prefs, Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val client by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
 
     private val groq = MutableStateFlow(
-        prefs.takeIf { it.contains(GroqLimit) }?.let {
-            ServiceUsage.DailyRequests(it.getLong(GroqLeft, 0), it.getLong(GroqLimit, 0), it.getLong(GroqResetsAt, 0))
+        prefs.takeIf { it.contains(GROQ_LIMIT) }?.let {
+            ServiceUsage.DailyRequests(it.getLong(GROQ_LEFT, 0), it.getLong(GROQ_LIMIT, 0), it.getLong(GROQ_RESETS_AT, 0))
         },
     )
 
@@ -77,7 +77,7 @@ class TranscriptionUsage @Inject constructor(@ApplicationContext context: Contex
     /** Supadata's word on [key], from its account endpoint - which costs no credit - with its credits this billing period. */
     private suspend fun checkSupadata(key: String): KeyCheck = withContext(Dispatchers.IO) {
         runCatching {
-            client.newCall(Request.Builder().url(SupadataMeApi).header("x-api-key", key).build()).execute().use { response ->
+            client.newCall(Request.Builder().url(SUPADATA_ME_API).header("x-api-key", key).build()).execute().use { response ->
                 when {
                     response.code == 401 || response.code == 403 -> KeyCheck.Refused
                     !response.isSuccessful -> KeyCheck.Unreachable
@@ -98,9 +98,9 @@ class TranscriptionUsage @Inject constructor(@ApplicationContext context: Contex
         runCatching {
             val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("file", "silence.wav", SilentWav.toRequestBody("audio/wav".toMediaType()))
-                .addFormDataPart("model", GroqModel)
+                .addFormDataPart("model", GROQ_MODEL)
                 .build()
-            client.newCall(Request.Builder().url(GroqApi).header("Authorization", "Bearer $key").post(body).build()).execute().use { response ->
+            client.newCall(Request.Builder().url(GROQ_API).header("Authorization", "Bearer $key").post(body).build()).execute().use { response ->
                 recordGroq(response.headers)
                 when {
                     response.code == 401 || response.code == 403 -> KeyCheck.Refused
@@ -116,7 +116,7 @@ class TranscriptionUsage @Inject constructor(@ApplicationContext context: Contex
         val left = headers["x-ratelimit-remaining-requests"]?.toLongOrNull() ?: return
         val limit = headers["x-ratelimit-limit-requests"]?.toLongOrNull() ?: return
         val resetsAt = now + (headers["x-ratelimit-reset-requests"]?.let(::durationMsOf) ?: 0L)
-        prefs.edit().putLong(GroqLeft, left).putLong(GroqLimit, limit).putLong(GroqResetsAt, resetsAt).apply()
+        prefs.edit().putLong(GROQ_LEFT, left).putLong(GROQ_LIMIT, limit).putLong(GROQ_RESETS_AT, resetsAt).apply()
         groq.value = ServiceUsage.DailyRequests(left, limit, resetsAt)
     }
 }

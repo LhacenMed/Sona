@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** How far a video's length may be from the one its heatmap was made for and still be the same file. */
-private const val SameLengthToleranceMs = 1_000L
+private const val SAME_LENGTH_TOLERANCE_MS = 1_000L
 
 /** One video, by its id in its [PlaybackSpace]. */
 internal data class VideoKey(val space: PlaybackSpace, val id: Long)
@@ -74,7 +74,7 @@ class ReplayHeatmaps @Inject constructor(
         writeScope.launch {
             lock.withLock {
                 // Another length is another file under the same name: its watching starts afresh.
-                val stored = readOnce(video)?.takeIf { abs(it.durationMs - durationMs) <= SameLengthToleranceMs }
+                val stored = readOnce(video)?.takeIf { abs(it.durationMs - durationMs) <= SAME_LENGTH_TOLERANCE_MS }
                 val heatmap = (stored ?: ReplayHeatmap.of(durationMs) ?: return@withLock).played(fromMs, toMs)
                 heatmaps.update { it + (video to heatmap) }
                 withContext(Dispatchers.IO) { stores.getValue(video.space).write(video.id, heatmap) }

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
@@ -22,27 +23,27 @@ import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.datastore.UpdateChannel
 import com.lhacenmed.sona.core.datastore.UpdateSettings
 import com.lhacenmed.sona.core.datastore.stateIn
-import com.lhacenmed.sona.core.model.DEFAULT_DOWNLOAD_FOLDER
-import com.lhacenmed.sona.core.model.ThemeMode
 import com.lhacenmed.sona.core.downloader.DownloaderRuntime
 import com.lhacenmed.sona.core.downloader.RuntimeState
+import com.lhacenmed.sona.core.model.DEFAULT_DOWNLOAD_FOLDER
+import com.lhacenmed.sona.core.model.ThemeMode
+import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.backup.BackupDevice
 import com.lhacenmed.sona.feature.backup.BackupProgress
 import com.lhacenmed.sona.feature.backup.BackupRepository
 import com.lhacenmed.sona.feature.backup.BackupSchedule
 import com.lhacenmed.sona.feature.backup.BackupSettings
-import com.lhacenmed.sona.feature.backup.OpenedBackup
-import com.lhacenmed.sona.feature.backup.RestorePreview
-import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.backup.BackupStep
-import com.lhacenmed.sona.feature.backup.RestoreSummary
+import com.lhacenmed.sona.feature.backup.OpenedBackup
 import com.lhacenmed.sona.feature.backup.RestorePart
+import com.lhacenmed.sona.feature.backup.RestorePreview
+import com.lhacenmed.sona.feature.backup.RestoreSummary
 import com.lhacenmed.sona.feature.backup.StoredBackup
-import com.lhacenmed.sona.feature.backup.isBackupFileName
 import com.lhacenmed.sona.feature.backup.drive.DriveAccess
-import com.lhacenmed.sona.feature.backup.work.BackupFailure
 import com.lhacenmed.sona.feature.backup.drive.DriveBackups
 import com.lhacenmed.sona.feature.backup.drive.DriveConnection
+import com.lhacenmed.sona.feature.backup.isBackupFileName
+import com.lhacenmed.sona.feature.backup.work.BackupFailure
 import com.lhacenmed.sona.feature.backup.work.BackupRun
 import com.lhacenmed.sona.feature.backup.work.BackupWork
 import com.lhacenmed.sona.feature.scanner.MediaScanner
@@ -427,7 +428,7 @@ class OnboardingViewModel @Inject constructor(
         // while Google's sheet is up, rather than going back a screen and coming again.
         if (purpose == DrivePurpose.FIND_BACKUPS && _restore.value is RestoreState.ChoosingSource) _restore.value = RestoreState.ChoosingSource(isConnecting = true)
         viewModelScope.launch {
-            when (val connection = runCatching { driveAccess.connect() }.getOrNull()) {
+            when (val connection = runSuspendCatching { driveAccess.connect() }.getOrNull()) {
                 is DriveConnection.NeedsConsent -> onConsent(connection.consent)
                 DriveConnection.Connected -> onDriveConnected()
                 null -> onDriveNotConnected(failed = true)

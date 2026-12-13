@@ -8,7 +8,4 @@ import com.lhacenmed.sona.feature.update.UpdateWork
 class UpdatePushService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) = UpdateWork.checkNow(applicationContext)
-
-    // Topics need no token of the app's own: nothing is sent anywhere.
-    override fun onNewToken(token: String) = Unit
 }

@@ -32,7 +32,7 @@ import com.lhacenmed.sona.core.designsystem.motion.rememberScreenAway
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import com.lhacenmed.sona.core.model.ThemeMode
 
-private const val ThemeTransitionDurationMillis = 350
+private const val THEME_TRANSITION_DURATION_MILLIS = 350
 
 /**
  * Sona's Material3 theme, drawn from a [ThemeConfig] - light or dark, its colours, black surfaces and
@@ -164,7 +164,7 @@ private fun animateColorSchemeAsState(target: ColorScheme, screenAway: ScreenAwa
         transition.from = transition.current
         transition.to = target
         transition.progress.snapTo(0f)
-        transition.progress.animateTo(1f, tween(durationMillis = ThemeTransitionDurationMillis))
+        transition.progress.animateTo(1f, tween(durationMillis = THEME_TRANSITION_DURATION_MILLIS))
     }
     // Read in composition, not left to the effect above: the first frame back is drawn already in the new colours.
     return if (screenAway.isAway) target else transition.current

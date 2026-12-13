@@ -2,6 +2,8 @@ package com.lhacenmed.sona.core.designsystem.component.tip
 
 import android.os.SystemClock
 import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -19,9 +21,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import com.lhacenmed.sona.core.designsystem.R
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 
@@ -60,10 +61,10 @@ internal enum class TipStyle {
 internal enum class TipGlyph { HOLD, SWIPE }
 
 /** How still a control must have stood before its tip shows on it: the motion bringing it in, over. */
-private const val AnchorSettleMillis = 700L
+private const val ANCHOR_SETTLE_MILLIS = 700L
 
 /** How long since the last touch before a tip shows: never in the middle of what the user is doing. */
-private const val QuietMillis = 1_500L
+private const val QUIET_MILLIS = 1_500L
 
 /** Where a tip's control is, in the window, and what it acts out while its tip shows - see [tipAnchor]. */
 internal class TipAnchor {
@@ -124,10 +125,10 @@ internal class TipGuide {
     internal suspend fun awaitQuiet(tip: Tip) {
         while (true) {
             val anchor = anchors[tip] ?: return
-            val readyAt = maxOf(anchor.movedAt + AnchorSettleMillis, touchedAt + QuietMillis, releasedAt + QuietMillis)
+            val readyAt = maxOf(anchor.movedAt + ANCHOR_SETTLE_MILLIS, touchedAt + QUIET_MILLIS, releasedAt + QUIET_MILLIS)
             val now = SystemClock.uptimeMillis()
             if (now >= readyAt) return
-            delay(readyAt - now)
+            delay((readyAt - now).milliseconds)
         }
     }
 

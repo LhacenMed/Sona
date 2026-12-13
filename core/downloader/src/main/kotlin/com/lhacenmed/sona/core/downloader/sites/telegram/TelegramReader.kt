@@ -7,11 +7,12 @@ import com.lhacenmed.sona.core.downloader.sites.VideoFormat
 import com.lhacenmed.sona.core.downloader.sites.VideoPost
 import com.lhacenmed.sona.core.downloader.sites.firstLine
 import com.lhacenmed.sona.core.downloader.sites.videoInfoJson
+import kotlin.math.roundToInt
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 /** A post's widget page is a few tens of kilobytes. */
-private const val MaxBytes = 1024 * 1024
+private const val MAX_BYTES = 1024 * 1024
 
 /**
  * A public channel's post link; a private `/c/` link, an invite, a share or a profile is not one. The web preview
@@ -47,7 +48,7 @@ internal object TelegramReader : SiteReader {
     override fun read(url: String, http: SiteHttp): String? {
         val identity = TelegramPostIdentity.parse(url) ?: return null
         // A redirect is the widget's way of saying the post is not public.
-        val page = http.get(identity.fetchUrl, MaxBytes, SiteHttp.BrowserPage) ?: return null
+        val page = http.get(identity.fetchUrl, MAX_BYTES, SiteHttp.BrowserPage) ?: return null
         return parse(page.text, identity.postKey, "https://t.me/${identity.postKey}")
     }
 
@@ -60,13 +61,13 @@ internal object TelegramReader : SiteReader {
         // Only the message's own media: not a link preview's, nor a reply's.
         fun own(element: Element): Boolean = element.closest(".tgme_widget_message") === message &&
             element.closest(".tgme_widget_message_link_preview, .tgme_widget_message_reply, .tgme_widget_message_reply_to") == null
-        val video = message.select("video.tgme_widget_message_video").filter(::own).singleOrNull() ?: return null
+        val video = message.select("video.tgme_widget_message_video").singleOrNull(::own) ?: return null
         val url = video.attr("src").takeIf(::isVideo) ?: return null
         val player = video.closest(".tgme_widget_message_video_player")
         val wrap = player?.selectFirst(".tgme_widget_message_video_wrap")
         val width = wrap?.let { Regex("width\\s*:\\s*([0-9]+)px").find(it.attr("style"))?.groupValues?.get(1)?.toIntOrNull() }
         val ratio = wrap?.let { Regex("padding-top\\s*:\\s*([0-9.]+)%").find(it.attr("style"))?.groupValues?.get(1)?.toDoubleOrNull() }
-        val height = if (width != null && ratio != null) Math.round(width * ratio / 100).toInt() else null
+        val height = if (width != null && ratio != null) (width * ratio / 100).roundToInt() else null
         val thumbnail = player?.selectFirst(".tgme_widget_message_video_thumb")?.attr("style")
             ?.let { Background.find(it)?.groupValues?.get(2) }?.takeIf { HttpsUrl.parse(it) != null }
         return videoInfoJson(

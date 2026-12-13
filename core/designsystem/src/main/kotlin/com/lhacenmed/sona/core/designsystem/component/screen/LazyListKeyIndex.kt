@@ -47,11 +47,11 @@ private class KeyFinder(private val key: Any) : LazyListScope {
 }
 
 /** How many items past the first on screen a section is looked for in: about a screen of rows. */
-private const val SectionLookAhead = 32
+private const val SECTION_LOOK_AHEAD = 32
 
 /**
  * The section of the item [content] lays out at [index], by its key - or, for an item with none of its own, a heading
- * or a row of another kind, of the first one after it that has one, within [SectionLookAhead] items: the section the
+ * or a row of another kind, of the first one after it that has one, within [SECTION_LOOK_AHEAD] items: the section the
  * rows on screen are in. Read off [content] as [indexOfKey] is.
  */
 internal fun (LazyListScope.() -> Unit).sectionFrom(index: Int, sectionOf: (key: Any) -> String?): String? =
@@ -64,7 +64,7 @@ private class SectionFinder(private val from: Int, private val sectionOf: (key: 
     private var itemCount = 0
 
     private fun look(key: Any?) {
-        if (foundSection != null || itemCount < from || itemCount > from + SectionLookAhead || key == null) return
+        if (foundSection != null || itemCount < from || itemCount > from + SECTION_LOOK_AHEAD || key == null) return
         foundSection = sectionOf(key)
     }
 
@@ -81,7 +81,7 @@ private class SectionFinder(private val from: Int, private val sectionOf: (key: 
     ) {
         if (foundSection == null && key != null) {
             val first = (from - itemCount).coerceAtLeast(0)
-            val last = (from + SectionLookAhead - itemCount).coerceAtMost(count - 1)
+            val last = (from + SECTION_LOOK_AHEAD - itemCount).coerceAtMost(count - 1)
             for (index in first..last) {
                 foundSection = sectionOf(key(index))
                 if (foundSection != null) break

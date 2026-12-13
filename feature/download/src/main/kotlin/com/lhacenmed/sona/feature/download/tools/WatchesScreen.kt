@@ -30,7 +30,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -130,7 +130,7 @@ data object WatchesScreen : Screen {
                     items(watches, key = DownloadWatch::id) { watch ->
                         SonaListRow(
                             title = watch.title,
-                            subtitle = listOf(stringResource(watch.kind.labelRes), watch.url, context.resources.getQuantityString(R.plurals.download_watches_known, watch.knownIds.size, watch.knownIds.size)).joinToString(InfoSeparator),
+                            subtitle = listOf(stringResource(watch.kind.labelRes), watch.url, context.resources.getQuantityString(R.plurals.download_watches_known, watch.knownIds.size, watch.knownIds.size)).joinToString(INFO_SEPARATOR),
                             selection = selection,
                             selectionKey = watch.id,
                             // Its videos, opened on the download screen - to pick from as any playlist's.

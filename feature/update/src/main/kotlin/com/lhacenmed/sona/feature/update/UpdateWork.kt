@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The update work done while the app is closed, and the one place it is scheduled: looking for a new version
- * every [CheckIntervalHours] or once pushed ([UpdateCheckWorker]), and delivering one found ([UpdateDeliveryWorker]). Each
+ * every [CHECK_INTERVAL_HOURS] or once pushed ([UpdateCheckWorker]), and delivering one found ([UpdateDeliveryWorker]). Each
  * has one name, so it is never queued twice, and survives the app being closed and the device restarting.
  */
 object UpdateWork {
@@ -24,11 +24,11 @@ object UpdateWork {
     private const val CHECK_NOW_WORK = "update_check_now_work"
     private const val DELIVERY_WORK = "update_delivery_work"
 
-    private const val CheckIntervalHours = 6L
-    private const val CheckFlexMinutes = 30L
+    private const val CHECK_INTERVAL_HOURS = 6L
+    private const val CHECK_FLEX_MINUTES = 30L
 
     /** How long a delivery that could not finish waits before its next attempt - longer by as much each time. */
-    private const val DeliveryRetryMinutes = 10L
+    private const val DELIVERY_RETRY_MINUTES = 10L
 
     /** Keeps the background check scheduled while [isWanted] - updates installed by themselves, or announced. */
     fun followChecks(context: Context, isWanted: Boolean) {
@@ -38,8 +38,8 @@ object UpdateWork {
             return
         }
         val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(
-            CheckIntervalHours, TimeUnit.HOURS,
-            CheckFlexMinutes, TimeUnit.MINUTES,
+            CHECK_INTERVAL_HOURS, TimeUnit.HOURS,
+            CHECK_FLEX_MINUTES, TimeUnit.MINUTES,
         ).setConstraints(
             Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
         ).build()
@@ -73,7 +73,7 @@ object UpdateWork {
                     .setRequiredNetworkType(if (usesMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
                     .build(),
             )
-            .setBackoffCriteria(BackoffPolicy.LINEAR, DeliveryRetryMinutes, TimeUnit.MINUTES)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, DELIVERY_RETRY_MINUTES, TimeUnit.MINUTES)
             .build()
         workManager.enqueueUniqueWork(
             DELIVERY_WORK,

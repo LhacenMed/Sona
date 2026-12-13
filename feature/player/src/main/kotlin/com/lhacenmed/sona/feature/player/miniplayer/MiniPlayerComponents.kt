@@ -2,49 +2,13 @@
 
 package com.lhacenmed.sona.feature.player.miniplayer
 
-import com.lhacenmed.sona.feature.player.MiniPlayerHeight
-import com.lhacenmed.sona.feature.player.MiniPlayerHorizontalPadding
-import com.lhacenmed.sona.feature.player.PlayerViewModel
-import com.lhacenmed.sona.feature.player.controls.StyledPlaybackSlider
-import com.lhacenmed.sona.feature.player.controls.playPauseIcon
-import com.lhacenmed.sona.feature.player.performContextClick
-import com.lhacenmed.sona.feature.player.title
-import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.util.lerp
-import com.lhacenmed.sona.core.designsystem.player.PlayerButtonGroup
-import com.lhacenmed.sona.core.designsystem.player.playerButton
-import com.lhacenmed.sona.feature.player.background.playerColors
-import com.lhacenmed.sona.core.designsystem.player.LocalPlayerCheckedColors
-import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.runtime.mutableStateOf
-import com.lhacenmed.sona.core.designsystem.component.tip.Tip
-import com.lhacenmed.sona.core.designsystem.component.tip.rememberTipDone
-import com.lhacenmed.sona.core.designsystem.component.tip.tipAnchor
-import kotlinx.coroutines.delay
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -53,15 +17,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,45 +40,79 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.lhacenmed.sona.core.datastore.PlayerSliderStyle
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaMarquee
-import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.tip.Tip
+import com.lhacenmed.sona.core.designsystem.component.tip.rememberTipDone
+import com.lhacenmed.sona.core.designsystem.component.tip.tipAnchor
 import com.lhacenmed.sona.core.designsystem.effect.performSonaHaptic
-import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleDurationMillis
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.motion.RUBBER_BAND_SETTLE_DURATION_MILLIS
 import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleEasing
-import com.lhacenmed.sona.core.designsystem.motion.SwipeArmFraction
-import com.lhacenmed.sona.core.designsystem.motion.SwipeStretchMaxFraction
+import com.lhacenmed.sona.core.designsystem.motion.SWIPE_ARM_FRACTION
+import com.lhacenmed.sona.core.designsystem.motion.SWIPE_STRETCH_MAX_FRACTION
 import com.lhacenmed.sona.core.designsystem.motion.performSwipeArmHaptic
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandOffset
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandPull
+import com.lhacenmed.sona.core.designsystem.player.LocalPlayerCheckedColors
+import com.lhacenmed.sona.core.designsystem.player.PlayerButtonGroup
+import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
+import com.lhacenmed.sona.core.designsystem.player.playerButton
+import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
+import com.lhacenmed.sona.feature.player.MiniPlayerHeight
+import com.lhacenmed.sona.feature.player.MiniPlayerHorizontalPadding
+import com.lhacenmed.sona.feature.player.PlayerViewModel
+import com.lhacenmed.sona.feature.player.background.playerColors
+import com.lhacenmed.sona.feature.player.controls.StyledPlaybackSlider
+import com.lhacenmed.sona.feature.player.controls.playPauseIcon
+import com.lhacenmed.sona.feature.player.performPressTick
+import com.lhacenmed.sona.feature.player.title
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sign
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.ui.AbsoluteAlignment
 
-/** How readily a sideways swipe changes track - ArchiveTune's default `SwipeSensitivity`. */
-private const val SwipeSensitivity = 0.73f
+/** How readily a sideways swipe changes track - ArchiveTune's default `SWIPE_SENSITIVITY`. */
+private const val SWIPE_SENSITIVITY = 0.73f
 
 private val MiniPlayerTransportButtonSpacing = 4.dp
 private val MiniPlayerButtonSize = 48.dp
@@ -133,39 +134,39 @@ internal data class MiniPlayerContentColors(
  * band past it, but never quite under the finger - so the player always reads as held back, and the skip as something
  * pulled out of it.
  */
-private const val SkipSwipeFollow = 0.6f
+private const val SKIP_SWIPE_FOLLOW = 0.6f
 
 /** How far, as a share of its width, the mini player gives under a swipe that cannot skip. */
-private const val HeldSwipeStretchFraction = 0.06f
+private const val HELD_SWIPE_STRETCH_FRACTION = 0.06f
 
 /**
  * Where the mini player is held for [pull] - the finger's travel - across [width]: the one curve its swipe is drawn on.
  *
- * Where it [canSkip], it follows [SkipSwipeFollow] of the finger up to the skip's arm, then stiffens on the rubber band up
- * to [SwipeStretchMaxFraction] - the band's slope at the arm is the same [SkipSwipeFollow], so the resistance builds
- * without a step. Where it cannot, the band resists from the first pixel, as far as [HeldSwipeStretchFraction] only, so
+ * Where it [canSkip], it follows [SKIP_SWIPE_FOLLOW] of the finger up to the skip's arm, then stiffens on the rubber band up
+ * to [SWIPE_STRETCH_MAX_FRACTION] - the band's slope at the arm is the same [SKIP_SWIPE_FOLLOW], so the resistance builds
+ * without a step. Where it cannot, the band resists from the first pixel, as far as [HELD_SWIPE_STRETCH_FRACTION] only, so
  * the player answers the finger without seeming to promise anything.
  */
 private fun miniPlayerSwipeOffset(pull: Float, width: Float, canSkip: Boolean): Float =
     if (canSkip) {
-        rubberBandOffset(pull * SkipSwipeFollow, width * SwipeArmFraction, width * (SwipeStretchMaxFraction - SwipeArmFraction))
+        rubberBandOffset(pull * SKIP_SWIPE_FOLLOW, width * SWIPE_ARM_FRACTION, width * (SWIPE_STRETCH_MAX_FRACTION - SWIPE_ARM_FRACTION))
     } else {
-        rubberBandOffset(pull * SkipSwipeFollow, 0f, width * HeldSwipeStretchFraction)
+        rubberBandOffset(pull * SKIP_SWIPE_FOLLOW, 0f, width * HELD_SWIPE_STRETCH_FRACTION)
     }
 
 /** The pull that holds the mini player at [offset] - [miniPlayerSwipeOffset] undone, so a grab takes it up where it is. */
 private fun miniPlayerSwipePull(offset: Float, width: Float, canSkip: Boolean): Float =
     if (canSkip) {
-        rubberBandPull(offset, width * SwipeArmFraction, width * (SwipeStretchMaxFraction - SwipeArmFraction)) / SkipSwipeFollow
+        rubberBandPull(offset, width * SWIPE_ARM_FRACTION, width * (SWIPE_STRETCH_MAX_FRACTION - SWIPE_ARM_FRACTION)) / SKIP_SWIPE_FOLLOW
     } else {
-        rubberBandPull(offset, 0f, width * HeldSwipeStretchFraction) / SkipSwipeFollow
+        rubberBandPull(offset, 0f, width * HELD_SWIPE_STRETCH_FRACTION) / SKIP_SWIPE_FOLLOW
     }
 
 /** How far towards the skip its tip's nudge takes the player - see [SwipeableMiniPlayerBox] - short of arming it. */
-private const val TipPeekFraction = 0.6f
-private const val TipPeekMillis = 480
-private const val TipPeekHoldMillis = 400L
-private const val TipPeekRestMillis = 200L
+private const val TIP_PEEK_FRACTION = 0.6f
+private const val TIP_PEEK_MILLIS = 480
+private const val TIP_PEEK_HOLD_MILLIS = 400L
+private const val TIP_PEEK_REST_MILLIS = 200L
 
 /** The skip a swipe offers, drawn in the room it opens beside the player. */
 private val SkipIndicatorSize = 40.dp
@@ -199,11 +200,11 @@ internal fun SwipeableMiniPlayerBox(
     val latestOnSwipeToNext by rememberUpdatedState(onSwipeToNext)
 
     // The player falling back to rest - Khatmah's page falling back over an unfinished wall.
-    val animationSpec = tween<Float>(durationMillis = RubberBandSettleDurationMillis, easing = RubberBandSettleEasing)
+    val animationSpec = tween<Float>(durationMillis = RUBBER_BAND_SETTLE_DURATION_MILLIS, easing = RubberBandSettleEasing)
 
     // Read by the gesture handler as it runs, so it always measures against the player's current width.
     var playerWidth by remember { mutableIntStateOf(0) }
-    val skipArm = playerWidth * SwipeArmFraction
+    val skipArm = playerWidth * SWIPE_ARM_FRACTION
     // A finger on the player: the tip's nudge, caught, leaves the player to it rather than settling under it.
     var isDragged by remember { mutableStateOf(false) }
     val onSwipeTipDone = rememberTipDone(Tip.MINI_PLAYER_SWIPE)
@@ -211,10 +212,10 @@ internal fun SwipeableMiniPlayerBox(
         try {
             // Towards the next track, then the previous - left to right in every language, as the queue runs.
             for (direction in floatArrayOf(-1f, 1f)) {
-                delay(TipPeekRestMillis)
-                offsetXAnimatable.animateTo(direction * skipArm * TipPeekFraction, tween(TipPeekMillis, easing = FastOutSlowInEasing))
-                delay(TipPeekHoldMillis)
-                offsetXAnimatable.animateTo(0f, tween(TipPeekMillis, easing = FastOutSlowInEasing))
+                delay(TIP_PEEK_REST_MILLIS.milliseconds)
+                offsetXAnimatable.animateTo(direction * skipArm * TIP_PEEK_FRACTION, tween(TIP_PEEK_MILLIS, easing = FastOutSlowInEasing))
+                delay(TIP_PEEK_HOLD_MILLIS.milliseconds)
+                offsetXAnimatable.animateTo(0f, tween(TIP_PEEK_MILLIS, easing = FastOutSlowInEasing))
             }
         } finally {
             if (!isDragged && offsetXAnimatable.value != 0f) coroutineScope.launch { offsetXAnimatable.animateTo(0f, animationSpec) }
@@ -275,7 +276,7 @@ internal fun SwipeableMiniPlayerBox(
                                 velocityTracker.addPosition(change.uptimeMillis, change.position)
                                 dragPull += dragAmount
                                 dragOffset = miniPlayerSwipeOffset(dragPull, playerWidth.toFloat(), canSkip)
-                                val arm = playerWidth * SwipeArmFraction
+                                val arm = playerWidth * SWIPE_ARM_FRACTION
                                 val reachedArm = canSkip && arm > 0f && abs(dragOffset) >= arm
                                 // Felt both ways across the arm: the skip is live, or no longer is.
                                 if (reachedArm != isArmed) view.performSwipeArmHaptic(reachedArm)
@@ -289,7 +290,7 @@ internal fun SwipeableMiniPlayerBox(
                                 val outwardVelocity =
                                     velocityTracker.calculateVelocity().x / 1000f * dragOffset.sign
                                 val minDistanceThreshold = 50f
-                                val velocityThreshold = (SwipeSensitivity * -8.25f) + 8.5f
+                                val velocityThreshold = (SWIPE_SENSITIVITY * -8.25f) + 8.5f
 
                                 val shouldChangeSong =
                                     canSkip &&
@@ -497,7 +498,7 @@ private fun MiniPlayerControls(
     val view = LocalView.current
     val withClick = { onClick: () -> Unit ->
         {
-            view.performContextClick()
+            view.performPressTick()
             onClick()
         }
     }

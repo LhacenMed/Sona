@@ -11,23 +11,23 @@ import kotlin.math.sin
  * How many points go round a companion shape - its distance from the centre at each, every 3 degrees clockwise from the
  * top - as Sona's mark itself is drawn: see `sona_mark_cookie_path`.
  */
-internal const val ShapePoints = 120
+internal const val SHAPE_POINTS = 120
 
 /** The centre every shape is drawn round, in the units of the box the mark's path is drawn in - see [markRadii]. */
-private const val MarkBoxUnits = 168f
-private const val MarkCentre = 84f
+private const val MARK_BOX_UNITS = 168f
+private const val MARK_CENTRE = 84f
 
 /**
- * A shape as its distance from its centre at each of [ShapePoints] angles, in a box one unit across - so any two turn into
+ * A shape as its distance from its centre at each of [SHAPE_POINTS] angles, in a box one unit across - so any two turn into
  * each other point by point, every frame between them a shape too, as the design morphs them. Sona's mark is one already.
  */
 internal class CompanionShape(val radii: FloatArray)
 
-/** Sona's mark's cookie, read from the very path it is drawn from - [pathData], in units of a [MarkBoxUnits] box. */
+/** Sona's mark's cookie, read from the very path it is drawn from - [pathData], in units of a [MARK_BOX_UNITS] box. */
 internal fun markShapeOf(pathData: String): CompanionShape {
     val points = Regex("""(-?[\d.]+)[ ,](-?[\d.]+)""").findAll(pathData).map { it.groupValues }.toList()
-    check(points.size == ShapePoints) { "The mark's path has ${points.size} points, not $ShapePoints" }
-    return CompanionShape(FloatArray(ShapePoints) { hypot(points[it][1].toFloat() - MarkCentre, points[it][2].toFloat() - MarkCentre) / MarkBoxUnits })
+    check(points.size == SHAPE_POINTS) { "The mark's path has ${points.size} points, not $SHAPE_POINTS" }
+    return CompanionShape(FloatArray(SHAPE_POINTS) { hypot(points[it][1].toFloat() - MARK_CENTRE, points[it][2].toFloat() - MARK_CENTRE) / MARK_BOX_UNITS })
 }
 
 /** [step]'s shape - or, for the first step and for none, Sona's mark, [mark]. */
@@ -43,8 +43,8 @@ internal fun shapeOf(step: OnboardingStep?, mark: CompanionShape): CompanionShap
     OnboardingStep.DONE -> DoneShape
 }
 
-internal val Sines = FloatArray(ShapePoints) { sin(2 * PI * it / ShapePoints).toFloat() }
-internal val Cosines = FloatArray(ShapePoints) { cos(2 * PI * it / ShapePoints).toFloat() }
+internal val Sines = FloatArray(SHAPE_POINTS) { sin(2 * PI * it / SHAPE_POINTS).toFloat() }
+internal val Cosines = FloatArray(SHAPE_POINTS) { cos(2 * PI * it / SHAPE_POINTS).toFloat() }
 
 /**
  * Lays into this path the shape whose distance from its centre at each point is [radiusAt] of the point's index - a radius
@@ -53,7 +53,7 @@ internal val Cosines = FloatArray(ShapePoints) { cos(2 * PI * it / ShapePoints).
 internal inline fun Path.setToShape(side: Float, radiusAt: (Int) -> Float) {
     rewind()
     val centre = side / 2f
-    for (i in 0 until ShapePoints) {
+    for (i in 0 until SHAPE_POINTS) {
         val radius = radiusAt(i) * side
         val x = centre + radius * Sines[i]
         val y = centre - radius * Cosines[i]
@@ -64,7 +64,7 @@ internal inline fun Path.setToShape(side: Float, radiusAt: (Int) -> Float) {
 
 /** The shape [fraction] of the way from [from] to [to], as a shape of its own - where a morph is cut short, for the next. */
 internal fun morphed(from: CompanionShape, to: CompanionShape, fraction: Float): CompanionShape =
-    CompanionShape(FloatArray(ShapePoints) { from.radii[it] + (to.radii[it] - from.radii[it]) * fraction })
+    CompanionShape(FloatArray(SHAPE_POINTS) { from.radii[it] + (to.radii[it] - from.radii[it]) * fraction })
 
 // Each step's shape, as the design draws it: Material's expressive shapes, in the mark's box and points.
 

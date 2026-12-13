@@ -15,7 +15,7 @@ import com.lhacenmed.sona.feature.tageditor.net.string
  * taken as a browser lays it out, so a line with an annotation in it stays one line.
  */
 internal object GeniusSource : LyricsSource {
-    private const val SearchApi = "https://genius.com/api/search/multi?per_page=5&q="
+    private const val SEARCH_API = "https://genius.com/api/search/multi?per_page=5&q="
     private val SearchHeaders = mapOf("cookie" to "obuid=e3ee67e0-7df9-4181-8324-d977c6dc9250")
 
     /** A desktop browser, which is who the song page is rendered for. */
@@ -23,8 +23,8 @@ internal object GeniusSource : LyricsSource {
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
     )
 
-    private const val LyricsContainer = "data-lyrics-container=\"true\""
-    private const val ExcludedFromLyrics = "data-exclude-from-selection=\"true\""
+    private const val LYRICS_CONTAINER = "data-lyrics-container=\"true\""
+    private const val EXCLUDED_FROM_LYRICS = "data-exclude-from-selection=\"true\""
     private val SectionHeading = Regex("""\n\[""")
     private val ExtraBlankLines = Regex("""\n{3,}""")
 
@@ -32,7 +32,7 @@ internal object GeniusSource : LyricsSource {
 
     override suspend fun fetchAll(query: LyricsQuery): List<SourceLyrics> {
         // The "song" section - syncedlyrics' sections[1] - named rather than counted, so a reordering cannot move it.
-        val url = Http.json(SearchApi + Http.encode(query.searchTerm), SearchHeaders)
+        val url = Http.json(SEARCH_API + Http.encode(query.searchTerm), SearchHeaders)
             ?.optJSONObject("response")
             ?.objects("sections")
             ?.firstOrNull { it.string("type") == "song" }
@@ -43,8 +43,8 @@ internal object GeniusSource : LyricsSource {
             ?.takeIf { it.isNotBlank() }
             ?: return emptyList()
         val page = Http.text(url, PageHeaders) ?: return emptyList()
-        val lyrics = divsWith(page, LyricsContainer)
-            .joinToString("") { container -> textOf(withoutDivsWith(container, ExcludedFromLyrics)) }
+        val lyrics = divsWith(page, LYRICS_CONTAINER)
+            .joinToString("") { container -> textOf(withoutDivsWith(container, EXCLUDED_FROM_LYRICS)) }
             .replace(SectionHeading, "\n\n[")
             .replace(ExtraBlankLines, "\n\n")
             .trim()

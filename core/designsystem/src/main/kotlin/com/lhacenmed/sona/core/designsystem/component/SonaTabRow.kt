@@ -68,7 +68,7 @@ private val TabCornerRadius = TabRowHeight / 2
 private val TabGap = 4.dp
 
 /** How quickly the row, scrolled away by hand, eases back to the pill: about two thirds of the way in this time. */
-private const val CatchUpNanos = 90_000_000f
+private const val CATCH_UP_NANOS = 90_000_000f
 
 /** The gap between two groups of tabs, with the line standing in its middle - a hairline, a little over half the row's height. */
 private val GroupGap = 20.dp
@@ -163,7 +163,7 @@ fun SonaTabRow(
                 when {
                     scrollState.isScrollInProgress -> Unit
                     isLocked -> scrollState.dispatchRawDelta(scrollFor(selectedPosition()) - scrollState.value)
-                    catchUp?.isActive != true -> catchUp = launch {
+                    catchUp?.isActive != true -> catchUp = this@LaunchedEffect.launch {
                         var frame = withFrameNanos { it }
                         while (true) {
                             val now = withFrameNanos { it }
@@ -176,7 +176,7 @@ fun SonaTabRow(
                                 break
                             }
                             // Eased by the time passed rather than per frame, so it catches up alike at any refresh rate.
-                            scrollState.dispatchRawDelta(distance * (1f - exp(-(now - frame) / CatchUpNanos)))
+                            scrollState.dispatchRawDelta(distance * (1f - exp(-(now - frame) / CATCH_UP_NANOS)))
                             frame = now
                         }
                     }
@@ -226,7 +226,7 @@ fun SonaTabRow(
                 for (tab in 0 until tabCount) {
                     val neighbours = listOf(tab - 1, tab + 1).filter { it in 0 until tabCount }
                     if (neighbours.isEmpty()) continue
-                    val growth = restingWidth * SonaComponentStyle.PressedExpandedRatio * pressOf(tab)
+                    val growth = restingWidth * SonaComponentStyle.PRESSED_EXPANDED_RATIO * pressOf(tab)
                     widths[tab] += growth
                     neighbours.forEach { widths[it] -= growth / neighbours.size }
                 }

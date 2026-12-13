@@ -55,7 +55,7 @@ internal fun embeddedSubtitleOf(context: Context, uri: Uri, indexInType: Int): L
             val reader = BufferedChannelReader(channel)
             val size = channel.size()
             var input: ExtractorInput = DefaultExtractorInput(reader, 0, size)
-            val extractor = DefaultExtractorsFactory().setTextTrackTranscodingEnabled(true)
+            val extractor = DefaultExtractorsFactory()
                 .createExtractors(uri, emptyMap())
                 .firstOrNull { it.sniffs(input) }
                 ?: return null

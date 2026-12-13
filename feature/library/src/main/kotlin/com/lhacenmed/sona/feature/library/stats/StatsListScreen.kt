@@ -18,7 +18,7 @@ import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
@@ -59,7 +59,7 @@ data class StatsListScreen(val choice: StatsChoice, val category: TopCategory?) 
         val content by viewModel.content.collectAsStateWithLifecycle()
         val title = stringResource(if (category == null) R.string.stats_new_songs_title else DesignR.string.built_in_most_played)
         val kind = category?.let { stringResource(it.titleRes) }
-        val subtitle = content?.let { listOfNotNull(kind, text.label(choice.period, it.today)).joinToString(InfoSeparator) }
+        val subtitle = content?.let { listOfNotNull(kind, text.label(choice.period, it.today)).joinToString(INFO_SEPARATOR) }
 
         if (category == null || category == TopCategory.SONGS || category == TopCategory.VIDEOS) {
             val tracks by viewModel.tracks.collectAsStateWithLifecycle()
@@ -85,7 +85,7 @@ data class StatsListScreen(val choice: StatsChoice, val category: TopCategory?) 
                 collection = null,
                 trackSubtitle = { track ->
                     // The count first: a long artist is what gives way.
-                    listOfNotNull(plays[track.id]?.let { text.count(R.plurals.stats_plays, it) }, track.knownArtist.takeIf { it.isNotEmpty() }).joinToString(InfoSeparator)
+                    listOfNotNull(plays[track.id]?.let { text.count(R.plurals.stats_plays, it) }, track.knownArtist.takeIf { it.isNotEmpty() }).joinToString(INFO_SEPARATOR)
                 },
             )
         } else {

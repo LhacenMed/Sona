@@ -127,7 +127,7 @@ object SonaIcons {
     val FavoriteBorder: ImageVector by icon { Glyphs.FavoriteBorder }
     val Feedback: ImageVector by icon { Glyphs.Feedback }
     val FileOpen: ImageVector by icon { Glyphs.FileOpen }
-    val File: ImageVector by icon { Glyphs.InsertDriveFile }
+    val File: ImageVector by icon { MirroredGlyphs.InsertDriveFile }
     val Fingerprint: ImageVector by icon { Glyphs.Fingerprint }
     val FilterList: ImageVector by icon { Glyphs.FilterList }
     val Folder: ImageVector by icon { Glyphs.Folder }

@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
@@ -262,7 +262,7 @@ private fun MediaHeader(info: MediaInfo?, preview: LinkPreview?, showsThumbnail:
                 }
             }
             Text(
-                text = details.joinToString(InfoSeparator),
+                text = details.joinToString(INFO_SEPARATOR),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -359,7 +359,7 @@ private fun songRow(info: MediaInfo?, song: VideoSong?, onClick: () -> Unit): So
         shapes = shapes,
         leading = { SongArt(chosen?.coverUri, size = 40) },
         value = when {
-            chosen != null -> listOf(chosen.tags[TagField.ARTIST], holds.orEmpty()).filter { it.isNotBlank() }.joinToString(InfoSeparator)
+            chosen != null -> listOf(chosen.tags[TagField.ARTIST], holds.orEmpty()).filter { it.isNotBlank() }.joinToString(INFO_SEPARATOR)
             info == null -> stringResource(R.string.download_finding_song_after)
             song?.isFinding != false -> null
             else -> stringResource(R.string.download_song_find_it)
@@ -390,9 +390,9 @@ private fun audioTrackRow(info: MediaInfo?, choices: DownloadChoices, options: D
         shapes = shapes,
         icon = SonaIcons.RecordVoiceOver,
         value = listOfNotNull(
-            track?.let { listOf(languageName(it.language), stringResource(it.kind.labelRes)).joinToString(InfoSeparator) } ?: stringResource(R.string.download_track_original),
+            track?.let { listOf(languageName(it.language), stringResource(it.kind.labelRes)).joinToString(INFO_SEPARATOR) } ?: stringResource(R.string.download_track_original),
             more.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.download_audio_more_count, it, it) },
-        ).joinToString(InfoSeparator),
+        ).joinToString(INFO_SEPARATOR),
         enabled = track != null,
         onClick = onClick,
     )

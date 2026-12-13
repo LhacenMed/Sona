@@ -1,15 +1,16 @@
 package com.lhacenmed.sona.feature.player.lyrics
 
-import com.lhacenmed.sona.feature.player.R
-import com.lhacenmed.sona.feature.player.title
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,25 +25,24 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogOption
-import kotlin.math.roundToInt
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.input.InputTransformation
+import com.lhacenmed.sona.feature.player.R
+import com.lhacenmed.sona.feature.player.title
+import kotlin.math.roundToInt
 
 /** How far the slider reaches either way, and the steps it moves in - fine enough to line lyrics up by ear. */
-private const val SliderLimitMs = 1000
-private const val SliderStepMs = 25
+private const val SLIDER_LIMIT_MS = 1000
+private const val SLIDER_STEP_MS = 25
 
 /** How far a typed offset reaches either way: a minute, past which no lyrics belong to the track at all. */
-private const val CustomLimitMs = 60_000
+private const val CUSTOM_LIMIT_MS = 60_000
 
-/** The most a typed offset can hold: a sign, and as many digits as [CustomLimitMs] has. */
-private val CustomMaxLength = 1 + CustomLimitMs.toString().length
+/** The most a typed offset can hold: a sign, and as many digits as [CUSTOM_LIMIT_MS] has. */
+private val CustomMaxLength = 1 + CUSTOM_LIMIT_MS.toString().length
 
 /**
  * Shifts the lyrics against the audio: on the slider, by up to a second either way in 25 ms steps - or on
@@ -98,11 +98,11 @@ internal fun LyricsSyncOffsetDialog(
                     selected = !isCustom,
                     onClick = { useCustom(false) },
                 )
-                Slider(
+                SonaSlider(
                     value = sliderOffset.toFloat(),
                     onValueChange = { sliderOffset = it.toSliderOffset() },
-                    valueRange = -SliderLimitMs.toFloat()..SliderLimitMs.toFloat(),
-                    steps = 2 * SliderLimitMs / SliderStepMs - 1,
+                    valueRange = -SLIDER_LIMIT_MS.toFloat()..SLIDER_LIMIT_MS.toFloat(),
+                    steps = 2 * SLIDER_LIMIT_MS / SLIDER_STEP_MS - 1,
                     enabled = !isCustom,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -121,7 +121,7 @@ internal fun LyricsSyncOffsetDialog(
                 label = { Text(stringResource(R.string.player_lyrics_sync_offset_milliseconds)) },
                 suffix = { Text("ms") },
                 supportingText = {
-                    Text(stringResource(R.string.player_lyrics_sync_offset_custom_range, -CustomLimitMs, CustomLimitMs))
+                    Text(stringResource(R.string.player_lyrics_sync_offset_custom_range, -CUSTOM_LIMIT_MS, CUSTOM_LIMIT_MS))
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 onKeyboardAction = { customOffset?.let(onConfirm) },
@@ -135,13 +135,13 @@ internal fun LyricsSyncOffsetDialog(
 internal fun formatLyricsSyncOffset(offsetMs: Int): String = if (offsetMs > 0) "+$offsetMs ms" else "$offsetMs ms"
 
 /** Whether the slider can show this offset exactly: within its reach, on one of its steps. */
-private fun Int.isSliderOffset(): Boolean = this in -SliderLimitMs..SliderLimitMs && this % SliderStepMs == 0
+private fun Int.isSliderOffset(): Boolean = this in -SLIDER_LIMIT_MS..SLIDER_LIMIT_MS && this % SLIDER_STEP_MS == 0
 
 /** This offset on the slider: its nearest step, within its reach. */
 private fun Int.toSliderOffset(): Int = toFloat().toSliderOffset()
 
 private fun Float.toSliderOffset(): Int =
-    (coerceIn(-SliderLimitMs.toFloat(), SliderLimitMs.toFloat()) / SliderStepMs).roundToInt() * SliderStepMs
+    (coerceIn(-SLIDER_LIMIT_MS.toFloat(), SLIDER_LIMIT_MS.toFloat()) / SLIDER_STEP_MS).roundToInt() * SLIDER_STEP_MS
 
 /** What may be typed as an offset - see [asOffsetInput]: anything else is kept out as it is typed. */
 private val OffsetInput = InputTransformation {
@@ -155,4 +155,4 @@ private fun String.asOffsetInput(): String =
     filterIndexed { index, char -> char.isDigit() || index == 0 && (char == '-' || char == '+') }.take(CustomMaxLength)
 
 /** The offset typed, or null while there is none to apply - nothing yet, a lone sign, or beyond a minute. */
-private fun String.toCustomOffsetOrNull(): Int? = toIntOrNull()?.takeIf { it in -CustomLimitMs..CustomLimitMs }
+private fun String.toCustomOffsetOrNull(): Int? = toIntOrNull()?.takeIf { it in -CUSTOM_LIMIT_MS..CUSTOM_LIMIT_MS }

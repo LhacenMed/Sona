@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Refuses a commit whose Kotlin carries a warning the editor shows - see scripts/inspect.py. Installed once per clone:
+#
+#   git config core.hooksPath scripts/hooks
+#
+# Where JetBrains' Kotlin extension for VS Code is not installed there is nothing to inspect with: the build's own
+# check - every compiler warning an error - still holds.
+if ! compgen -G "$HOME/.vscode*/extensions/jetbrains.kotlin-server-*/server" > /dev/null; then
+    echo "pre-commit: Kotlin extension not installed - inspections skipped" >&2
+    exit 0
+fi
+exec "$(git rev-parse --show-toplevel)/scripts/inspect.py" --staged

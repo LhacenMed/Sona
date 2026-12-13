@@ -3,7 +3,7 @@
 package com.lhacenmed.sona.feature.player.controls
 
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
-import com.lhacenmed.sona.feature.player.PlayerSecondaryAlpha
+import com.lhacenmed.sona.feature.player.PLAYER_SECONDARY_ALPHA
 import com.lhacenmed.sona.feature.player.PlayerSeekAmplitude
 import com.lhacenmed.sona.feature.player.PlayerSeekBarHeight
 import com.lhacenmed.sona.feature.player.PlayerSeekThumbGap
@@ -59,7 +59,7 @@ internal fun PlaybackUiState.playPauseIcon(): ImageVector =
  * as the player's secondary text. On, it is drawn whole: the glyph stays the same, so the toggle never changes size as it
  * is turned on.
  */
-const val InactiveToggleAlpha = PlayerSecondaryAlpha
+const val INACTIVE_TOGGLE_ALPHA = PLAYER_SECONDARY_ALPHA
 
 internal fun favoriteIcon(isFavorite: Boolean): ImageVector =
     if (isFavorite) SonaIcons.Favorite else SonaIcons.FavoriteBorder
@@ -120,7 +120,7 @@ internal fun PlayerTitleSection(
         onCreditedArtistClick = titleActions.onArtistClick,
         style =
             MaterialTheme.typography.bodyLarge.copy(
-                color = textBackgroundColor.copy(alpha = PlayerSecondaryAlpha),
+                color = textBackgroundColor.copy(alpha = PLAYER_SECONDARY_ALPHA),
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,

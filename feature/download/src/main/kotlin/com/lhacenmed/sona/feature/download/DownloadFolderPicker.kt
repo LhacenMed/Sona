@@ -21,7 +21,7 @@ import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.toast
 
 /** Download: the one folder Android lets an app save every kind of file in by itself. */
-private const val DownloadFolder = "Download"
+private const val DOWNLOAD_FOLDER = "Download"
 
 /**
  * Picks a folder anywhere on the device's storage - Android's own folder picker, where one can be made too - handed to
@@ -65,4 +65,4 @@ fun rememberDownloadFolderPicker(onPick: (String) -> Unit): () -> Unit {
 }
 
 /** Whether [path] is Download, or within it. */
-private fun isInDownload(path: String): Boolean = path == DownloadFolder || path.startsWith("$DownloadFolder/")
+private fun isInDownload(path: String): Boolean = path == DOWNLOAD_FOLDER || path.startsWith("$DOWNLOAD_FOLDER/")

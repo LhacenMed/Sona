@@ -112,5 +112,5 @@ internal fun isSameLanguage(first: String?, second: String?): Boolean {
 
 private fun String.iso3Language(): String {
     val primary = substringBefore('-').substringBefore('_').lowercase(Locale.ROOT)
-    return runCatching { Locale(primary).isO3Language }.getOrDefault(primary)
+    return runCatching { Locale.forLanguageTag(primary).isO3Language }.getOrDefault(primary)
 }

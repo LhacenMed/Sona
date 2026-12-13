@@ -84,7 +84,7 @@ class TasteSimulationTest {
                     val skips = !isChosen && random.nextDouble() < song.feeling.skips
                     val share = if (skips) random.nextDouble(0.02, 0.2) else if (song.feeling == Feeling.MEH) random.nextDouble(0.6, 1.0) else 1.0
                     val id = song.track.id
-                    history.listens += ListenEntity(id, at, 0, (share * songMs).toLong(), true, false, share.toFloat(), isChosen, skips)
+                    history.listens += ListenEntity(id, at, 0, (share * songMs).toLong(), isPlay = true, isVideo = false, heardShare = share.toFloat(), isChosen = isChosen, isSkipped = skips)
                     timesHeard.merge(id, 1, Int::plus)
                     if (isActive) {
                         fun signal(kind: TasteSignal, offsetMs: Long = 0) = run { history.signals += TasteSignalEntity(id, at + offsetMs, kind.name, 1f) }

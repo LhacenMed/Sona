@@ -26,12 +26,12 @@ data class ThemeSeedPalette(
  * four seeds as `#AARRGGBB`.
  */
 object ThemeSeedPaletteCodec {
-    private const val PreferencePrefix = "seedPalette:"
-    private const val Version = 1
-    private const val JsonIndent = 4
+    private const val PREFERENCE_PREFIX = "seedPalette:"
+    private const val VERSION = 1
+    private const val JSON_INDENT = 4
 
     fun encodeForPreference(palette: ThemeSeedPalette, name: String? = null): String =
-        PreferencePrefix + Base64.encodeToString(
+        PREFERENCE_PREFIX + Base64.encodeToString(
             encodeAsJson(palette, name).toByteArray(Charsets.UTF_8),
             Base64.URL_SAFE or Base64.NO_WRAP,
         )
@@ -42,13 +42,13 @@ object ThemeSeedPaletteCodec {
 
     fun encodeAsJson(palette: ThemeSeedPalette, name: String? = null): String =
         JSONObject()
-            .put("version", Version)
+            .put("version", VERSION)
             .put("name", name ?: JSONObject.NULL)
             .put("primary", palette.primary.toHexArgb())
             .put("secondary", palette.secondary.toHexArgb())
             .put("tertiary", palette.tertiary.toHexArgb())
             .put("neutral", palette.neutral.toHexArgb())
-            .toString(JsonIndent)
+            .toString(JSON_INDENT)
 
     /** Only the primary seed is required; a missing one of the others is the primary again. */
     fun decodeFromJson(text: String): ThemeSeedPalette? {
@@ -66,9 +66,9 @@ object ThemeSeedPaletteCodec {
         parse(text)?.optString("name")?.takeIf { it.isNotBlank() && it != "null" }
 
     private fun preferenceJson(value: String): String? {
-        if (!value.startsWith(PreferencePrefix)) return null
+        if (!value.startsWith(PREFERENCE_PREFIX)) return null
         return runCatching {
-            Base64.decode(value.removePrefix(PreferencePrefix), Base64.URL_SAFE or Base64.NO_WRAP)
+            Base64.decode(value.removePrefix(PREFERENCE_PREFIX), Base64.URL_SAFE or Base64.NO_WRAP)
                 .toString(Charsets.UTF_8)
         }.getOrNull()
     }

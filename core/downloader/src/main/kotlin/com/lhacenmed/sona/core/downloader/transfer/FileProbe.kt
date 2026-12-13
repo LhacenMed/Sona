@@ -6,7 +6,7 @@ import okhttp3.Request
 import okhttp3.Response
 
 /** How many bytes a probe asks for: enough to know what a file is by how it begins. */
-private const val ProbeBytes = 256L
+private const val PROBE_BYTES = 256L
 
 /** What a file's server may say it is while saying nothing of what it holds. */
 private val GenericTypes = setOf(
@@ -52,7 +52,7 @@ internal data class ContentRange(val start: Long?, val total: Long?)
  */
 internal fun OkHttpClient.probe(url: String, headers: Map<String, String>): ServedFile {
     runCatching { probeOnce(url, headers, ranged = true) }.getOrNull()
-        ?.takeIf { (code, file) -> code in 200..299 && file.totalBytes != ProbeBytes }
+        ?.takeIf { (code, file) -> code in 200..299 && file.totalBytes != PROBE_BYTES }
         ?.let { return it.second }
     val (code, file) = probeOnce(url, headers, ranged = false)
     if (code !in 200..299) throw IOException("HTTP Error $code")
@@ -63,7 +63,7 @@ private fun OkHttpClient.probeOnce(url: String, headers: Map<String, String>, ra
     val request = Request.Builder().url(url)
         .apply {
             headers.forEach { (name, value) -> header(name, value) }
-            if (ranged) header("Range", "bytes=0-${ProbeBytes - 1}")
+            if (ranged) header("Range", "bytes=0-${PROBE_BYTES - 1}")
         }
         .build()
     return newCall(request).execute().use { response ->
@@ -72,8 +72,8 @@ private fun OkHttpClient.probeOnce(url: String, headers: Map<String, String>, ra
         val isPartial = response.code == 206
         val declaredType = response.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
         val first = response.body?.source()?.let { source ->
-            source.request(ProbeBytes)
-            source.buffer.copy().readByteArray(minOf(source.buffer.size, ProbeBytes))
+            source.request(PROBE_BYTES)
+            source.buffer.copy().readByteArray(minOf(source.buffer.size, PROBE_BYTES))
         } ?: ByteArray(0)
         val type = declaredType?.takeUnless { it in GenericTypes } ?: mediaTypeOf(first)
         response.code to ServedFile(

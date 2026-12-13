@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -59,6 +58,7 @@ import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.player.PlayerElapsedTime
 import com.lhacenmed.sona.core.designsystem.player.PlayerEndTime
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
@@ -68,6 +68,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,13 +77,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /** How often the seek bar follows the track while it plays. */
-private const val PositionTickMillis = 250L
+private const val POSITION_TICK_MILLIS = 250L
 
 /** The side the cover is read at: as large as the card shows it, blurred or not. */
-private const val CoverSizePx = 512
+private const val COVER_SIZE_PX = 512
 
 /** The card's own corner, Material's extra large, and its cover's. */
 private val CardShape = RoundedCornerShape(28.dp)
@@ -121,7 +121,6 @@ internal class TrackPopupViewModel @Inject constructor(
  * its title and artist, play and pause, and a seek bar with its times - the player's own, in the style the user chose.
  * A tap beside the card closes it, as ✕ does.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TrackPopup(viewModel: TrackPopupViewModel, onClose: () -> Unit) {
     val player = viewModel.player
@@ -185,7 +184,6 @@ internal fun TrackPopup(viewModel: TrackPopupViewModel, onClose: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PopupContent(
     title: String,
@@ -209,7 +207,7 @@ private fun PopupContent(
         while (true) {
             shownPositionMs = positionMs()
             if (!isPlaying) break
-            delay(PositionTickMillis)
+            delay(POSITION_TICK_MILLIS.milliseconds)
         }
     }
     val fraction = draggedFraction ?: if (durationMs > 0L) (shownPositionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -308,10 +306,10 @@ private fun rememberCover(artwork: ByteArray?): ImageBitmap? {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 var sampleSize = 1
-                while (max(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= CoverSizePx) sampleSize *= 2
+                while (max(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= COVER_SIZE_PX) sampleSize *= 2
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sampleSize })
             }
-            (embedded ?: drawDefaultCover(context, isNight, CoverSizePx)).asImageBitmap()
+            (embedded ?: drawDefaultCover(context, isNight, COVER_SIZE_PX)).asImageBitmap()
         }
     }
     return cover

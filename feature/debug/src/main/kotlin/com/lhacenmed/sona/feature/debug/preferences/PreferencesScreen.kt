@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -31,6 +34,7 @@ import com.lhacenmed.sona.core.designsystem.component.rememberDragSelection
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.section.rememberSectionListState
 import com.lhacenmed.sona.core.designsystem.component.section.section
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.debug.DebugRowIcon
 import com.lhacenmed.sona.feature.debug.DebugSelectionBar
@@ -40,9 +44,6 @@ import com.lhacenmed.sona.feature.debug.Loaded
 import com.lhacenmed.sona.feature.debug.Message
 import com.lhacenmed.sona.feature.debug.rememberLoaded
 import kotlinx.coroutines.launch
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.KeyboardOptions
 
 private fun sectionKeyOf(file: PreferenceFile) = "${file.kind}:${file.name}"
 
@@ -153,7 +154,7 @@ data object PreferencesScreen : Screen {
                 actionButton(label = "Cancel", onClick = onDismiss)
                 actionButton(
                     label = "Save",
-                    onClick = { scope.launch { runCatching { onSave(text.text.toString()) }.onSuccess { onSaved() }.onFailure { failure = it.toString() } } },
+                    onClick = { scope.launch { runSuspendCatching { onSave(text.text.toString()) }.onSuccess { onSaved() }.onFailure { failure = it.toString() } } },
                 )
             },
         ) {

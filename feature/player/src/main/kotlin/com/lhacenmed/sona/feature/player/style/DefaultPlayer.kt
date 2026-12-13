@@ -79,7 +79,7 @@ import com.lhacenmed.sona.core.designsystem.player.transportIcon
 import com.lhacenmed.sona.core.designsystem.theme.iconTogglePressShapes
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
-import com.lhacenmed.sona.feature.player.controls.InactiveToggleAlpha
+import com.lhacenmed.sona.feature.player.controls.INACTIVE_TOGGLE_ALPHA
 import com.lhacenmed.sona.feature.player.lyrics.LyricsPillSlot
 import com.lhacenmed.sona.feature.player.controls.NowPlayingHeader
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
@@ -593,7 +593,7 @@ private fun LyricsCornerButton(
                 icon = playerIcon,
                 count = playerCount,
                 contentDescription = if (isLyricsOpen) null else playerContentDescription,
-                tint = if (isOn) colors.checked.content else colors.content.copy(alpha = InactiveToggleAlpha),
+                tint = if (isOn) colors.checked.content else colors.content.copy(alpha = INACTIVE_TOGGLE_ALPHA),
                 modifier =
                     Modifier
                         .size(PlayerBarIconSize)

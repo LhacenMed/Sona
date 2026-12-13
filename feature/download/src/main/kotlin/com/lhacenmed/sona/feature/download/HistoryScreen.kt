@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
@@ -64,7 +64,7 @@ data object HistoryScreen : Screen {
         val summary = listOfNotNull(
             pluralStringResource(R.plurals.download_history_count, listed.size, listed.size),
             savedBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-        ).joinToString(InfoSeparator)
+        ).joinToString(INFO_SEPARATOR)
         val isNarrowed = !query.isNullOrBlank() || filter != null
         val title = stringResource(R.string.download_history)
 

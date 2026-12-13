@@ -24,6 +24,12 @@ subprojects {
         }
     }
 
+    // Every compiler warning fails the build, so none is left to pile up: one that truly does not matter is silenced where
+    // it stands, with @Suppress and why - see CLAUDE.md.
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.allWarningsAsErrors.set(true)
+    }
+
     // lintVital for release builds resolves a "-desktop" lint-tooling variant of
     // material-icons-extended over the network; on a flaky/offline connection that
     // aborts the whole release build even though nothing about the app itself is broken.
@@ -47,14 +53,15 @@ subprojects {
     // AGP hands a module's generated R classes to its compiler as a jar of its own, off the compile classpath an editor
     // imports, so outside Android Studio - VS Code's Kotlin language server - every R is unresolved. While an editor
     // syncs (both set idea.sync.active), the jars the last build left are put on that classpath too; builds are untouched.
-    // A resource added since the last build resolves after the next build and sync.
+    // A library's as `api`, so the modules using it - a feature reading the design system's DesignR - resolve it too. A
+    // resource added since the last build resolves after the next build and sync.
     if (providers.systemProperty("idea.sync.active").orNull == "true") {
-        fun rClassesOf(jarDir: String, task: String) = listOf("debug", "release").forEach { variant ->
+        fun rClassesOf(configuration: String, jarDir: String, task: String) = listOf("debug", "release").forEach { variant ->
             val name = variant.replaceFirstChar(Char::uppercase)
-            dependencies.add("${variant}CompileOnly", files(layout.buildDirectory.file("intermediates/$jarDir/$variant/${task.format(name)}/R.jar")))
+            dependencies.add("$variant$configuration", files(layout.buildDirectory.file("intermediates/$jarDir/$variant/${task.format(name)}/R.jar")))
         }
-        plugins.withId("com.android.library") { rClassesOf("compile_r_class_jar", "generate%sRFile") }
-        plugins.withId("com.android.application") { rClassesOf("compile_and_runtime_r_class_jar", "process%sResources") }
+        plugins.withId("com.android.library") { rClassesOf("Api", "compile_r_class_jar", "generate%sRFile") }
+        plugins.withId("com.android.application") { rClassesOf("CompileOnly", "compile_and_runtime_r_class_jar", "process%sResources") }
     }
 }
 

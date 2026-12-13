@@ -45,7 +45,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 
 /** The most lines the terminal keeps of what yt-dlp wrote. */
-private const val KeptLines = 2_000
+private const val KEPT_LINES = 2_000
 
 /**
  * yt-dlp run by hand - YTDLnis's terminal: its arguments typed as on a command line, everything it writes shown as it writes
@@ -121,6 +121,6 @@ internal class TerminalViewModel @Inject constructor(
     }
 
     private fun append(line: String) {
-        _lines.update { (it + line).takeLast(KeptLines) }
+        _lines.update { (it + line).takeLast(KEPT_LINES) }
     }
 }

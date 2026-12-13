@@ -1,7 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.theme
 
 import android.content.Context
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -51,7 +50,6 @@ internal fun rememberTypography(font: AppFont, customFontFamily: FontFamily?): T
     }
 
 /** Material's type scale, every style - the expressive emphasized ones too - set in [fontFamily]. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun typographyFor(fontFamily: FontFamily): Typography {
     fun TextStyle.inFamily() = copy(fontFamily = fontFamily)
     return with(SystemTypography) {

@@ -64,8 +64,8 @@ import com.lhacenmed.sona.feature.library.R
 private val BarsHeight = 104.dp
 private val HoursHeight = 72.dp
 private val BarGap = 8.dp
-private const val NoneSelected = -1
-private const val SmallestBar = 0.04f
+private const val NONE_SELECTED = -1
+private const val SMALLEST_BAR = 0.04f
 private val LeastBar = 6.dp
 
 /** Laid out [by] wider at either side than it is given. */
@@ -127,12 +127,12 @@ private fun Saying(text: String, modifier: Modifier = Modifier) {
 internal fun TimeChart(content: StatsContent, text: StatsText, modifier: Modifier = Modifier) {
     val bars = content.stats.bars
     val span = content.choice.period.span
-    var selectedIndex by rememberSaveable(content.choice.toString()) { mutableIntStateOf(NoneSelected) }
+    var selectedIndex by rememberSaveable(content.choice.toString()) { mutableIntStateOf(NONE_SELECTED) }
     val peak = bars.indices.maxBy { bars[it].listenedMs }
     val most = bars[peak].listenedMs
     val selected = selectedIndex.takeIf { it in bars.indices }
     val nothing = stringResource(R.string.stats_nothing)
-    fun timeOf(index: Int) = if (bars[index].listenedMs > 0) text.duration(bars[index].listenedMs, BarHoursOnlyFrom) else nothing
+    fun timeOf(index: Int) = if (bars[index].listenedMs > 0) text.duration(bars[index].listenedMs, BAR_HOURS_ONLY_FROM) else nothing
     val soFar = stringResource(R.string.stats_so_far)
     Column(modifier = modifier) {
         Saying(
@@ -151,12 +151,12 @@ internal fun TimeChart(content: StatsContent, text: StatsText, modifier: Modifie
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .pressable(onClick = { selectedIndex = if (index == selectedIndex) NoneSelected else index }, role = Role.Button, indication = null)
+                            .pressable(onClick = { selectedIndex = if (index == selectedIndex) NONE_SELECTED else index }, role = Role.Button, indication = null)
                             .clearAndSetSemantics {
                                 contentDescription = name
                                 role = Role.Button
                                 this.selected = isOn
-                                onClick { selectedIndex = if (index == selectedIndex) NoneSelected else index; true }
+                                onClick { selectedIndex = if (index == selectedIndex) NONE_SELECTED else index; true }
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -218,18 +218,18 @@ internal fun WhenYouListen(content: StatsContent) {
 private fun Hours(content: StatsContent) {
     val hours = content.stats.hours
     val text = rememberStatsText()
-    var selectedHour by rememberSaveable(content.choice.toString()) { mutableIntStateOf(NoneSelected) }
+    var selectedHour by rememberSaveable(content.choice.toString()) { mutableIntStateOf(NONE_SELECTED) }
     val most = hours.max()
-    val shown = if (selectedHour == NoneSelected) hours.indexOf(most) else selectedHour
+    val shown = if (selectedHour == NONE_SELECTED) hours.indexOf(most) else selectedHour
     Column(modifier = Modifier.padding(top = SectionSpacing)) {
         SectionHeader(stringResource(R.string.stats_when), Modifier.padding(bottom = 4.dp))
         fun listensAt(hour: Int) = text.count(R.plurals.stats_listens, hours[hour])
-        Saying(if (selectedHour == NoneSelected) text.mostlyAt(hours) else "${text.hour(selectedHour)} · ${listensAt(selectedHour)}")
+        Saying(if (selectedHour == NONE_SELECTED) text.mostlyAt(hours) else "${text.hour(selectedHour)} · ${listensAt(selectedHour)}")
         LeftToRight {
             Row(modifier = Modifier.fillMaxWidth().height(HoursHeight)) {
                 hours.forEachIndexed { hour, count ->
                     val isOn = hour == shown
-                    val height by animateFloatAsState((count.toFloat() / most).coerceAtLeast(SmallestBar), tween(BarMillis, easing = StatsEasing), label = "hourHeight")
+                    val height by animateFloatAsState((count.toFloat() / most).coerceAtLeast(SMALLEST_BAR), tween(BAR_MILLIS, easing = StatsEasing), label = "hourHeight")
                     val colors = MaterialTheme.colorScheme
                     val color by animateColorAsState(if (isOn) colors.primary else colors.secondaryContainer, tween(150), label = "hourColor")
                     val name = "${text.hour(hour)}, ${listensAt(hour)}"
@@ -238,7 +238,7 @@ private fun Hours(content: StatsContent) {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .pressable(onClick = { selectedHour = if (hour == selectedHour) NoneSelected else hour }, role = Role.Button, indication = null)
+                            .pressable(onClick = { selectedHour = if (hour == selectedHour) NONE_SELECTED else hour }, role = Role.Button, indication = null)
                             .semantics {
                                 contentDescription = name
                                 selected = isOn

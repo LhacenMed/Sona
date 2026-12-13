@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.playback
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -13,7 +14,7 @@ class HeadsetTapsTest {
         val headset = HeadsetTaps(this, windowMs = 20) { told += it }
         lots.forEach { taps ->
             repeat(taps) { headset.tap() }
-            delay(100)
+            delay(100.milliseconds)
         }
         told
     }

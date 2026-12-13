@@ -39,22 +39,22 @@ import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.stream.VideoStream
 
 /** The most videos of a playlist read here - past it, yt-dlp reads the rest. */
-private const val MaxPlaylistEntries = 500
+private const val MAX_PLAYLIST_ENTRIES = 500
 
 /** The largest answer YouTube is let give: a page is far smaller, and anything larger is not one. */
-private const val MaxResponseBytes = 16L * 1024 * 1024
+private const val MAX_RESPONSE_BYTES = 16L * 1024 * 1024
 
 /** The browser NewPipe's own app tells YouTube it is, where a stream names no client of its own. */
-private const val BrowserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+private const val BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
 
 /** How long YouTube's visitor data is used before it is asked for again - as a browser keeps it, across videos. */
-private const val VisitorDataKeptMs = 30 * 60 * 1000L
+private const val VISITOR_DATA_KEPT_MS = 30 * 60 * 1000L
 
 /** How many videos lately read have their watch page's data kept, waiting on a download. */
-private const val KeptNextAnswers = 8
+private const val KEPT_NEXT_ANSWERS = 8
 
 /** A watch page's data with nothing in it - what a read is answered while the real one is fetched; NewPipe takes no shorter. */
-private const val EmptyWatchPage = """{"responseContext":{},"contents":{},"engagementPanels":[],"frameworkUpdates":{}}"""
+private const val EMPTY_WATCH_PAGE = """{"responseContext":{},"contents":{},"engagementPanels":[],"frameworkUpdates":{}}"""
 
 /**
  * YouTube, read in the app itself by NewPipe's extractor - Nezzel's fast path: no process started, no player script run where
@@ -174,12 +174,12 @@ internal class NewPipeSource @Inject constructor() {
         val first = PlaylistInfo.getInfo(ServiceList.YouTube, url)
         val items = first.relatedItems.toMutableList()
         var page = first.nextPage
-        while (page != null && items.size < MaxPlaylistEntries) {
+        while (page != null && items.size < MAX_PLAYLIST_ENTRIES) {
             val more = PlaylistInfo.getMoreItems(ServiceList.YouTube, url, page)
             items += more.items
             page = more.nextPage
         }
-        return playlistJsonOf(first.id, first.name, first.uploaderName, first.thumbnails.largest(), url, items.take(MaxPlaylistEntries))
+        return playlistJsonOf(first.id, first.name, first.uploaderName, first.thumbnails.largest(), url, items.take(MAX_PLAYLIST_ENTRIES))
     }
 
     /**
@@ -220,7 +220,7 @@ internal class NewPipeSource @Inject constructor() {
     private fun videoFormat(stream: VideoStream): JSONObject? = base(stream, stream.itag.toString())?.apply {
         val codecs = stream.codec?.split(',')?.map(String::trim).orEmpty()
         put("vcodec", codecs.firstOrNull() ?: "unknown")
-        put("acodec", if (stream.isVideoOnly) "none" else codecs.getOrNull(1) ?: "unknown")
+        put("acodec", if (stream.isVideoOnly()) "none" else codecs.getOrNull(1) ?: "unknown")
         if (stream.width > 0) put("width", stream.width)
         if (stream.height > 0) put("height", stream.height)
         if (stream.fps > 0) put("fps", stream.fps)
@@ -240,9 +240,9 @@ internal class NewPipeSource @Inject constructor() {
                 val isDescriptive = stream.audioTrackType == AudioTrackType.DESCRIPTIVE
                 put("language", if (isDescriptive) "$language-desc" else language)
                 put("language_preference", when (stream.audioTrackType) {
-                    AudioTrackType.ORIGINAL -> OriginalLanguagePreference
-                    AudioTrackType.DESCRIPTIVE -> DescriptiveLanguagePreference
-                    else -> DubbedLanguagePreference
+                    AudioTrackType.ORIGINAL -> ORIGINAL_LANGUAGE_PREFERENCE
+                    AudioTrackType.DESCRIPTIVE -> DESCRIPTIVE_LANGUAGE_PREFERENCE
+                    else -> DUBBED_LANGUAGE_PREFERENCE
                 })
             }
             stream.audioTrackName?.let { put("format_note", it) }
@@ -261,7 +261,7 @@ internal class NewPipeSource @Inject constructor() {
             .put("ext", extension)
             .put("http_headers", JSONObject().put("User-Agent", userAgentFor(url)))
             // YouTube slows a stream read in one long request: yt-dlp, and the direct transfer, read it in pieces.
-            .put("downloader_options", JSONObject().put("http_chunk_size", DirectTransfer.ChunkBytes))
+            .put("downloader_options", JSONObject().put("http_chunk_size", DirectTransfer.CHUNK_BYTES))
             .apply {
                 stream.itagItem?.contentLength?.takeIf { it > 0 }?.let { put("filesize", it) }
             }
@@ -270,7 +270,7 @@ internal class NewPipeSource @Inject constructor() {
     private fun userAgentFor(url: String): String = when {
         YoutubeParsingHelper.isAndroidStreamingUrl(url) -> YoutubeParsingHelper.getAndroidUserAgent(null)
         YoutubeParsingHelper.isIosStreamingUrl(url) -> YoutubeParsingHelper.getIosUserAgent(null)
-        else -> BrowserUserAgent
+        else -> BROWSER_USER_AGENT
     }
 
     private fun List<Image>.largest(): String? = maxByOrNull { it.width.toLong() * it.height }?.url
@@ -295,7 +295,7 @@ private class YouTubeOnlyDownloader : Downloader() {
 
     /** The watch page's data being fetched for each video lately read, by its id. */
     private val nextAnswers = object : LinkedHashMap<String, CompletableFuture<String?>>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CompletableFuture<String?>>?) = size > KeptNextAnswers
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CompletableFuture<String?>>?) = size > KEPT_NEXT_ANSWERS
     }
 
     private val defersNext = ThreadLocal.withInitial { false }
@@ -317,7 +317,7 @@ private class YouTubeOnlyDownloader : Downloader() {
     fun next(id: String): String? {
         synchronized(nextAnswers) { nextAnswers.remove(id) }?.let { return it.get() }
         val (address, body) = lastNext ?: return null
-        val request = okhttp3.Request.Builder().url(address).header("User-Agent", BrowserUserAgent)
+        val request = okhttp3.Request.Builder().url(address).header("User-Agent", BROWSER_USER_AGENT)
             .post(JSONObject(body).put("videoId", id).toString().toRequestBody("application/json".toMediaType()))
             .build()
         return send(request).takeIf { it.responseCode() == 200 }?.responseBody()
@@ -345,7 +345,7 @@ private class YouTubeOnlyDownloader : Downloader() {
         if (!url.isHttps || !(host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtubei.googleapis.com" || host.endsWith(".googlevideo.com"))) {
             throw IOException("Not YouTube")
         }
-        val builder = okhttp3.Request.Builder().url(url).header("User-Agent", BrowserUserAgent)
+        val builder = okhttp3.Request.Builder().url(url).header("User-Agent", BROWSER_USER_AGENT)
         request.headers().forEach { (name, values) ->
             builder.removeHeader(name)
             values.forEach { builder.addHeader(name, it) }
@@ -356,11 +356,11 @@ private class YouTubeOnlyDownloader : Downloader() {
         when {
             url.encodedPath.endsWith("/youtubei/v1/visitor_id") -> {
                 val key = "$url ${body?.decodeToString()}"
-                synchronized(visitorData) { visitorData[key]?.takeIf { System.currentTimeMillis() - it.at < VisitorDataKeptMs } }?.let { return it.response }
+                synchronized(visitorData) { visitorData[key]?.takeIf { System.currentTimeMillis() - it.at < VISITOR_DATA_KEPT_MS } }?.let { return it.response }
                 return send(call).also { if (it.responseCode() == 200) synchronized(visitorData) { visitorData[key] = Kept(it, System.currentTimeMillis()) } }
             }
 
-            url.encodedPath.endsWith("/youtubei/v1/next") && defersNext.get() -> {
+            url.encodedPath.endsWith("/youtubei/v1/next") && defersNext.get() == true -> {
                 val id = body?.let { runCatching { JSONObject(it.decodeToString()).optString("videoId") }.getOrNull() }
                 if (!id.isNullOrEmpty()) {
                     lastNext = url to body.decodeToString()
@@ -377,7 +377,7 @@ private class YouTubeOnlyDownloader : Downloader() {
                         },
                     )
                     synchronized(nextAnswers) { nextAnswers[id] = answer }
-                    return Response(200, "OK", emptyMap(), EmptyWatchPage, url.toString())
+                    return Response(200, "OK", emptyMap(), EMPTY_WATCH_PAGE, url.toString())
                 }
                 return send(call)
             }
@@ -388,7 +388,7 @@ private class YouTubeOnlyDownloader : Downloader() {
 
     private fun send(request: okhttp3.Request): Response = client.newCall(request).execute().use { response ->
         val body = response.body ?: throw IOException("No answer")
-        if (body.contentLength() > MaxResponseBytes) throw IOException("Answer too large")
+        if (body.contentLength() > MAX_RESPONSE_BYTES) throw IOException("Answer too large")
         Response(response.code, response.message, response.headers.toMultimap(), body.string(), response.request.url.toString())
     }
 }

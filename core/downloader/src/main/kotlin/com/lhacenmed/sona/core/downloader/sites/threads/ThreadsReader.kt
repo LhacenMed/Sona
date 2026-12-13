@@ -15,7 +15,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /** A logged-out post page runs to about a megabyte. */
-private const val MaxBytes = 3 * 512 * 1024
+private const val MAX_BYTES = 3 * 512 * 1024
 
 /** A public Threads post link, `threads.com|threads.net/@<user>/post/<code>`. A profile or a reply list is no post. */
 internal class ThreadsPostIdentity private constructor(val user: String, val code: String) {
@@ -25,7 +25,7 @@ internal class ThreadsPostIdentity private constructor(val user: String, val cod
     companion object {
         private val hosts = setOf("threads.com", "www.threads.com", "threads.net", "www.threads.net")
         private val path = Regex("/(?:@|%40)([A-Za-z0-9._]{1,30})/post/([A-Za-z0-9_-]{1,32})(?:/media)?/?")
-        private const val Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
         fun parse(raw: String): ThreadsPostIdentity? {
             val url = HttpsUrl.parse(raw) ?: return null
@@ -41,7 +41,7 @@ internal class ThreadsPostIdentity private constructor(val user: String, val cod
             var number = BigInteger.ZERO
             val base = BigInteger.valueOf(64)
             for (char in code) {
-                val index = Alphabet.indexOf(char)
+                val index = ALPHABET.indexOf(char)
                 if (index < 0) return null
                 number = number.multiply(base).add(BigInteger.valueOf(index.toLong()))
             }
@@ -60,7 +60,7 @@ internal object ThreadsReader : SiteReader {
 
     override fun read(url: String, http: SiteHttp): String? {
         val identity = ThreadsPostIdentity.parse(url) ?: return null
-        val page = http.get(identity.fetchUrl, MaxBytes, SiteHttp.ThreadsPage) ?: return null
+        val page = http.get(identity.fetchUrl, MAX_BYTES, SiteHttp.ThreadsPage) ?: return null
         return parse(page.text, identity.code, identity.fetchUrl)
     }
 
@@ -149,19 +149,19 @@ internal object ThreadsReader : SiteReader {
     private fun preloader(html: String): JSONObject? {
         var from = 0
         while (true) {
-            val at = html.indexOf(Preloader, from)
+            val at = html.indexOf(PRELOADER, from)
             if (at < 0) return null
-            var end = at + Preloader.length
+            var end = at + PRELOADER.length
             while (end < html.length && html[end].let { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) end++
-            if (end > at + Preloader.length && end - at - Preloader.length <= 64 && html.startsWith(Bbox, end)) {
+            if (end > at + PRELOADER.length && end - at - PRELOADER.length <= 64 && html.startsWith(BBOX, end)) {
                 return runCatching { JSONTokener(html.substring(end + 2)).nextValue() as? JSONObject }.getOrNull()
             }
             from = at + 1
         }
     }
 
-    private const val Preloader = "adp_BarcelonaPostPageTargetQueryRelayPreloader_"
+    private const val PRELOADER = "adp_BarcelonaPostPageTargetQueryRelayPreloader_"
 
     /** `",{"__bbox":` - its `{` two characters in. */
-    private const val Bbox = "\",{\"__bbox\":"
+    private const val BBOX = "\",{\"__bbox\":"
 }

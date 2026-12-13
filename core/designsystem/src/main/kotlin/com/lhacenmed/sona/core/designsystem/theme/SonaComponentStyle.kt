@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButtonShapes
@@ -63,7 +62,7 @@ object SonaComponentStyle {
     val ItemSpacing = 8.dp
 
     /** How much wider a held item grows within its row, as a share of its width. Its neighbours give it up. */
-    const val PressedExpandedRatio = 0.12f
+    const val PRESSED_EXPANDED_RATIO = 0.12f
 }
 
 /**
@@ -79,13 +78,11 @@ enum class ContainerEdge { Start, End }
  * [SonaComponentStyle.PressedCornerRadius] while held - square throughout while round mode is off. At a container's
  * [edge], that side stays round - see [ContainerEdge].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun buttonPressShapes(edge: ContainerEdge? = null): ButtonShapes =
     ButtonDefaults.shapes(shape = pillShape, pressedShape = cornersAt(edge, PressedCorner))
 
 /** The shapes every icon button presses with - see [buttonPressShapes]. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun iconButtonPressShapes(edge: ContainerEdge? = null): IconButtonShapes =
     IconButtonDefaults.shapes(shape = pillShape, pressedShape = cornersAt(edge, PressedCorner))
@@ -95,7 +92,6 @@ fun iconButtonPressShapes(edge: ContainerEdge? = null): IconButtonShapes =
  * and tightening to [SonaComponentStyle.PressedCornerRadius] while held either way - but at a container's [edge], see
  * [ContainerEdge].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun iconTogglePressShapes(edge: ContainerEdge? = null): IconToggleButtonShapes =
     IconButtonDefaults.toggleableShapes(
@@ -105,7 +101,6 @@ fun iconTogglePressShapes(edge: ContainerEdge? = null): IconToggleButtonShapes =
     )
 
 /** The shapes every labelled toggle presses with - see [iconTogglePressShapes]. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun togglePressShapes(): ToggleButtonShapes =
     ToggleButtonShapes(
@@ -119,7 +114,6 @@ fun togglePressShapes(): ToggleButtonShapes =
  * while it is not picked, round once it is, and tightening to [SonaComponentStyle.PressedCornerRadius] while held - square
  * while round mode is off.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun connectedMiddleButtonPressShapes(): ToggleButtonShapes =
     if (!LocalIsRounded.current) {
@@ -133,7 +127,6 @@ fun connectedMiddleButtonPressShapes(): ToggleButtonShapes =
  * tightening to [SonaComponentStyle.PressedCornerRadius] while held. Its outer corners stay round - and
  * the whole button square while round mode is off.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun connectedLeadingButtonPressShapes(): ToggleButtonShapes =
     if (!LocalIsRounded.current) {
@@ -143,7 +136,6 @@ fun connectedLeadingButtonPressShapes(): ToggleButtonShapes =
     }
 
 /** The last button of a connected group's shapes - see [connectedLeadingButtonPressShapes]. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun connectedTrailingButtonPressShapes(): ToggleButtonShapes =
     if (!LocalIsRounded.current) {
@@ -152,7 +144,6 @@ fun connectedTrailingButtonPressShapes(): ToggleButtonShapes =
         ButtonGroupDefaults.connectedTrailingButtonShapes(pressedShape = edgeShape(ContainerEdge.End, PressedCorner))
     }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val SquareToggleButtonShapes = ToggleButtonShapes(
     shape = SquareShape,
     pressedShape = SquareShape,

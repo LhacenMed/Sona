@@ -11,29 +11,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long an arrived-at row's ripple is held before it fades - long enough to be seen spreading. */
-private const val HighlightHoldMillis = 500L
+private const val HIGHLIGHT_HOLD_MILLIS = 500L
 
 /**
  * The longest a screen waits for each thing its arrival needs - its enter animation to report finishing, the
  * row to be laid out - before going on without it, so a device that never reports one, or a row that never
  * comes, cannot leave the screen's touches blocked.
  */
-const val MaxArrivalWaitMillis = 1_000L
+const val MAX_ARRIVAL_WAIT_MILLIS = 1_000L
 
 /**
  * Ripples the row this answers to as if pressed at its centre - [size] being the row's - and holds the press
- * for [HighlightHoldMillis] before letting it go, so the eye lands on the row a screen has arrived at.
+ * for [HIGHLIGHT_HOLD_MILLIS] before letting it go, so the eye lands on the row a screen has arrived at.
  */
 suspend fun MutableInteractionSource.highlightArrival(size: IntSize) {
     val press = PressInteraction.Press(Offset(size.width / 2f, size.height / 2f))
     emit(press)
-    delay(HighlightHoldMillis)
+    delay(HIGHLIGHT_HOLD_MILLIS.milliseconds)
     emit(PressInteraction.Release(press))
 }
 
@@ -53,7 +54,7 @@ fun PlayingRowReveal() {
 
     LaunchedEffect(screenLists) {
         if (hasArrived) return@LaunchedEffect
-        val target = withTimeoutOrNull(MaxArrivalWaitMillis) {
+        val target = withTimeoutOrNull(MAX_ARRIVAL_WAIT_MILLIS.milliseconds) {
             snapshotFlow { screenLists.current?.let { list -> list.playingRow()?.let { row -> list to row.index } } }
                 .filterNotNull()
                 .first()

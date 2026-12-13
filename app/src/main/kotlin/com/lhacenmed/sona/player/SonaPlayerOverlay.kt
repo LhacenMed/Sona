@@ -1,12 +1,12 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.player
 
-import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.lhacenmed.sona.MainActivity
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.PlayerOverlay
 import com.lhacenmed.sona.feature.download.browser.BrowserScreen
@@ -14,12 +14,13 @@ import com.lhacenmed.sona.feature.equalizer.EqualizerScreen
 import com.lhacenmed.sona.feature.library.AlbumDetailScreen
 import com.lhacenmed.sona.feature.library.ArtistDetailScreen
 import com.lhacenmed.sona.feature.library.PlayingList
-import com.lhacenmed.sona.feature.library.playingListOf
 import com.lhacenmed.sona.feature.library.options.OptionsSheet
 import com.lhacenmed.sona.feature.library.options.OptionsTarget
+import com.lhacenmed.sona.feature.library.playingListOf
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.VideoPlayback
 import com.lhacenmed.sona.feature.player.BottomSheetPlayerHost
+import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import com.lhacenmed.sona.feature.tageditor.lyricseditor.LyricsEditorScreen
 import com.lhacenmed.sona.feature.vault.VaultTrackOptionsSheet
 import com.lhacenmed.sona.feature.video.openVideoPlayer

@@ -9,24 +9,24 @@ import javax.inject.Singleton
 import org.json.JSONObject
 
 /** How many links' reads are kept - in memory, and on the device. */
-private const val KeptReads = 8
+private const val KEPT_READS = 8
 
 /** How long a read whose streams do not say when they stop working is kept: long enough to reopen a link, short of what its site changes in. */
-private const val KeptForMs = 15 * 60 * 1000L
+private const val KEPT_FOR_MS = 15 * 60 * 1000L
 
 /**
  * The links lately read, kept - in memory, and on the device, so a link read before shows, and downloads, at once, even
- * after the app restarts: each for as long as its streams work - until the expiry they state, or [KeptForMs] where they state
+ * after the app restarts: each for as long as its streams work - until the expiry they state, or [KEPT_FOR_MS] where they state
  * none. Kept by [linkKeyOf], so the same video shared twice is the same link.
  */
 @Singleton
 internal class ReadCache @Inject constructor(@ApplicationContext context: Context) {
     private class Kept(val extraction: Extraction, val readAt: Long) {
-        fun holds(now: Long = System.currentTimeMillis()) = extraction.expiresAt?.let { now < it } ?: (now - readAt < KeptForMs)
+        fun holds(now: Long = System.currentTimeMillis()) = extraction.expiresAt?.let { now < it } ?: (now - readAt < KEPT_FOR_MS)
     }
 
-    private val memory = object : LinkedHashMap<String, Kept>(KeptReads, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Kept>?) = size > KeptReads
+    private val memory = object : LinkedHashMap<String, Kept>(KEPT_READS, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Kept>?) = size > KEPT_READS
     }
 
     private val folder = File(context.cacheDir, "reads")
@@ -47,7 +47,7 @@ internal class ReadCache @Inject constructor(@ApplicationContext context: Contex
             // Written whole, then put in place: a save cut short never leaves half a file to read back.
             val partial = File(folder, "${fileOf(key).name}.part").apply { writeText(saved.toString()) }
             partial.renameTo(fileOf(key))
-            folder.listFiles { file -> file.extension == "json" }?.sortedByDescending(File::lastModified)?.drop(KeptReads)?.forEach(File::delete)
+            folder.listFiles { file -> file.extension == "json" }?.sortedByDescending(File::lastModified)?.drop(KEPT_READS)?.forEach(File::delete)
         }
     }
 

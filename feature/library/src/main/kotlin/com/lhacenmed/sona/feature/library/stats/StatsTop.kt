@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.data.stats.StatsMedia
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaArtistCover
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaGenreCover
@@ -74,7 +74,7 @@ import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 
 /** How many things Your top ranks before the rest are a list of their own. */
-private const val TopCount = 5
+private const val TOP_COUNT = 5
 private val CoverRadius = 12.dp
 
 internal val TopCategory.titleRes: Int
@@ -171,7 +171,7 @@ internal fun YourTop(content: StatsContent, viewModel: ListeningStatsViewModel) 
             }
         }
         Fading(category to items, key = { it.first }) { (_, ranked) -> Ranking(ranked, text, navigator, viewModel) }
-        Appearing(items.size.takeIf { it > TopCount }) { count ->
+        Appearing(items.size.takeIf { it > TOP_COUNT }) { count ->
             TextButton(
                 onClick = { navigator.go(StatsListScreen(content.choice, category)) },
                 shapes = buttonPressShapes(),
@@ -190,23 +190,23 @@ private fun Ranking(items: List<TopItem>, text: StatsText, navigator: AppNavigat
             modifier = Modifier
                 // Wide enough that growing never cuts a pressed row's shape.
                 .outdented(SonaComponentStyle.ContentHorizontalPadding)
-                .animateContentSize(tween(ChangeMillis, easing = StatsEasing))
+                .animateContentSize(tween(CHANGE_MILLIS, easing = StatsEasing))
                 .padding(horizontal = SonaComponentStyle.ContentHorizontalPadding),
         ) {
             Changing(items.first(), key = { it.key }) { item ->
                 NumberOne(item, text, onClick = { openTopItem(item, items, navigator, viewModel) }, onPlay = { viewModel.play(item, items) })
             }
-            items.take(TopCount).forEachIndexed { index, item ->
+            items.take(TOP_COUNT).forEachIndexed { index, item ->
                 if (index == 0) return@forEachIndexed
                 key(item.key) {
                     RankRow(
                         rank = index + 1,
-                        lastRank = minOf(items.size, TopCount),
+                        lastRank = minOf(items.size, TOP_COUNT),
                         item = item,
                         text = text,
                         onClick = { openTopItem(item, items, navigator, viewModel) },
                         modifier = Modifier
-                            .animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> tween(ChangeMillis, easing = StatsEasing) })
+                            .animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> tween(CHANGE_MILLIS, easing = StatsEasing) })
                             .fadesIn(),
                     )
                 }
@@ -346,7 +346,7 @@ internal fun NewAndBack(content: StatsContent, viewModel: ListeningStatsViewMode
                     title = text.count(plural, tracks.size),
                     line = text.newIn(shown.choice.period, shown.today),
                     onClick = { navigator.go(StatsListScreen(shown.choice, category = null)) },
-                    cover = { CoverStack(tracks.take(StackCount), coverWidth) },
+                    cover = { CoverStack(tracks.take(STACK_COUNT), coverWidth) },
                     end = { Icon(SonaIcons.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
             }
@@ -355,7 +355,7 @@ internal fun NewAndBack(content: StatsContent, viewModel: ListeningStatsViewMode
                 val play = { viewModel.play(listOf(back)) }
                 NewAndBackRow(
                     title = back.title,
-                    line = listOfNotNull(since, back.knownArtist.takeIf { it.isNotEmpty() }).joinToString(InfoSeparator),
+                    line = listOfNotNull(since, back.knownArtist.takeIf { it.isNotEmpty() }).joinToString(INFO_SEPARATOR),
                     onClick = play,
                     cover = { CoverStack(listOf(back), coverWidth) },
                     end = { SonaIconButton(onClick = play, icon = SonaIcons.Play, contentDescription = stringResource(DesignR.string.action_play)) },
@@ -365,11 +365,11 @@ internal fun NewAndBack(content: StatsContent, viewModel: ListeningStatsViewMode
     }
 }
 
-private const val StackCount = 3
+private const val STACK_COUNT = 3
 private val CoverSize = 48.dp
 private val StackCoverSize = 40.dp
 private val StackStep = 12.dp
-private val StackWidth = StackCoverSize + StackStep * (StackCount - 1)
+private val StackWidth = StackCoverSize + StackStep * (STACK_COUNT - 1)
 
 /** [tracks]' covers in [width]: one as any row's, several a little smaller and overlapping. */
 @Composable

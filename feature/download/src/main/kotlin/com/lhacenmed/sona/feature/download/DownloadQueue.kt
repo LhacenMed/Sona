@@ -42,6 +42,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * Whether a download asked with [choices] and [options] fetches the very streams one with [otherChoices] and [otherOptions] does:
+ * the same kind, in the same form, of the same stretch - its name, captions and tags aside, made of those streams after.
+ */
+internal fun fetchesSame(choices: DownloadChoices, options: DownloadOptions, otherChoices: DownloadChoices, otherOptions: DownloadOptions): Boolean =
+    choices.kind == otherChoices.kind && choices.videoQuality == otherChoices.videoQuality && choices.videoFormat == otherChoices.videoFormat &&
+        choices.audioFormat == otherChoices.audioFormat && choices.audioLanguage == otherChoices.audioLanguage &&
+        options.formatId == otherOptions.formatId && options.clip == otherOptions.clip && options.audioLanguages == otherOptions.audioLanguages
+
 /** A download running: which, and how far it has got - see [DownloadQueue.running]. */
 data class RunningDownload(
     val id: Long,
@@ -176,13 +185,23 @@ class DownloadQueue @Inject constructor(
         scope.launch { if (dao.nextToRun(emptyList(), System.currentTimeMillis(), limit = 1).isNotEmpty()) changed() }
     }
 
-    /** Queues [requests] - to start at [startAt], or as soon as they can - and has them run. */
+    /**
+     * Queues [requests] - to start at [startAt], or as soon as they can - and has them run. A link already waiting, running or
+     * paused, to be fetched the same way, is that download: carried on - from its last byte, where it was paused - never run
+     * twice at once into the same file.
+     */
     fun add(requests: List<DownloadRequest>, startAt: Long? = null) {
         if (requests.isEmpty()) return
         val now = System.currentTimeMillis()
         scope.launch {
+            val unfinished = dao.unfinished().map(DownloadEntity::toDomain)
+            fun sameAs(request: DownloadRequest) =
+                unfinished.firstOrNull { it.url == request.url && fetchesSame(it.choices, it.options, request.choices, request.options) }
+            val (repeated, fresh) = requests.withIndex().partition { (_, request) -> sameAs(request) != null }
+            repeated.mapNotNull { (_, request) -> sameAs(request)?.takeIf { it.status == DownloadStatus.PAUSED }?.id }
+                .takeIf { it.isNotEmpty() }?.let(::resume)
             dao.insertAll(
-                requests.mapIndexed { index, request ->
+                fresh.map { (index, request) ->
                     // Apart by a millisecond each, so they keep the order they were asked in.
                     queuedDownload(request.url, request.title, request.thumbnailUrl, request.uploader, request.choices, request.options, startAt, now + index, request.batch)
                 },

@@ -76,7 +76,7 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 internal val ThemeFileTypes = arrayOf("application/json", "text/plain", "*/*")
 
 /** How many palettes one dot of the carousel stands for. */
-private const val PalettesPerPage = 4
+private const val PALETTES_PER_PAGE = 4
 
 /**
  * The preset palettes, and the ways to a palette of one's own - ArchiveTune's `PalettePickerScreen`: the
@@ -190,7 +190,7 @@ private fun PaletteCarousel(
 ) {
     val listState = rememberLazyListState()
     val selectedIndex = palettes.indexOfFirst { it.id == selectedId }
-    val currentPage by remember { derivedStateOf { listState.firstVisibleItemIndex / PalettesPerPage } }
+    val currentPage by remember { derivedStateOf { listState.firstVisibleItemIndex / PALETTES_PER_PAGE } }
     val selectedColor = palettes.getOrNull(selectedIndex)?.seeds?.primary ?: MaterialTheme.colorScheme.primary
 
     LaunchedEffect(selectedIndex) {
@@ -216,7 +216,7 @@ private fun PaletteCarousel(
         Spacer(modifier = Modifier.height(16.dp))
 
         PageDots(
-            count = (palettes.size + PalettesPerPage - 1) / PalettesPerPage,
+            count = (palettes.size + PALETTES_PER_PAGE - 1) / PALETTES_PER_PAGE,
             currentPage = currentPage,
             selectedColor = selectedColor,
         )

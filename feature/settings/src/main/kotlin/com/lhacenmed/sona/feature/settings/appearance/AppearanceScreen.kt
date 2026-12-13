@@ -138,7 +138,7 @@ data object AppearanceScreen : Screen {
                     SettingsLinkItem(
                         title = stringResource(R.string.language_help_translate, emptyList<Locale>().nameOf(untranslated)),
                         summary = null,
-                        url = TranslateUrl,
+                        url = TRANSLATE_URL,
                         leadingContent = { SettingsLeadingIcon(rememberVectorPainter(SonaIcons.Translate)) },
                     )
                 }

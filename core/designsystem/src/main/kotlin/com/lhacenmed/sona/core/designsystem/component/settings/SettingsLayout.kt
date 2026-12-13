@@ -38,12 +38,13 @@ import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.WindowTouchBlocker
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
-import com.lhacenmed.sona.core.designsystem.component.screen.MaxArrivalWaitMillis
+import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenEntered
+import com.lhacenmed.sona.core.designsystem.component.screen.MAX_ARRIVAL_WAIT_MILLIS
 import com.lhacenmed.sona.core.designsystem.component.screen.highlightArrival
 import com.lhacenmed.sona.core.designsystem.component.section.ColumnSection
 import com.lhacenmed.sona.core.designsystem.motion.RubberBandOverscroll
 import com.lhacenmed.sona.core.designsystem.motion.rememberRubberBandOverscroll
-import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenEntered
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -115,7 +116,7 @@ fun SettingsList(
     val scrollSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(target) {
         if (hasArrived) return@LaunchedEffect
-        withTimeoutOrNull(MaxArrivalWaitMillis) { snapshotFlow { hasEntered.value }.first { it } }
+        withTimeoutOrNull(MAX_ARRIVAL_WAIT_MILLIS.milliseconds) { snapshotFlow { hasEntered.value }.first { it } }
         val list = target.list
         val row = target.row
         if (list == null || row == null || !list.isAttached || !row.isAttached) {

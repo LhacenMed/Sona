@@ -24,6 +24,9 @@ class DownloadWorkspaces @Inject constructor(@ApplicationContext private val con
     /** [id]'s folder, made where it is not yet. */
     fun of(id: Long): File = File(root, id.toString()).apply { mkdirs() }
 
+    /** [id]'s folder - null where it fetched nothing yet. */
+    fun existing(id: Long): File? = File(root, id.toString()).takeIf(File::isDirectory)
+
     /** Keeps how far [id] had got - [downloadedBytes] of [totalBytes] of the file it was on - as it is paused. */
     fun saveProgress(id: Long, downloadedBytes: Long?, totalBytes: Long?) {
         File(of(id), PROGRESS).writeText("${downloadedBytes ?: ""} ${totalBytes ?: ""}")
@@ -40,13 +43,14 @@ class DownloadWorkspaces @Inject constructor(@ApplicationContext private val con
      */
     fun partsOf(id: Long): List<DownloadEvent.Part> {
         val folder = File(root, id.toString())
-        File(folder, DirectPartName).takeIf(File::isFile)?.let { return listOf(DownloadEvent.Part(it, it)) }
-        return folder.listFiles().orEmpty()
+        File(folder, DIRECT_PART_NAME).takeIf(File::isFile)?.let { return listOf(DownloadEvent.Part(it, it)) }
+        return folder.listFiles().orEmpty().asSequence()
             .map { if (it.name.endsWith(".part")) File(it.path.removeSuffix(".part")) else it }
             .filter { it.isStream }
             .distinct()
             .sortedBy { (File(it.path + ".part").takeIf(File::exists) ?: it).lastModified() }
             .map { DownloadEvent.Part(File(it.path + ".part"), it) }
+            .toList()
     }
 
     /** Deletes the folders of [ids], with all they hold. */

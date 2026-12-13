@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -26,12 +29,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.actionButton
-import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
+import com.lhacenmed.sona.core.designsystem.component.rememberSyncedTextFieldState
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -45,16 +55,7 @@ import com.lhacenmed.sona.feature.debug.Message
 import com.lhacenmed.sona.feature.debug.PageBar
 import com.lhacenmed.sona.feature.debug.TableRow
 import com.lhacenmed.sona.feature.debug.rememberLoaded
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import kotlinx.coroutines.launch
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import com.lhacenmed.sona.core.designsystem.component.rememberSyncedTextFieldState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 
 /** Every database, each with its SQL console and its tables. */
 data object DatabasesScreen : Screen {
@@ -203,7 +204,7 @@ private fun RowDialog(
             actionButton(label = "Cancel", onClick = onDismiss)
             actionButton(
                 label = "Save",
-                onClick = { scope.launch { runCatching { onSave(edits.toMap()) }.onSuccess { onSaved() }.onFailure { failure = it.toString() } } },
+                onClick = { scope.launch { runSuspendCatching { onSave(edits.toMap()) }.onSuccess { onSaved() }.onFailure { failure = it.toString() } } },
                 enabled = edits.isNotEmpty(),
             )
         },

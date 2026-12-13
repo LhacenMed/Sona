@@ -104,7 +104,7 @@ internal fun ColumnScope.TracksPanel(
             DelayControl(
                 label = stringResource(R.string.video_tracks_sound_delay),
                 delayMs = soundDelayMs,
-                stepMs = VideoPlayerTokens.SoundDelayStepMs,
+                stepMs = VideoPlayerTokens.SOUND_DELAY_STEP_MS,
                 decimals = 2,
                 isEnabled = audioTracks.isNotEmpty(),
                 onChange = onSoundDelayChange,
@@ -112,7 +112,7 @@ internal fun ColumnScope.TracksPanel(
             DelayControl(
                 label = stringResource(R.string.video_tracks_sync),
                 delayMs = subtitles.offsetMs,
-                stepMs = VideoPlayerTokens.SyncStepMs,
+                stepMs = VideoPlayerTokens.SYNC_STEP_MS,
                 decimals = 1,
                 isEnabled = subtitles.source is SubtitleSource.FromFile,
                 onChange = onOffsetChange,
@@ -253,10 +253,10 @@ private fun PanelSegmentButton(
             if (!isPressed || !isEnabled) return@LaunchedEffect
             steppedByPress[0] = true
             latestStep()
-            delay(VideoPlayerTokens.SyncRepeatDelayMs)
+            delay(VideoPlayerTokens.SYNC_REPEAT_DELAY_MS)
             while (true) {
                 latestStep()
-                delay(VideoPlayerTokens.SyncRepeatMs)
+                delay(VideoPlayerTokens.SYNC_REPEAT_MS)
             }
         }
     }

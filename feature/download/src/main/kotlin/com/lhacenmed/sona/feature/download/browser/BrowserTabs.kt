@@ -45,13 +45,13 @@ import com.lhacenmed.sona.feature.download.browser.shields.Shields
 import com.lhacenmed.sona.feature.download.browser.shields.requestTypeOf
 
 /** The scheme of the Shields' own pages' links - the HTTPS warning's. */
-private const val ShieldsScheme = "sona-shields:"
+private const val SHIELDS_SCHEME = "sona-shields:"
 
 /** Where a new tab opens with no page asked for. */
-private const val BlankPage = "about:blank"
+private const val BLANK_PAGE = "about:blank"
 
 /** How long a page's request is remembered, for its headers to go with a download it turns out to be. */
-private const val RememberedRequestMs = 20_000L
+private const val REMEMBERED_REQUEST_MS = 20_000L
 
 /** Headers a page's request carries that are its own to that one request, never a download's. */
 private val RequestOnlyHeaders = setOf("range", "if-range", "if-none-match", "if-modified-since")
@@ -60,9 +60,9 @@ private val RequestOnlyHeaders = setOf("range", "if-range", "if-none-match", "if
 private val WebsiteAndTld = Regex("""^[\w.-]+\.[a-zA-Z]{2,}(:\d{1,5})?([/?#]\S*)?$""")
 
 /** How small, and how large, a page's text is drawn, as a percent of its own - and the step between. */
-internal const val MinTextZoom = 50
-internal const val MaxTextZoom = 300
-internal const val TextZoomStep = 10
+internal const val MIN_TEXT_ZOOM = 50
+internal const val MAX_TEXT_ZOOM = 300
+internal const val TEXT_ZOOM_STEP = 10
 
 /**
  * One tab: its own web view - made as it is first shown, kept while the tab is open, paused while another is in front - and
@@ -75,7 +75,7 @@ class BrowserTab internal constructor(
     internal val openedBy: String?,
     private val shields: Shields,
 ) {
-    var url: String? by mutableStateOf(firstPage?.takeUnless { it == BlankPage })
+    var url: String? by mutableStateOf(firstPage?.takeUnless { it == BLANK_PAGE })
         internal set
     var title: String? by mutableStateOf(null)
         internal set
@@ -154,7 +154,7 @@ class BrowserTab internal constructor(
 
     /** Home - the start page - in this tab's place; back is the page it left. */
     fun goHome() {
-        webView?.loadUrl(BlankPage)
+        webView?.loadUrl(BLANK_PAGE)
     }
 
     /** Loads the page again - as its Shields are now, where they changed. */
@@ -179,7 +179,7 @@ class BrowserTab internal constructor(
     }
 
     fun setTextZoom(percent: Int) {
-        textZoom = percent.coerceIn(MinTextZoom, MaxTextZoom)
+        textZoom = percent.coerceIn(MIN_TEXT_ZOOM, MAX_TEXT_ZOOM)
         webView?.settings?.textZoom = textZoom
     }
 
@@ -265,11 +265,11 @@ class BrowserTabs(
     var fullScreen: FullScreenView? by mutableStateOf(null)
         private set
 
-    /** The pages' requests of late, by address - see [RememberedRequestMs]. */
+    /** The pages' requests of late, by address - see [REMEMBERED_REQUEST_MS]. */
     private val requests = ConcurrentHashMap<String, Pair<Long, Map<String, String>>>()
 
     /** Opens [url] - a blank page with none - in a new tab: beside the one that opened it, or last; in front where [switch]. */
-    fun newTab(url: String? = BlankPage, switch: Boolean = true, openedBy: String? = null): BrowserTab {
+    fun newTab(url: String? = BLANK_PAGE, switch: Boolean = true, openedBy: String? = null): BrowserTab {
         val tab = BrowserTab(UUID.randomUUID().toString(), url, openedBy, shields)
         val position = openedBy?.let { id -> tabs.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.plus(1) } ?: tabs.size
         tabs.add(position, tab)
@@ -380,7 +380,7 @@ class BrowserTabs(
     fun download(url: String, userAgent: String?, page: String?) {
         if (!isWebAddress(url)) return
         val now = System.currentTimeMillis()
-        requests.entries.removeIf { now - it.value.first > RememberedRequestMs }
+        requests.entries.removeIf { now - it.value.first > REMEMBERED_REQUEST_MS }
         val headers = requests[url]?.second.orEmpty().filterKeys { it.lowercase() !in RequestOnlyHeaders }.toMutableMap()
         fun putIfAbsent(name: String, value: String?) {
             if (value != null && headers.keys.none { it.equals(name, ignoreCase = true) }) headers[name] = value
@@ -406,7 +406,7 @@ class BrowserTabs(
             tab.title = null
             tab.icon = favicon
             // The blank page is home's - no page, as the bar shows it.
-            tab.url = url?.takeUnless { it == BlankPage }
+            tab.url = url?.takeUnless { it == BLANK_PAGE }
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
@@ -416,7 +416,7 @@ class BrowserTabs(
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-            tab.url = url?.takeUnless { it == BlankPage }
+            tab.url = url?.takeUnless { it == BLANK_PAGE }
             tab.canGoBack = view.canGoBack()
             tab.canGoForward = view.canGoForward()
         }
@@ -458,7 +458,7 @@ class BrowserTabs(
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
-            if (url.startsWith(ShieldsScheme)) {
+            if (url.startsWith(SHIELDS_SCHEME)) {
                 // The HTTPS warning's own links: on to the page over HTTP, or back from it.
                 val target = request.url.getQueryParameter("url")?.let(Uri::parse)
                 if (target != null) shields.insecure(target)?.let { view.loadUrl(it.toString()) } else if (view.canGoBack()) view.goBack()
@@ -528,13 +528,13 @@ class BrowserTabs(
     private fun showHttpsWarning(view: WebView, url: Uri) {
         val context = view.context
         val insecure = url.buildUpon().scheme("http").build().toString()
-        val proceed = "$ShieldsScheme//proceed?url=" + URLEncoder.encode(insecure, Charsets.UTF_8.name())
+        val proceed = "$SHIELDS_SCHEME//proceed?url=" + URLEncoder.encode(insecure, Charsets.UTF_8.name())
         fun text(id: Int, vararg args: Any) = TextUtils.htmlEncode(context.getString(id, *args))
         val html = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>" +
             "body{margin:0;padding:48px 24px;font:16px/1.5 sans-serif;color-scheme:light dark}h1{font-size:1.4em}" +
             "a{display:inline-block;margin:16px 16px 0 0;font-weight:bold}</style></head><body>" +
             "<h1>${text(R.string.browser_https_warning_title)}</h1><p>${text(R.string.browser_https_warning_body, url.host.orEmpty())}</p>" +
-            "<a href=\"$ShieldsScheme//back\">${text(R.string.browser_https_warning_back)}</a>" +
+            "<a href=\"$SHIELDS_SCHEME//back\">${text(R.string.browser_https_warning_back)}</a>" +
             "<a href=\"${TextUtils.htmlEncode(proceed)}\">${text(R.string.browser_https_warning_proceed)}</a></body></html>"
         // Kept in the history as the insecure page it stands before - never shown as a secure one.
         view.loadDataWithBaseURL(null, html, "text/html", "utf-8", insecure)

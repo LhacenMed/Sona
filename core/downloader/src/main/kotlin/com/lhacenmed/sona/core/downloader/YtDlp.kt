@@ -3,27 +3,34 @@ package com.lhacenmed.sona.core.downloader
 import android.content.Context
 import android.os.SystemClock
 import android.webkit.WebSettings
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.model.DownloadChoices
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloaderPreferences
-import com.lhacenmed.sona.core.model.YtDlpChannel
 import com.lhacenmed.sona.core.model.FILE_NAME_EXTENSION
+import com.lhacenmed.sona.core.model.YtDlpChannel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -67,19 +74,22 @@ fun fractionOf(downloadedBytes: Long?, totalBytes: Long?): Float? =
 /** The downloader is not on this device: it has to be downloaded first - see [DownloaderRuntime]. */
 class DownloaderMissingException : Exception("The downloader is not downloaded")
 
-/** yt-dlp wrote nothing, and fetched nothing, for [StallMillis]: ended, as stuck. */
-class DownloadStalledException : Exception("Nothing downloaded for ${StallMillis / 60_000} minutes")
+/** yt-dlp wrote nothing, and fetched nothing, for [STALL_MILLIS]: ended, as stuck. */
+class DownloadStalledException : Exception("Nothing downloaded for ${STALL_MILLIS / 60_000} minutes")
 
 /** How long a run may go writing nothing and fetching nothing before it is taken as stuck - and how often that is looked at. */
-private const val StallMillis = 120_000L
-private const val StallCheckMillis = 10_000L
+private const val STALL_MILLIS = 120_000L
+private const val STALL_CHECK_MILLIS = 10_000L
 
-/** How many times a run cut off is tried again while online, the wait growing by [RetryDelayMillis] each time. */
-private const val ConnectionRetries = 3
-private const val RetryDelayMillis = 5_000L
+/** How many times a run cut off is tried again while online, the wait growing by [RETRY_DELAY_MILLIS] each time. */
+private const val CONNECTION_RETRIES = 3
+private const val RETRY_DELAY_MILLIS = 5_000L
 
 /** All [folder] holds, in bytes. */
 private fun sizeOf(folder: File): Long = folder.walkTopDown().filter(File::isFile).sumOf(File::length)
+
+/** yt-dlp is running - downloading, reading a link - so it is not updated: an update replaces the file it reads itself from. */
+class DownloaderBusyException : Exception("yt-dlp is running")
 
 /** yt-dlp failed - with its own words why. */
 class YtDlpException(message: String) : Exception(message)
@@ -88,7 +98,7 @@ class YtDlpException(message: String) : Exception(message)
 class DownloadedBeforeException : Exception("Downloaded before: it is recorded in the download archive")
 
 /** How yt-dlp ends the line saying it let a video go, as the archive has it. */
-private const val ArchivedLine = "has already been recorded in the archive"
+private const val ARCHIVED_LINE = "has already been recorded in the archive"
 
 /** What a download reads: the link itself, or [infoJson] - the link already read, so it is not read again. */
 class DownloadSource(val url: String, val infoJson: File?)
@@ -106,6 +116,24 @@ class YtDlp @Inject constructor(
     private val browserCookies: BrowserCookies,
     private val networkMonitor: NetworkMonitor,
 ) {
+    /** What lets a run start, or an update - see [update] - one at a time: never one while the other is under way. */
+    private val gate = Mutex()
+    private val runs = AtomicInteger()
+    private val isUpdating = MutableStateFlow(false)
+
+    /** Counts a run in - once no update is under way. */
+    private suspend fun admit() {
+        while (true) {
+            isUpdating.first { !it }
+            gate.withLock {
+                if (!isUpdating.value) {
+                    runs.incrementAndGet()
+                    return
+                }
+            }
+        }
+    }
+
     /**
      * Runs [block] signed in to [url]'s site as the app's browser is, where downloads read sites signed in: with the cookies
      * the browser holds for it the moment it starts, sent as that browser - see [BrowserCookies.fileFor] - their file gone once
@@ -140,11 +168,14 @@ class YtDlp @Inject constructor(
     internal suspend fun infoJson(url: String, preferences: DownloaderPreferences, extraArguments: List<String>): JSONObject {
         var errors = ""
         val output = withCookies(url, preferences) { cookies ->
-            run(
-                listOf("-J", "--flat-playlist", "--no-playlist", "--write-auto-subs") + preferences.networkArguments(runtime, archives = false) +
-                    cookies + extraArguments + url,
-                onErrors = { errors = it },
-            )
+            val arguments = buildList {
+                addAll(listOf("-J", "--flat-playlist", "--no-playlist", "--write-auto-subs"))
+                addAll(preferences.networkArguments(runtime, archives = false))
+                addAll(cookies)
+                addAll(extraArguments)
+                add(url)
+            }
+            run(arguments, onErrors = { errors = it })
         }
         return runCatching { JSONTokener(output).nextValue() as? JSONObject }.getOrNull()
             ?: throw YtDlpException(skipReasonOf("$output\n$errors") ?: "yt-dlp read nothing of $url")
@@ -170,13 +201,13 @@ class YtDlp @Inject constructor(
         val wantsCaptions = subtitlesAlone || (choices.kind == DownloadKind.VIDEO && choices.captions)
         // The captions Sona makes - transcribed from the speech, translated - are made first, and listed in the read yt-dlp is
         // handed as files of their own.
-        val made = File(workspace, "captions")
+        val made = File(workspace, CAPTIONS_FOLDER_NAME)
         val picked = options.subtitleLanguages?.takeIf { wantsCaptions }?.let { codes ->
             val transcribed = CaptionTranscription.make(read, codes, made, preferences, transcriptionUsage) { onEvent(DownloadEvent.Log("[sona] $it")) }
             CaptionTranslation.make(read, transcribed, made)
         }
         val hasTranslations = read != null && picked != null && picked != options.subtitleLanguages
-        if (hasTranslations) source.infoJson?.writeText(read.toString())
+        if (hasTranslations) source.infoJson.writeText(read.toString())
         val captionLanguages = when {
             !wantsCaptions -> null
             picked != null -> exactCaptionLanguages(picked)
@@ -191,16 +222,20 @@ class YtDlp @Inject constructor(
         var isInArchive = false
         var hasSaved = false
         suspend fun runOnce(languages: String?, target: List<String>, leftOut: Set<DownloadExtra>, onStep: (String) -> Unit) = withCookies(source.url, preferences) { cookies ->
-            val arguments = choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut) +
+            val arguments = buildList {
+                addAll(choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut))
                 // The archive is of what was saved as sound or picture: captions alone are neither held back by it nor kept in it -
                 // and one asked for again anyway is downloaded, as it is recorded there already.
-                preferences.networkArguments(runtime, archives = choices.kind.isMedia && !options.downloadsAgain) + cookies +
+                addAll(preferences.networkArguments(runtime, archives = choices.kind.isMedia && !options.downloadsAgain))
+                addAll(cookies)
                 // A name the user gave is taken as it is - its `%` not read as a template's.
-                downloadArguments(savesTo.path, workspace.path, options.fileName?.let { it.replace("%", "%%") + FILE_NAME_EXTENSION } ?: preferences.fileNameTemplate, options.splitChapters, preferences.concurrentFragments) +
-                (if (hasTranslations) listOf("--enable-file-urls") else emptyList()) +
-                headerArguments(options.requestHeaders) +
-                options.commandArguments?.let(::splitArguments).orEmpty() +
-                target
+                val fileName = options.fileName?.let { it.replace("%", "%%") + FILE_NAME_EXTENSION } ?: preferences.fileNameTemplate
+                addAll(downloadArguments(savesTo.path, workspace.path, fileName, options.splitChapters, preferences.concurrentFragments))
+                if (hasTranslations) add("--enable-file-urls")
+                addAll(headerArguments(options.requestHeaders))
+                options.commandArguments?.let(::splitArguments)?.let(::addAll)
+                addAll(target)
+            }
             // Its errors among the rest, in the order it wrote them: its log is all it said.
             val progress = WholeProgress(countsStreamsOnly = !subtitlesAlone)
             run(arguments, mergesErrors = true, watched = workspace, onLine = { line ->
@@ -211,13 +246,13 @@ class YtDlp @Inject constructor(
                     onEvent(event)
                 }
                 logLineOf(line)?.let { onEvent(DownloadEvent.Log(it)) }
-                if (line.endsWith(ArchivedLine)) isInArchive = true
+                if (line.endsWith(ARCHIVED_LINE)) isInArchive = true
                 if (subtitlesAlone && line.contains("subtitle", ignoreCase = true) && (line.startsWith("WARNING") || line.startsWith("ERROR"))) captionNotes += line
             })
         }
         // Each extra yt-dlp fails at is left out and the run tried again - from what it fetched, so only what is left runs: the media
         // saved without it rather than not at all. A run cut off - stalled, or its connection lost - is tried again while online.
-        var leftOut = emptySet<DownloadExtra>()
+        val leftOut = mutableSetOf<DownloadExtra>()
         var retries = 0
         suspend fun runWith(languages: String?, target: List<String>) {
             while (true) {
@@ -235,10 +270,10 @@ class YtDlp @Inject constructor(
                             leftOut += extra
                             onEvent(DownloadEvent.Log("[sona] Saving without its ${extra.name.lowercase().replace('_', ' ')}: yt-dlp failed at them"))
                         }
-                        retries < ConnectionRetries && failureOf(e) == DownloadFailure.NO_NETWORK && networkMonitor.isOnline.value -> {
+                        retries < CONNECTION_RETRIES && failureOf(e) == DownloadFailure.NO_NETWORK && networkMonitor.isOnline.value -> {
                             retries++
-                            onEvent(DownloadEvent.Log("[sona] ${e.message?.lineSequence()?.first()} - trying again from where it stopped ($retries of $ConnectionRetries)"))
-                            delay(RetryDelayMillis * retries)
+                            onEvent(DownloadEvent.Log("[sona] ${e.message?.lineSequence()?.first()} - trying again from where it stopped ($retries of $CONNECTION_RETRIES)"))
+                            delay((RETRY_DELAY_MILLIS * retries).milliseconds)
                         }
                         else -> throw e
                     }
@@ -259,7 +294,7 @@ class YtDlp @Inject constructor(
         }
         val listed = read?.let { it.keysOf("subtitles") + it.keysOf("automatic_captions") }.orEmpty()
         val why = listOf(
-            NoSubtitles,
+            NO_SUBTITLES,
             "Asked for: ${captionLanguages ?: "none"}",
             "The read lists: ${listed.take(20).joinToString(", ").ifEmpty { "none" }}${if (listed.size > 20) ", …" else ""}",
         ) + captionNotes
@@ -288,12 +323,24 @@ class YtDlp @Inject constructor(
     }
 
     /** The version of yt-dlp in use - null while the downloader is not here. */
-    suspend fun version(): String? = runCatching { run(listOf("--version")).trim() }.getOrNull()
+    suspend fun version(): String? = runSuspendCatching { run(listOf("--version")).trim() }.getOrNull()
 
-    /** Brings yt-dlp up to date on [channel], saying what it is now. */
+    /**
+     * Brings yt-dlp up to date on [channel], saying what it is now. Never while it runs: Python reads yt-dlp's parts from its file
+     * as it needs them, and the update puts another file in its place - so it fails with [DownloaderBusyException], and runs
+     * asked for as it updates wait the moment it takes.
+     */
     suspend fun update(channel: YtDlpChannel): String {
-        run(listOf("--update-to", channel.id))
-        return version().orEmpty()
+        gate.withLock {
+            if (runs.get() > 0) throw DownloaderBusyException()
+            isUpdating.value = true
+        }
+        try {
+            run(listOf("--update-to", channel.id), isUpdate = true)
+            return runSuspendCatching { run(listOf("--version"), isUpdate = true).trim() }.getOrDefault("")
+        } finally {
+            isUpdating.value = false
+        }
     }
 
     /**
@@ -308,9 +355,31 @@ class YtDlp @Inject constructor(
         workingDir: File? = null,
         onErrors: (String) -> Unit = {},
         watched: File? = null,
+        isUpdate: Boolean = false,
+    ): String {
+        if (!isUpdate) admit()
+        try {
+            return runProcess(arguments, onLine, mergesErrors, workingDir, onErrors, watched)
+        } finally {
+            if (!isUpdate) runs.decrementAndGet()
+        }
+    }
+
+    private suspend fun runProcess(
+        arguments: List<String>,
+        onLine: (String) -> Unit,
+        mergesErrors: Boolean,
+        workingDir: File?,
+        onErrors: (String) -> Unit,
+        watched: File?,
     ): String = withContext(Dispatchers.IO) {
         val files = runtime.files() ?: throw DownloaderMissingException()
-        val command = listOf(files.python.path, files.ytDlp.path) + commonArguments(files) + arguments
+        val command = buildList {
+            add(files.python.path)
+            add(files.ytDlp.path)
+            addAll(commonArguments(files))
+            addAll(arguments)
+        }
         val process = ProcessBuilder(command).redirectErrorStream(mergesErrors).directory(workingDir)
             .apply { environment().putAll(environmentOf(context, files)) }
             .start()
@@ -334,8 +403,8 @@ class YtDlp @Inject constructor(
                 val watchdog = watched?.let { folder ->
                     launch {
                         var size = sizeOf(folder)
-                        while (SystemClock.uptimeMillis() - activeAt.get() < StallMillis) {
-                            delay(StallCheckMillis)
+                        while (SystemClock.uptimeMillis() - activeAt.get() < STALL_MILLIS) {
+                            delay(STALL_CHECK_MILLIS.milliseconds)
                             val grown = sizeOf(folder)
                             if (grown != size) {
                                 size = grown
@@ -361,7 +430,7 @@ class YtDlp @Inject constructor(
             ensureActive()
             if (hasStalled.get()) throw DownloadStalledException()
             onErrors(errors)
-            if (exitCode != 0) throw YtDlpException(failureOf(if (mergesErrors) output.toString() else errors))
+            if (exitCode != 0) throw YtDlpException(reasonOf(if (mergesErrors) output.toString() else errors))
             output.toString()
         } finally {
             process.destroy()
@@ -443,24 +512,45 @@ internal fun logLineOf(line: String): String? {
 private val Spaces = Regex(" +")
 
 /** Why a download of captions alone saved nothing: the video has none in the languages picked. */
-private const val NoSubtitles = "The video has no subtitles in the languages picked"
+private const val NO_SUBTITLES = "The video has no subtitles in the languages picked"
+
+/** Where the captions Sona makes for a download - transcribed, translated - wait in its folder, carried on with it. */
+internal const val CAPTIONS_FOLDER_NAME = "captions"
 
 /** Whether this is a stream of sound or picture - not a caption, a description or a picture - by what it is saved as. */
 internal val File.isStream: Boolean get() = extension.lowercase() in MediaExtensions
 
-private val MediaExtensions = setOf("mp4", "m4a", "webm", "mkv", "mov", "mp3", "opus", "ogg", "oga", "flac", "wav", "aac", "ts", "3gp", "flv")
+/**
+ * Every container yt-dlp writes sound or picture in - its own `MEDIA_EXTENSIONS`, video and audio, kept whole so no stream it
+ * fetches is taken for a caption - and an MPEG-TS a link serves as it is.
+ */
+private val MediaExtensions = setOf(
+    "3g2", "3gp", "f4v", "mk3d", "divx", "mpg", "ogv", "m4v", "wmv", "avi", "flv", "mkv", "mov", "mp4", "webm",
+    "aac", "ape", "asf", "f4a", "f4b", "m4b", "m4r", "oga", "ogx", "spx", "vorbis", "wma", "weba", "aiff", "alac", "flac", "m4a", "mka", "mp3", "ogg", "opus", "wav",
+    "ts",
+)
 
 /** [text] as the arguments a shell would make of it: split at spaces, outside quotes. */
 fun splitArguments(text: String): List<String> =
     Regex(""""([^"]*)"|'([^']*)'|(\S+)""").findAll(text).map { match -> match.groupValues.drop(1).firstOrNull(String::isNotEmpty).orEmpty() }.toList()
 
-/** Why yt-dlp failed: the errors it named, or the last of what it wrote. */
 /** Why yt-dlp let a video go unread, in its own words - "does not pass filter", an age limit - null where it said nothing of it. */
 internal fun skipReasonOf(output: String): String? =
     output.lines().map(String::trim).lastOrNull { it.contains("skipping", ignoreCase = true) || it.startsWith("ERROR:") }
         ?.removePrefix("ERROR:")?.removePrefix("[download]")?.trim()?.takeIf(String::isNotEmpty)
 
-private fun failureOf(errors: String): String {
-    val named = errors.lines().filter { it.startsWith("ERROR:") }.map { it.removePrefix("ERROR:").trim() }
-    return named.joinToString("\n").ifBlank { errors.trim().takeLast(500) }
+/**
+ * Why yt-dlp failed, in [output]'s words: each error it named - its reason on the line after where it wrote `ERROR:` alone - or,
+ * naming none, its last lines whole.
+ */
+internal fun reasonOf(output: String): String {
+    val lines = output.lines().map(String::trim)
+    val named = lines.mapIndexedNotNull { index, line ->
+        if (!line.startsWith("ERROR:")) return@mapIndexedNotNull null
+        line.removePrefix("ERROR:").trim().ifEmpty { lines.drop(index + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("ERROR:") } }
+    }
+    return named.distinct().joinToString("\n").ifBlank { lines.filter(String::isNotEmpty).takeLast(REASON_LINES).joinToString("\n") }
 }
+
+/** How many of its last lines say why yt-dlp failed, where it named no error. */
+private const val REASON_LINES = 5

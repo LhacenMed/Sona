@@ -5,8 +5,10 @@ import com.lhacenmed.sona.core.downloader.sites.SiteHttp
 import com.lhacenmed.sona.core.downloader.sites.SiteReaders
 import com.lhacenmed.sona.core.downloader.transfer.transferClient
 import com.lhacenmed.sona.core.model.DownloaderPreferences
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -14,24 +16,23 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 
 /** How long NewPipe is given a link before yt-dlp reads it instead - Nezzel's budget. */
-private const val NewPipeBudgetMs = 10_000L
+private const val NEW_PIPE_BUDGET_MS = 10_000L
 
 /** How long a site's own reader is given a post - its requests' own limit, so a reader is never cut off mid-answer. */
-private const val SiteBudgetMs = 20_000L
+private const val SITE_BUDGET_MS = 20_000L
 
 /** How long NewPipe is given again for a YouTube link yt-dlp could not read: past a first read's warming up. */
-private const val NewPipeRetryBudgetMs = 30_000L
+private const val NEW_PIPE_RETRY_BUDGET_MS = 30_000L
 
 /** How long a link no site here reads is given to say whether it serves a file - see [FileLinks]. */
-private const val FileBudgetMs = 10_000L
+private const val FILE_BUDGET_MS = 10_000L
 
 /** How many links NewPipe could not read are remembered, so yt-dlp reads them straight away the next time. */
-private const val RememberedMisses = 16
+private const val REMEMBERED_MISSES = 16
 
 /**
  * What every link is read through - looked up as it is typed, and downloaded: NewPipe first, in the app itself, for YouTube -
@@ -112,7 +113,7 @@ class MediaResolver @Inject internal constructor(
 
     /**
      * What [url]'s video's details are now - when it was published, how often watched, liked, commented on, shared, as
-     * [VideoStatsFields] names them - read the surest way there is for it: a YouTube video's from its watch page's own data,
+     * [VIDEO_STATS_FIELDS] names them - read the surest way there is for it: a YouTube video's from its watch page's own data,
      * which needs neither its player, refused to whatever YouTube takes for a bot, nor its streams - see [YouTubeDetails]; a
      * post of one of [SiteReaders] by its own reader, afresh; and anything else - or where those fail - as a download reads
      * it, afresh. Through the proxy where one is set, as every read is. Throws, saying why, where none of them could.
@@ -137,13 +138,14 @@ class MediaResolver @Inject internal constructor(
 
     /**
      * [url] read afresh, as it is downloaded - see [resolveForDownload]: nothing kept of an earlier read, and the app's own
-     * readers tried again even where they missed it once. What a video's details are read again with: they change.
+     * readers tried again even where they missed it once - with [headers], as it was read first. What a video's details are read
+     * again with: they change.
      */
-    suspend fun readAgain(url: String, preferences: DownloaderPreferences): Extraction {
+    suspend fun readAgain(url: String, preferences: DownloaderPreferences, headers: Map<String, String> = emptyMap()): Extraction {
         val key = linkKeyOf(url)
         cache.remove(key)
         synchronized(appMisses) { appMisses -= key }
-        return resolveForDownload(url, preferences)
+        return resolveForDownload(url, preferences, headers)
     }
 
     /**
@@ -154,22 +156,22 @@ class MediaResolver @Inject internal constructor(
     private suspend fun read(url: String, preferences: DownloaderPreferences, headers: Map<String, String>): Extraction {
         if (readsItself(preferences) && synchronized(appMisses) { url !in appMisses }) {
             val appRead = when {
-                newPipe.accepts(url) -> readWithin(NewPipeBudgetMs) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) }
+                newPipe.accepts(url) -> readWithin(NEW_PIPE_BUDGET_MS) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) }
                 else -> SiteReaders.readerFor(url)?.let { reader ->
                     // Its own requests, its own budget: one read's never spends another's.
-                    readWithin(SiteBudgetMs) { reader.read(url, SiteHttp()) }?.let { extractionOf(it, isComplete = true) }
+                    readWithin(SITE_BUDGET_MS) { reader.read(url, SiteHttp()) }?.let { extractionOf(it, isComplete = true) }
                 }
             }
             appRead?.let { return it }
             if (newPipe.accepts(url) || SiteReaders.readerFor(url) != null) {
                 synchronized(appMisses) {
                     appMisses += url
-                    if (appMisses.size > RememberedMisses) appMisses.remove(appMisses.first())
+                    if (appMisses.size > REMEMBERED_MISSES) appMisses.remove(appMisses.first())
                 }
             }
         }
         if (!newPipe.accepts(url) && SiteReaders.readerFor(url) == null) {
-            readWithin(FileBudgetMs) { FileLinks.read(url, preferences.transferClient(fileClient), headers) }?.let { return extractionOf(it, isComplete = true) }
+            readWithin(FILE_BUDGET_MS) { FileLinks.read(url, preferences.transferClient(fileClient), headers) }?.let { return extractionOf(it, isComplete = true) }
         }
         return try {
             extractionOf(ytDlp.infoJson(url, preferences, readingArguments.forLink(url) + headerArguments(headers)).toString(), isComplete = true)
@@ -178,7 +180,7 @@ class MediaResolver @Inject internal constructor(
             // confirm you're not a bot", signed in or not. NewPipe asks as YouTube's own apps do, which it lets by: given the
             // time a slow first read takes, it reads what yt-dlp could not, so the download goes on from its read.
             if (!readsItself(preferences) || !newPipe.accepts(url)) throw e
-            readWithin(NewPipeRetryBudgetMs) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) } ?: throw e
+            readWithin(NEW_PIPE_RETRY_BUDGET_MS) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) } ?: throw e
         }
     }
 
@@ -188,7 +190,7 @@ class MediaResolver @Inject internal constructor(
      */
     private suspend fun readWithin(budgetMs: Long, read: () -> String?): String? {
         val reading = scope.async(Dispatchers.IO) { runCatching(read).getOrNull() }
-        return withTimeoutOrNull(budgetMs) { reading.await() } ?: run {
+        return withTimeoutOrNull(budgetMs.milliseconds) { reading.await() } ?: run {
             reading.cancel()
             null
         }

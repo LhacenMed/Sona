@@ -23,9 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
 import com.lhacenmed.sona.core.designsystem.theme.roundedRadius
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 private const val BAR_COUNT = 3
 
@@ -88,7 +89,7 @@ private fun PlayingIndicatorBars(
                         animatable.animateTo(
                             Random.nextFloat() * (1f - RESTING_HEIGHT_FRACTION) + RESTING_HEIGHT_FRACTION,
                         )
-                        delay(50)
+                        delay(50.milliseconds)
                     }
                 } else {
                     animatable.animateTo(RESTING_HEIGHT_FRACTION)

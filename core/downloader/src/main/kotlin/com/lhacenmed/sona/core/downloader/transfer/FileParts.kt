@@ -6,13 +6,13 @@
 package com.lhacenmed.sona.core.downloader.transfer
 
 /** How many connections a download makes at once: its parts' over HTTP, as its fragments' are through yt-dlp. */
-internal const val ConnectionsPerDownload = 8
+internal const val CONNECTIONS_PER_DOWNLOAD = 8
 
 /** The smallest part a file is split into - smaller is not worth a connection of its own. */
-internal const val MinPartBytes = 512L * 1024
+internal const val MIN_PART_BYTES = 512L * 1024
 
 /** How far ahead of where it reads a part's connection holds bytes as its own: what no split may take from it. */
-private const val ClaimBytes = 128L * 8192
+private const val CLAIM_BYTES = 128L * 8192
 
 /**
  * The bytes from [from] to [to], both included, of a file fetched in parts at once - [current] the next one to fetch. Its [to]
@@ -64,7 +64,7 @@ internal class FileParts(parts: List<FilePart>) {
 
     /** How many bytes [part]'s connection may read now, at most [wanted]: those it holds, its hold reaching further if it must. */
     fun claim(part: FilePart, wanted: Long): Long = synchronized(this) {
-        if (part.claimedTo - part.current + 1 < wanted) part.claimedTo = minOf(part.to, part.claimedTo + maxOf(wanted, ClaimBytes))
+        if (part.claimedTo - part.current + 1 < wanted) part.claimedTo = minOf(part.to, part.claimedTo + maxOf(wanted, CLAIM_BYTES))
         (part.claimedTo - part.current + 1).coerceAtLeast(0)
     }
 
@@ -73,7 +73,7 @@ internal class FileParts(parts: List<FilePart>) {
         val largest = fetching.maxByOrNull { it.to - it.claimedTo } ?: return null
         val unheld = largest.to - largest.claimedTo
         val half = unheld / 2 + unheld % 2
-        if (unheld - half < MinPartBytes) return null
+        if (unheld - half < MIN_PART_BYTES) return null
         val newPart = FilePart(from = largest.claimedTo + half + 1, to = largest.to)
         largest.to = newPart.from - 1
         all += newPart

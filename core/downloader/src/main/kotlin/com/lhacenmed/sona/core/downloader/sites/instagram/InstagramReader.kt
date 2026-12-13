@@ -18,7 +18,7 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 
 /** A logged-out post page runs to a megabyte or two. */
-private const val MaxBytes = 3 * 1024 * 1024
+private const val MAX_BYTES = 3 * 1024 * 1024
 
 /**
  * A public Instagram post link: `instagram.com/p/<code>/`, `/reel/<code>/` (or `/reels/`), `/tv/<code>/`, with or without a
@@ -31,9 +31,9 @@ internal class InstagramPostIdentity private constructor(val code: String) {
 
     companion object {
         private val hosts = setOf("instagram.com", "www.instagram.com", "m.instagram.com", "instagr.am", "www.instagr.am")
-        private const val Code = "[A-Za-z0-9_-]{5,64}"
-        private const val Reserved = "(?i:share|stories|explore|accounts|direct|about|legal|developer|p|reels?|tv)/"
-        private val path = Regex("/(?:(?!$Reserved)[A-Za-z0-9_.]{1,30}/)?(?:p|reels?|tv)/($Code)/?")
+        private const val CODE = "[A-Za-z0-9_-]{5,64}"
+        private const val RESERVED = "(?i:share|stories|explore|accounts|direct|about|legal|developer|p|reels?|tv)/"
+        private val path = Regex("/(?:(?!$RESERVED)[A-Za-z0-9_.]{1,30}/)?(?:p|reels?|tv)/($CODE)/?")
 
         fun parse(url: String): InstagramPostIdentity? {
             val parsed = HttpsUrl.parse(url) ?: return null
@@ -57,7 +57,7 @@ internal object InstagramReader : SiteReader {
         val target = if (share != null) http.landing(url, ShortLinks::isShortLink)?.toString() ?: return null else url
         val identity = InstagramPostIdentity.parse(target) ?: return null
         // No redirect is followed: a logged-out reader is sent to sign in.
-        val page = http.get(identity.fetchUrl, MaxBytes, SiteHttp.BrowserPage) ?: return null
+        val page = http.get(identity.fetchUrl, MAX_BYTES, SiteHttp.BrowserPage) ?: return null
         return parse(page.text, identity.code, identity.fetchUrl)
     }
 
@@ -66,9 +66,9 @@ internal object InstagramReader : SiteReader {
         val found = runCatching {
             val document = Jsoup.parse(html, "", Parser.htmlParser().setMaxDepth(512))
             document.select("script[type=application/json][data-sjs]").map { it.data() }
-                .filter { it.contains("RelayPrefetchedStreamCache") && it.contains(Polaris) }
+                .filter { it.contains("RelayPrefetchedStreamCache") && it.contains(POLARIS) }
                 .flatMap { text -> results(JSONObject(text), 0) }
-                .mapNotNull { it.optJSONObject(Polaris)?.takeIf { polaris -> polaris.opt("code") == code } }
+                .mapNotNull { it.optJSONObject(POLARIS)?.takeIf { polaris -> polaris.opt("code") == code } }
         }.getOrNull().orEmpty()
         val polaris = found.firstOrNull() ?: return null
         // Copies of it repeated across the page must agree.
@@ -114,7 +114,7 @@ internal object InstagramReader : SiteReader {
 
     /** Every `__bbox.result.data` object nested anywhere in [value]. */
     private fun results(value: Any?, depth: Int): List<JSONObject> {
-        if (depth > MaxDepth) return emptyList()
+        if (depth > MAX_DEPTH) return emptyList()
         return when (value) {
             is JSONObject -> listOfNotNull(value.optJSONObject("__bbox")?.optJSONObject("result")?.optJSONObject("data")) +
                 value.keyList().flatMap { results(value.opt(it), depth + 1) }
@@ -131,6 +131,6 @@ internal object InstagramReader : SiteReader {
         return cdn && !url.encodedPath.contains("..") && Regex("/(?:o[0-9]+/)?v/[A-Za-z0-9_./%-]+\\.mp4").matches(url.encodedPath)
     }
 
-    private const val Polaris = "xig_polaris_media"
-    private const val MaxDepth = 192
+    private const val POLARIS = "xig_polaris_media"
+    private const val MAX_DEPTH = 192
 }

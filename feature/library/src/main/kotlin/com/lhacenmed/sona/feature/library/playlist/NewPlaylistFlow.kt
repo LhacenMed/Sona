@@ -133,7 +133,7 @@ private fun NewPlaylistSheet(onDismissRequest: () -> Unit, onSourceChosen: (NewP
     SonaBottomSheet(title = stringResource(R.string.library_new_playlist), onDismissRequest = onDismissRequest) {
         NewPlaylistSource.entries.forEach { source ->
             ListItem(
-                headlineContent = { Text(stringResource(source.labelRes)) },
+                content = { Text(stringResource(source.labelRes)) },
                 supportingContent = { Text(stringResource(source.descriptionRes)) },
                 leadingContent = { Icon(source.icon, contentDescription = null) },
                 // The sheet already paints its own background; a row painting its own would seam

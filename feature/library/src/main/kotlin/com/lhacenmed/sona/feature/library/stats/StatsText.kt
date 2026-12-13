@@ -21,21 +21,21 @@ import java.util.Formatter
 import java.util.Locale
 import kotlin.math.abs
 
-private const val MinuteMs = 60_000L
+private const val MINUTE_MS = 60_000L
 
 /** A time in hours and minutes, the minutes left out where they no longer matter - or there are none. */
 internal data class HoursAndMinutes(val hours: Long, val minutes: Long, val showsMinutes: Boolean)
 
 /** [ms] in whole minutes - any time at all at least one - with the minutes left out from [hoursOnlyFrom] hours on. */
 internal fun hoursAndMinutesOf(ms: Long, hoursOnlyFrom: Int): HoursAndMinutes {
-    val minutes = if (ms in 1 until MinuteMs) 1 else (ms + MinuteMs / 2) / MinuteMs
+    val minutes = if (ms in 1 until MINUTE_MS) 1 else (ms + MINUTE_MS / 2) / MINUTE_MS
     val hours = minutes / 60
     return if (hours >= hoursOnlyFrom) HoursAndMinutes((minutes + 30) / 60, 0, showsMinutes = false) else HoursAndMinutes(hours, minutes % 60, showsMinutes = true)
 }
 
 /** From how many hours on a time is told in hours alone: the screen's own number, and a chart's bar, which has less room. */
-internal const val HeroHoursOnlyFrom = 100
-internal const val BarHoursOnlyFrom = 24
+internal const val HERO_HOURS_ONLY_FROM = 100
+internal const val BAR_HOURS_ONLY_FROM = 24
 
 /** Everything Listening stats says, in the user's language. */
 internal class StatsText(private val context: Context) {
@@ -59,7 +59,7 @@ internal class StatsText(private val context: Context) {
 
     /** The screen's number, each part with its unit. */
     fun heroParts(ms: Long): List<Pair<String, String>> {
-        val time = hoursAndMinutesOf(ms, HeroHoursOnlyFrom)
+        val time = hoursAndMinutesOf(ms, HERO_HOURS_ONLY_FROM)
         val hours = number(time.hours) to string(R.string.stats_hour_unit)
         val minutes = (if (time.hours == 0L) number(time.minutes) else twoDigits(time.minutes)) to string(R.string.stats_minute_unit)
         return when {
@@ -100,8 +100,8 @@ internal class StatsText(private val context: Context) {
     fun comparison(period: StatsPeriod, today: LocalDate, stats: ListeningStats): String? {
         val earlier = stats.earlierMs ?: return null
         val difference = stats.listenedMs - earlier
-        val time = duration(abs(difference), HeroHoursOnlyFrom)
-        if (abs(difference) < MinuteMs) return null
+        val time = duration(abs(difference), HERO_HOURS_ONLY_FROM)
+        if (abs(difference) < MINUTE_MS) return null
         val isMore = difference > 0
         return when {
             period.span != StatsSpan.WEEK -> string(if (isMore) R.string.stats_more_than else R.string.stats_less_than, time, label(period.earlier(), today))

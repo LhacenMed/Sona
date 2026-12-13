@@ -54,7 +54,13 @@ class MediaConverter @Inject constructor(
         var failure: String? = null
         for (encoding in format.encodings) {
             output.delete()
-            val command = listOf(files.ffmpeg.path, "-y", "-i", input.path) + streams + listOf("-map_metadata", "0") + encoding + output.path
+            val command = buildList {
+                addAll(listOf(files.ffmpeg.path, "-y", "-i", input.path))
+                addAll(streams)
+                addAll(listOf("-map_metadata", "0"))
+                addAll(encoding)
+                add(output.path)
+            }
             val process = ProcessBuilder(command).redirectErrorStream(true).apply { environment().putAll(environmentOf(context, files)) }.start()
             val log = try {
                 process.inputStream.bufferedReader().readText()

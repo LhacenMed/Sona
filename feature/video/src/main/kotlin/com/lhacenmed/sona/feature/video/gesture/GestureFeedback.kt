@@ -64,14 +64,14 @@ internal sealed interface GestureFeedback {
 
     data class Brightness(val level: Float) : GestureFeedback
 
-    /** The volume, 0 to [MaxVolumeLevel]: the device's own, then boosted past its loudest. */
+    /** The volume, 0 to [MAX_VOLUME_LEVEL]: the device's own, then boosted past its loudest. */
     data class Volume(val level: Float) : GestureFeedback
 
     data class Speed(val speed: Float) : PillFeedback
 }
 
 /** The loudest a volume drag reaches: 200%, the device's loudest boosted by up to +20 dB - see `VideoPlayerViewModel.volumeBoost`. */
-internal const val MaxVolumeLevel = 2f
+internal const val MAX_VOLUME_LEVEL = 2f
 
 /** Feedback with no place of its own, shown on a pill beneath the top bar, clear of the transport. */
 internal sealed interface PillFeedback : GestureFeedback
@@ -102,7 +102,7 @@ internal class GestureFeedbackState(private val scope: CoroutineScope) {
     fun release() {
         hideJob?.cancel()
         hideJob = scope.launch {
-            delay(VideoPlayerTokens.FeedbackTimeoutMs)
+            delay(VideoPlayerTokens.FEEDBACK_TIMEOUT_MS)
             current = null
         }
     }
@@ -125,10 +125,10 @@ internal fun GestureFeedbackLayer(state: GestureFeedbackState, modifier: Modifie
     val current = state.current
     Box(modifier = modifier.fillMaxSize()) {
         Shown(current as? GestureFeedback.DoubleTapSeek) { seek -> SeekRipple(seek.deltaMs) }
-        Shown(current as? GestureFeedback.Brightness, AbsoluteAlignment.CenterLeft, fadeMs = VideoPlayerTokens.MeterFadeMs) { brightness ->
+        Shown(current as? GestureFeedback.Brightness, AbsoluteAlignment.CenterLeft, fadeMs = VideoPlayerTokens.METER_FADE_MS) { brightness ->
             LevelMeter(SonaIcons.Brightness, brightness.level)
         }
-        Shown(current as? GestureFeedback.Volume, AbsoluteAlignment.CenterRight, fadeMs = VideoPlayerTokens.MeterFadeMs) { volume ->
+        Shown(current as? GestureFeedback.Volume, AbsoluteAlignment.CenterRight, fadeMs = VideoPlayerTokens.METER_FADE_MS) { volume ->
             LevelMeter(if (volume.level > 0f) SonaIcons.Volume else SonaIcons.Muted, volume.level)
         }
         Shown(current as? PillFeedback, Alignment.TopCenter) { FeedbackPill(it) }
@@ -140,7 +140,7 @@ internal fun GestureFeedbackLayer(state: GestureFeedbackState, modifier: Modifie
 private fun <T : Any> BoxScope.Shown(
     value: T?,
     alignment: Alignment = Alignment.Center,
-    fadeMs: Int = VideoPlayerTokens.ScrubFadeMs,
+    fadeMs: Int = VideoPlayerTokens.SCRUB_FADE_MS,
     content: @Composable (T) -> Unit,
 ) {
     // A plain holder rather than state: what is shown follows [value] in the same composition.
@@ -149,7 +149,7 @@ private fun <T : Any> BoxScope.Shown(
     AnimatedVisibility(
         visible = value != null,
         enter = fadeIn(tween(fadeMs)),
-        exit = fadeOut(tween(VideoPlayerTokens.ChromeFadeMs)),
+        exit = fadeOut(tween(VideoPlayerTokens.CHROME_FADE_MS)),
         modifier = Modifier.align(alignment),
     ) {
         @Suppress("UNCHECKED_CAST")
@@ -169,8 +169,8 @@ private fun SeekRipple(deltaMs: Long) {
     }
     Box(modifier = Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { scaleX = swell.value; scaleY = swell.value }) {
-            val radius = size.height * VideoPlayerTokens.RippleHeightRatio / 2f
-            val outside = size.height * VideoPlayerTokens.RippleCentreOutsideRatio
+            val radius = size.height * VideoPlayerTokens.RIPPLE_HEIGHT_RATIO / 2f
+            val outside = size.height * VideoPlayerTokens.RIPPLE_CENTRE_OUTSIDE_RATIO
             val centreX = if (isForward) size.width + outside else -outside
             drawCircle(VideoPlayerTokens.RippleColor, radius, Offset(centreX, size.height / 2f))
         }

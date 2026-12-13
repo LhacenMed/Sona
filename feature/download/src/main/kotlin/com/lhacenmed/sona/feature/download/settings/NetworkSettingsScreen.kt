@@ -21,7 +21,7 @@ import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.download.R
 
 /** The fastest rate Seal's dialog takes, in kilobytes a second. */
-private const val MaxRateKilobytes = 1_000_000
+private const val MAX_RATE_KILOBYTES = 1_000_000
 
 /** What a dialog that edits a setting is open on. */
 private enum class NetworkDialog { RATE_LIMIT, PROXY, FRAGMENTS }
@@ -93,7 +93,7 @@ data object NetworkSettingsScreen : Screen {
                 suffix = stringResource(R.string.downloads_settings_rate_unit),
                 keyboardType = KeyboardType.Number,
                 initialValue = kilobytesOf(preferences.rateLimit),
-                isValid = { it.toIntOrNull() in 1..MaxRateKilobytes },
+                isValid = { it.toIntOrNull() in 1..MAX_RATE_KILOBYTES },
                 onConfirm = { rate ->
                     viewModel.updatePreferences { it.copy(rateLimit = "${rate}K") }
                     dismiss()

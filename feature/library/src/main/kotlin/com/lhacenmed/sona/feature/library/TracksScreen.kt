@@ -3,7 +3,7 @@ package com.lhacenmed.sona.feature.library
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import com.lhacenmed.sona.core.common.format.formatDuration
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +61,7 @@ fun TracksScreen(
             // A track the search found by its lyrics alone says why, with the line it found.
             subtitle = trackLyricLines[track.id]?.let { line -> "♪ $line" }
                 // The library's own line for a track: who it is by, and how long it is.
-                ?: "${track.artist}$InfoSeparator${formatDuration(track.durationMs)}",
+                ?: "${track.artist}$INFO_SEPARATOR${formatDuration(track.durationMs)}",
         )
     }
 

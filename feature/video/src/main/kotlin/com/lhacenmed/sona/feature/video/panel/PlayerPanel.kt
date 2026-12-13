@@ -89,7 +89,7 @@ internal fun BoxScope.PlayerPanelHost(
     // A plain holder rather than state: what is shown follows [panel] in the same composition.
     val last = remember { arrayOfNulls<VideoPanel>(1) }
     if (panel != null) last[0] = panel
-    val fadeMs = VideoPlayerTokens.ChromeFadeMs
+    val fadeMs = VideoPlayerTokens.CHROME_FADE_MS
     // In from the end edge it stands on, whichever side that is.
     val endSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     AnimatedVisibility(

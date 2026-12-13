@@ -58,8 +58,10 @@ internal class BackupWorker(context: Context, params: WorkerParameters) : Corout
 private suspend fun CoroutineWorker.runsInForeground(): Boolean = try {
     setForeground(getForegroundInfo())
     true
-} catch (_: IllegalStateException) {
-    // ForegroundServiceStartNotAllowedException, from the background on Android 12 and later.
+} catch (e: IllegalStateException) {
+    // ForegroundServiceStartNotAllowedException, from the background on Android 12 and later - never the work being
+    // cancelled, which is one too.
+    if (e is CancellationException) throw e
     false
 }
 

@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheetScope
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
@@ -75,7 +75,7 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (fraction != null) Text(status.text.substringAfterLast(InfoSeparator), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (fraction != null) Text(status.text.substringAfterLast(INFO_SEPARATOR), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val barModifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         when {

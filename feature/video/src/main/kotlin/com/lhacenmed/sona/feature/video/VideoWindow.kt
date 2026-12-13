@@ -16,7 +16,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.lhacenmed.sona.core.datastore.VideoOrientation
 
 /** The brightest a screen setting stored as a number goes - Android's own scale, before any device's. */
-private const val SystemBrightnessMax = 255f
+private const val SYSTEM_BRIGHTNESS_MAX = 255f
 
 /**
  * Puts the player's window as the screen says: standing as [orientation] holds it, kept awake while
@@ -54,17 +54,17 @@ internal class WindowBrightness(private val window: Window) {
     var level: Float
         get() = window.attributes.screenBrightness.takeIf { it >= 0f } ?: systemLevel()
         set(value) {
-            window.attributes = window.attributes.apply { screenBrightness = value.coerceIn(MinLevel, 1f) }
+            window.attributes = window.attributes.apply { screenBrightness = value.coerceIn(MIN_LEVEL, 1f) }
         }
 
     private fun systemLevel(): Float =
-        runCatching { Settings.System.getInt(window.context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / SystemBrightnessMax }
+        runCatching { Settings.System.getInt(window.context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / SYSTEM_BRIGHTNESS_MAX }
             .getOrDefault(0.5f)
             .coerceIn(0f, 1f)
 
     private companion object {
         /** Never quite black, which some devices read as turning the screen off. */
-        const val MinLevel = 0.01f
+        const val MIN_LEVEL = 0.01f
     }
 }
 

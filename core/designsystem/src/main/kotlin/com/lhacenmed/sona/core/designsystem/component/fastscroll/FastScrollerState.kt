@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,7 +63,7 @@ internal class FastScrollerState(
     private fun hideAfterDelay() {
         hideJob?.cancel()
         hideJob = scope.launch {
-            delay(AUTO_HIDE_DELAY_MILLIS)
+            delay(AUTO_HIDE_DELAY_MILLIS.milliseconds)
             if (!isDragging) isThumbShown = false
         }
     }

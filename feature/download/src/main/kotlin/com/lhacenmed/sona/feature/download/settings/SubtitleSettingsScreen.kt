@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
@@ -188,7 +188,7 @@ private fun keyCheckSummary(check: KeyCheck): String = when (check) {
                 number.format((usage.max - usage.used).coerceAtLeast(0)),
                 number.format(usage.max),
             )
-            listOf(left, usage.plan).filter(String::isNotBlank).joinToString(InfoSeparator)
+            listOf(left, usage.plan).filter(String::isNotBlank).joinToString(INFO_SEPARATOR)
         }
         is ServiceUsage.DailyRequests -> requestsSummary(usage.at())
     }

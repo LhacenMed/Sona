@@ -72,9 +72,9 @@ fun LazyListScope.section(
     val scope = AnimatedItemsScope.of(this)
     val isCollapsed = state.isCollapsed(key)
     if (hasDividerAbove) {
-        scope.item(key = "section-divider-$key", contentType = SectionDividerContentType) { HorizontalDivider() }
+        scope.item(key = "section-divider-$key", contentType = SECTION_DIVIDER_CONTENT_TYPE) { HorizontalDivider() }
     }
-    scope.item(key = "section-header-$key", contentType = SectionHeaderContentType) {
+    scope.item(key = "section-header-$key", contentType = SECTION_HEADER_CONTENT_TYPE) {
         SectionHeader(
             title = title,
             isCollapsed = isCollapsed,
@@ -99,8 +99,8 @@ fun LazyItemScope.sectionItemAnimation(): Modifier {
     return Modifier.animateItem(fadeInSpec = fade, placementSpec = SectionMotion.placement, fadeOutSpec = fade)
 }
 
-private const val SectionHeaderContentType = "section-header"
-private const val SectionDividerContentType = "section-divider"
+private const val SECTION_HEADER_CONTENT_TYPE = "section-header"
+private const val SECTION_DIVIDER_CONTENT_TYPE = "section-divider"
 
 /**
  * [base] with every item laid out in [sectionItemAnimation] - a wrapper of its own, as the animation has to

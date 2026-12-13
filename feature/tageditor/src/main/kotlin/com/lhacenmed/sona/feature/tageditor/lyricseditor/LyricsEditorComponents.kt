@@ -83,7 +83,7 @@ import androidx.compose.foundation.text.input.then
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** Digits that all take one width, so a time keeps its place as it is nudged. */
-private const val TabularFigures = "tnum"
+private const val TABULAR_FIGURES = "tnum"
 
 /** The room on either side of a time part's digits, inside the highlight it takes while typed in. */
 private val TimePartPadding = 2.dp
@@ -92,7 +92,7 @@ private val TimePartPadding = 2.dp
 private val TimePartCursorWidth = 2.dp
 
 /** How much of the selection colour washes over a selected line - as over every selected row in the app. */
-private const val SelectedLineTintAlpha = 0.12f
+private const val SELECTED_LINE_TINT_ALPHA = 0.12f
 
 /** How wide the mark down a line changed by hand is. */
 private val EditedMarkWidth = 4.dp
@@ -126,7 +126,7 @@ internal fun LyricsLineRow(
     val editedColor = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surface
     val color = when {
-        selection.isSelected(line.id) -> MaterialTheme.colorScheme.primary.copy(alpha = SelectedLineTintAlpha).compositeOver(surface)
+        selection.isSelected(line.id) -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_LINE_TINT_ALPHA).compositeOver(surface)
         isCurrent -> MaterialTheme.colorScheme.secondaryContainer
         else -> surface
     }
@@ -239,7 +239,7 @@ private fun TimePartControl(part: LyricsTimePart, timeMs: Long, onSetTime: (Long
 private fun TimePartField(text: String, digits: Int, onDone: (Long) -> Unit) {
     val focusManager = LocalFocusManager.current
     val textStyle = MaterialTheme.typography.titleMedium.copy(
-        fontFeatureSettings = TabularFigures,
+        fontFeatureSettings = TABULAR_FIGURES,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
     )

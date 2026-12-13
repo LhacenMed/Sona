@@ -6,11 +6,11 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
-import com.lhacenmed.sona.core.downloader.transfer.ConnectionsPerDownload
+import com.lhacenmed.sona.core.downloader.transfer.CONNECTIONS_PER_DOWNLOAD
 import com.lhacenmed.sona.core.downloader.transfer.ContentRange
 import com.lhacenmed.sona.core.downloader.transfer.FilePart
 import com.lhacenmed.sona.core.downloader.transfer.FileParts
-import com.lhacenmed.sona.core.downloader.transfer.MinPartBytes
+import com.lhacenmed.sona.core.downloader.transfer.MIN_PART_BYTES
 import com.lhacenmed.sona.core.downloader.transfer.contentRangeOf
 import com.lhacenmed.sona.core.downloader.transfer.probe
 import com.lhacenmed.sona.core.downloader.transfer.rateThrottler
@@ -32,6 +32,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -49,10 +50,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** How often a direct download says how far it is - and records it, to carry on from. */
-private const val ReportEveryMs = 500L
+private const val REPORT_EVERY_MS = 500L
 
 /** The longest side of a cover written into a file. */
-private const val CoverSize = 1200
+private const val COVER_SIZE = 1200
 
 /** A file served differently than it was as its download began: changed, or no longer served in ranges. */
 private class FileChangedException : IOException("The file changed on its site")
@@ -60,9 +61,9 @@ private class FileChangedException : IOException("The file changed on its site")
 /**
  * A song, a video or any file downloaded straight from where it is served - no Python, no FFmpeg - a song or a video tagged by
  * the app itself: what a download whose choices need nothing assembled or converted takes, on a device with or without the
- * downloader. Asked for in pieces of no more than [ChunkBytes], as YouTube serves a long read slowly, and carried on from
+ * downloader. Asked for in pieces of no more than [CHUNK_BYTES], as YouTube serves a long read slowly, and carried on from
  * where it stopped: a song or a video in order, so it plays as it downloads; any other file as AB Download Manager fetches
- * one - in parts, [ConnectionsPerDownload] at once. Through the downloader's proxy, held to its rate limit - see
+ * one - in parts, [CONNECTIONS_PER_DOWNLOAD] at once. Through the downloader's proxy, held to its rate limit - see
  * `DownloaderPreferences`.
  */
 @Singleton
@@ -139,7 +140,14 @@ class DirectTransfer @Inject constructor() {
         } else {
             generateSequence(0) { it + 1 }.map { File(outputDir, if (it == 0) "$base$extension" else "$base ($it)$extension") }.first { !it.exists() }
         }
-        part.copyTo(file, overwrite = true)
+        // Copied under a hidden name, then put in place: a copy cut short is never a file the library finds, half a song.
+        val saving = File(outputDir, ".${file.name}.saving")
+        part.copyTo(saving, overwrite = true)
+        // Over the one saved before where storage renames over a file, else in its place once it is gone.
+        if (!saving.renameTo(file) && !(file.delete() && saving.renameTo(file))) {
+            saving.delete()
+            throw IOException("Could not save ${file.name}")
+        }
         if (format.isMedia) tag(file, info, client, withCover = !format.hasVideo)
         onEvent(DownloadEvent.Progress(total, total, null))
         onEvent(DownloadEvent.Saved(file, heatmapJson = null, chaptersJson = info.chaptersJson, statsJson = info.statsJson))
@@ -148,15 +156,15 @@ class DirectTransfer @Inject constructor() {
     /**
      * Fetches [format] into its part in [workspace], carried on from where it stopped where the part held is the start of this
      * very file, unchanged on its site. A song or a video is fetched in order, by one connection - so it plays as it downloads,
-     * see [LiveDownloads]; any other file in parts, [ConnectionsPerDownload] at once. One served neither in ranges nor of a known
+     * see [LiveDownloads]; any other file in parts, [CONNECTIONS_PER_DOWNLOAD] at once. One served neither in ranges nor of a known
      * size is fetched whole, from its start. A file found changed is fetched again from its start, never joined onto bytes of
      * another - and whole, should its site keep answering as though it had changed.
      */
     private suspend fun fetch(format: MediaFormat, client: OkHttpClient, throttler: Throttler?, workspace: File, onEvent: (DownloadEvent) -> Unit): File {
         val url = checkNotNull(format.directUrl)
-        val part = File(workspace, DirectPartName)
-        val recordFile = File(workspace, "direct.json")
-        val connections = if (format.isMedia) 1 else ConnectionsPerDownload
+        val part = File(workspace, DIRECT_PART_NAME)
+        val recordFile = File(workspace, DIRECT_RECORD_NAME)
+        val connections = if (format.isMedia) 1 else CONNECTIONS_PER_DOWNLOAD
         var startsOver = 0
         // Whole only once the download is over: it is fetched in place.
         onEvent(DownloadEvent.Part(part, part))
@@ -173,7 +181,7 @@ class DirectTransfer @Inject constructor() {
                     fetchWhole(url, format, client, throttler, part, onEvent)
                     return part
                 }
-                PartRecord(format.id, total, served.validator, splitToRange(total, MinPartBytes, connections).map { FilePart(it.first, it.last) })
+                PartRecord(format.id, total, served.validator, splitToRange(total, MIN_PART_BYTES, connections).map { FilePart(it.first, it.last) })
                     .also { recordFile.writeText(it.toJson()) }
             }
             if (held != null) onEvent(DownloadEvent.Log("[direct] Resuming at byte ${FileParts(held.parts).doneBytes}"))
@@ -193,7 +201,7 @@ class DirectTransfer @Inject constructor() {
      * Fetches [record]'s parts into [file] over [connections] at once. One connection fetches in order, the file growing as it
      * goes; several fetch AB Download Manager's way, into a file already its whole size: a connection done with its part takes
      * another, or half of what is left of the largest - and one that fails leaves its part to the others, the download failing
-     * only where they could not finish it. How far it is said, and recorded to carry on from, every [ReportEveryMs] - recorded
+     * only where they could not finish it. How far it is said, and recorded to carry on from, every [REPORT_EVERY_MS] - recorded
      * only once on the disk itself, so a record never claims bytes the device could lose.
      */
     private suspend fun fetchInParts(
@@ -223,7 +231,7 @@ class DirectTransfer @Inject constructor() {
                     var reportedAt = SystemClock.elapsedRealtime()
                     var reportedBytes = parts.doneBytes
                     while (true) {
-                        delay(ReportEveryMs)
+                        delay(REPORT_EVERY_MS.milliseconds)
                         val now = SystemClock.elapsedRealtime()
                         val done = parts.doneBytes
                         val speed = (done - reportedBytes) * 1000 / (now - reportedAt).coerceAtLeast(1)
@@ -263,7 +271,7 @@ class DirectTransfer @Inject constructor() {
     }
 
     /**
-     * Fetches [part] into [channel] at its place, asking for no more than [ChunkBytes] at a time, until it is whole - or until
+     * Fetches [part] into [channel] at its place, asking for no more than [CHUNK_BYTES] at a time, until it is whole - or until
      * another connection has taken the rest of it. Each answer must be the range asked for, of this very file - see
      * [continuesPart] - or the file is taken to have changed.
      */
@@ -282,7 +290,7 @@ class DirectTransfer @Inject constructor() {
             val offset = part.current
             val request = Request.Builder().url(url)
                 .apply { format.headers.forEach { (name, value) -> header(name, value) } }
-                .header("Range", "bytes=$offset-${minOf(part.to, offset + ChunkBytes - 1)}")
+                .header("Range", "bytes=$offset-${minOf(part.to, offset + CHUNK_BYTES - 1)}")
                 .apply { record.validator?.let { header("If-Range", it) } }
                 .build()
             client.newCall(request).execute().use { response ->
@@ -321,7 +329,7 @@ class DirectTransfer @Inject constructor() {
                     if (read < 0) break
                     output.write(buffer, 0, read)
                     val now = SystemClock.elapsedRealtime()
-                    if (now - reportedAt >= ReportEveryMs) {
+                    if (now - reportedAt >= REPORT_EVERY_MS) {
                         val speed = if (reportedAt > 0) (output.length() - reportedBytes) * 1000 / (now - reportedAt) else null
                         onEvent(DownloadEvent.Progress(output.length(), total, speed))
                         onEvent(DownloadEvent.Log(progressLine(output.length(), total, speed)))
@@ -357,7 +365,7 @@ class DirectTransfer @Inject constructor() {
         val picture = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
         val side = minOf(picture.width, picture.height)
         val square = Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
-        val scaled = if (side > CoverSize) Bitmap.createScaledBitmap(square, CoverSize, CoverSize, true) else square
+        val scaled = if (side > COVER_SIZE) Bitmap.createScaledBitmap(square, COVER_SIZE, COVER_SIZE, true) else square
         ByteArrayOutputStream().use { output ->
             scaled.compress(Bitmap.CompressFormat.JPEG, 90, output)
             output.toByteArray()
@@ -389,12 +397,15 @@ class DirectTransfer @Inject constructor() {
 
     companion object {
         /** How much of a file one request asks for. */
-        const val ChunkBytes = 10L * 1024 * 1024
+        const val CHUNK_BYTES = 10L * 1024 * 1024
     }
 }
 
 /** What a file downloaded directly is fetched into, in its download's folder - see [DownloadWorkspaces.partsOf]. */
-internal const val DirectPartName = "direct.part"
+internal const val DIRECT_PART_NAME = "direct.part"
+
+/** Which parts of [DIRECT_PART_NAME] are fetched - see [DirectTransfer.PartRecord]. */
+internal const val DIRECT_RECORD_NAME = "direct.json"
 
 /**
  * Whether an answer to a request for the bytes from [offset] of a file of [heldTotal] bytes carries that file on: the range

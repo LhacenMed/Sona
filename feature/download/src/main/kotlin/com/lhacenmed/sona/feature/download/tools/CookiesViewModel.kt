@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.downloader.BrowserCookies
@@ -41,7 +42,7 @@ internal class CookiesViewModel @Inject constructor(
     /** Writes the cookies to [uri], saying whether it could to [onExported]. */
     fun export(uri: Uri, onExported: (Boolean) -> Unit) {
         viewModelScope.launch {
-            onExported(runCatching { context.contentResolver.openOutputStream(uri)?.use { cookies.export(it) } != null }.getOrDefault(false))
+            onExported(runSuspendCatching { context.contentResolver.openOutputStream(uri)?.use { cookies.export(it) } != null }.getOrDefault(false))
         }
     }
 

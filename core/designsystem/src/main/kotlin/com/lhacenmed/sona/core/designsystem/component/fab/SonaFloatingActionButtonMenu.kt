@@ -6,11 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
@@ -69,7 +67,7 @@ private val ExpandedCornerRadius = 28.dp
 private val MenuInset = 16.dp
 
 /** How much of the app the scrim dims while the menu is open: Material's modal scrim. */
-private const val ScrimOpacity = 0.32f
+private const val SCRIM_OPACITY = 0.32f
 
 /**
  * A menu item's icon: Material's `ListItemIconSize`. Set rather than left to the glyph, which may be
@@ -159,9 +157,8 @@ fun SonaFloatingActionButtonMenu(content: () -> FloatingActionButtonMenuContent?
  * [button] as the stack draws it - as its [content] is now - standing at [anchor]: shown while the screen has
  * it [FloatingActionButtonMenuContent.visible] and the stack [isShown].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun BoxScope.PrimaryButtonMenu(
+internal fun PrimaryButtonMenu(
     button: PrimaryButton,
     content: FloatingActionButtonMenuContent,
     isShown: Boolean,
@@ -269,7 +266,7 @@ private fun MenuScrim(expanded: Boolean, closeLabel: String, onClose: () -> Unit
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = opacity }
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = ScrimOpacity))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_OPACITY))
             .then(
                 if (expanded) {
                     Modifier

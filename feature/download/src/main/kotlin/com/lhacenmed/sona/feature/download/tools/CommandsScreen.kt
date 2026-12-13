@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemShapes
@@ -28,18 +32,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.entity.DownloadCommandEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandShortcutEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.database.entity.toEntity
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaEmptyState
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
@@ -57,6 +65,7 @@ import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.selectAllAction
 import com.lhacenmed.sona.core.designsystem.component.toTopBarSelection
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.DownloadCommand
 import com.lhacenmed.sona.core.model.DownloadCommandShortcut
 import com.lhacenmed.sona.core.navigation.LocalNavigator
@@ -75,14 +84,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * Saved yt-dlp arguments - YTDLnis's command templates: each named, picked in a download's options to be given after
@@ -103,7 +104,7 @@ data object CommandsScreen : Screen {
         var editing by remember { mutableStateOf<DownloadCommand?>(null) }
         var isAdding by rememberSaveable { mutableStateOf(false) }
         var isDeleting by remember { mutableStateOf(false) }
-        val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(CommandsFileType)) { uri -> uri?.let(viewModel::export) }
+        val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(COMMANDS_FILE_TYPE)) { uri -> uri?.let(viewModel::export) }
         val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::import) }
 
         SonaExtendedFloatingActionButtons(
@@ -116,8 +117,8 @@ data object CommandsScreen : Screen {
                 onNavigateBack = navigator::back,
                 actions = listOf(
                     TopBarAction(stringResource(R.string.download_shortcuts_title), SonaIcons.ShortText) { navigator.go(ShortcutsScreen) },
-                    TopBarAction(stringResource(R.string.download_commands_export), SonaIcons.Export) { exporter.launch(CommandsFileName) },
-                    TopBarAction(stringResource(R.string.download_commands_import), SonaIcons.Import) { importer.launch(arrayOf(CommandsFileType, "text/plain", "application/octet-stream")) },
+                    TopBarAction(stringResource(R.string.download_commands_export), SonaIcons.Export) { exporter.launch(COMMANDS_FILE_NAME) },
+                    TopBarAction(stringResource(R.string.download_commands_import), SonaIcons.Import) { importer.launch(arrayOf(COMMANDS_FILE_TYPE, "text/plain", "application/octet-stream")) },
                     TopBarAction(stringResource(R.string.download_terminal_title), SonaIcons.Terminal) { navigator.go(TerminalScreen) },
                 ),
                 selection = selection.toTopBarSelection(
@@ -143,7 +144,7 @@ data object CommandsScreen : Screen {
                     items(commands, key = DownloadCommand::id) { command ->
                         SonaListRow(
                             title = command.name,
-                            subtitle = (listOf(command.arguments) + command.uses(context)).joinToString(InfoSeparator),
+                            subtitle = (listOf(command.arguments) + command.uses(context)).joinToString(INFO_SEPARATOR),
                             selection = selection,
                             selectionKey = command.id,
                             onClick = { editing = command },
@@ -188,8 +189,8 @@ data object CommandsScreen : Screen {
 }
 
 /** What a saved file of commands is - and is called, to begin with. */
-private const val CommandsFileType = "application/json"
-private const val CommandsFileName = "sona-commands.json"
+private const val COMMANDS_FILE_TYPE = "application/json"
+private const val COMMANDS_FILE_NAME = "sona-commands.json"
 
 /** When a command is given by itself, as its row tells: "Audio", "Video", "Reading links", "Preferred". */
 private fun DownloadCommand.uses(context: Context): List<String> = listOfNotNull(
@@ -305,7 +306,7 @@ internal class CommandsViewModel @Inject constructor(
     /** Writes every command and shortcut into the file at [uri], as [import] reads them back. */
     fun export(uri: Uri) {
         viewModelScope.launch {
-            val written = runCatching {
+            val written = runSuspendCatching {
                 val file = JSONObject()
                     .put("commands", JSONArray(dao.commands().map { it.toDomain().toJson() }))
                     .put("shortcuts", JSONArray(dao.shortcuts().map { it.content }))
@@ -318,7 +319,7 @@ internal class CommandsViewModel @Inject constructor(
     /** Adds the commands and shortcuts the file at [uri] holds - as [export] writes them - beside those already saved. */
     fun import(uri: Uri) {
         viewModelScope.launch {
-            val file = runCatching {
+            val file = runSuspendCatching {
                 JSONObject(withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }.orEmpty() })
             }.getOrNull()
             if (file == null) {

@@ -3,7 +3,6 @@ package com.lhacenmed.sona.core.designsystem.component.fab
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +85,6 @@ internal fun ExtendedButtonColumn(buttons: List<ExtendedFloatingActionButtonCont
 }
 
 /** One extended FAB, pressing as every press in Sona does. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ExtendedButton(button: ExtendedFloatingActionButtonContent, visible: Boolean) {
     val interactionSource = remember { MutableInteractionSource() }

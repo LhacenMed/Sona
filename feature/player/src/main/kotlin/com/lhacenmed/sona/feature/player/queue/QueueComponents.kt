@@ -1,20 +1,7 @@
 package com.lhacenmed.sona.feature.player.queue
 
-import com.lhacenmed.sona.feature.player.BottomSheetState
-import com.lhacenmed.sona.feature.player.R
-import com.lhacenmed.sona.feature.player.bottomSheetDraggable
-import com.lhacenmed.sona.feature.player.performContextClick
-import com.lhacenmed.sona.feature.player.title
-import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
-import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
-import androidx.compose.foundation.border
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.sp
-import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,11 +22,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,10 +39,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.FavoriteGlyph
+import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaybackModeButtons
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
@@ -63,9 +58,14 @@ import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.labelRes
+import com.lhacenmed.sona.feature.player.BottomSheetState
+import com.lhacenmed.sona.feature.player.R
+import com.lhacenmed.sona.feature.player.bottomSheetDraggable
+import com.lhacenmed.sona.feature.player.performPressTick
+import com.lhacenmed.sona.feature.player.title
 import kotlin.math.roundToInt
 
-private const val DefaultSleepTimerMinutes = 30f
+private const val DEFAULT_SLEEP_TIMER_MINUTES = 30f
 
 /**
  * Current Song Header shown at the top of the queue
@@ -172,11 +172,11 @@ internal fun CurrentSongHeader(
                 shuffleLabel = stringResource(R.string.player_shuffle_on),
                 repeatLabel = stringResource(repeatMode.labelRes),
                 onShuffleClick = {
-                    view.performContextClick()
+                    view.performPressTick()
                     onShuffleClick()
                 },
                 onRepeatClick = {
-                    view.performContextClick()
+                    view.performPressTick()
                     onRepeatClick()
                 },
                 contentColor = onBackgroundColor,
@@ -201,7 +201,7 @@ internal fun SleepTimerDialog(
     onConfirm: (Int) -> Unit,
     onEndOfSong: () -> Unit,
 ) {
-    var sleepTimerValue by remember { mutableFloatStateOf(DefaultSleepTimerMinutes) }
+    var sleepTimerValue by remember { mutableFloatStateOf(DEFAULT_SLEEP_TIMER_MINUTES) }
     // Read here rather than inside the group: a group builds its items outside composition.
     val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
     val okLabel = stringResource(DesignR.string.dialog_ok)
@@ -210,7 +210,7 @@ internal fun SleepTimerDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.player_sleep_timer),
         icon = SonaIcons.Bedtime,
-        onReset = { sleepTimerValue = DefaultSleepTimerMinutes },
+        onReset = { sleepTimerValue = DEFAULT_SLEEP_TIMER_MINUTES },
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = okLabel, onClick = { onConfirm(sleepTimerValue.roundToInt()) })
@@ -232,7 +232,7 @@ internal fun SleepTimerDialog(
 
             Spacer(Modifier.height(16.dp))
 
-            Slider(
+            SonaSlider(
                 value = sleepTimerValue,
                 onValueChange = { sleepTimerValue = it },
                 valueRange = 5f..120f,

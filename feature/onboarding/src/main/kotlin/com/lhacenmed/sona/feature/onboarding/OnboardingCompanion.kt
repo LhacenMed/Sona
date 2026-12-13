@@ -46,27 +46,27 @@ import kotlin.math.roundToInt
 internal val CompanionSize = 168.dp
 
 /** How long the companion takes to turn into the next step's shape, and to move between its places. */
-internal const val CompanionMorphMillis = 560
+internal const val COMPANION_MORPH_MILLIS = 560
 
 /** How far the companion turns with each step, like a dial moving forward. */
-private const val DegreesPerStep = 50f
+private const val DEGREES_PER_STEP = 50f
 
 /** How long a turn to the next step takes, past it a little and back, as a dial settles. */
-private const val TurnMillis = 720
+private const val TURN_MILLIS = 720
 private val TurnEasing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
 
 /** How a step's icon comes and goes: fading quickly, growing from half its size past whole and back. */
-private const val IconFadeMillis = 160
-private const val IconScaleMillis = 420
+private const val ICON_FADE_MILLIS = 160
+private const val ICON_SCALE_MILLIS = 420
 private val IconScaleEasing = CubicBezierEasing(0.34f, 1.5f, 0.64f, 1f)
-private const val HiddenIconScale = 0.5f
+private const val HIDDEN_ICON_SCALE = 0.5f
 private val IconSize = 64.dp
 
 /** How long the companion's colours take to change. */
-private const val ColorMillis = 300
+private const val COLOR_MILLIS = 300
 
 /** One turn of the companion's slow spin, while it is the hero of a screen. */
-private const val IdleTurnMillis = 40_000
+private const val IDLE_TURN_MILLIS = 40_000
 
 /** Each step's icon, inside its shape - none on the first, whose shape is Sona's mark and carries the mark's own note. */
 private val OnboardingStep.icon: ImageVector?
@@ -119,12 +119,12 @@ internal fun OnboardingCompanion(step: OnboardingStep, isLeaving: Boolean, onBec
     val isMarkColored = shownStep == null || shownStep.isMark
     val fill by animateColorAsState(
         targetValue = if (!isMarkColored && step.isHero) colors.primary else colors.primaryContainer,
-        animationSpec = tween(ColorMillis),
+        animationSpec = tween(COLOR_MILLIS),
         label = "companionFill",
     )
     val iconColor by animateColorAsState(
         targetValue = if (!isMarkColored && step.isHero) colors.onPrimary else colors.onPrimaryContainer,
-        animationSpec = tween(ColorMillis),
+        animationSpec = tween(COLOR_MILLIS),
         label = "companionIcon",
     )
 
@@ -138,16 +138,16 @@ internal fun OnboardingCompanion(step: OnboardingStep, isLeaving: Boolean, onBec
         from = morphed(from, to, morph.value)
         to = target
         morph.snapTo(0f)
-        morph.animateTo(1f, tween(CompanionMorphMillis, easing = EmphasizedDecelerate))
+        morph.animateTo(1f, tween(COMPANION_MORPH_MILLIS, easing = EmphasizedDecelerate))
     }
 
     // Leaving, it turns to the nearest upright, in the morph's time and without passing it, so it is the mark exactly as
     // the morph ends - the library's mark starts from there, upright, with nothing left to turn.
-    val stepTurn = step.ordinal * DegreesPerStep
+    val stepTurn = step.ordinal * DEGREES_PER_STEP
     val turnTarget = if (shownStep == null) (stepTurn / 360f).roundToInt() * 360f else stepTurn
     val turn = remember { Animatable(turnTarget) }
     LaunchedEffect(turnTarget) {
-        val spec = if (shownStep == null) tween(CompanionMorphMillis, easing = EmphasizedDecelerate) else tween<Float>(TurnMillis, easing = TurnEasing)
+        val spec = if (shownStep == null) tween(COMPANION_MORPH_MILLIS, easing = EmphasizedDecelerate) else tween<Float>(TURN_MILLIS, easing = TurnEasing)
         turn.animateTo(turnTarget, spec)
     }
 
@@ -156,9 +156,9 @@ internal fun OnboardingCompanion(step: OnboardingStep, isLeaving: Boolean, onBec
     val spins = step.isHero && !isLeaving && hasLanded
     LaunchedEffect(spins) {
         if (spins) {
-            while (true) spin.animateTo(spin.value + 360f, tween(IdleTurnMillis, easing = LinearEasing))
+            while (true) spin.animateTo(spin.value + 360f, tween(IDLE_TURN_MILLIS, easing = LinearEasing))
         } else {
-            spin.animateTo((spin.value / 360f).roundToInt() * 360f, tween(CompanionMorphMillis, easing = EmphasizedDecelerate))
+            spin.animateTo((spin.value / 360f).roundToInt() * 360f, tween(COMPANION_MORPH_MILLIS, easing = EmphasizedDecelerate))
         }
     }
 
@@ -218,7 +218,7 @@ internal fun OnboardingCompanion(step: OnboardingStep, isLeaving: Boolean, onBec
 @Composable
 private fun CompanionIcons(step: OnboardingStep?, noteColor: () -> Color, iconColor: Color, flown: () -> Float) {
     // The mark's own note - on its step, and as the setup ends, the companion whole again as Sona's mark.
-    val noteShown by animateFloatAsState(if (step == null || step.isMark) 1f else 0f, tween(IconFadeMillis), label = "companionNote")
+    val noteShown by animateFloatAsState(if (step == null || step.isMark) 1f else 0f, tween(ICON_FADE_MILLIS), label = "companionNote")
     SonaMark(
         modifier = Modifier.fillMaxSize(),
         cookieColor = { Color.Transparent },
@@ -228,10 +228,10 @@ private fun CompanionIcons(step: OnboardingStep?, noteColor: () -> Color, iconCo
     OnboardingStep.entries.forEach { each ->
         val icon = each.icon ?: return@forEach
         val isShown = each == step
-        val alpha by animateFloatAsState(if (isShown) 1f else 0f, tween(IconFadeMillis), label = "companionIconAlpha")
+        val alpha by animateFloatAsState(if (isShown) 1f else 0f, tween(ICON_FADE_MILLIS), label = "companionIconAlpha")
         val scale by animateFloatAsState(
-            targetValue = if (isShown) 1f else HiddenIconScale,
-            animationSpec = tween(IconScaleMillis, easing = IconScaleEasing),
+            targetValue = if (isShown) 1f else HIDDEN_ICON_SCALE,
+            animationSpec = tween(ICON_SCALE_MILLIS, easing = IconScaleEasing),
             label = "companionIconScale",
         )
         Icon(

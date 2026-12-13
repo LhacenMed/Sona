@@ -20,26 +20,26 @@ internal data class TrackQuery(val artist: String, val title: String, val versio
  * whichever catalogue they came from. Catalogue order only breaks ties.
  */
 internal object TrackMatcher {
-    private const val TitleWeight = 0.6
-    private const val ArtistWeight = 0.4
+    private const val TITLE_WEIGHT = 0.6
+    private const val ARTIST_WEIGHT = 0.4
 
     /** The plain song was wanted and this is a version of it. */
-    private const val UnwantedVersion = 0.35
+    private const val UNWANTED_VERSION = 0.35
 
     /** A version was wanted and this is the plain song. */
-    private const val MissingVersion = 0.30
+    private const val MISSING_VERSION = 0.30
 
     /** A version was wanted and this is another one. */
-    private const val WrongVersion = 0.45
+    private const val WRONG_VERSION = 0.45
 
     /** Enough to keep catalogue order between equals, never enough to outrank a better match. */
-    private const val CatalogueStep = 0.02
+    private const val CATALOGUE_STEP = 0.02
 
     /** One name contained in the other ("Zemër" and "Zemër Nena"): still clearly the same song. */
-    private const val Contained = 0.9
+    private const val CONTAINED = 0.9
 
     /** A best match at least this good answers the query, so no other reading of it is tried. */
-    const val Confident = 0.75
+    const val CONFIDENT = 0.75
 
     private val Diacritics = Regex("""\p{Mn}+""")
     private val NonAlphanumeric = Regex("""[^\p{L}\p{N}]+""")
@@ -47,11 +47,11 @@ internal object TrackMatcher {
     private val Featuring = Regex("""\s+(?:ft\.?|feat\.?|featuring)\s+.+$""", RegexOption.IGNORE_CASE)
     private val Spaces = Regex("""\s+""")
 
-    /** Versions that are another recording, so matching the wrong one is matching the wrong song. */
-    private const val Versions =
+    /** VERSIONS that are another recording, so matching the wrong one is matching the wrong song. */
+    private const val VERSIONS =
         "remix|live|acoustic|instrumental|karaoke|unplugged|cover|demo|reprise|orchestral|piano|nightcore|slowed|sped\\s*up"
-    private val TrailingVersion = Regex("""\s*(?:[-–—]\s*)?(?:$Versions)\b.*$""", RegexOption.IGNORE_CASE)
-    private val VersionWord = Regex("""\b(?:$Versions)\b""", RegexOption.IGNORE_CASE)
+    private val TrailingVersion = Regex("""\s*(?:[-–—]\s*)?(?:$VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
+    private val VersionWord = Regex("""\b(?:$VERSIONS)\b""", RegexOption.IGNORE_CASE)
 
     /** Case, accents and punctuation are noise here: "Zemër" and "zemer" are the same song. */
     fun normalize(value: String): String =
@@ -85,7 +85,7 @@ internal object TrackMatcher {
         val value = if (query.artist.isBlank()) {
             titleScore
         } else {
-            TitleWeight * titleScore + ArtistWeight * similarity(normalize(query.artist), normalize(artist))
+            TITLE_WEIGHT * titleScore + ARTIST_WEIGHT * similarity(normalize(query.artist), normalize(artist))
         }
         return (value - versionPenalty(query.version, versionOf(title))).coerceIn(0.0, 1.0)
     }
@@ -96,7 +96,7 @@ internal object TrackMatcher {
      */
     fun rank(query: TrackQuery, byCatalogue: List<List<CatalogueMatch>>, limit: Int): List<CatalogueMatch> =
         byCatalogue.flatMapIndexed { rank, matches ->
-            val bias = CatalogueStep * (byCatalogue.size - rank)
+            val bias = CATALOGUE_STEP * (byCatalogue.size - rank)
             matches.map { it to score(query, it) + bias }
         }
             .sortedByDescending { (_, score) -> score }
@@ -106,16 +106,16 @@ internal object TrackMatcher {
 
     private fun versionPenalty(wanted: String, found: String): Double = when {
         wanted == found -> 0.0
-        wanted.isBlank() -> UnwantedVersion
-        found.isBlank() -> MissingVersion
-        else -> WrongVersion
+        wanted.isBlank() -> UNWANTED_VERSION
+        found.isBlank() -> MISSING_VERSION
+        else -> WRONG_VERSION
     }
 
     /** Edit-distance likeness, with one name inside the other taken as a near match. */
     fun similarity(a: String, b: String): Double = when {
         a == b -> 1.0
         a.isEmpty() || b.isEmpty() -> 0.0
-        a.contains(b) || b.contains(a) -> Contained
+        a.contains(b) || b.contains(a) -> CONTAINED
         else -> 1.0 - distance(a, b).toDouble() / maxOf(a.length, b.length)
     }
 

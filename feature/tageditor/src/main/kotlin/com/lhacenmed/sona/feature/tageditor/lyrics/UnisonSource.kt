@@ -14,18 +14,18 @@ import org.json.JSONObject
  * them at once.
  */
 internal object UnisonSource : LyricsSource {
-    private const val Api = "https://unison.boidu.dev/"
-    private const val SearchLimit = 5
+    private const val API = "https://unison.boidu.dev/"
+    private const val SEARCH_LIMIT = 5
 
     override val name = "Unison"
 
     override suspend fun fetchAll(query: LyricsQuery): List<SourceLyrics> = coroutineScope {
         if (query.title.isBlank() || query.artist.isBlank()) return@coroutineScope emptyList()
         val url = buildString {
-            append("${Api}lyrics/search?song=${Http.encode(query.title.trim())}&artist=${Http.encode(query.artist.trim())}")
+            append("${API}lyrics/search?song=${Http.encode(query.title.trim())}&artist=${Http.encode(query.artist.trim())}")
             query.album?.trim()?.takeIf { it.isNotBlank() }?.let { append("&album=${Http.encode(it)}") }
             if (query.durationSeconds > 0) append("&duration=${query.durationSeconds}")
-            append("&limit=$SearchLimit")
+            append("&limit=$SEARCH_LIMIT")
         }
         val results = Http.json(url)?.takeIf { it.optBoolean("success") }?.objects("data").orEmpty()
         results.map { result ->
@@ -40,7 +40,7 @@ internal object UnisonSource : LyricsSource {
     }
 
     private suspend fun entryLyrics(path: String): String? =
-        Http.json(Api + path)
+        Http.json(API + path)
             ?.takeIf { it.optBoolean("success") }
             ?.optJSONObject("data")
             ?.lyrics()

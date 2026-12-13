@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.component.sheet.label
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import com.lhacenmed.sona.core.designsystem.motion.FadeInMillis
-import com.lhacenmed.sona.core.designsystem.motion.FadeOutMillis
+import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
+import com.lhacenmed.sona.core.designsystem.motion.FADE_OUT_MILLIS
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.model.sort.SortDirection
@@ -80,8 +80,8 @@ internal fun LibraryListHeader(
         ) {
             AnimatedVisibility(
                 visible = isFirstScan,
-                enter = fadeIn(tween(FadeInMillis)) + expandHorizontally(),
-                exit = fadeOut(tween(FadeOutMillis)) + shrinkHorizontally(),
+                enter = fadeIn(tween(FADE_IN_MILLIS)) + expandHorizontally(),
+                exit = fadeOut(tween(FADE_OUT_MILLIS)) + shrinkHorizontally(),
             ) {
                 LoadingIndicator(modifier = Modifier.padding(end = 10.dp).size(24.dp))
             }

@@ -17,8 +17,8 @@ import okhttp3.Request
 /**
  * The network as one site read sees it: HTTPS to public addresses alone - every host name looked up is checked, so a link
  * cannot reach the device's own network - with no cookie kept, no proxy, a redirect followed only where the reader says
- * where to, and every answer held to a size. A read is let make [MaxRequests] requests, redirects included, within
- * [DeadlineMs] of its first: one [SiteHttp] is made for each read. Every call blocks its thread.
+ * where to, and every answer held to a size. A read is let make [MAX_REQUESTS] requests, redirects included, within
+ * [DEADLINE_MS] of its first: one [SiteHttp] is made for each read. Every call blocks its thread.
  */
 internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
     private var requests = 0
@@ -29,7 +29,7 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
 
     /**
      * [url], answered with 200 in at most [maxBytes] - null for any other answer, or one past the read's budget. A redirect
-     * is followed only to what [follow] makes of it, and at most [MaxRedirects] of them.
+     * is followed only to what [follow] makes of it, and at most [MAX_REDIRECTS] of them.
      */
     fun get(
         url: String,
@@ -39,7 +39,7 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
     ): Page? {
         var current = HttpsUrl.parse(url) ?: return null
         val seen = hashSetOf(current.toString())
-        repeat(MaxRedirects + 1) {
+        repeat(MAX_REDIRECTS + 1) {
             val request = Request.Builder().url(current).apply { headers.forEach { (name, value) -> header(name, value) } }.build()
             val answered = execute(request) { response ->
                 when {
@@ -77,7 +77,7 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
      */
     fun landing(url: String, isShortLink: (HttpUrl) -> Boolean): HttpUrl? {
         var current = HttpsUrl.parse(url)?.takeIf(isShortLink) ?: return null
-        repeat(MaxRedirects) {
+        repeat(MAX_REDIRECTS) {
             // Shorteners answer a browser with a page of their own, and anything else with the redirect.
             val request = Request.Builder().url(current).header("User-Agent", "Sona").build()
             val next = execute(request) { response ->
@@ -95,11 +95,11 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
     private fun <T> execute(request: Request, answer: (okhttp3.Response) -> T?): T? {
         val now = System.currentTimeMillis()
         if (requests == 0) startedAt = now
-        val remaining = DeadlineMs - (now - startedAt)
-        if (requests >= MaxRequests || remaining <= 0) return null
+        val remaining = DEADLINE_MS - (now - startedAt)
+        if (requests >= MAX_REQUESTS || remaining <= 0) return null
         requests++
         val call = client.newCall(request)
-        call.timeout().timeout(minOf(remaining, CallTimeoutMs), TimeUnit.MILLISECONDS)
+        call.timeout().timeout(minOf(remaining, CALL_TIMEOUT_MS), TimeUnit.MILLISECONDS)
         return try {
             call.execute().use(answer)
         } catch (_: IOException) {
@@ -124,18 +124,18 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
     }
 
     companion object {
-        const val MaxRequests = 8
-        const val DeadlineMs = 20_000L
-        const val MaxRedirects = 4
-        private const val CallTimeoutMs = 10_000L
+        const val MAX_REQUESTS = 8
+        const val DEADLINE_MS = 20_000L
+        const val MAX_REDIRECTS = 4
+        private const val CALL_TIMEOUT_MS = 10_000L
 
         /** The desktop browser the pages that ask for one are read as - and their videos fetched as. */
-        const val DesktopUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
-        private const val MobileUserAgent = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+        private const val MOBILE_USER_AGENT = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
         /** A page read as a desktop browser opening it: Facebook answers anything less with an error, others with an empty page. */
         val BrowserPage = mapOf(
-            "User-Agent" to DesktopUserAgent,
+            "User-Agent" to DESKTOP_USER_AGENT,
             "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language" to "en-US,en;q=0.9",
             "Sec-Fetch-Mode" to "navigate",
@@ -147,7 +147,7 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
 
         /** A Threads post page: it serves its post's data only to what looks like a document being opened. */
         val ThreadsPage = mapOf(
-            "User-Agent" to MobileUserAgent,
+            "User-Agent" to MOBILE_USER_AGENT,
             "Accept" to "text/html",
             "Sec-Fetch-Dest" to "document",
             "Sec-Fetch-Mode" to "navigate",
@@ -155,12 +155,12 @@ internal class SiteHttp(private val client: OkHttpClient = sharedClient) {
         )
 
         /** A page read as a phone's browser. */
-        val MobilePage = mapOf("User-Agent" to MobileUserAgent, "Accept" to "text/html,application/xhtml+xml;q=0.9")
+        val MobilePage = mapOf("User-Agent" to MOBILE_USER_AGENT, "Accept" to "text/html,application/xhtml+xml;q=0.9")
 
-        val Json = mapOf("User-Agent" to MobileUserAgent, "Accept" to "application/json")
+        val Json = mapOf("User-Agent" to MOBILE_USER_AGENT, "Accept" to "application/json")
 
         /** A file a page names that is not a page - a manifest. */
-        val File = mapOf("User-Agent" to MobileUserAgent, "Accept" to "*/*")
+        val File = mapOf("User-Agent" to MOBILE_USER_AGENT, "Accept" to "*/*")
 
         private val Redirects = setOf(301, 302, 303, 307, 308)
         private val PlainHttp = Regex("^http://", RegexOption.IGNORE_CASE)

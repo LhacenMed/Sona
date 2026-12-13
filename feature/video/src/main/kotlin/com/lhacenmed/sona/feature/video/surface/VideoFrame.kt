@@ -16,7 +16,7 @@ import com.lhacenmed.sona.core.datastore.VideoAspect
 import kotlin.math.roundToInt
 
 /** How far two fingers may enlarge the video. */
-private const val MaxZoom = 4f
+private const val MAX_ZOOM = 4f
 
 /**
  * How far the video is zoomed and panned - by two fingers, while Zoom pan is on.
@@ -43,7 +43,7 @@ internal class VideoZoomState {
      * [pan], the frame never leaving a gap at the screen's edge.
      */
     fun transform(centroid: Offset, pan: Offset, zoom: Float) {
-        val newScale = (scale * zoom).coerceIn(1f, MaxZoom)
+        val newScale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
         val appliedZoom = newScale / scale
         // How far the frame will overflow the screen on each side at the new zoom - how far it can be panned.
         val bounds = Offset(

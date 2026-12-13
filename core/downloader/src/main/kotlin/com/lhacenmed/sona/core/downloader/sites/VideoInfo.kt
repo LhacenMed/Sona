@@ -52,7 +52,7 @@ private val ChineseCodes = setOf("zho", "chi", "cmn", "yue")
 
 /** Every two-letter language, by its three-letter code. */
 private val TwoLetterCodes: Map<String, String> by lazy {
-    java.util.Locale.getISOLanguages().associateBy { runCatching { java.util.Locale(it).isO3Language }.getOrDefault(it) }
+    java.util.Locale.getISOLanguages().associateBy { runCatching { java.util.Locale.forLanguageTag(it).isO3Language }.getOrDefault(it) }
 }
 
 /** What every post's video says, for [videoInfoJson]. */
@@ -112,7 +112,7 @@ internal fun videoInfoJson(post: VideoPost, extra: JSONObject.() -> Unit = {}): 
                 .put("height", format.height?.takeIf { it > 0 })
                 .put("tbr", format.bitrateKbps?.takeIf { it > 0 })
                 .put("filesize", format.sizeBytes?.takeIf { it > 0 })
-                .put("http_headers", JSONObject(mapOf("User-Agent" to SiteHttp.DesktopUserAgent) + format.headers))
+                .put("http_headers", JSONObject(mapOf("User-Agent" to SiteHttp.DESKTOP_USER_AGENT) + format.headers))
         }))
         .put("subtitles", captionsJson(post.captions.filterNot(CaptionFile::isAutomatic)))
         .put("automatic_captions", captionsJson(post.captions.filter(CaptionFile::isAutomatic)))

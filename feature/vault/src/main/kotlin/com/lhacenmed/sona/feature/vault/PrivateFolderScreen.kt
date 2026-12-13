@@ -110,12 +110,12 @@ data object PrivateFolderScreen : Screen {
 }
 
 /** The Private Folder's tabs, in order: its videos, then its tracks. */
-private const val TabCount = 2
+private const val TAB_COUNT = 2
 
 @Composable
 private fun PrivateFolderContent(viewModel: PrivateFolderViewModel) {
     val navigator = LocalNavigator.current
-    val pagerState = rememberPagerState(pageCount = { TabCount })
+    val pagerState = rememberPagerState(pageCount = { TAB_COUNT })
     val scope = rememberCoroutineScope()
     val playingItemId by viewModel.playingItemId.collectAsStateWithLifecycle()
     val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()

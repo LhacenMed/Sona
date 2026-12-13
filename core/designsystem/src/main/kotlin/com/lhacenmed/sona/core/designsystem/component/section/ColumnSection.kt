@@ -20,7 +20,7 @@ import com.lhacenmed.sona.core.designsystem.component.TopBarAction
  * column's length - and its scroll, and whatever follows it - follows frame by frame.
  */
 @Composable
-fun ColumnScope.ColumnSection(
+fun ColumnSection(
     title: String,
     modifier: Modifier = Modifier,
     actions: List<TopBarAction> = emptyList(),

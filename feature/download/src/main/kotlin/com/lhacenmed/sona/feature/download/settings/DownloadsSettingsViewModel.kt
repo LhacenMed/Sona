@@ -3,12 +3,14 @@ package com.lhacenmed.sona.feature.download.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.downloader.DownloaderBusyException
 import com.lhacenmed.sona.core.downloader.DownloaderRuntime
-import com.lhacenmed.sona.core.downloader.RuntimeState
 import com.lhacenmed.sona.core.downloader.KeyCheck
+import com.lhacenmed.sona.core.downloader.RuntimeState
 import com.lhacenmed.sona.core.downloader.ServiceUsage
 import com.lhacenmed.sona.core.downloader.TranscriptionUsage
 import com.lhacenmed.sona.core.downloader.YtDlp
@@ -22,15 +24,15 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -101,12 +103,12 @@ class DownloadsSettingsViewModel @Inject constructor(
         if (_isUpdatingYtDlp.value) return
         _isUpdatingYtDlp.value = true
         viewModelScope.launch {
-            runCatching { ytDlp.update(preferences.value.ytDlpChannel) }
+            runSuspendCatching { ytDlp.update(preferences.value.ytDlpChannel) }
                 .onSuccess { version ->
                     _ytDlpVersion.value = version
                     context.toast(context.getString(R.string.downloads_settings_ytdlp_up_to_date, version))
                 }
-                .onFailure { context.toast(R.string.downloads_settings_ytdlp_update_failed) }
+                .onFailure { context.toast(if (it is DownloaderBusyException) R.string.downloads_settings_ytdlp_update_busy else R.string.downloads_settings_ytdlp_update_failed) }
             _isUpdatingYtDlp.value = false
         }
     }

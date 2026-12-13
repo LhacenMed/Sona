@@ -4,37 +4,19 @@ package com.lhacenmed.sona.feature.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.runtime.State
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
-import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.motion.FadeInMillis
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.semantics.Role
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,30 +42,43 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -91,6 +86,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.datastore.OnboardingProgress
 import com.lhacenmed.sona.core.datastore.OnboardingStep
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
 import com.lhacenmed.sona.core.designsystem.component.LaunchRise
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
@@ -99,17 +95,22 @@ import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.launchEntrance
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.motion.EmphasizedDecelerate
-import com.lhacenmed.sona.core.designsystem.motion.FadeOutMillis
+import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
+import com.lhacenmed.sona.core.designsystem.motion.FADE_OUT_MILLIS
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.feature.backup.hasRestoreAccess
 import com.lhacenmed.sona.feature.backup.work.BackupFailure
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long the last step takes to settle - its shape turned and morphed, its words arrived - before the library is built. */
-private const val EndSettleMillis = 900L
+private const val END_SETTLE_MILLIS = 900L
 
 /** How long leaving waits at most for the companion to come to rest as the mark - for a frame clock that never runs. */
-private const val MaxBecomeMarkMillis = 2_000L
+private const val MAX_BECOME_MARK_MILLIS = 2_000L
 
 /** The bar at the top: back, the progress, skip. */
 private val BarHeight = 64.dp
@@ -135,7 +136,7 @@ private val SegmentHeight = 4.dp
 private val PressedSegmentHeight = 8.dp
 
 /** How much wider the current step's segment of the progress is than the others. */
-private const val CurrentSegmentWeight = 2.4f
+private const val CURRENT_SEGMENT_WEIGHT = 2.4f
 
 /**
  * The first-launch setup: a few short steps, each saved the moment it changes, with a shape accompanying the whole way - see
@@ -161,7 +162,7 @@ fun OnboardingScreen(onEndInSight: () -> Unit, onFinished: (markBounds: Rect, co
     // Once the last step has settled - its own motion over - so building the library takes none of its frames.
     LaunchedEffect(step == OnboardingStep.DONE) {
         if (step != OnboardingStep.DONE) return@LaunchedEffect
-        delay(EndSettleMillis)
+        delay(END_SETTLE_MILLIS.milliseconds)
         onEndInSight()
     }
 
@@ -188,7 +189,7 @@ fun OnboardingScreen(onEndInSight: () -> Unit, onFinished: (markBounds: Rect, co
 
                 val heroFraction by animateFloatAsState(
                     targetValue = if (step.isHero || isLeaving) 1f else 0f,
-                    animationSpec = tween(CompanionMorphMillis, easing = EmphasizedDecelerate),
+                    animationSpec = tween(COMPANION_MORPH_MILLIS, easing = EmphasizedDecelerate),
                     label = "companionPlace",
                 )
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -202,7 +203,7 @@ fun OnboardingScreen(onEndInSight: () -> Unit, onFinished: (markBounds: Rect, co
                     if (!isLeaving) return@LaunchedEffect
                     onEndInSight()
                     viewModel.finish()
-                    withTimeoutOrNull(MaxBecomeMarkMillis) { snapshotFlow { isMark }.first { it } }
+                    withTimeoutOrNull(MAX_BECOME_MARK_MILLIS.milliseconds) { snapshotFlow { isMark }.first { it } }
                     val markBounds = with(density) {
                         val side = CompanionSize.toPx()
                         Rect(Offset((width.toPx() - side) / 2f, heroTop.toPx()), Size(side, side))
@@ -252,7 +253,7 @@ fun OnboardingScreen(onEndInSight: () -> Unit, onFinished: (markBounds: Rect, co
                     AnimatedContent(
                         targetState = step,
                         modifier = Modifier.launchEntrance(LaunchOrder.ACTIONS, rise = LaunchRise),
-                        transitionSpec = { EnterTransition.None togetherWith fadeOut(tween(FadeOutMillis)) using SizeTransform(clip = false) },
+                        transitionSpec = { EnterTransition.None togetherWith fadeOut(tween(FADE_OUT_MILLIS)) using SizeTransform(clip = false) },
                         label = "onboardingStep",
                     ) { shown ->
                         val arrivals = rememberStepArrivals(forward)
@@ -333,7 +334,7 @@ private fun OnboardingBar(
         ) {
             inner.forEachIndexed { index, segmentStep ->
                 val weight by animateFloatAsState(
-                    targetValue = if (index == current) CurrentSegmentWeight else 1f,
+                    targetValue = if (index == current) CURRENT_SEGMENT_WEIGHT else 1f,
                     animationSpec = tween(420, easing = EmphasizedDecelerate),
                     label = "progressSegment",
                 )
@@ -521,7 +522,7 @@ private fun ActionsArrangement.secondaryPlace(): ActionPlace = when (this) {
 }
 
 /** How long the buttons take to move to their places, and to come or go. */
-private const val ActionsMillis = 420
+private const val ACTIONS_MILLIS = 420
 
 /** The room between the buttons side by side, and one above the other. */
 private val ActionsGap = 8.dp
@@ -576,7 +577,7 @@ private fun ActionsLayout(
 
 @Composable
 private fun animatePlace(target: Float, label: String): State<Float> =
-    animateFloatAsState(target, tween(ActionsMillis, easing = EmphasizedDecelerate), label = label)
+    animateFloatAsState(target, tween(ACTIONS_MILLIS, easing = EmphasizedDecelerate), label = label)
 
 /**
  * A button fading in as it comes and out as it goes - out of touch and of what is read aloud meanwhile - its words changing
@@ -587,13 +588,13 @@ private fun Modifier.actionShown(isShown: Boolean, alpha: State<Float>): Modifie
 
 @Composable
 private fun shownAlpha(isShown: Boolean): State<Float> =
-    animateFloatAsState(if (isShown) 1f else 0f, tween(if (isShown) ActionsMillis else FadeOutMillis), label = "actionShown")
+    animateFloatAsState(if (isShown) 1f else 0f, tween(if (isShown) ACTIONS_MILLIS else FADE_OUT_MILLIS), label = "actionShown")
 
 @Composable
 private fun ActionLabel(label: String) {
     AnimatedContent(
         targetState = label,
-        transitionSpec = { fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis)) togetherWith fadeOut(tween(FadeOutMillis)) using null },
+        transitionSpec = { fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) togetherWith fadeOut(tween(FADE_OUT_MILLIS)) using null },
         label = "actionLabel",
     ) { Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
 }
@@ -618,10 +619,10 @@ private fun PrimaryButton(action: StepAction, isShown: Boolean) {
 private fun SecondaryButton(action: StepAction, isShown: Boolean, isOutlined: Boolean) {
     val alpha = shownAlpha(isShown)
     val outline = (ButtonDefaults.outlinedButtonBorder(enabled = true).brush as? SolidColor)?.value ?: MaterialTheme.colorScheme.outlineVariant
-    val border by animateColorAsState(if (isOutlined) outline else outline.copy(alpha = 0f), tween(ActionsMillis), label = "actionOutline")
+    val border by animateColorAsState(if (isOutlined) outline else outline.copy(alpha = 0f), tween(ACTIONS_MILLIS), label = "actionOutline")
     val content by animateColorAsState(
         if (isOutlined) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-        tween(ActionsMillis),
+        tween(ACTIONS_MILLIS),
         label = "actionContent",
     )
     OutlinedButton(

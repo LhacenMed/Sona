@@ -36,7 +36,7 @@ class ReplayHeatmapTest {
     fun `a short scene replayed once stands out in a two-hour film`() {
         val film = requireNotNull(ReplayHeatmap.of(7_200_000L))
         val heights = requireNotNull(film.played(0L, 7_200_000L).played(3_600_000L, 3_610_000L).heights())
-        assertEquals(ReplayHeatmap.PointCount, heights.size)
+        assertEquals(ReplayHeatmap.POINT_COUNT, heights.size)
         assertEquals(1f, heights[50], 0f)
         assertEquals(0.5f, heights[10], 0f)
     }

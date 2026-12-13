@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel(assistedFactory = PlaylistDetailViewModel.Factory::class)
 class PlaylistDetailViewModel @AssistedInject constructor(
     @Assisted private val playlistId: Long,
-    private val repository: LibraryRepository,
+    repository: LibraryRepository,
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,

@@ -3,7 +3,7 @@ package com.lhacenmed.sona.feature.library.options
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.common.format.formatDuration
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.designsystem.component.videoFacts
 import com.lhacenmed.sona.core.model.Album
@@ -316,9 +316,9 @@ fun OptionsTarget.infoLine(): String = when (this) {
     is OptionsTarget.ForTrack -> if (track.isVideo) track.videoFacts() else track.artist
     is OptionsTarget.ForAlbum -> album.artistName
     is OptionsTarget.ForArtist ->
-        albumCountLabel(artist.albumCount) + InfoSeparator + trackCountLabel(artist.trackCount)
+        albumCountLabel(artist.albumCount) + INFO_SEPARATOR + trackCountLabel(artist.trackCount)
     is OptionsTarget.ForGenre ->
-        artistCountLabel(genre.artistCount) + InfoSeparator + trackCountLabel(genre.trackCount)
+        artistCountLabel(genre.artistCount) + INFO_SEPARATOR + trackCountLabel(genre.trackCount)
     is OptionsTarget.ForPlaylist -> mediaCountLabel(playlist.trackCount, playlist.videoCount)
     is OptionsTarget.ForFolder -> folder.itemCountLabel()
     is OptionsTarget.ForSelection -> formatDuration(tracks.sumOf { it.durationMs })

@@ -77,7 +77,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.lhacenmed.sona.core.designsystem.motion.FadeOutMillis
+import com.lhacenmed.sona.core.designsystem.motion.FADE_OUT_MILLIS
 import com.lhacenmed.sona.feature.backup.BackupFileTypes
 import com.lhacenmed.sona.feature.backup.BackupStep
 import com.lhacenmed.sona.feature.backup.work.BackupFailure
@@ -160,8 +160,8 @@ import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermiss
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.motion.EmphasizedDecelerate
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
-import com.lhacenmed.sona.core.designsystem.motion.FadeInMillis
-import com.lhacenmed.sona.core.designsystem.motion.StaggerMillis
+import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
+import com.lhacenmed.sona.core.designsystem.motion.STAGGER_MILLIS
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
@@ -178,13 +178,13 @@ import androidx.compose.material3.OutlinedSecureTextField
 private val ArrivalShift = 24.dp
 
 /** How long a step's content takes to slide into place. */
-private const val ArrivalMillis = 360
+private const val ARRIVAL_MILLIS = 360
 
 /** The latest a step's piece arrives after the first - the rest come with it. */
-private const val LastStaggered = 4
+private const val LAST_STAGGERED = 4
 
 /** Where a step's own pieces start arriving: after its title and its line. */
-private const val FirstPieceOrder = 2
+private const val FIRST_PIECE_ORDER = 2
 
 /** The fade at a step's foot, where its content scrolls under the buttons. */
 private val BottomFade = 24.dp
@@ -196,16 +196,16 @@ internal val MessageStyle = TextStyle(fontSize = 15.sp, lineHeight = 22.sp)
 private val AccentPaletteIds = listOf("default", "sunset_orange", "teal_wave", "ocean_blue", "olive_garden")
 
 /** How what a choice, or a screen's line, shows under it comes and goes: opening into its room as it fades in, closing as it fades out. */
-private val OptionEnter = expandVertically(tween(ArrivalMillis, easing = EmphasizedDecelerate), expandFrom = Alignment.Top) +
-    fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis))
-private val OptionExit = shrinkVertically(tween(ArrivalMillis, easing = EmphasizedDecelerate), shrinkTowards = Alignment.Top) +
-    fadeOut(tween(FadeOutMillis))
+private val OptionEnter = expandVertically(tween(ARRIVAL_MILLIS, easing = EmphasizedDecelerate), expandFrom = Alignment.Top) +
+    fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS))
+private val OptionExit = shrinkVertically(tween(ARRIVAL_MILLIS, easing = EmphasizedDecelerate), shrinkTowards = Alignment.Top) +
+    fadeOut(tween(FADE_OUT_MILLIS))
 
 /** How long the last of a screen's pieces takes to be in place, from the moment the screen is composed. */
-private const val ArrivalsMillis = LastStaggered * StaggerMillis + ArrivalMillis
+private const val ARRIVALS_MILLIS = LAST_STAGGERED * STAGGER_MILLIS + ARRIVAL_MILLIS
 
 /**
- * How a screen's pieces arrive: one after another, [StaggerMillis] apart, fading in as they slide from the side the setup is
+ * How a screen's pieces arrive: one after another, [STAGGER_MILLIS] apart, fading in as they slide from the side the setup is
  * going - [forward] or back. Timed by a clock of its own, started as the screen is composed - see [rememberStepArrivals] - so
  * the pieces arrive whatever transition the screen is in, and are always in place in the end.
  */
@@ -214,16 +214,16 @@ internal class StepArrivals(private val forward: Boolean) {
     private val clock = Animatable(0f)
 
     internal suspend fun run() {
-        clock.animateTo(ArrivalsMillis.toFloat(), tween((ArrivalsMillis - clock.value).toInt(), easing = LinearEasing))
+        clock.animateTo(ARRIVALS_MILLIS.toFloat(), tween((ARRIVALS_MILLIS - clock.value).toInt(), easing = LinearEasing))
     }
 
     @Composable
     fun Modifier.arrive(order: Int): Modifier {
-        val delay = order.coerceAtMost(LastStaggered) * StaggerMillis
+        val delay = order.coerceAtMost(LAST_STAGGERED) * STAGGER_MILLIS
         val towardEnd = forward == (LocalLayoutDirection.current == LayoutDirection.Ltr)
         return graphicsLayer {
-            alpha = LinearOutSlowInEasing.transform(((clock.value - delay) / FadeInMillis).coerceIn(0f, 1f))
-            val away = 1f - EmphasizedDecelerate.transform(((clock.value - delay) / ArrivalMillis).coerceIn(0f, 1f))
+            alpha = LinearOutSlowInEasing.transform(((clock.value - delay) / FADE_IN_MILLIS).coerceIn(0f, 1f))
+            val away = 1f - EmphasizedDecelerate.transform(((clock.value - delay) / ARRIVAL_MILLIS).coerceIn(0f, 1f))
             translationX = away * ArrivalShift.toPx() * if (towardEnd) 1f else -1f
         }
     }
@@ -315,7 +315,7 @@ private fun LazyListScope.piece(key: String, arrivals: StepArrivals, order: Int,
     item(key = key) {
         with(arrivals) {
             // Coming and going as a screen's rows change - the others moving to make room - not snapping in or out.
-            Box(modifier = Modifier.animateItem(fadeInSpec = tween(FadeInMillis, delayMillis = FadeOutMillis), placementSpec = tween(ArrivalMillis, easing = EmphasizedDecelerate), fadeOutSpec = tween(FadeOutMillis)).padding(horizontal = ScreenPadding).arrive(order)) { content() }
+            Box(modifier = Modifier.animateItem(fadeInSpec = tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS), placementSpec = tween(ARRIVAL_MILLIS, easing = EmphasizedDecelerate), fadeOutSpec = tween(FADE_OUT_MILLIS)).padding(horizontal = ScreenPadding).arrive(order)) { content() }
         }
     }
 }
@@ -415,8 +415,8 @@ private enum class ChoiceTab { LIBRARY, TRACKS, VIDEOS }
 
 /** How what comes in under a heading - a backup being read, then its parts - replaces what was there: fading through, resizing between. */
 private fun AnimatedContentTransitionScope<*>.fadeThrough(): ContentTransform =
-    fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis)) togetherWith fadeOut(tween(FadeOutMillis)) using
-        SizeTransform(clip = false) { _, _ -> tween<IntSize>(ArrivalMillis, easing = EmphasizedDecelerate) }
+    fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) togetherWith fadeOut(tween(FADE_OUT_MILLIS)) using
+        SizeTransform(clip = false) { _, _ -> tween<IntSize>(ARRIVAL_MILLIS, easing = EmphasizedDecelerate) }
 
 /**
  * Restoring: where the backup is - Google Drive or a file - then which, and what of it, then restoring it and what came back.
@@ -438,7 +438,7 @@ private fun RestoreBody(viewModel: OnboardingViewModel, arrivals: StepArrivals, 
     AnimatedContent(
         targetState = restore,
         contentKey = { it.stage },
-        transitionSpec = { EnterTransition.None togetherWith fadeOut(tween(FadeOutMillis)) },
+        transitionSpec = { EnterTransition.None togetherWith fadeOut(tween(FADE_OUT_MILLIS)) },
         label = "restoreStage",
     ) { shown ->
         // The first screen arrives with the step; each after it, on its own.
@@ -856,7 +856,7 @@ private fun StorageLine(chosen: List<Track>) {
     val free = remember { freeBytes() }
     val share by animateFloatAsState(
         targetValue = if (free > 0) (total.toFloat() / free).coerceIn(0.01f, 1f) else 1f,
-        animationSpec = tween(ArrivalMillis, easing = EmphasizedDecelerate),
+        animationSpec = tween(ARRIVAL_MILLIS, easing = EmphasizedDecelerate),
         label = "storageShare",
     )
     val colors = MaterialTheme.colorScheme
@@ -1489,7 +1489,7 @@ private fun MediaDownloadCard(media: MediaDownload, onRetry: () -> Unit) {
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surfaceContainer)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp)
-            .animateContentSize(tween(ArrivalMillis, easing = EmphasizedDecelerate)),
+            .animateContentSize(tween(ARRIVAL_MILLIS, easing = EmphasizedDecelerate)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             val icon = when (media.state) {
@@ -1577,10 +1577,10 @@ private fun permissionRow(permission: AppPermission): SonaGroupRow = { shapes ->
             AnimatedContent(
                 targetState = isGranted,
                 transitionSpec = {
-                    (fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis)) +
-                        scaleIn(tween(ArrivalMillis, delayMillis = FadeOutMillis, easing = GrantedCheckEasing), initialScale = 0.4f)) togetherWith
-                        (fadeOut(tween(FadeOutMillis)) + scaleOut(tween(FadeOutMillis), targetScale = 0.9f)) using
-                        SizeTransform(clip = false) { _, _ -> tween<IntSize>(ArrivalMillis, easing = EmphasizedDecelerate) }
+                    (fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) +
+                        scaleIn(tween(ARRIVAL_MILLIS, delayMillis = FADE_OUT_MILLIS, easing = GrantedCheckEasing), initialScale = 0.4f)) togetherWith
+                        (fadeOut(tween(FADE_OUT_MILLIS)) + scaleOut(tween(FADE_OUT_MILLIS), targetScale = 0.9f)) using
+                        SizeTransform(clip = false) { _, _ -> tween<IntSize>(ARRIVAL_MILLIS, easing = EmphasizedDecelerate) }
                 },
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier.heightIn(min = 36.dp),
@@ -1709,10 +1709,10 @@ private fun libraryStep(viewModel: OnboardingViewModel, arrivals: StepArrivals, 
         tabEditor,
         horizontalPadding = ScreenPadding,
         colors = { rowColors() },
-        arrival = { index -> with(arrivals) { Modifier.arrive(FirstPieceOrder + index) } },
+        arrival = { index -> with(arrivals) { Modifier.arrive(FIRST_PIECE_ORDER + index) } },
     )
     // After the tab rows, which come first.
-    piece("shuffle", arrivals, LastStaggered) {
+    piece("shuffle", arrivals, LAST_STAGGERED) {
         val showsShuffle by viewModel.showsShuffleButton.collectAsStateWithLifecycle()
         SonaRowGroup(
             modifier = Modifier.padding(top = 16.dp),
@@ -1827,7 +1827,7 @@ private fun downloaderRow(state: RuntimeState, enabled: Boolean, viewModel: Onbo
 private fun DownloaderButton(state: RuntimeState, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val isDownloading = state is RuntimeState.Downloading
-    val ringAlpha by animateFloatAsState(if (isDownloading) 1f else 0f, tween(FadeInMillis), label = "downloaderRing")
+    val ringAlpha by animateFloatAsState(if (isDownloading) 1f else 0f, tween(FADE_IN_MILLIS), label = "downloaderRing")
     val progress by animateProgressAsState((state as? RuntimeState.Downloading)?.progress ?: if (state == RuntimeState.Installed) 1f else 0f)
     val label = stringResource(
         when (state) {
@@ -1858,7 +1858,7 @@ private fun DownloaderButton(state: RuntimeState, enabled: Boolean, onClick: () 
                     is RuntimeState.Downloading -> SonaIcons.Close
                     RuntimeState.Installed -> SonaIcons.Check
                 },
-                animationSpec = tween(FadeInMillis),
+                animationSpec = tween(FADE_IN_MILLIS),
                 label = "downloaderIcon",
             ) { Icon(it, contentDescription = null, modifier = Modifier.size(20.dp)) }
         }
@@ -1917,8 +1917,8 @@ private fun lookStep(viewModel: OnboardingViewModel, arrivals: StepArrivals): La
                 AnimatedContent(
                     targetState = usesWallpaperColors,
                     transitionSpec = {
-                        fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis)) togetherWith fadeOut(tween(FadeOutMillis)) using
-                            SizeTransform(clip = false) { _, _ -> tween<IntSize>(ArrivalMillis, easing = EmphasizedDecelerate) }
+                        fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) togetherWith fadeOut(tween(FADE_OUT_MILLIS)) using
+                            SizeTransform(clip = false) { _, _ -> tween<IntSize>(ARRIVAL_MILLIS, easing = EmphasizedDecelerate) }
                     },
                     contentAlignment = Alignment.TopStart,
                     label = "colorsChoice",

@@ -23,10 +23,10 @@ import org.json.JSONObject
  * saves them.
  */
 internal object SimpMusicSource : LyricsSource {
-    private const val Api = "https://api-lyrics.simpmusic.org/v1/"
+    private const val API_URL = "https://api-lyrics.simpmusic.org/v1/"
     private val Headers = mapOf("Accept" to "application/json", "User-Agent" to "SimpMusicLyrics/1.0")
-    private const val MaxVideos = 3
-    private const val MaxDurationDeltaSeconds = 5
+    private const val MAX_VIDEOS = 3
+    private const val MAX_DURATION_DELTA_SECONDS = 5
 
     /** A character reference - by number, decimal or hex - or one of the names HTML escapes text with. */
     private val HtmlEntity = Regex("&(#[0-9]+|#[xX][0-9a-fA-F]+|amp|quot|apos|lt|gt);")
@@ -36,14 +36,14 @@ internal object SimpMusicSource : LyricsSource {
     private class Video(val id: String, val title: String, val artist: String, val durationMs: Long?)
 
     override suspend fun fetchAll(query: LyricsQuery): List<SourceLyrics> = coroutineScope {
-        val videos = Http.json("${Api}search?q=${Http.encode(query.searchTerm)}", Headers)
+        val videos = Http.json("${API_URL}search?q=${Http.encode(query.searchTerm)}", Headers)
             ?.takeIf { it.isSuccess() }
             ?.objects("data")
             .orEmpty()
             .map { Video(it.string("videoId"), it.string("songTitle"), artistOf(it, query), it.durationMs()) }
             .filter { it.id.isNotBlank() && it.fits(query) }
         query.bestMatches(videos, Video::title, Video::artist, Video::durationMs)
-            .take(MaxVideos)
+            .take(MAX_VIDEOS)
             .map { video -> async { lyricsOf(video, query) } }
             .awaitAll()
             .filterNotNull()
@@ -51,7 +51,7 @@ internal object SimpMusicSource : LyricsSource {
 
     /** ArchiveTune's `getLyrics` for one video: of the lyrics it has, those nearest the track's length. */
     private suspend fun lyricsOf(video: Video, query: LyricsQuery): SourceLyrics? {
-        val tracks = Http.json("$Api${video.id}", Headers)?.takeIf { it.isSuccess() }?.objects("data").orEmpty()
+        val tracks = Http.json("$API_URL${video.id}", Headers)?.takeIf { it.isSuccess() }?.objects("data").orEmpty()
         val best = if (query.durationSeconds > 0) {
             tracks.minByOrNull { abs(it.optInt("durationSeconds") - query.durationSeconds) }
         } else {
@@ -95,7 +95,7 @@ internal object SimpMusicSource : LyricsSource {
 
     private fun Video.fits(query: LyricsQuery): Boolean =
         query.durationSeconds <= 0 || durationMs == null ||
-            abs(durationMs / 1000 - query.durationSeconds) <= MaxDurationDeltaSeconds
+            abs(durationMs / 1000 - query.durationSeconds) <= MAX_DURATION_DELTA_SECONDS
 
     private fun JSONObject.isSuccess(): Boolean = string("type") == "success"
 

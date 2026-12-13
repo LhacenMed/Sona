@@ -34,7 +34,7 @@ import kotlinx.coroutines.sync.withLock
  *    to [UpdateState.Downloaded] (the install prompt); otherwise the newest kept release on the channel is
  *    offered again while it is newer, offline too. The channel changing re-reads what was kept at once.
  *  - While the app is in the foreground and online, it asks GitHub - at once, then every
- *    [RecheckIntervalMillis]. The first ask of each process goes to GitHub whatever was kept, so an app
+ *    [RECHECK_INTERVAL_MILLIS]. The first ask of each process goes to GitHub whatever was kept, so an app
  *    opened just after a release finds it; later ones come from what was kept while that is recent - see
  *    `CachedGitHubResource`. An ask GitHub does not answer - a connection that reads as online and is not,
  *    a timeout, a refusal - is asked again after [RetryDelaysMillis], and at once when the connection comes
@@ -118,23 +118,23 @@ class UpdateMonitor @Inject constructor(
 
     /**
      * Installs the update already downloaded, now that nothing would be lost by it - see [AutoUpdater.canInstall] -
-     * once that has held [LeaveGraceMillis], so a glance at another app is not taken for leaving. Becoming busy
+     * once that has held [LEAVE_GRACE_MILLIS], so a glance at another app is not taken for leaving. Becoming busy
      * again in the meantime calls it off, until the next time it can.
      */
     private suspend fun installStaged() {
-        delay(LeaveGraceMillis)
+        delay(LEAVE_GRACE_MILLIS)
         val staged = (UpdateRegistry.stateOf() as? UpdateState.Downloaded)?.staged ?: return
         if (updateSettings.autoUpdate.value) AutoUpdater.install(context, staged)
     }
 
-    /** Asks until GitHub answers, backing off between failures, then again every [RecheckIntervalMillis]. */
+    /** Asks until GitHub answers, backing off between failures, then again every [RECHECK_INTERVAL_MILLIS]. */
     private suspend fun keepChecking(channel: UpdateChannel) {
         var failures = 0
         while (true) {
             val isAnswered = check(channel, forceRefresh = !hasAnswered).isSuccess
             val wait = if (isAnswered) {
                 failures = 0
-                RecheckIntervalMillis
+                RECHECK_INTERVAL_MILLIS
             } else {
                 RetryDelaysMillis[failures.coerceAtMost(RetryDelaysMillis.lastIndex)].also { failures++ }
             }
@@ -174,10 +174,10 @@ class UpdateMonitor @Inject constructor(
 
     private companion object {
         /** How long installing must stay harmless before an update waiting for it is installed. */
-        const val LeaveGraceMillis = 10_000L
+        const val LEAVE_GRACE_MILLIS = 10_000L
 
         /** How often an app left open looks again. */
-        const val RecheckIntervalMillis = 30 * 60 * 1000L
+        const val RECHECK_INTERVAL_MILLIS = 30 * 60 * 1000L
 
         /** How long an unanswered ask waits before the next - growing, so a GitHub that is down is not hammered. */
         val RetryDelaysMillis = longArrayOf(10_000L, 30_000L, 60_000L, 2 * 60_000L, 5 * 60_000L, 15 * 60_000L)

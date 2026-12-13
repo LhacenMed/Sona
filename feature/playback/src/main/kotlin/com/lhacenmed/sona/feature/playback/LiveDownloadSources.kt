@@ -14,7 +14,11 @@ import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.CmcdConfiguration
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.util.ReleasableExecutor
+import androidx.media3.extractor.text.SubtitleParser
+import com.google.common.base.Supplier
 import com.lhacenmed.sona.core.downloader.DownloadEvent
 import com.lhacenmed.sona.core.downloader.LiveDownloads
 import java.io.FileNotFoundException
@@ -26,7 +30,7 @@ import javax.inject.Singleton
 import kotlin.math.min
 
 /** How long a read at the end of a part still growing waits for more of it, before it looks again. */
-private const val GrowthWaitMs = 100L
+private const val GROWTH_WAIT_MS = 100L
 
 /**
  * A download played as it downloads - see [LiveDownloads] - by either player: each of its parts read as it grows, a video's
@@ -82,6 +86,34 @@ class LiveDownloadSources @Inject constructor(private val live: LiveDownloads) {
         override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory = apply {
             delegate.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
             progressive.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+        }
+
+        // Java's default methods are not delegated by `by`: each is passed on here, or it would be lost.
+        override fun setCmcdConfigurationFactory(cmcdConfigurationFactory: CmcdConfiguration.Factory): MediaSource.Factory = apply {
+            delegate.setCmcdConfigurationFactory(cmcdConfigurationFactory)
+            progressive.setCmcdConfigurationFactory(cmcdConfigurationFactory)
+        }
+
+        // Deprecated, but a caller still setting it must reach both factories as with any other.
+        @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+        override fun experimentalParseSubtitlesDuringExtraction(parseSubtitlesDuringExtraction: Boolean): MediaSource.Factory = apply {
+            delegate.experimentalParseSubtitlesDuringExtraction(parseSubtitlesDuringExtraction)
+            progressive.experimentalParseSubtitlesDuringExtraction(parseSubtitlesDuringExtraction)
+        }
+
+        override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): MediaSource.Factory = apply {
+            delegate.setSubtitleParserFactory(subtitleParserFactory)
+            progressive.setSubtitleParserFactory(subtitleParserFactory)
+        }
+
+        override fun experimentalSetCodecsToParseWithinGopSampleDependencies(codecsToParseWithinGopSampleDependencies: Int): MediaSource.Factory = apply {
+            delegate.experimentalSetCodecsToParseWithinGopSampleDependencies(codecsToParseWithinGopSampleDependencies)
+            progressive.experimentalSetCodecsToParseWithinGopSampleDependencies(codecsToParseWithinGopSampleDependencies)
+        }
+
+        override fun setDownloadExecutor(downloadExecutor: Supplier<ReleasableExecutor>): MediaSource.Factory = apply {
+            delegate.setDownloadExecutor(downloadExecutor)
+            progressive.setDownloadExecutor(downloadExecutor)
         }
 
         override fun createMediaSource(mediaItem: MediaItem): MediaSource {
@@ -159,7 +191,7 @@ class LiveDownloadSources @Inject constructor(private val live: LiveDownloads) {
 /** Waits for a part to grow - ended by the player cancelling the load, as it interrupts its loading thread. */
 private fun waitForGrowth() {
     try {
-        Thread.sleep(GrowthWaitMs)
+        Thread.sleep(GROWTH_WAIT_MS)
     } catch (e: InterruptedException) {
         Thread.currentThread().interrupt()
         throw InterruptedIOException("Stopped waiting for the download").apply { initCause(e) }

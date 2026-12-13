@@ -1,4 +1,4 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.prompts
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

@@ -7,7 +7,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -119,7 +118,6 @@ fun BoxScope.OverscrollTrigger(
  * in - and taken back out the way it came as the pull falls short again or is let go. So a list stretched
  * by chance shows nothing: what is there is found only by pulling far enough for it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArmedTriggerReveal(trigger: OverscrollTriggerState, content: @Composable () -> Unit) {
     val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()

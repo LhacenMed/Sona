@@ -52,11 +52,11 @@ internal val LyricsQuery.searchTerm: String
     get() = listOf(title, artist).filter { it.isNotBlank() }.joinToString(" ")
 
 /** Below this likeness - syncedlyrics' 65 - a song a source found is taken for another song. */
-private const val MinLikeness = 0.65
+private const val MIN_LIKENESS = 0.65
 
 /**
  * The songs among [candidates] that answer this query, best first - syncedlyrics' `get_best_match`, keeping
- * every one that passes rather than the first: at least [MinLikeness] alike by name, by the tag lookup's own
+ * every one that passes rather than the first: at least [MIN_LIKENESS] alike by name, by the tag lookup's own
  * measure, and among them the likest names, then the length nearest the track's.
  */
 internal fun <T> LyricsQuery.bestMatches(
@@ -69,7 +69,7 @@ internal fun <T> LyricsQuery.bestMatches(
     val trackMs = durationSeconds.takeIf { it > 0 }?.times(1000L)
     return candidates
         .map { it to TrackMatcher.score(query, title(it), artist(it)) }
-        .filter { (_, likeness) -> likeness >= MinLikeness }
+        .filter { (_, likeness) -> likeness >= MIN_LIKENESS }
         .sortedWith(
             compareByDescending<Pair<T, Double>> { (_, likeness) -> likeness }
                 .thenBy { (candidate, _) -> durationMs(candidate)?.let { ms -> trackMs?.let { abs(ms - it) } } ?: Long.MAX_VALUE },

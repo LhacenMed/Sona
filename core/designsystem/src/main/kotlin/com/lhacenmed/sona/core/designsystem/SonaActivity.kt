@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.lifecycleScope
+import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
+import com.lhacenmed.sona.core.designsystem.component.tip.TipGuide
+import com.lhacenmed.sona.core.designsystem.component.tip.tipTouches
 import com.lhacenmed.sona.core.designsystem.effect.ApplyRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.ProvideSonaHaptics
 import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
@@ -29,9 +32,7 @@ import com.lhacenmed.sona.core.designsystem.effect.isHighRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.rememberSupportedHighestFps
 import com.lhacenmed.sona.core.designsystem.gesture.holdClaimedFingers
 import com.lhacenmed.sona.core.designsystem.motion.ProvideRubberBandOverscroll
-import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
-import com.lhacenmed.sona.core.designsystem.component.tip.TipGuide
-import com.lhacenmed.sona.core.designsystem.component.tip.tipTouches
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -42,7 +43,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * something is genuinely slow (a first run with no cache, a device under memory pressure), showing the
  * app with its loading placeholders beats holding a frozen launch screen indefinitely.
  */
-const val MaxFirstFrameHoldMillis = 1_200L
+const val MAX_FIRST_FRAME_HOLD_MILLIS = 1_200L
 
 /**
  * The activity every Sona screen is hosted in.
@@ -138,7 +139,7 @@ abstract class SonaActivity : AppCompatActivity() {
             }
         })
         lifecycleScope.launch {
-            withTimeoutOrNull(MaxFirstFrameHoldMillis) { awaitReady() }
+            withTimeoutOrNull(MAX_FIRST_FRAME_HOLD_MILLIS.milliseconds) { awaitReady() }
             isHeld = false
             // A held frame never draws, so nothing else asks for the next one.
             content.invalidate()
@@ -153,7 +154,9 @@ abstract class SonaActivity : AppCompatActivity() {
         return hasStartedActivity
     }
 
-    @Suppress("OVERRIDE_DEPRECATION")
+    // Every start - startActivity and an activity-result launcher's alike - passes through this one, deprecated or
+    // not: no other method sees them all.
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         hasStartedActivity = true
         super.startActivityForResult(intent, requestCode, options)

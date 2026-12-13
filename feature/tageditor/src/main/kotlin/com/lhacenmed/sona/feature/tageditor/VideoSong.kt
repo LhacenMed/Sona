@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.feature.tageditor.lookup.CatalogueMatch
 import com.lhacenmed.sona.feature.tageditor.lookup.TrackMatcher
 import com.lhacenmed.sona.feature.tageditor.lookup.TrackQueries
@@ -90,7 +91,7 @@ class VideoSong internal constructor(
         val picked = song ?: return@derivedStateOf emptyList()
         val query = TrackQuery(picked.artist, picked.title, TrackMatcher.versionOf(picked.title))
         val others = (matchLookup as? MatchLookup.Found)?.matches.orEmpty()
-            .filter { it.catalogue != picked.catalogue && it.coverUrl.isNotBlank() && TrackMatcher.score(query, it) >= TrackMatcher.Confident }
+            .filter { it.catalogue != picked.catalogue && it.coverUrl.isNotBlank() && TrackMatcher.score(query, it) >= TrackMatcher.CONFIDENT }
             .distinctBy { it.catalogue }
         listOfNotNull(picked.takeIf { it.coverUrl.isNotBlank() }) + others
     }
@@ -103,7 +104,7 @@ class VideoSong internal constructor(
         findJob = scope.launch {
             findMatches(readings)
             val best = matches.firstOrNull()
-            if (best != null && readings.any { TrackMatcher.score(it, best) >= TrackMatcher.Confident }) {
+            if (best != null && readings.any { TrackMatcher.score(it, best) >= TrackMatcher.CONFIDENT }) {
                 take(best)
             } else {
                 isFinding = false
@@ -149,9 +150,9 @@ class VideoSong internal constructor(
     /** A picture from the gallery as the cover - kept by the app, as the download may start after the gallery's leave to read it ends. */
     fun pickPicture(context: Context, uri: Uri) {
         scope.launch {
-            val kept = runCatching {
+            val kept = runSuspendCatching {
                 withContext(Dispatchers.IO) {
-                    val file = File(File(context.cacheDir, PicturesFolder).apply { mkdirs() }, "${System.nanoTime()}.jpg")
+                    val file = File(File(context.cacheDir, PICTURES_FOLDER).apply { mkdirs() }, "${System.nanoTime()}.jpg")
                     file.writeBytes(scaledCoverOf(context, uri))
                     Uri.fromFile(file).toString()
                 }
@@ -205,6 +206,6 @@ class VideoSong internal constructor(
 
     internal companion object {
         /** Where the pictures picked from the gallery are kept until their downloads are tagged - see [SongTagging.tag]. */
-        const val PicturesFolder = "song-covers"
+        const val PICTURES_FOLDER = "song-covers"
     }
 }

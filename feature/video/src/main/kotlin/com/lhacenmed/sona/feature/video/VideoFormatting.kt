@@ -13,19 +13,19 @@ import java.util.Locale
 
 /** How far a scrub has gone, always with its sign: "+16:28". */
 internal fun formatSeekDelta(deltaMs: Long): String =
-    (if (deltaMs < 0L) Minus else "+") + formatPlaybackTime(kotlin.math.abs(deltaMs))
+    (if (deltaMs < 0L) MINUS else "+") + formatPlaybackTime(kotlin.math.abs(deltaMs))
 
 /** How far double taps have sought: "\u221210 s". */
 internal fun formatSeekSeconds(deltaMs: Long): String =
-    "${if (deltaMs < 0L) Minus else "+"}${kotlin.math.abs(deltaMs) / 1_000L} s"
+    "${if (deltaMs < 0L) MINUS else "+"}${kotlin.math.abs(deltaMs) / 1_000L} s"
 
 /** How far sound or subtitles are moved: "0.0 s", or with its sign, "+0.5 s". */
 internal fun formatDelay(offsetMs: Long, decimals: Int): String {
-    val sign = if (offsetMs == 0L) "" else if (offsetMs < 0L) Minus else "+"
+    val sign = if (offsetMs == 0L) "" else if (offsetMs < 0L) MINUS else "+"
     return sign + String.format(Locale.US, "%.${decimals}f s", kotlin.math.abs(offsetMs) / 1_000.0)
 }
 
-private const val Minus = "\u2212"
+private const val MINUS = "\u2212"
 
 /** "1.5x" - a speed with no trailing zeros. */
 @Composable

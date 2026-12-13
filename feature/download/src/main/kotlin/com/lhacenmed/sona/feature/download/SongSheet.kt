@@ -11,7 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -59,7 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
@@ -90,7 +89,7 @@ import com.lhacenmed.sona.core.designsystem.component.rememberSyncedTextFieldSta
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** A recording within this much of the video's length is the same recording - the lyrics' own margin. */
-private const val SameLengthMarginSeconds = 2L
+private const val SAME_LENGTH_MARGIN_SECONDS = 2L
 
 private val CoverTileSize = 80.dp
 
@@ -195,7 +194,7 @@ private fun DoneButton(onClick: () -> Unit) {
 
 /** The song as it will be saved: the match, how its length compares, the cover, the lyrics and the tags at a glance. */
 @Composable
-private fun ColumnScope.SongPageContent(song: VideoSong, onOpen: (SongPage) -> Unit) {
+private fun SongPageContent(song: VideoSong, onOpen: (SongPage) -> Unit) {
     val match = song.song
     SonaRowGroup(listOf { shapes -> MatchRow(song, match, shapes, onChange = { onOpen(SongPage.CHANGE) }) })
     if (match != null) LengthNote(match, song.durationMs)
@@ -214,13 +213,13 @@ private fun ColumnScope.SongPageContent(song: VideoSong, onOpen: (SongPage) -> U
             tags[TagField.TRACK_TOTAL].takeIf { it.isNotBlank() }?.let { stringResource(R.string.download_song_track_of, number, it) } ?: number
         },
         tags[TagField.DISC_NUMBER].takeIf { it.isNotBlank() }?.let { stringResource(R.string.download_song_disc, it) },
-    ).joinToString(InfoSeparator)
+    ).joinToString(INFO_SEPARATOR)
     val openTags = { onOpen(SongPage.TAGS) }
     SonaRowGroup(
         listOf(
             tagRow(stringResource(R.string.download_song_album), tags[TagField.ALBUM].ifBlank { notSet }, openTags),
             tagRow(stringResource(R.string.download_song_track), track.ifBlank { notSet }, openTags),
-            tagRow(stringResource(R.string.download_song_year), listOf(tags[TagField.YEAR], tags[TagField.GENRE]).filter { it.isNotBlank() }.joinToString(InfoSeparator).ifBlank { notSet }, openTags),
+            tagRow(stringResource(R.string.download_song_year), listOf(tags[TagField.YEAR], tags[TagField.GENRE]).filter { it.isNotBlank() }.joinToString(INFO_SEPARATOR).ifBlank { notSet }, openTags),
             { shapes ->
                 SonaValueRow(
                     label = stringResource(R.string.download_song_all_tags),
@@ -257,7 +256,7 @@ private fun MatchRow(song: VideoSong, match: CatalogueMatch?, shapes: ListItemSh
                     overflow = TextOverflow.Ellipsis,
                 )
                 match?.let { found ->
-                    Text(listOf(found.details, found.catalogue).filter { it.isNotBlank() }.joinToString(InfoSeparator), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOf(found.details, found.catalogue).filter { it.isNotBlank() }.joinToString(INFO_SEPARATOR), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         },
@@ -277,7 +276,7 @@ private fun LengthNote(match: CatalogueMatch, videoDurationMs: Long) {
     val seconds = match.durationSeconds ?: return
     if (videoDurationMs <= 0) return
     val video = formatPlaybackTime(videoDurationMs)
-    val isSame = abs(seconds * 1000 - videoDurationMs) <= SameLengthMarginSeconds * 1000
+    val isSame = abs(seconds * 1000 - videoDurationMs) <= SAME_LENGTH_MARGIN_SECONDS * 1000
     NoteLine(
         icon = if (isSame) SonaIcons.Verified else SonaIcons.Timer,
         text = if (isSame) stringResource(R.string.download_song_same_length, video) else stringResource(R.string.download_song_other_length, formatPlaybackTime(seconds * 1000), video),
@@ -490,7 +489,7 @@ private fun tagRow(name: String, value: String, onClick: () -> Unit): SonaGroupR
  * result's length beside the video's so the right recording is told at a glance; a tap takes it - tags, cover and lyrics.
  */
 @Composable
-private fun ColumnScope.ChangePageContent(song: VideoSong, onPick: () -> Unit, onSaveAsFile: () -> Unit) {
+private fun ChangePageContent(song: VideoSong, onPick: () -> Unit, onSaveAsFile: () -> Unit) {
     val text = rememberTextFieldState(song.queryTitle.takeIf { song.matchLookup is MatchLookup.Found && it.isNotBlank() }?.let { listOf(song.queryArtist, it).filter(String::isNotBlank).joinToString(" ") } ?: song.searchText)
     OutlinedTextField(
         state = text,
@@ -575,7 +574,7 @@ private fun resultRow(song: VideoSong, match: CatalogueMatch, onPick: (Catalogue
                 Text(match.catalogue, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        supportingContent = { Text(listOf(match.artist, match.details).filter { it.isNotBlank() }.joinToString(InfoSeparator), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(listOf(match.artist, match.details).filter { it.isNotBlank() }.joinToString(INFO_SEPARATOR), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     ) {
         Text(match.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -586,7 +585,7 @@ private fun resultRow(song: VideoSong, match: CatalogueMatch, onPick: (Catalogue
  * it was timed to a recording of the video's length - those that fit first - and its opening lines. Or none at all.
  */
 @Composable
-private fun ColumnScope.LyricsPageContent(song: VideoSong, onPick: () -> Unit) {
+private fun LyricsPageContent(song: VideoSong, onPick: () -> Unit) {
     val counts = song.lyricsResults.groupingBy { it.source }.eachCount()
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SourceChip(stringResource(R.string.download_song_counted, stringResource(R.string.download_song_all), song.lyricsResults.size), selected = song.lyricsFilter == null) {

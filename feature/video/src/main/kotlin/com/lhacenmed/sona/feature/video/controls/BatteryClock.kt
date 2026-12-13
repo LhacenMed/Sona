@@ -26,7 +26,7 @@ internal fun BatteryClock(modifier: Modifier = Modifier) {
         while (true) {
             value = System.currentTimeMillis()
             // On the turn of each minute, the only moment the time shown changes.
-            delay(MinuteMs - value % MinuteMs)
+            delay(MINUTE_MS - value % MINUTE_MS)
         }
     }
     val batteryPercent by produceState<Int?>(null) {
@@ -53,7 +53,7 @@ internal fun BatteryClock(modifier: Modifier = Modifier) {
     )
 }
 
-private const val MinuteMs = 60_000L
+private const val MINUTE_MS = 60_000L
 
 private fun Intent.batteryPercent(): Int? {
     val level = getIntExtra(BatteryManager.EXTRA_LEVEL, -1)

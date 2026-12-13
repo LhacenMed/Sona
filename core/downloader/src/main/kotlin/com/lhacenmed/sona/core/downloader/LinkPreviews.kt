@@ -7,6 +7,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,13 +24,13 @@ import org.json.JSONObject
 data class LinkPreview(val title: String?, val uploader: String?, val thumbnailUrl: String?)
 
 /** How long a preview is waited for: past it, the full read is what shows the link. */
-private const val PreviewBudgetMs = 4_000L
+private const val PREVIEW_BUDGET_MS = 4_000L
 
 /** The most an oEmbed answer is let be: its JSON is a few hundred bytes. */
-private const val MaxPreviewBytes = 32L * 1024
+private const val MAX_PREVIEW_BYTES = 32L * 1024
 
 /** How many links' previews are kept on the device, the most recently shown first. */
-private const val KeptPreviews = 300
+private const val KEPT_PREVIEWS = 300
 
 private val VideoId = Regex("[A-Za-z0-9_-]{11}")
 
@@ -70,14 +71,14 @@ class LinkPreviews @Inject constructor(
 ) {
     private val client = OkHttpClient.Builder()
         .followRedirects(false)
-        .callTimeout(PreviewBudgetMs, TimeUnit.MILLISECONDS)
+        .callTimeout(PREVIEW_BUDGET_MS, TimeUnit.MILLISECONDS)
         .build()
 
     private val file = File(context.noBackupFilesDir, "link-previews.json")
 
     /** The previews kept, by link, the least recently shown first - read from [file] once, as first asked for. */
     private val kept by lazy {
-        LinkedHashMap<String, LinkPreview>(KeptPreviews, 0.75f, true).apply {
+        LinkedHashMap<String, LinkPreview>(KEPT_PREVIEWS, 0.75f, true).apply {
             runCatching { JSONArray(file.readText()) }.getOrNull()?.let { entries ->
                 for (index in 0 until entries.length()) {
                     val entry = entries.optJSONObject(index) ?: continue
@@ -99,13 +100,13 @@ class LinkPreviews @Inject constructor(
     suspend fun read(url: String): LinkPreview? {
         val link = url.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null
         val endpoint = OEmbedSites.firstOrNull { link.host in it.hosts }?.endpointFor?.invoke(link) ?: return null
-        val preview = withTimeoutOrNull(PreviewBudgetMs) {
+        val preview = withTimeoutOrNull(PREVIEW_BUDGET_MS.milliseconds) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     client.newCall(Request.Builder().url(endpoint).build()).execute().use { response ->
                         val source = response.body?.takeIf { response.isSuccessful }?.source() ?: return@use null
-                        source.request(MaxPreviewBytes + 1)
-                        if (source.buffer.size > MaxPreviewBytes) return@use null
+                        source.request(MAX_PREVIEW_BYTES + 1)
+                        if (source.buffer.size > MAX_PREVIEW_BYTES) return@use null
                         val json = JSONObject(source.buffer.readUtf8())
                         LinkPreview(
                             title = json.stringOrNull("title")?.take(300),
@@ -129,7 +130,7 @@ class LinkPreviews @Inject constructor(
         synchronized(this) {
             kept.remove(key)
             kept[key] = preview
-            while (kept.size > KeptPreviews) kept.remove(kept.keys.first())
+            while (kept.size > KEPT_PREVIEWS) kept.remove(kept.keys.first())
         }
         scope.launch(Dispatchers.IO) { save() }
     }

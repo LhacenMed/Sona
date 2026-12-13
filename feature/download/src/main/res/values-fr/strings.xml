@@ -367,6 +367,7 @@
     <string name="downloads_settings_ytdlp_settings">Paramètres de mise à jour</string>
     <string name="downloads_settings_ytdlp_up_to_date">Vous utilisez la dernière version de yt-dlp (%1$s)</string>
     <string name="downloads_settings_ytdlp_update_failed">Impossible d’installer la dernière version de yt-dlp. Vérifiez que vous êtes connecté à Internet.</string>
+    <string name="downloads_settings_ytdlp_update_busy">Des téléchargements sont en cours. Mettez à jour yt-dlp une fois terminés.</string>
     <string name="downloads_settings_update_title">Mise à jour</string>
     <string name="downloads_settings_update_channel">Canal de mise à jour</string>
     <string name="downloads_settings_channel_stable">Stable</string>

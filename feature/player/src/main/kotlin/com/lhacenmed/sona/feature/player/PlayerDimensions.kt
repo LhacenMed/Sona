@@ -45,7 +45,7 @@ internal val PlayerBarEdgeGap = (QueuePeekHeight - PlayerBarButtonSize) / 2
 internal val PlayerPlayButtonSize = PlayerControls.PlayButtonSize
 
 /** How quiet the player's secondary text is - the artist, the header's second line, the time left. */
-internal const val PlayerSecondaryAlpha = PlayerControls.SecondaryAlpha
+internal const val PLAYER_SECONDARY_ALPHA = PlayerControls.SECONDARY_ALPHA
 
 /** The artwork's corners, and the least it keeps from what is above and below it. */
 internal val PlayerArtworkCornerRadius = 20.dp
@@ -76,7 +76,7 @@ internal val PlayerGapAboveSeekBar = PlayerSectionGap - PlayerSeekThumbInset
 /** The pill of lyrics in the player, where they open there: its height, corners and tint. */
 internal val PlayerPillHeight = 48.dp
 internal val PlayerPillCornerRadius = 16.dp
-internal const val PlayerPillTintAlpha = 0.1f
+internal const val PLAYER_PILL_TINT_ALPHA = 0.1f
 
 internal val BottomSheetAnimationSpec = spring<Dp>(
     dampingRatio = Spring.DampingRatioNoBouncy,

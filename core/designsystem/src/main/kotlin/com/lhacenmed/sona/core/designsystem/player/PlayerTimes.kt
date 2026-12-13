@@ -30,7 +30,7 @@ import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import java.util.Locale
 import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 
-private const val Minus = "−"
+private const val MINUS = "−"
 
 /** "m:ss", or "h:mm:ss" from the hour on - how every player says a time. */
 fun formatPlaybackTime(timeMs: Long): String {
@@ -90,12 +90,12 @@ fun PlayerEndTime(
     val text = when {
         durationMs <= 0L -> ""
         showsTotalDuration -> formatPlaybackTime(durationMs)
-        else -> Minus + formatPlaybackTime(durationMs - positionMs)
+        else -> MINUS + formatPlaybackTime(durationMs - positionMs)
     }
     Text(
         text = text,
         style = playerTimeStyle(),
-        color = color.copy(alpha = PlayerControls.SecondaryAlpha),
+        color = color.copy(alpha = PlayerControls.SECONDARY_ALPHA),
         textAlign = TextAlign.End,
         maxLines = 1,
         modifier = modifier
@@ -121,7 +121,7 @@ fun PlayerEndTime(
 fun playbackTimeWidth(durationMs: Long, isEndTime: Boolean): Dp {
     val measurer = rememberTextMeasurer()
     val style = playerTimeStyle()
-    val widest = (if (isEndTime) Minus else "") + formatPlaybackTime(durationMs)
+    val widest = (if (isEndTime) MINUS else "") + formatPlaybackTime(durationMs)
     val widthPx = remember(measurer, widest, style) { measurer.measure(widest, style, maxLines = 1).size.width }
     return with(LocalDensity.current) { widthPx.toDp() }
 }

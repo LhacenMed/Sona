@@ -53,7 +53,7 @@ internal class RuntimeFiles(
     val ytDlp: File,
     val pythonHome: File,
     val libraryDirs: List<File>,
-    /** The OpenSSL configuration every connection yt-dlp makes opens with - see [TlsConfig]. */
+    /** The OpenSSL configuration every connection yt-dlp makes opens with - see [TLS_CONFIG]. */
     val tlsConfig: File,
 )
 
@@ -64,7 +64,7 @@ internal class RuntimeFiles(
  * few clients make yet, which sites that tell bots apart by their handshake, answer with 403 Forbidden.
  * Offering the groups OpenSSL offered until 3.4 makes yt-dlp's handshake the long-familiar one again, for every site.
  */
-private const val TlsConfig = """openssl_conf = openssl_init
+private const val TLS_CONFIG = """openssl_conf = openssl_init
 
 [openssl_init]
 ssl_conf = ssl_sect
@@ -77,14 +77,14 @@ Groups = X25519:P-256:X448:P-521:P-384:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:f
 """
 
 /** About how much a part of the downloader's files a download reports itself after. */
-private const val ReportEveryBytes = 512 * 1024L
+private const val REPORT_EVERY_BYTES = 512 * 1024L
 
 /**
  * yt-dlp as its own project publishes it nightly, the newest - the default channel, as Seal's is: a site's reader fixed within a
  * day of the site changing, rather than at the next release, weeks later. Kept up to date in place from then on, on whichever
  * channel is chosen - see [YtDlp.update].
  */
-private const val YtDlpUrl = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp"
+private const val YT_DLP_URL = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp"
 
 /**
  * The libraries Python and FFmpeg run with - each in youtubedl-android's archive on Maven Central, one zip per processor
@@ -95,13 +95,12 @@ private enum class RuntimeLibrary(val artifact: String, val zipName: String) {
     FFMPEG("ffmpeg", "libffmpeg.zip.so"),
     ;
 
-    val url: String get() = "https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/$artifact/$RuntimeVersion/$artifact-$RuntimeVersion.aar"
+    val url: String get() = "https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/$artifact/${BuildConfig.RUNTIME_VERSION}/$artifact-${BuildConfig.RUNTIME_VERSION}.aar"
 
     /** Where it is unpacked: the folder its `usr` stands in. */
     fun dir(versionDir: File) = File(versionDir, name.lowercase())
 }
 
-private const val RuntimeVersion = BuildConfig.RUNTIME_VERSION
 
 /**
  * What downloading takes beyond the app: yt-dlp, and the libraries Python and FFmpeg run with - some 50 MB, downloaded
@@ -123,7 +122,7 @@ class DownloaderRuntime @Inject constructor(
     // programs load only 32-bit libraries - "libandroid-support.so is 64-bit instead of 32-bit" otherwise.
     private val abi = (if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS)
         .firstOrNull() ?: Build.SUPPORTED_ABIS.first()
-    private val versionDir = File(home, "$RuntimeVersion-$abi")
+    private val versionDir = File(home, "${BuildConfig.RUNTIME_VERSION}-$abi")
     private val installedMark = File(versionDir, ".installed")
 
     /** yt-dlp, kept apart from the libraries: it outlives a move to another version of them, kept up to date in place. */
@@ -163,11 +162,11 @@ class DownloaderRuntime @Inject constructor(
             ytDlp = ytDlpFile,
             pythonHome = File(python, "usr"),
             libraryDirs = listOf(File(python, "usr/lib"), File(RuntimeLibrary.FFMPEG.dir(versionDir), "usr/lib"), programs),
-            tlsConfig = tlsConfigFile.apply { if (!exists() || readText() != TlsConfig) writeText(TlsConfig) },
+            tlsConfig = tlsConfigFile.apply { if (!exists() || readText() != TLS_CONFIG) writeText(TLS_CONFIG) },
         )
     }
 
-    /** Where [TlsConfig] is written for yt-dlp's Python to read. */
+    /** Where [TLS_CONFIG] is written for yt-dlp's Python to read. */
     private val tlsConfigFile = File(home, "openssl.cnf")
 
     /** Downloads the downloader, unless it is here already or on its way. */
@@ -249,8 +248,7 @@ class DownloaderRuntime @Inject constructor(
                 ?: throw IOException("No ${library.zipName} for $abi")
             Triple(library, archive, zip)
         }
-        val ytDlp = client.newCall(Request.Builder().url(YtDlpUrl).build()).execute()
-        try {
+        client.newCall(Request.Builder().url(YT_DLP_URL).build()).execute().use { ytDlp ->
             if (!ytDlp.isSuccessful) throw IOException("HTTP ${ytDlp.code} for yt-dlp")
             val ytDlpBody = checkNotNull(ytDlp.body)
             val progress = Progress(libraries.sumOf { (_, _, zip) -> zip.compressedSize } + ytDlpBody.contentLength().coerceAtLeast(0))
@@ -270,8 +268,6 @@ class DownloaderRuntime @Inject constructor(
             val partial = File(home, "yt-dlp.part")
             ytDlpBody.byteStream().counted(progress).use { input -> partial.outputStream().use { input.copyChecking(it, null) } }
             if (!partial.renameTo(ytDlpFile)) throw IOException("yt-dlp could not be kept")
-        } finally {
-            ytDlp.close()
         }
     }
 
@@ -282,7 +278,7 @@ class DownloaderRuntime @Inject constructor(
 
         fun add(bytes: Int) {
             received += bytes
-            if (received - reported < ReportEveryBytes) return
+            if (received - reported < REPORT_EVERY_BYTES) return
             reported = received
             _state.value = RuntimeState.Downloading(received, totalBytes)
         }

@@ -23,10 +23,10 @@ data class Commit(
  * the device between asks - see [CachedGitHubResource].
  */
 object Commits {
-    private const val Count = 30
+    private const val COUNT = 30
 
     private val resource =
-        CachedGitHubResource("commits", "/commits?sha=${GitHub.DEVELOPMENT_BRANCH}&per_page=$Count", ::parse)
+        CachedGitHubResource("commits", "/commits?sha=${GitHub.DEVELOPMENT_BRANCH}&per_page=$COUNT", ::parse)
 
     /** The kept commits, or null when none have been kept. */
     fun cached(context: Context): List<Commit>? = resource.cached(context)

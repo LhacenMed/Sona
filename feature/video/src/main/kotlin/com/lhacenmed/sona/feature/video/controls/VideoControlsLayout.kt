@@ -74,7 +74,7 @@ internal fun VideoControlsLayout(
             }
 
             // Under a scrub the picture dims, for the frame a scrub reaches to stand out over it.
-            val scrubbing by animateFloatAsState(if (isScrubbing) 1f else 0f, tween(VideoPlayerTokens.ScrubChromeFadeMs), label = "scrubbing")
+            val scrubbing by animateFloatAsState(if (isScrubbing) 1f else 0f, tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS), label = "scrubbing")
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = scrubbing }.background(VideoPlayerTokens.ScrubDim))
 
             // In the middle of the screen in landscape, as the picture is, whatever the system bars and cutout take of it - out
@@ -82,8 +82,8 @@ internal fun VideoControlsLayout(
             if (isLandscape) {
                 AnimatedVisibility(
                     visible = !isScrubbing,
-                    enter = fadeIn(tween(VideoPlayerTokens.ScrubChromeFadeMs)),
-                    exit = fadeOut(tween(VideoPlayerTokens.ScrubChromeFadeMs)),
+                    enter = fadeIn(tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS)),
+                    exit = fadeOut(tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS)),
                     modifier = Modifier.align(Alignment.Center),
                 ) {
                     slots.transport(Modifier)
@@ -95,7 +95,7 @@ internal fun VideoControlsLayout(
                     Modifier
                         .align(Alignment.TopCenter)
                         .padding(start = barMargin, end = barMargin, top = if (isLandscape) VideoPlayerTokens.ControlsMargin else 0.dp)
-                        .graphicsLayer { alpha = 1f - (1f - VideoPlayerTokens.ScrubbingTopBarAlpha) * scrubbing },
+                        .graphicsLayer { alpha = 1f - (1f - VideoPlayerTokens.SCRUBBING_TOP_BAR_ALPHA) * scrubbing },
                 ) {
                     slots.topBar()
                 }

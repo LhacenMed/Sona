@@ -9,6 +9,7 @@ import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.UnknownNames
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** A listen under way is written down again and again; what it says can wait this long. */
-private const val LearnEveryMs = 60_000L
+private const val LEARN_EVERY_MS = 60_000L
 
 /**
  * The one place a shuffle's order is made: by the user's taste - see [Tastes] - or, with [ShuffleSettings.byTaste] off, at random.
@@ -50,7 +51,7 @@ class TasteShuffle @Inject constructor(
             // Forgotten, taste starts over from the reset - the listens themselves kept, for Listening stats.
             settings.tasteResetAt.flow.distinctUntilChanged().collectLatest { resetAt ->
                 // shortcut: two years of listens are read again each time, at most once a minute; keep sums per song if that gets slow
-                val since = maxOf(System.currentTimeMillis() - TasteWindowMs, resetAt)
+                val since = maxOf(System.currentTimeMillis() - TASTE_WINDOW_MS, resetAt)
                 combine(
                     playStatsDao.observeSongListens(since),
                     playStatsDao.observeUndatedPlays(),
@@ -59,7 +60,7 @@ class TasteShuffle @Inject constructor(
                 ).collect { (listens, undated, signals) ->
                     val undatedPlays = if (resetAt == 0L) undated.filterNot { it.isVideo }.associate { it.trackId to it.playCount } else emptyMap()
                     tastes = tastesOf(listens, undatedPlays, System.currentTimeMillis(), signals, repository.tracksById.value)
-                    delay(LearnEveryMs)
+                    delay(LEARN_EVERY_MS.milliseconds)
                 }
             }
         }

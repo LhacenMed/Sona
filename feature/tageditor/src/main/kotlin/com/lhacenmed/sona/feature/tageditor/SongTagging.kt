@@ -16,6 +16,7 @@ import com.lhacenmed.sona.feature.tageditor.tags.TagField
 import com.lhacenmed.sona.feature.tageditor.tags.TagFile
 import com.lhacenmed.sona.feature.tageditor.tags.TrackTags
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,7 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** How long a downloaded song's lyrics are waited for - every source asked at once, the best of those in by then kept. */
-private const val LyricsBudgetMs = 8_000L
+private const val LYRICS_BUDGET_MS = 8_000L
 
 /** What a channel adds to its name that no catalogue names the artist by. */
 private val ChannelNoise = Regex("""\s*(?:-\s*Topic|VEVO|Official)$""", RegexOption.IGNORE_CASE)
@@ -39,7 +40,7 @@ private val ChannelNoise = Regex("""\s*(?:-\s*Topic|VEVO|Official)$""", RegexOpt
 internal data class SongPlan(val tags: TrackTags, val cover: CoverChoice, val lyrics: String?) {
     val encoded: String
         get() = JSONObject()
-            .put("v", Version)
+            .put("v", VERSION)
             .put("tags", JSONObject(tags.filledFields.associate { it.name to tags[it] }))
             .apply {
                 when (cover) {
@@ -52,12 +53,12 @@ internal data class SongPlan(val tags: TrackTags, val cover: CoverChoice, val ly
             .toString()
 
     companion object {
-        private const val Version = 2
+        private const val VERSION = 2
 
         /** The plan [encoded] kept - null for one it did not write. */
         fun of(text: String): SongPlan? = runCatching {
             val json = JSONObject(text)
-            if (json.optInt("v") != Version) return null
+            if (json.optInt("v") != VERSION) return null
             val saved = json.getJSONObject("tags")
             SongPlan(
                 tags = TagField.entries.fold(TrackTags()) { tags, field -> tags.with(field, saved.optString(field.name)) },
@@ -144,17 +145,17 @@ object SongTagging {
     /** The song [title] by [artist] surely is, as a plan; null where none surely is. */
     private suspend fun planOf(title: String, artist: String?): SongPlan? {
         val readings = readingsOf(title, artist)
-        val best = TagLookup.search(readings)?.firstOrNull()?.takeIf { match -> readings.any { TrackMatcher.score(it, match) >= TrackMatcher.Confident } }
+        val best = TagLookup.search(readings)?.firstOrNull()?.takeIf { match -> readings.any { TrackMatcher.score(it, match) >= TrackMatcher.CONFIDENT } }
             ?: return null
         val complete = TagLookup.complete(best)
         return SongPlan(complete.tags, complete.coverUrl.takeIf { it.isNotBlank() }?.let { CoverChoice.Web(it) } ?: CoverChoice.Own, lyrics = null)
     }
 
-    /** The best lyrics for the song [tags] name, a recording [durationMs] long - of those in within [LyricsBudgetMs]. */
+    /** The best lyrics for the song [tags] name, a recording [durationMs] long - of those in within [LYRICS_BUDGET_MS]. */
     private suspend fun bestLyrics(tags: TrackTags, durationMs: Long): FoundLyrics? {
         val query = LyricsQuery(tags[TagField.TITLE], tags[TagField.ARTIST], tags[TagField.ALBUM].ifBlank { null }, (durationMs / 1000).toInt().takeIf { it > 0 } ?: -1)
         val found = mutableListOf<FoundLyrics>()
-        withTimeoutOrNull(LyricsBudgetMs) { OnlineLyrics.search(query).collect { found += it } }
+        withTimeoutOrNull(LYRICS_BUDGET_MS.milliseconds) { OnlineLyrics.search(query).collect { found += it } }
         return found.filter { it.isTrustedFor(durationMs) }.minWithOrNull(OnlineLyrics.order(durationMs))
     }
 

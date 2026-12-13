@@ -10,13 +10,13 @@ import androidx.compose.ui.geometry.Rect
 import kotlin.math.abs
 
 /** How close the player's position has to come to where a scrub let go for the seek bar to follow it again. */
-private const val SettleToleranceMs = 1_000L
+private const val SETTLE_TOLERANCE_MS = 1_000L
 
 /** How long the seek bar waits for the player to catch up before following it wherever it is. */
-private const val SettleTimeoutMs = 1_500L
+private const val SETTLE_TIMEOUT_MS = 1_500L
 
 /** How long the thumb is held, snapped, before it lets go and moves freely past where it was held - YouTube's. See [VideoScrubState.dragTo]. */
-private const val SnapHoldMs = 3_000L
+private const val SNAP_HOLD_MS = 3_000L
 
 /**
  * A scrub through the video - by the seek bar's thumb or by a swipe across the picture, one and the same to everything
@@ -106,7 +106,7 @@ internal class VideoScrubState(
      * Takes the scrub to [positionMs] under the thumb, the video at [playingMs] - YouTube's release to cancel. Having gone further
      * than [releaseRadiusMs] from where the video is, the thumb snaps to it whenever it comes within [snapRadiusMs] - or passes
      * right over it, within [releaseRadiusMs] - however fast it comes, and stays there. It lets go pulled out past
-     * [releaseRadiusMs], to snap again as it comes back; or once held there [SnapHoldMs]: the thumb is being aimed there, so it
+     * [releaseRadiusMs], to snap again as it comes back; or once held there [SNAP_HOLD_MS]: the thumb is being aimed there, so it
      * moves freely past it - until it has gone further than [releaseRadiusMs] from it, when it snaps again as it comes back,
      * held as afresh. Each of [bookmarksMs] holds the thumb just the same - where the video is first, should both be in reach.
      */
@@ -127,7 +127,7 @@ internal class VideoScrubState(
         val heldAtMs = if (isSnapped) playingMs else snappedBookmarkMs
         if (heldAtMs != null) {
             // Let go either way, it is armed again only once it has left: see canSnap and armedBookmarks below.
-            if (nowMs - snappedAtMs >= SnapHoldMs || abs(positionMs - heldAtMs) > releaseRadiusMs) {
+            if (nowMs - snappedAtMs >= SNAP_HOLD_MS || abs(positionMs - heldAtMs) > releaseRadiusMs) {
                 isSnapped = false
                 snappedBookmarkMs = null
             }
@@ -162,7 +162,7 @@ internal class VideoScrubState(
         snappedBookmarkMs = null
         if (isReleasedToCancel || targetMs == originMs) return
         settlingMs = targetMs
-        settlingUntilMs = now() + SettleTimeoutMs
+        settlingUntilMs = now() + SETTLE_TIMEOUT_MS
         if (bookmark != null) onSeekExactly(bookmark) else onSeek(targetMs)
     }
 
@@ -182,7 +182,7 @@ internal class VideoScrubState(
     fun shownPositionMs(playerMs: Long): Long {
         if (isActive) return if (isSnapped) playerMs else targetMs
         val settling = settlingMs ?: return playerMs
-        if (abs(playerMs - settling) <= SettleToleranceMs || now() >= settlingUntilMs) {
+        if (abs(playerMs - settling) <= SETTLE_TOLERANCE_MS || now() >= settlingUntilMs) {
             settlingMs = null
             return playerMs
         }

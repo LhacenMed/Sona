@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.downloader
 
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import java.io.File
 import java.net.URI
 import java.util.Locale
@@ -13,19 +14,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** How a caption translated by Sona is picked: "fr@en", French translated from the captions "en" names. */
-private const val TranslatedFrom = '@'
+private const val TRANSLATED_FROM = '@'
 
 /** A line of captions: from [startMs] to [endMs], saying [text]. */
 data class CaptionLine(val startMs: Long, val endMs: Long, val text: String)
 
 /** The code that picks [language] translated from the captions [from] names - see [CaptionTranslation]. */
-fun translatedCaptionCode(language: String, from: String): String = "$language$TranslatedFrom$from"
+fun translatedCaptionCode(language: String, from: String): String = "$language$TRANSLATED_FROM$from"
 
 /** The language a picked caption [code] is in - its own, or the one it is translated into. */
-fun captionLanguageOf(code: String): String = code.substringBefore(TranslatedFrom)
+fun captionLanguageOf(code: String): String = code.substringBefore(TRANSLATED_FROM)
 
 /** The captions a picked caption [code] is translated from - null for one not translated. */
-internal fun translationSourceOf(code: String): String? = code.substringAfter(TranslatedFrom, "").ifEmpty { null }
+internal fun translationSourceOf(code: String): String? = code.substringAfter(TRANSLATED_FROM, "").ifEmpty { null }
 
 /**
  * Captions translated by Sona into another language, from the video's own - YouTube refuses its own translations to every
@@ -44,7 +45,7 @@ internal object CaptionTranslation {
         picked.mapNotNull { code ->
             val from = translationSourceOf(code) ?: return@mapNotNull code
             val language = captionLanguageOf(code)
-            val lines = read?.let { runCatching { translate(it, from, language) }.getOrNull() } ?: return@mapNotNull null
+            val lines = read?.let { runSuspendCatching { translate(it, from, language) }.getOrNull() } ?: return@mapNotNull null
             read.listMadeCaptions(language, lines, folder)
         }
     }

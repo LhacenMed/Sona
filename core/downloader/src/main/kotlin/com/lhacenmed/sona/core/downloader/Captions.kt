@@ -7,7 +7,7 @@ import com.lhacenmed.sona.core.model.DownloaderPreferences
 import org.json.JSONObject
 
 /** How yt-dlp names YouTube's captions made from the speech, in the language spoken - listed again without it, the same file. */
-private const val SpokenSuffix = "-orig"
+private const val SPOKEN_SUFFIX = "-orig"
 
 /** A language's code: two or three letters, perhaps with more after a hyphen - "en", "pt-BR", "zh-Hans", "fr-en". */
 private val LanguageCode = Regex("[a-z]{2,3}(-[a-z0-9]{2,8})*", RegexOption.IGNORE_CASE)
@@ -26,7 +26,7 @@ private val CurrentCodes = mapOf("iw" to "he", "in" to "id", "ji" to "yi")
  * from its speech, in the language spoken - or, without those, people's in the languages wanted.
  */
 internal fun captionLanguagesOf(read: JSONObject?, preferences: DownloaderPreferences): String? {
-    if (read == null) return if (preferences.writesAutoSubtitles) ".*$SpokenSuffix" else exactCaptionLanguages(preferences.wantedCaptionLanguages)
+    if (read == null) return if (preferences.writesAutoSubtitles) ".*$SPOKEN_SUFFIX" else exactCaptionLanguages(preferences.wantedCaptionLanguages)
     return exactCaptionLanguages(captionsToEmbed(read.keysOf("subtitles"), read.keysOf("automatic_captions"), preferences))
 }
 
@@ -79,7 +79,7 @@ val MediaInfo.captionGroups: CaptionGroups
  * are translations - and any other site's are the speech's, each a language of its own.
  */
 private fun spokenCaptionsOf(automatic: List<String>): List<String> {
-    val marked = automatic.filter { it.endsWith(SpokenSuffix, ignoreCase = true) }.map { it.dropLast(SpokenSuffix.length) }
+    val marked = automatic.filter { it.endsWith(SPOKEN_SUFFIX, ignoreCase = true) }.map { it.dropLast(SPOKEN_SUFFIX.length) }
     return marked.ifEmpty { automatic.filter { LanguageCode.matches(it) } }
 }
 

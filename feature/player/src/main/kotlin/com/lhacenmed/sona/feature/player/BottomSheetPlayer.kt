@@ -1,6 +1,46 @@
 package com.lhacenmed.sona.feature.player
 
-import dev.chrisbanes.haze.HazeState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.only
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.lhacenmed.sona.core.datastore.PlayerAppearance
+import com.lhacenmed.sona.core.designsystem.component.LaunchMiniPlayerRise
+import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
+import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
+import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
+import com.lhacenmed.sona.core.designsystem.component.launchEntrance
+import com.lhacenmed.sona.core.designsystem.effect.rememberDeviceMusicVolumeController
+import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.feature.playback.SleepTimerState
+import com.lhacenmed.sona.feature.player.background.PlayerBackground
+import com.lhacenmed.sona.feature.player.background.playerColors
 import com.lhacenmed.sona.feature.player.controls.rememberPlayerTitleActions
 import com.lhacenmed.sona.feature.player.lyrics.LocalLyricsWebSearch
 import com.lhacenmed.sona.feature.player.lyrics.Lyrics
@@ -16,60 +56,21 @@ import com.lhacenmed.sona.feature.player.miniplayer.MiniPlayer
 import com.lhacenmed.sona.feature.player.miniplayer.MiniPlayerSeekBarState
 import com.lhacenmed.sona.feature.player.queue.Queue
 import com.lhacenmed.sona.feature.player.queue.SleepTimerDialog
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.only
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lhacenmed.sona.core.designsystem.component.LaunchMiniPlayerRise
-import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
-import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
-import com.lhacenmed.sona.core.designsystem.component.launchEntrance
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import com.lhacenmed.sona.core.datastore.PlayerAppearance
-import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
-import com.lhacenmed.sona.core.designsystem.effect.rememberDeviceMusicVolumeController
-import com.lhacenmed.sona.core.model.PlaybackParent
-import com.lhacenmed.sona.core.model.Track
-import com.lhacenmed.sona.feature.playback.SleepTimerState
-import com.lhacenmed.sona.feature.player.background.PlayerBackground
-import com.lhacenmed.sona.feature.player.background.playerColors
 import com.lhacenmed.sona.feature.player.style.ExpandedPlayer
 import com.lhacenmed.sona.feature.player.style.lyricsPresentation
 import com.lhacenmed.sona.feature.player.style.sheetColor
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 
-private const val SeekbarSettleToleranceMs = 1_500L
-private const val PositionPollIntervalMs = 100L
-private const val KeyboardSeekStepMs = 5_000L
-private const val KeyboardVolumeStep = 0.05f
+private const val SEEKBAR_SETTLE_TOLERANCE_MS = 1_500L
+private const val POSITION_POLL_INTERVAL_MS = 100L
+private const val KEYBOARD_SEEK_STEP_MS = 5_000L
+private const val KEYBOARD_VOLUME_STEP = 0.05f
 
 /**
  * The full player: the mini player as the sheet's collapsed content, expanding into the chosen player
@@ -133,12 +134,12 @@ internal fun BottomSheetPlayer(
                             } else {
                                 targetPosition.coerceAtLeast(0L)
                             }
-                        if (abs(currentPlayerPosition - clampedTargetPosition) <= SeekbarSettleToleranceMs) {
+                        if (abs(currentPlayerPosition - clampedTargetPosition) <= SEEKBAR_SETTLE_TOLERANCE_MS) {
                             sliderPosition = null
                         }
                     }
                 }
-                delay(PositionPollIntervalMs)
+                delay(POSITION_POLL_INTERVAL_MS.milliseconds)
             }
         }
     }
@@ -220,25 +221,25 @@ internal fun BottomSheetPlayer(
 
                     when (keyEvent.key) {
                         Key.DirectionLeft -> {
-                            viewModel.onSeek((viewModel.currentPositionMs() - KeyboardSeekStepMs).coerceAtLeast(0))
+                            viewModel.onSeek((viewModel.currentPositionMs() - KEYBOARD_SEEK_STEP_MS).coerceAtLeast(0))
                             true
                         }
 
                         Key.DirectionRight -> {
-                            viewModel.onSeek((viewModel.currentPositionMs() + KeyboardSeekStepMs).coerceAtMost(duration))
+                            viewModel.onSeek((viewModel.currentPositionMs() + KEYBOARD_SEEK_STEP_MS).coerceAtMost(duration))
                             true
                         }
 
                         Key.DirectionUp -> {
                             deviceMusicVolumeController.setVolumeFraction(
-                                (deviceMusicVolumeController.volumeFraction + KeyboardVolumeStep).coerceAtMost(1f),
+                                (deviceMusicVolumeController.volumeFraction + KEYBOARD_VOLUME_STEP).coerceAtMost(1f),
                             )
                             true
                         }
 
                         Key.DirectionDown -> {
                             deviceMusicVolumeController.setVolumeFraction(
-                                (deviceMusicVolumeController.volumeFraction - KeyboardVolumeStep).coerceAtLeast(0f),
+                                (deviceMusicVolumeController.volumeFraction - KEYBOARD_VOLUME_STEP).coerceAtLeast(0f),
                             )
                             true
                         }

@@ -17,9 +17,9 @@ data class Contributor(
  * device between asks - see [CachedGitHubResource].
  */
 object Contributors {
-    private const val Limit = 20
+    private const val LIMIT = 20
 
-    private val resource = CachedGitHubResource("contributors", "/contributors?per_page=$Limit", ::parse)
+    private val resource = CachedGitHubResource("contributors", "/contributors?per_page=$LIMIT", ::parse)
 
     /** The kept contributors, or null when none have been kept. */
     fun cached(context: Context): List<Contributor>? = resource.cached(context)
@@ -34,6 +34,6 @@ object Contributors {
             .filterNot { it.optString("type").equals("Bot", ignoreCase = true) || it.optString("login").endsWith("[bot]") }
             .map { Contributor(it.optString("login"), it.optString("avatar_url"), it.optString("html_url")) }
             .filter { it.login.isNotBlank() && it.avatarUrl.isNotBlank() }
-            .take(Limit)
+            .take(LIMIT)
     }
 }

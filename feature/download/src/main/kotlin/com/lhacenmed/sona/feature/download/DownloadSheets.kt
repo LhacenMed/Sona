@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
@@ -89,7 +89,7 @@ internal fun DownloadSheet(download: Download, viewModel: DownloadViewModel, onD
                 cover = { SonaCoverArt(coverArtUri = download.thumbnailUrl, contentDescription = null) },
                 type = stringResource(download.choices.kind.labelRes),
                 name = download.title ?: hostOf(download.url),
-                info = listOfNotNull(download.uploader, download.site).joinToString(InfoSeparator),
+                info = listOfNotNull(download.uploader, download.site).joinToString(INFO_SEPARATOR),
             )
         },
     ) {
@@ -166,7 +166,7 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                     if (canRename) Icon(SonaIcons.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp).size(16.dp))
                 }
                 Text(
-                    listOfNotNull(download.uploader, download.site).joinToString(InfoSeparator),
+                    listOfNotNull(download.uploader, download.site).joinToString(INFO_SEPARATOR),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp),
@@ -197,7 +197,7 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                             stringResource(download.choices.kind.labelRes),
                             path?.let { File(it).extension.uppercase() }?.takeIf { it.isNotEmpty() },
                             download.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-                        ).joinToString(InfoSeparator)
+                        ).joinToString(INFO_SEPARATOR)
                         SonaValueRow(
                             // Named as it is on the device - as renamed - its facts under it.
                             label = path?.let { File(it).name } ?: facts,
@@ -208,7 +208,7 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                                 DownloadKind.SUBTITLES -> SonaIcons.Description
                                 DownloadKind.FILE -> SonaIcons.File
                             },
-                            value = listOfNotNull(facts.takeIf { path != null }, folder, savedOn).joinToString(InfoSeparator),
+                            value = listOfNotNull(facts.takeIf { path != null }, folder, savedOn).joinToString(INFO_SEPARATOR),
                             onClick = {
                                 viewModel.onPlay(download)
                                 dismiss()

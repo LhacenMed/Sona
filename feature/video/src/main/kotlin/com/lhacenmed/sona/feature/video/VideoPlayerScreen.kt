@@ -102,7 +102,7 @@ import com.lhacenmed.sona.feature.video.controls.videoButton
 import com.lhacenmed.sona.feature.video.gesture.GestureFeedback
 import com.lhacenmed.sona.feature.video.gesture.GestureFeedbackLayer
 import com.lhacenmed.sona.feature.video.gesture.GestureFeedbackState
-import com.lhacenmed.sona.feature.video.gesture.MaxVolumeLevel
+import com.lhacenmed.sona.feature.video.gesture.MAX_VOLUME_LEVEL
 import com.lhacenmed.sona.feature.video.gesture.ScreenHalf
 import com.lhacenmed.sona.feature.video.gesture.TapZone
 import com.lhacenmed.sona.feature.video.gesture.VideoGestureActions
@@ -252,9 +252,9 @@ internal fun VideoPlayerScreen(
     )
     controls.HideAfterTimeout(
         when {
-            session.isLocked -> VideoPlayerTokens.LockedHintTimeoutMs
+            session.isLocked -> VideoPlayerTokens.LOCKED_HINT_TIMEOUT_MS
             panel != null || !playback.isPlaying || scrub.isHeld -> null
-            else -> VideoPlayerTokens.ControlsTimeoutMs
+            else -> VideoPlayerTokens.CONTROLS_TIMEOUT_MS
         },
     )
     // Locked, back does nothing but show the way to unlock, so the player is not left by accident either.
@@ -265,7 +265,7 @@ internal fun VideoPlayerScreen(
 
     val position = rememberVideoPosition(viewModel::currentPositionMs, isFollowing = !session.isLocked && !isFloating, isPlaying = playback.isPlaying)
     val isLoaderShown by produceState(false, playback.isBuffering) {
-        if (playback.isBuffering) delay(VideoPlayerTokens.LoaderDelayMs)
+        if (playback.isBuffering) delay(VideoPlayerTokens.LOADER_DELAY_MS)
         value = playback.isBuffering
     }
 
@@ -291,7 +291,7 @@ internal fun VideoPlayerScreen(
             onHoldStarted = { if (gestureSettings.longPressVibration) haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
             brightness = brightness::level,
             setBrightness = { brightness.level = it },
-            // A volume of 0 to MaxVolumeLevel: the device's own up to its loudest, then the boost past it.
+            // A volume of 0 to MAX_VOLUME_LEVEL: the device's own up to its loudest, then the boost past it.
             volume = { volume.volumeFraction + viewModel.volumeBoost },
             setVolume = { level ->
                 volume.setVolumeFraction(level.coerceAtMost(1f))
@@ -325,7 +325,7 @@ internal fun VideoPlayerScreen(
                 },
             )
         }
-        val subtitleAlpha by animateFloatAsState(if (scrub.isActive) 0f else 1f, tween(VideoPlayerTokens.ScrubChromeFadeMs), label = "subtitles")
+        val subtitleAlpha by animateFloatAsState(if (scrub.isActive) 0f else 1f, tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS), label = "subtitles")
         if (panel != null) Box(Modifier.fillMaxSize().background(VideoPlayerTokens.PanelDim))
         if (!isPictureShown) {
             Box(Modifier.fillMaxSize().background(Color.Black))
@@ -730,7 +730,7 @@ private fun videoGestureActions(
         onSeekDrag = if (canDrag && durationMs > 0L) {
             { fraction ->
                 scrub.begin(viewModel.currentPositionMs())
-                val sweepMs = minOf(durationMs, VideoPlayerTokens.SeekDragSweepMs)
+                val sweepMs = minOf(durationMs, VideoPlayerTokens.SEEK_DRAG_SWEEP_MS)
                 scrub.moveTo((scrub.originMs + (fraction * sweepMs).toLong()).coerceIn(0L, durationMs))
             }
         } else {
@@ -746,7 +746,7 @@ private fun videoGestureActions(
                     }
                     ScreenHalf.END -> {
                         // Followed from the drag rather than read back: the volume moves in steps, a drag smoothly.
-                        val target = ((drag.volumeTarget ?: volume()) + fraction).coerceIn(0f, MaxVolumeLevel)
+                        val target = ((drag.volumeTarget ?: volume()) + fraction).coerceIn(0f, MAX_VOLUME_LEVEL)
                         drag.volumeTarget = target
                         setVolume(target)
                         feedback.show(GestureFeedback.Volume(target))

@@ -26,7 +26,7 @@ import org.json.JSONObject
  * so leaving the editor stops every lookup at once.
  */
 internal object Http {
-    private const val UserAgent = "Sona"
+    private const val USER_AGENT = "Sona"
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -41,7 +41,7 @@ internal object Http {
     suspend fun text(url: String, headers: Map<String, String> = emptyMap()): String? =
         attempt {
             val request = Request.Builder().url(url)
-                .header("User-Agent", UserAgent)
+                .header("User-Agent", USER_AGENT)
                 .apply { headers.forEach { (name, value) -> header(name, value) } }
                 .build()
             client.newCall(request).await().use { response ->
@@ -57,7 +57,7 @@ internal object Http {
 
     suspend fun bytes(url: String): ByteArray? =
         attempt {
-            client.newCall(Request.Builder().url(url).header("User-Agent", UserAgent).build()).await().use { response ->
+            client.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).await().use { response ->
                 if (response.isSuccessful) withContext(Dispatchers.IO) { response.body?.bytes() } else null
             }
         }
@@ -65,7 +65,7 @@ internal object Http {
     private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
         enqueue(object : Callback {
             override fun onResponse(call: Call, response: Response) {
-                continuation.resume(response) { response.close() }
+                continuation.resume(response) { _, unused, _ -> unused.close() }
             }
 
             override fun onFailure(call: Call, e: IOException) {

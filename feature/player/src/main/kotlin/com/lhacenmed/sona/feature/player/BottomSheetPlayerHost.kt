@@ -43,7 +43,7 @@ import com.lhacenmed.sona.feature.playback.PlaybackSpace
 
 /** How far above the mini player the screen starts fading under it, and how far it fades by the screen's foot. */
 private val MiniPlayerScrimRise = 32.dp
-private const val MiniPlayerScrimAlpha = 0.85f
+private const val MINI_PLAYER_SCRIM_ALPHA = 0.85f
 
 /**
  * The player an activity lays over its content: a mini player along the bottom that expands into the
@@ -178,7 +178,7 @@ fun BottomSheetPlayerHost(
                             drawRect(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
-                                    1f to screenColor.copy(alpha = MiniPlayerScrimAlpha * presence),
+                                    1f to screenColor.copy(alpha = MINI_PLAYER_SCRIM_ALPHA * presence),
                                 ),
                             )
                         }

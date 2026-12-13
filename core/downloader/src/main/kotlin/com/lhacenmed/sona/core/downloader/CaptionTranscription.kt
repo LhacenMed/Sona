@@ -4,22 +4,22 @@ import com.lhacenmed.sona.core.downloader.sites.languageTagOf
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.TranscriptionService
 import java.io.File
-import okhttp3.Response
-import okhttp3.Callback
-import okhttp3.Call
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.resume
-import java.net.UnknownHostException
-import java.net.SocketTimeoutException
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -28,23 +28,24 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONObject
 
 /** How the captions transcribed from a video's speech are picked - see [CaptionTranscription]. */
 const val TRANSCRIBED_CAPTIONS = "transcribed"
 
-private const val SupadataApi = "https://api.supadata.ai/v1/transcript"
-internal const val GroqApi = "https://api.groq.com/openai/v1/audio/transcriptions"
-internal const val GroqModel = "whisper-large-v3-turbo"
+private const val SUPADATA_API = "https://api.supadata.ai/v1/transcript"
+internal const val GROQ_API = "https://api.groq.com/openai/v1/audio/transcriptions"
+internal const val GROQ_MODEL = "whisper-large-v3-turbo"
 
 /** The most sound Groq's free tier takes in one request. */
-private const val GroqMaxBytes = 25L * 1024 * 1024
+private const val GROQ_MAX_BYTES = 25L * 1024 * 1024
 
 /** How long a transcript Supadata makes as a job of its own - a long video's, or one made from its speech - is waited for. */
-private const val SupadataWaitMs = 10 * 60_000L
+private const val SUPADATA_WAIT_MS = 10 * 60_000L
 
 /** How often that job is asked after, as Supadata asks. */
-private const val SupadataPollMs = 1_000L
+private const val SUPADATA_POLL_MS = 1_000L
 
 /** The sites Supadata reads a video's transcript from by its link alone. */
 private val SupadataSites = Regex("""(?:^|\.)(?:youtube\.com|youtu\.be|tiktok\.com|instagram\.com|x\.com|twitter\.com|facebook\.com|fb\.watch)$""")
@@ -127,7 +128,7 @@ internal object CaptionTranscription {
      * where it heard no speech; failing, in Supadata's words, where it has none to give.
      */
     private suspend fun supadata(url: String, key: String): Transcript? {
-        val first = call(Request.Builder().url(SupadataApi.toHttpUrl().newBuilder().addQueryParameter("url", url).build()).header("x-api-key", key).build())
+        val first = call(Request.Builder().url(SUPADATA_API.toHttpUrl().newBuilder().addQueryParameter("url", url).build()).header("x-api-key", key).build())
         // 206: answered, but with Supadata's error - it has no transcript of it, and makes none.
         if (first.code == 206) throw IOException(errorOf(first.json.toString()))
         val answer = first.json.stringOrNull("jobId")?.let { awaitJob(it, key) } ?: first.json
@@ -144,29 +145,29 @@ internal object CaptionTranscription {
      * Supadata's job [id], once done - its transcript, at the top or under `result` as its versions give it - failing where it
      * failed, or is not done in time.
      */
-    private suspend fun awaitJob(id: String, key: String): JSONObject = withTimeoutOrNull(SupadataWaitMs) {
+    private suspend fun awaitJob(id: String, key: String): JSONObject = withTimeoutOrNull(SUPADATA_WAIT_MS.milliseconds) {
         var job: JSONObject
         do {
-            delay(SupadataPollMs)
-            job = call(Request.Builder().url("$SupadataApi/$id").header("x-api-key", key).build()).json
+            delay(SUPADATA_POLL_MS.milliseconds)
+            job = call(Request.Builder().url("$SUPADATA_API/$id").header("x-api-key", key).build()).json
             if (job.optString("status") == "failed") throw IOException(job.opt("error")?.let { errorOf(it.toString()) } ?: "the job failed")
         } while (job.optString("status") != "completed")
         job.optJSONObject("result") ?: job
-    } ?: throw IOException("no transcript within ${SupadataWaitMs / 60_000} minutes")
+    } ?: throw IOException("no transcript within ${SUPADATA_WAIT_MS / 60_000} minutes")
 
     /**
      * The transcript Groq's Whisper hears in [sound], one of the read's formats - fetched here, as yt-dlp would fetch it - its
      * answer's count of today's requests kept in [usage].
      */
     private suspend fun groq(sound: JSONObject, key: String, usage: TranscriptionUsage): Transcript? {
-        val bytes = fetch(sound) ?: throw IOException("its sound is larger than the ${GroqMaxBytes / (1024 * 1024)} MB Groq takes")
+        val bytes = fetch(sound) ?: throw IOException("its sound is larger than the ${GROQ_MAX_BYTES / (1024 * 1024)} MB Groq takes")
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("file", "sound.${sound.getString("ext")}", bytes.toRequestBody("application/octet-stream".toMediaType()))
-            .addFormDataPart("model", GroqModel)
+            .addFormDataPart("model", GROQ_MODEL)
             .addFormDataPart("response_format", "verbose_json")
             .addFormDataPart("temperature", "0")
             .build()
-        val answer = call(Request.Builder().url(GroqApi).header("Authorization", "Bearer $key").post(body).build(), onHeaders = usage::recordGroq).json
+        val answer = call(Request.Builder().url(GROQ_API).header("Authorization", "Bearer $key").post(body).build(), onHeaders = usage::recordGroq).json
         val lines = answer.optJSONArray("segments")?.objects().orEmpty().mapNotNull { segment ->
             val text = segment.optString("text").trim().takeIf(String::isNotEmpty) ?: return@mapNotNull null
             CaptionLine((segment.optDouble("start") * 1000).toLong(), (segment.optDouble("end") * 1000).toLong(), text)
@@ -192,9 +193,9 @@ internal object CaptionTranscription {
         return client.newCall(request).await { response ->
             if (!response.isSuccessful) throw IOException("its sound answered HTTP ${response.code}")
             val body = response.body ?: throw IOException("its sound came empty")
-            if (body.contentLength() > GroqMaxBytes) return@await null
+            if (body.contentLength() > GROQ_MAX_BYTES) return@await null
             val source = body.source()
-            if (source.request(GroqMaxBytes + 1)) null else source.buffer.readByteArray()
+            if (source.request(GROQ_MAX_BYTES + 1)) null else source.buffer.readByteArray()
         }
     }
 
@@ -214,8 +215,8 @@ internal object CaptionTranscription {
                 Triple(it.code, it.body?.string().orEmpty(), it.header("retry-after")?.toLongOrNull())
             }
             // As long as the service asks - Groq says so on a 429 - else a little longer each time; never a wait past a minute.
-            if (code in RetriedCodes && ++attempt < MaxAttempts && (retryAfter == null || retryAfter <= MaxRetryAfterSeconds)) {
-                delay(retryAfter?.coerceAtLeast(1)?.times(1000) ?: (RetryDelayMs * attempt))
+            if (code in RetriedCodes && ++attempt < MAX_ATTEMPTS && (retryAfter == null || retryAfter <= MAX_RETRY_AFTER_SECONDS)) {
+                delay((retryAfter?.coerceAtLeast(1)?.times(1000) ?: (RETRY_DELAY_MS * attempt)).milliseconds)
                 continue
             }
             if (code !in 200..299) throw IOException("HTTP $code: ${errorOf(text)}")
@@ -250,19 +251,19 @@ fun MediaInfo.transcribersFor(preferences: DownloaderPreferences): List<Transcri
         when (service) {
             TranscriptionService.SUPADATA ->
                 webpageUrl?.let(::isSupadataSite) == true || sound != null && sound.headers.keys.none { it.equals("Cookie", ignoreCase = true) }
-            TranscriptionService.GROQ -> sound != null && (sound.sizeBytes ?: 0) <= GroqMaxBytes
+            TranscriptionService.GROQ -> sound != null && (sound.sizeBytes ?: 0) <= GROQ_MAX_BYTES
         }
     }
 }
 
 /** How many times a busy or briefly failing service is asked, in all. */
-private const val MaxAttempts = 3
+private const val MAX_ATTEMPTS = 3
 
 /** How long before it is asked again - this, times how many times it was. */
-private const val RetryDelayMs = 2_000L
+private const val RETRY_DELAY_MS = 2_000L
 
 /** The longest a service's own `retry-after` is waited - one asking longer, its quota spent, is let go for the next service. */
-private const val MaxRetryAfterSeconds = 60L
+private const val MAX_RETRY_AFTER_SECONDS = 60L
 
 /** The answers worth asking again for: past its rate, out of room (Groq's 498), or erring on its side. */
 private val RetriedCodes = setOf(429, 498, 500, 502, 503, 504)

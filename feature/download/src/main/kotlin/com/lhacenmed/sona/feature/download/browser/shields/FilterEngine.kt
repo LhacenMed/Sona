@@ -59,7 +59,7 @@ internal class NetworkFilter(
     private val party: Int,
     val domains: Array<String>?,
     private val notDomains: Array<String>?,
-    /** For an exception: which of a page's hiding it lifts - [LiftsAllHiding], [LiftsGenericHiding] - none for a request's. */
+    /** For an exception: which of a page's hiding it lifts - [LIFTS_ALL_HIDING], [LIFTS_GENERIC_HIDING] - none for a request's. */
     val lifts: Int,
     /** The stand-in served for a request it blocks - one of uBO's resources, by name - see `$redirect`. */
     val redirect: String? = null,
@@ -100,7 +100,7 @@ internal class NetworkFilter(
     }
 
     fun matches(request: FilterRequest): Boolean {
-        if (party == FirstPartyOnly && request.isThirdParty || party == ThirdPartyOnly && !request.isThirdParty) return false
+        if (party == FIRST_PARTY_ONLY && request.isThirdParty || party == THIRD_PARTY_ONLY && !request.isThirdParty) return false
         if (types != 0 && types and request.typeBits == 0) return false
         if (request.type == RequestType.POPUP && types == 0) return false
         if (domains != null && domains.none(request::pageIsOn)) return false
@@ -186,8 +186,8 @@ internal class FilterEngine private constructor(
     /** What the page at [url], on [host], hides: nothing where an exception lifts it, and a `:has` selector only where [aggressive]. */
     fun pageHiding(url: String, host: String, aggressive: Boolean): PageHiding {
         val lifts = hidingExceptions.firstMatch(FilterRequest(url, host, host, RequestType.DOCUMENT))?.lifts ?: 0
-        if (lifts and LiftsAllHiding != 0) return PageHiding(emptyList(), byClassAndId = false)
-        val generic = lifts and LiftsGenericHiding == 0
+        if (lifts and LIFTS_ALL_HIDING != 0) return PageHiding(emptyList(), byClassAndId = false)
+        val generic = lifts and LIFTS_GENERIC_HIDING == 0
         return PageHiding(cosmetic.selectorsFor(host, generic, aggressive), byClassAndId = generic)
     }
 
@@ -218,10 +218,10 @@ internal class FilterEngine private constructor(
     }
 }
 
-internal const val LiftsAllHiding = 1
-internal const val LiftsGenericHiding = 2
-private const val FirstPartyOnly = 1
-private const val ThirdPartyOnly = 2
+internal const val LIFTS_ALL_HIDING = 1
+internal const val LIFTS_GENERIC_HIDING = 2
+private const val FIRST_PARTY_ONLY = 1
+private const val THIRD_PARTY_ONLY = 2
 
 /** Options that add nothing a web view can tell apart from blocking. */
 private val BlockingOptions = setOf("all")
@@ -267,8 +267,8 @@ internal fun parseNetworkFilter(line: String): NetworkFilter? {
         val name = option.removePrefix("~").substringBefore('=')
         val value = option.substringAfter('=', "")
         when (name) {
-            "third-party", "3p", "strict3p" -> party = if (negated) FirstPartyOnly else ThirdPartyOnly
-            "first-party", "1p", "strict1p" -> party = if (negated) ThirdPartyOnly else FirstPartyOnly
+            "third-party", "3p", "strict3p" -> party = if (negated) FIRST_PARTY_ONLY else THIRD_PARTY_ONLY
+            "first-party", "1p", "strict1p" -> party = if (negated) THIRD_PARTY_ONLY else FIRST_PARTY_ONLY
             "important" -> important = true
             "match-case" -> matchCase = true
             "domain", "from" -> {
@@ -276,10 +276,10 @@ internal fun parseNetworkFilter(line: String): NetworkFilter? {
                 domains = parts.filterNot { it.startsWith('~') }.toTypedArray().takeIf { it.isNotEmpty() }
                 notDomains = parts.filter { it.startsWith('~') }.map { it.substring(1) }.toTypedArray().takeIf { it.isNotEmpty() }
             }
-            "elemhide", "ehide" -> lifts = lifts or LiftsAllHiding
-            "generichide", "ghide" -> lifts = lifts or LiftsGenericHiding
+            "elemhide", "ehide" -> lifts = lifts or LIFTS_ALL_HIDING
+            "generichide", "ghide" -> lifts = lifts or LIFTS_GENERIC_HIDING
             // An exception for a whole page lifts its hiding; what it lifts of its requests, a web view cannot tell apart.
-            "document", "doc" -> if (isException) lifts = lifts or LiftsAllHiding else types = types or RequestType.DOCUMENT.bit
+            "document", "doc" -> if (isException) lifts = lifts or LIFTS_ALL_HIDING else types = types or RequestType.DOCUMENT.bit
             in BlockingOptions -> {}
             // uBO's stand-ins - a priority after `:` is for choosing among several, none of which is chosen between here.
             "redirect" -> redirect = value.substringBefore(':')

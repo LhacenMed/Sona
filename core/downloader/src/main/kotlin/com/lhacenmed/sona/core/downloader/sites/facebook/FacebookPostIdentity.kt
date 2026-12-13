@@ -26,10 +26,10 @@ internal class FacebookPostIdentity private constructor(
         FacebookLinkKind.PHOTO, FacebookLinkKind.SHARE)
 
     /** [fetchUrl] on [host]: web.facebook.com, in regions that serve it, rather than www. */
-    fun fetchUrlOn(host: String): String = if (host == "web.facebook.com") fetchUrl.replaceFirst(Www, "https://web.facebook.com") else fetchUrl
+    fun fetchUrlOn(host: String): String = if (host == "web.facebook.com") fetchUrl.replaceFirst(WWW, "https://web.facebook.com") else fetchUrl
 
     companion object {
-        private const val Www = "https://www.facebook.com"
+        private const val WWW = "https://www.facebook.com"
         private val hosts = setOf("www.facebook.com", "facebook.com", "m.facebook.com", "web.facebook.com")
         /** Mobile and locale hosts serve the same posts; what they name is read on www. */
         private val inputHosts = hosts + setOf("mbasic.facebook.com", "touch.facebook.com", "mobile.facebook.com")
@@ -57,35 +57,35 @@ internal class FacebookPostIdentity private constructor(
             if (!isFacebookHost(parsed)) return null
             if (path.startsWith("/events/") || path.startsWith("/stories/")) return null
             share.matchEntire(path)?.let {
-                return FacebookPostIdentity(FacebookLinkKind.SHARE, Www + path, null, null, null, it.groupValues[1] in setOf("v", "r"))
+                return FacebookPostIdentity(FacebookLinkKind.SHARE, WWW + path, null, null, null, it.groupValues[1] in setOf("v", "r"))
             }
             when (path) {
                 "/story.php", "/permalink.php" -> {
                     val story = single(parsed, "story_fbid", storyId) ?: return null
                     val owner = single(parsed, "id", numeric) ?: return null
                     val kind = if (path == "/story.php") FacebookLinkKind.STORY else FacebookLinkKind.PERMALINK
-                    return FacebookPostIdentity(kind, "$Www$path?story_fbid=$story&id=$owner", story.takeIf(numeric::matches), null, null)
+                    return FacebookPostIdentity(kind, "$WWW$path?story_fbid=$story&id=$owner", story.takeIf(numeric::matches), null, null)
                 }
                 "/photo", "/photo/", "/photo.php" -> {
                     val photo = single(parsed, "fbid", numeric) ?: return null
-                    return FacebookPostIdentity(FacebookLinkKind.PHOTO, "$Www/photo/?fbid=$photo", null, photo, null)
+                    return FacebookPostIdentity(FacebookLinkKind.PHOTO, "$WWW/photo/?fbid=$photo", null, photo, null)
                 }
                 "/watch", "/watch/" -> {
                     val video = single(parsed, "v", numeric) ?: return null
-                    return FacebookPostIdentity(FacebookLinkKind.WATCH, "$Www/watch/?v=$video", null, null, video)
+                    return FacebookPostIdentity(FacebookLinkKind.WATCH, "$WWW/watch/?v=$video", null, null, video)
                 }
             }
-            reel.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.REEL, Www + path, null, null, it.groupValues[1]) }
-            photos.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.PHOTO, Www + path, null, it.groupValues[2], null) }
-            videos.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.VIDEO, Www + path, null, null, it.groupValues[2]) }
+            reel.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.REEL, WWW + path, null, null, it.groupValues[1]) }
+            photos.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.PHOTO, WWW + path, null, it.groupValues[2], null) }
+            videos.matchEntire(path)?.let { return FacebookPostIdentity(FacebookLinkKind.VIDEO, WWW + path, null, null, it.groupValues[2]) }
             // A group's feed opened on one post is that post.
             group.matchEntire(path)?.let { match ->
                 val id = single(parsed, "multi_permalinks", numeric) ?: return null
-                return FacebookPostIdentity(FacebookLinkKind.POST, "$Www/groups/${match.groupValues[1]}/posts/$id/", id, null, null)
+                return FacebookPostIdentity(FacebookLinkKind.POST, "$WWW/groups/${match.groupValues[1]}/posts/$id/", id, null, null)
             }
             posts.matchEntire(path)?.let { match ->
                 val id = match.groupValues[2]
-                return FacebookPostIdentity(FacebookLinkKind.POST, Www + path, id.takeIf(numeric::matches), null, null)
+                return FacebookPostIdentity(FacebookLinkKind.POST, WWW + path, id.takeIf(numeric::matches), null, null)
             }
             return null
         }

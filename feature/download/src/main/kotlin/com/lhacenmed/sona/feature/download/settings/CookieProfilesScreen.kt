@@ -49,7 +49,7 @@ import com.lhacenmed.sona.feature.download.browser.BrowserViewModel
 import com.lhacenmed.sona.feature.download.tools.CookiesViewModel
 
 /** The name a file of exported cookies is offered under. */
-private const val ExportedCookiesName = "cookies.txt"
+private const val EXPORTED_COOKIES_NAME = "cookies.txt"
 
 /**
  * Seal's cookie profiles: whether downloads read sites signed in, every site cookies are saved for - pressed, signed in to
@@ -83,7 +83,7 @@ data object CookieProfilesScreen : Screen {
                 actions = listOf(
                     TopBarAction(stringResource(R.string.downloads_settings_cookies_help), SonaIcons.Help) { isShowingHelp = true },
                     TopBarAction(stringResource(R.string.downloads_settings_export_cookies), SonaIcons.Export, enabled = sites.isNotEmpty()) {
-                        exporter.launch(ExportedCookiesName)
+                        exporter.launch(EXPORTED_COOKIES_NAME)
                     },
                     TopBarAction(stringResource(R.string.downloads_settings_clear_cookies), SonaIcons.DeleteForever, enabled = sites.isNotEmpty()) {
                         isClearing = true

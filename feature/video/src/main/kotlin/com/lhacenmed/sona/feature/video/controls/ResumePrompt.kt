@@ -57,7 +57,7 @@ internal fun rememberIsResumePromptDue(resumedFromMs: Long?, isPlaying: Boolean,
     var isDue by remember(resumedFromMs) { mutableStateOf(resumedFromMs != null) }
     LaunchedEffect(isDue, isPlaying) {
         if (isDue && isPlaying) {
-            delay(VideoPlayerTokens.ResumePromptTimeoutMs)
+            delay(VideoPlayerTokens.RESUME_PROMPT_TIMEOUT_MS)
             isDue = false
         }
     }
@@ -97,8 +97,8 @@ internal fun ResumePrompt(resumedFromMs: Long?, isVisible: Boolean, isLandscape:
     ) {
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(VideoPlayerTokens.ResumePromptFadeMs)) + slideInVertically(tween(VideoPlayerTokens.ResumePromptFadeMs)) { it / 6 },
-            exit = fadeOut(tween(VideoPlayerTokens.ResumePromptFadeMs)) + slideOutVertically(tween(VideoPlayerTokens.ResumePromptFadeMs)) { it / 6 },
+            enter = fadeIn(tween(VideoPlayerTokens.RESUME_PROMPT_FADE_MS)) + slideInVertically(tween(VideoPlayerTokens.RESUME_PROMPT_FADE_MS)) { it / 6 },
+            exit = fadeOut(tween(VideoPlayerTokens.RESUME_PROMPT_FADE_MS)) + slideOutVertically(tween(VideoPlayerTokens.RESUME_PROMPT_FADE_MS)) { it / 6 },
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

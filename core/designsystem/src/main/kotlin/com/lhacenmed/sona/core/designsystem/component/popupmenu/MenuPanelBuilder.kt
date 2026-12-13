@@ -50,11 +50,9 @@ internal data class PanelResult(
  */
 internal class MenuPanelBuilder(
     private val ctx: Context,
-    style: PopupStyle
-) {
-
     /** The style rows are built and coloured from; replaced by [restyle]. */
-    private var style: PopupStyle = style
+    private var style: PopupStyle,
+) {
 
     /**
      * Builds a full panel for [level] at exactly [panelWidth] pixels wide.
@@ -195,7 +193,6 @@ internal class MenuPanelBuilder(
         val hPad = ctx.dp(style.itemHorizontalPaddingDp).toInt()
         val iconSize = ctx.dp(style.iconSizeDp).toInt()
         val iconSpacing = ctx.dp(style.iconTextSpacingDp).toInt()
-        val chevronSize = iconSize
 
         // Danger rows use dangerColor for all foreground elements.
         val fgColor = if (item.isDanger) style.dangerColor else style.contentColor
@@ -256,11 +253,11 @@ internal class MenuPanelBuilder(
                         }
                     )
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = LinearLayout.LayoutParams(chevronSize, chevronSize)
+                    layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
                 })
                 hasSubMenuSiblings -> addView(View(ctx).apply {
                     visibility = View.INVISIBLE
-                    layoutParams = LinearLayout.LayoutParams(chevronSize, chevronSize)
+                    layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
                 })
             }
         }

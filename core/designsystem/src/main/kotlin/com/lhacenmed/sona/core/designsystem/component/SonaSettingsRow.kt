@@ -38,10 +38,10 @@ internal fun settingsSummaryStyle(): TextStyle = MaterialTheme.typography.bodyMe
 
 /** The colour of what a settings row says while it is not enabled - the one disabled look every row shares. */
 @Composable
-internal fun settingsDisabledColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledContentAlpha)
+internal fun settingsDisabledColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
 
 /** Material's disabled content: the surface's text at this much of its colour. */
-private const val DisabledContentAlpha = 0.38f
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /**
  * The row every settings list is built from - the app's settings and the Private Folder's alike: [title] over
@@ -67,7 +67,7 @@ fun SonaSettingsRow(
     summaryMaxLines: Int = Int.MAX_VALUE,
 ) {
     ListItem(
-        headlineContent = { Text(title, style = settingsTitleStyle(), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
+        content = { Text(title, style = settingsTitleStyle(), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
         supportingContent = summary?.let { { Text(it, style = settingsSummaryStyle(), maxLines = summaryMaxLines, overflow = TextOverflow.Ellipsis) } },
         leadingContent = leading,
         trailingContent = trailing?.let { content ->

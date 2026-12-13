@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,6 @@ class SortScopeLabels(@StringRes private val thisList: Int, @StringRes private v
  * A list there are many of names its [scopeLabels], and asks how far the choice reaches, starting from
  * [defaultScope]; a list that is the only one of its kind has none, and never asks.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SonaSortSheet(
     criteria: List<SortCriterion>,

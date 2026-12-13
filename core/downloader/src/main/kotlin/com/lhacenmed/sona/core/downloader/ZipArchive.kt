@@ -34,17 +34,17 @@ internal class ZipEntryInfo(
     val isDirectory: Boolean get() = name.endsWith('/')
 }
 
-private const val EndOfIndexSignature = 0x06054b50
-private const val IndexEntrySignature = 0x02014b50
-private const val EndOfIndexSize = 22
-private const val MaxCommentSize = 0xFFFF
-private const val LocalHeaderSize = 30
+private const val END_OF_INDEX_SIGNATURE = 0x06054b50
+private const val INDEX_ENTRY_SIGNATURE = 0x02014b50
+private const val END_OF_INDEX_SIZE = 22
+private const val MAX_COMMENT_SIZE = 0xFFFF
+private const val LOCAL_HEADER_SIZE = 30
 
 /** Every entry [ZipSource] holds, read from its index at its end - all of it there is to read to know them. */
 internal fun ZipSource.entries(): List<ZipEntryInfo> {
-    val tailLength = minOf(size, (EndOfIndexSize + MaxCommentSize).toLong()).toInt()
+    val tailLength = minOf(size, (END_OF_INDEX_SIZE + MAX_COMMENT_SIZE).toLong()).toInt()
     val tail = read(size - tailLength, tailLength).littleEndian()
-    val end = (tailLength - EndOfIndexSize downTo 0).firstOrNull { tail.getInt(it) == EndOfIndexSignature }
+    val end = (tailLength - END_OF_INDEX_SIZE downTo 0).firstOrNull { tail.getInt(it) == END_OF_INDEX_SIGNATURE }
         ?: throw IOException("Not a zip")
     val count = tail.getShort(end + 10).toInt() and 0xFFFF
     val indexSize = tail.getInt(end + 12).toLong() and 0xFFFFFFFFL
@@ -52,7 +52,7 @@ internal fun ZipSource.entries(): List<ZipEntryInfo> {
     val index = read(indexOffset, indexSize.toInt()).littleEndian()
     var at = 0
     return List(count) {
-        if (index.getInt(at) != IndexEntrySignature) throw IOException("Damaged zip index")
+        if (index.getInt(at) != INDEX_ENTRY_SIGNATURE) throw IOException("Damaged zip index")
         val madeBy = index.getShort(at + 4).toInt() and 0xFFFF
         val nameLength = index.getShort(at + 28).toInt() and 0xFFFF
         val extraLength = index.getShort(at + 30).toInt() and 0xFFFF
@@ -73,8 +73,8 @@ internal fun ZipSource.entries(): List<ZipEntryInfo> {
 
 /** What [entry] holds, as it was before it was zipped. */
 internal fun ZipSource.contentOf(entry: ZipEntryInfo): InputStream {
-    val header = read(entry.headerOffset, LocalHeaderSize).littleEndian()
-    val dataOffset = entry.headerOffset + LocalHeaderSize +
+    val header = read(entry.headerOffset, LOCAL_HEADER_SIZE).littleEndian()
+    val dataOffset = entry.headerOffset + LOCAL_HEADER_SIZE +
         (header.getShort(26).toInt() and 0xFFFF) + (header.getShort(28).toInt() and 0xFFFF)
     val stored = open(dataOffset, entry.compressedSize)
     return if (entry.isDeflated) InflaterInputStream(stored, Inflater(true), 65_536) else stored

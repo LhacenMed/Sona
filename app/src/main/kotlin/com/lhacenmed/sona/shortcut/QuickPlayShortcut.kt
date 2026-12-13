@@ -1,10 +1,13 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.shortcut
 
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.lhacenmed.sona.BuildConfig
+import com.lhacenmed.sona.MainActivity
+import com.lhacenmed.sona.R
 import com.lhacenmed.sona.core.datastore.QuickPlayMode
 
 /**

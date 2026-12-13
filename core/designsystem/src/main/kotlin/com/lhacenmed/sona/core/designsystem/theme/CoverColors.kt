@@ -18,21 +18,21 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** The longest side a cover is read at for its colours: plenty to tell its colours apart, and quick to read. */
-private const val SampleSize = 128
+private const val SAMPLE_SIZE = 128
 
 /** How many colours a cover is first narrowed to, before they are weighed against each other. */
-private const val QuantizeColors = 128
+private const val QUANTIZE_COLORS = 128
 
 /** How many colours Palette narrows a cover to, and the area it reads it at, for its light and dark colours. */
-private const val PaletteColorCount = 32
-private const val PaletteBitmapArea = 8000
+private const val PALETTE_COLOR_COUNT = 32
+private const val PALETTE_BITMAP_AREA = 8000
 
 /** The tone a colour is told light or dark by: Material's middle. */
-private const val MiddleTone = 50.0
+private const val MIDDLE_TONE = 50.0
 
 /** How dark the ink is kept over a light ground, and how light over a dark one, so it reads as text does. */
-private const val InkToneOverLight = 25.0
-private const val InkToneOverDark = 85.0
+private const val INK_TONE_OVER_LIGHT = 25.0
+private const val INK_TONE_OVER_DARK = 85.0
 
 /**
  * What a cover gives the theme: its [seed], the colour that stands for it, which the tinted scheme grows from
@@ -56,11 +56,11 @@ data class CoverColors(val seed: Color, val ground: Color?, val ink: Color?)
  * The bitmap must be a software (non-hardware) bitmap so its pixels can be read.
  */
 fun Bitmap.extractCoverColors(): CoverColors {
-    val scale = SampleSize.toFloat() / maxOf(width, height)
+    val scale = SAMPLE_SIZE.toFloat() / maxOf(width, height)
     val sample = if (scale < 1f) this.scale((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1)) else this
     val pixels = IntArray(sample.width * sample.height).also { sample.getPixels(it, 0, sample.width, 0, 0, sample.width, sample.height) }
-    val seed = Score.score(QuantizerCelebi.quantize(pixels, QuantizeColors), desired = 1, fallbackColorArgb = DefaultThemeColor.toArgb(), filter = true).first()
-    val palette = Palette.from(sample).maximumColorCount(PaletteColorCount).resizeBitmapArea(PaletteBitmapArea).generate()
+    val seed = Score.score(QuantizerCelebi.quantize(pixels, QUANTIZE_COLORS), desired = 1, fallbackColorArgb = DefaultThemeColor.toArgb(), filter = true).first()
+    val palette = Palette.from(sample).maximumColorCount(PALETTE_COLOR_COUNT).resizeBitmapArea(PALETTE_BITMAP_AREA).generate()
     val (ground, ink) = palette.groundAndInk() ?: (null to null)
     return CoverColors(seed = Color(seed), ground = ground, ink = ink)
 }
@@ -79,8 +79,8 @@ private fun Palette.groundAndInk(): Pair<Color, Color>? {
         ?: swatches.maxByOrNull { contrast(Color(it.rgb).luminance(), groundLuminance) }
         ?: groundSwatch
     val ink = Color(inkSwatch.rgb).toHct().let { hct ->
-        val isGroundLight = ground.toHct().tone >= MiddleTone
-        hct.withTone(if (isGroundLight) min(hct.tone, InkToneOverLight) else max(hct.tone, InkToneOverDark))
+        val isGroundLight = ground.toHct().tone >= MIDDLE_TONE
+        hct.withTone(if (isGroundLight) min(hct.tone, INK_TONE_OVER_LIGHT) else max(hct.tone, INK_TONE_OVER_DARK))
     }.toColor()
     return ground to ink
 }

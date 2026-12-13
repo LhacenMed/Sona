@@ -2,16 +2,6 @@
 
 package com.lhacenmed.sona.feature.player.queue
 
-import com.lhacenmed.sona.feature.player.BottomSheet
-import com.lhacenmed.sona.feature.player.BottomSheetState
-import com.lhacenmed.sona.feature.player.PlayerUiState
-import com.lhacenmed.sona.feature.player.PlayerViewModel
-import com.lhacenmed.sona.feature.player.QueueItemHeight
-import com.lhacenmed.sona.feature.player.QueueTrack
-import com.lhacenmed.sona.feature.player.R
-import com.lhacenmed.sona.feature.player.controls.RepeatCountDialog
-import com.lhacenmed.sona.feature.player.lyrics.PlayerLyricsState
-import com.lhacenmed.sona.feature.player.title
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -51,11 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.lhacenmed.sona.core.datastore.PlayerStyle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
@@ -66,11 +57,21 @@ import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeAction
 import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionTone
 import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActions
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import com.lhacenmed.sona.core.datastore.PlayerStyle
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.SleepTimerState
+import com.lhacenmed.sona.feature.player.BottomSheet
+import com.lhacenmed.sona.feature.player.BottomSheetState
+import com.lhacenmed.sona.feature.player.PlayerUiState
+import com.lhacenmed.sona.feature.player.PlayerViewModel
+import com.lhacenmed.sona.feature.player.QueueItemHeight
+import com.lhacenmed.sona.feature.player.QueueTrack
+import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.feature.player.background.PlayerColors
+import com.lhacenmed.sona.feature.player.controls.RepeatCountDialog
+import com.lhacenmed.sona.feature.player.lyrics.PlayerLyricsState
 import com.lhacenmed.sona.feature.player.style.QueueBar
+import com.lhacenmed.sona.feature.player.title
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -128,7 +129,7 @@ internal fun Queue(
                 sleepTimerTimeLeft =
                     (sleepTimer.pausesAtMs?.let { it - System.currentTimeMillis() }
                         ?: (latestDurationMs - viewModel.currentPositionMs())).coerceAtLeast(0L)
-                delay(1000L)
+                delay(1000L.milliseconds)
             }
         }
     }

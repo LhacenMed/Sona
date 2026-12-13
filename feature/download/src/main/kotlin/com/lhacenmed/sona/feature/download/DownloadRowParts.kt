@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaVideoCover
@@ -89,7 +89,7 @@ internal fun DownloadCover(download: Download, isSelected: Boolean) {
  * What a row says of its download under its title: who made it, and what it is kept as - "Mara Vell · 1080p · MP4"; a song's
  * artist and album.
  */
-internal fun rowMeta(context: Context, download: Download): String = download.song?.let { listOf(it.artist, it.album).filter(String::isNotBlank).joinToString(InfoSeparator) }
+internal fun rowMeta(context: Context, download: Download): String = download.song?.let { listOf(it.artist, it.album).filter(String::isNotBlank).joinToString(INFO_SEPARATOR) }
     ?.takeIf(String::isNotEmpty) ?: listOfNotNull(
     download.uploader,
     when {
@@ -98,7 +98,7 @@ internal fun rowMeta(context: Context, download: Download): String = download.so
         else -> context.getString(download.choices.audioFormat.labelRes)
     },
     download.savedPaths.firstOrNull()?.substringAfterLast('.', "")?.uppercase()?.takeIf(String::isNotEmpty),
-).joinToString(InfoSeparator).ifEmpty { hostOf(download.url) }
+).joinToString(INFO_SEPARATOR).ifEmpty { hostOf(download.url) }
 
 /** How a row's status line reads: as it goes, quietly, or as a failure - each with the icon it starts with, where it has one. */
 internal enum class StatusTone { ACTIVE, QUIET, ERROR }
@@ -125,19 +125,19 @@ internal fun rowStatus(
 
         // Resumed, as far as it had got until it fetches again - what it said paused, and will say downloading.
         running != null && !running.isFetching && held != null ->
-            RowStatus(listOfNotNull(context.getString(R.string.download_resuming), sizes(held.first, held.second)).joinToString(InfoSeparator), StatusTone.ACTIVE)
+            RowStatus(listOfNotNull(context.getString(R.string.download_resuming), sizes(held.first, held.second)).joinToString(INFO_SEPARATOR), StatusTone.ACTIVE)
 
         running != null -> RowStatus(
             listOfNotNull(
                 if (running.item != null && running.itemCount != null) context.getString(R.string.download_item_of, running.item, running.itemCount) else null,
                 sizes(running.downloadedBytes, running.totalBytes),
                 timeLeft(context, running),
-            ).joinToString(InfoSeparator).ifEmpty { context.getString(R.string.download_starting) },
+            ).joinToString(INFO_SEPARATOR).ifEmpty { context.getString(R.string.download_starting) },
             StatusTone.ACTIVE,
         )
 
         download.status == DownloadStatus.PAUSED ->
-            RowStatus(listOfNotNull(context.getString(R.string.download_paused), held?.let { sizes(it.first, it.second) }).joinToString(InfoSeparator), StatusTone.QUIET)
+            RowStatus(listOfNotNull(context.getString(R.string.download_paused), held?.let { sizes(it.first, it.second) }).joinToString(INFO_SEPARATOR), StatusTone.QUIET)
 
         download.status == DownloadStatus.QUEUED || download.status == DownloadStatus.RUNNING -> {
             val startAt = download.startAt
@@ -148,7 +148,7 @@ internal fun rowStatus(
                     RowStatus(context.getString(if (DateUtils.isToday(startAt)) R.string.download_starts_at else R.string.download_starts_tomorrow_at, time), StatusTone.QUIET)
                 }
                 // Resumed, and waiting its turn: as far as it had got, as it said paused and will say downloading.
-                held != null -> RowStatus(listOfNotNull(context.getString(R.string.download_resuming), sizes(held.first, held.second)).joinToString(InfoSeparator), StatusTone.ACTIVE)
+                held != null -> RowStatus(listOfNotNull(context.getString(R.string.download_resuming), sizes(held.first, held.second)).joinToString(INFO_SEPARATOR), StatusTone.ACTIVE)
                 preferences.wifiOnly -> RowStatus(context.getString(R.string.download_waiting_wifi), StatusTone.QUIET, SonaIcons.Wifi)
                 else -> RowStatus(context.getString(R.string.download_waiting), StatusTone.QUIET)
             }
@@ -157,7 +157,7 @@ internal fun rowStatus(
         download.status == DownloadStatus.DONE && isMissing -> RowStatus(context.getString(R.string.download_status_missing), StatusTone.QUIET, SonaIcons.Warning)
 
         download.status == DownloadStatus.DONE ->
-            RowStatus(listOfNotNull(context.getString(R.string.download_status_saved), download.sizeBytes.takeIf { it > 0 }?.let(::size)).joinToString(InfoSeparator), StatusTone.QUIET)
+            RowStatus(listOfNotNull(context.getString(R.string.download_status_saved), download.sizeBytes.takeIf { it > 0 }?.let(::size)).joinToString(INFO_SEPARATOR), StatusTone.QUIET)
 
         download.status == DownloadStatus.CANCELED -> RowStatus(context.getString(R.string.download_status_canceled), StatusTone.QUIET)
         else -> RowStatus(context.getString((download.failure ?: DownloadFailure.FAILED).presentation.rowRes), StatusTone.ERROR, SonaIcons.Error)
@@ -192,13 +192,13 @@ internal fun RowStatusLine(status: RowStatus) {
 
 /**
  * How far a download is, filling its row from behind - YTDLnis's queue card: Material's linear progress indicator laid over the
- * whole row, its indicator in the theme's primary colour at [FillAlpha], and no track - the rest of the row is as every other row. Each figure
+ * whole row, its indicator in the theme's primary colour at [FILL_ALPHA], and no track - the rest of the row is as every other row. Each figure
  * is moved to as every progress indicator moves - see [animateProgressAsState] - and while there is none - [fraction]
  * null - it runs Material's indeterminate animation across the row.
  */
 @Composable
 internal fun BoxScope.RowProgressFill(fraction: Float?) {
-    val modifier = Modifier.matchParentSize().listRowBounds().alpha(FillAlpha)
+    val modifier = Modifier.matchParentSize().listRowBounds().alpha(FILL_ALPHA)
     val color = MaterialTheme.colorScheme.primary
     if (fraction == null) {
         LinearProgressIndicator(modifier = modifier, color = color, trackColor = Color.Transparent, strokeCap = StrokeCap.Butt, gapSize = 0.dp)
@@ -217,7 +217,7 @@ internal fun BoxScope.RowProgressFill(fraction: Float?) {
 }
 
 /** How strongly the fill lies over its row: YTDLnis's `android:alpha="0.3"`. */
-private const val FillAlpha = 0.3f
+private const val FILL_ALPHA = 0.3f
 
 /**
  * How far [download] is as its row fills - null where it does not fill: neither running, paused, nor resumed and waiting its turn,

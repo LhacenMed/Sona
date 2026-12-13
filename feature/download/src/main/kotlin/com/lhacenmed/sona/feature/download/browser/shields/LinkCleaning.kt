@@ -53,7 +53,7 @@ internal class DebounceRule private constructor(
     private val action: DebounceAction,
     private val param: String,
     private val prependScheme: String?,
-    /** The setting the rule waits on - de-AMP's, for an AMP cache's links - see [DeAmpPref]. */
+    /** The setting the rule waits on - de-AMP's, for an AMP cache's links - see [DE_AMP_PREF]. */
     val pref: String?,
     private val redirectTemplate: String,
 ) {
@@ -64,7 +64,7 @@ internal class DebounceRule private constructor(
         if (exclude.any { it.matches(url) } || include.none { it.matches(url) }) return null
         var value: String = when (action) {
             DebounceAction.REGEX_PATH, DebounceAction.REGEX_PATH_TEMPLATE -> {
-                if (param.length > MaxRegexLength) return null
+                if (param.length > MAX_REGEX_LENGTH) return null
                 val regex = runCatching { Regex(param) }.getOrNull() ?: return null
                 val groups = regex.find(url.encodedPath ?: return null)?.groupValues?.drop(1)?.takeIf { it.isNotEmpty() } ?: return null
                 val joined = if (action == DebounceAction.REGEX_PATH) {
@@ -98,7 +98,7 @@ internal class DebounceRule private constructor(
     }
 
     companion object {
-        private const val MaxRegexLength = 200
+        private const val MAX_REGEX_LENGTH = 200
 
         fun parse(json: String): List<DebounceRule> {
             val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
@@ -130,16 +130,16 @@ internal class DebounceRule private constructor(
 }
 
 /** debounce.json's name for the de-AMP setting - its rules for an AMP cache's links wait on it. */
-internal const val DeAmpPref = "brave.de_amp.enabled"
+internal const val DE_AMP_PREF = "brave.de_amp.enabled"
 
 /** Where [url] goes past every tracker [rules] know - followed through each, as a chain of them is - or null where none apply. */
 internal fun debounce(url: Uri, rules: List<DebounceRule>, sites: Set<String>, deAmp: Boolean): Uri? {
     var current = url
     var changed = false
-    repeat(MaxDebounces) {
+    repeat(MAX_DEBOUNCES) {
         val host = current.host?.lowercase() ?: return if (changed) current else null
         if (siteOf(host) !in sites) return if (changed) current else null
-        val next = rules.firstNotNullOfOrNull { rule -> rule.takeIf { it.pref == null || it.pref == DeAmpPref && deAmp }?.apply(current) }
+        val next = rules.firstNotNullOfOrNull { rule -> rule.takeIf { it.pref == null || it.pref == DE_AMP_PREF && deAmp }?.apply(current) }
             ?: return if (changed) current else null
         current = next
         changed = true
@@ -147,7 +147,7 @@ internal fun debounce(url: Uri, rules: List<DebounceRule>, sites: Set<String>, d
     return current
 }
 
-private const val MaxDebounces = 5
+private const val MAX_DEBOUNCES = 5
 
 /** One of query-filter.json's rules: [params] taken off an address [include] matches and [exclude] does not. */
 internal class QueryRule(private val include: List<Regex>, private val exclude: List<Regex>, val params: List<String>) {

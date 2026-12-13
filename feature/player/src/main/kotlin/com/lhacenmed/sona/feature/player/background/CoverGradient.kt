@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 import android.graphics.Color as AndroidColor
 
 /** How many covers' colours are kept: a queue's worth of skipping back and forth. */
-private const val CachedCoverCount = 24
+private const val CACHED_COVER_COUNT = 24
 
 /**
  * The colours the player, the mini player and the lyrics sheet are drawn in from a cover - ArchiveTune's
@@ -30,7 +30,7 @@ private const val CachedCoverCount = 24
  * and shared, so opening the player or the lyrics over the mini player finds them already there.
  */
 private object CoverGradients {
-    private val cache = LruCache<String, List<Color>>(CachedCoverCount)
+    private val cache = LruCache<String, List<Color>>(CACHED_COVER_COUNT)
 
     fun cached(coverArtUri: String): List<Color>? = cache.get(coverArtUri)
 

@@ -171,7 +171,6 @@ fun FastScroller(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FastScrollerLayout(
     track: ScrollTrack,

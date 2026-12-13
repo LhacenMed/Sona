@@ -1,0 +1,15 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <!--
+      Every inspection is on, as IntelliJ ships it, but these - each turned off for the reason beside it. One is added
+      only where it truly does not matter here; see scripts/inspect.py.
+    -->
+    <!--
+      Every screen is a data object, Serializable so it is kept across the process ending. A data object's equals is
+      by type, so the copy read back is equal to it - and no screen is ever compared by identity. A readResolve on each
+      would add one line to every screen for no change at all.
+    -->
+    <inspection_tool class="JavaIoSerializableObjectMustHaveReadResolve" enabled="false" level="WARNING" enabled_by_default="false" />
+  </profile>
+</component>

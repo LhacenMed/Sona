@@ -16,7 +16,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
 
 /** Each of the API's answers is a few kilobytes. */
-private const val MaxBytes = 1024 * 1024
+private const val MAX_BYTES = 1024 * 1024
 
 /**
  * A public Bluesky post link, `bsky.app/profile/<handle or DID>/post/<rkey>`; its likes, reposts and quotes views are the
@@ -24,19 +24,19 @@ private const val MaxBytes = 1024 * 1024
  */
 internal class BlueskyPostIdentity private constructor(val actor: String, val rkey: String) {
     val did: String? get() = actor.takeIf(::isDid)
-    val resolveUrl: String get() = "$Api/com.atproto.identity.resolveHandle".toHttpUrl().newBuilder().addQueryParameter("handle", actor).build().toString()
+    val resolveUrl: String get() = "$API_URL/com.atproto.identity.resolveHandle".toHttpUrl().newBuilder().addQueryParameter("handle", actor).build().toString()
 
-    fun threadUrl(did: String): String = "$Api/app.bsky.feed.getPostThread".toHttpUrl().newBuilder()
+    fun threadUrl(did: String): String = "$API_URL/app.bsky.feed.getPostThread".toHttpUrl().newBuilder()
         .addQueryParameter("uri", atUri(did)).addQueryParameter("depth", "0").build().toString()
 
     fun atUri(did: String): String = "at://$did/app.bsky.feed.post/$rkey"
 
     companion object {
-        private const val Api = "https://public.api.bsky.app/xrpc"
+        private const val API_URL = "https://public.api.bsky.app/xrpc"
         private val path = Regex("/profile/([^/]+)/post/([A-Za-z0-9_-]{1,64})(?:/(?:likes|reposted-by|quotes))?/?")
-        private const val HostName = "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?"
+        private const val HOST_NAME = "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?"
         /** did:plc, or did:web on a plain lowercase host name with no port. */
-        private val did = Regex("did:plc:[a-z2-7]{24}|did:web:$HostName")
+        private val did = Regex("did:plc:[a-z2-7]{24}|did:web:$HOST_NAME")
         private val handle = Regex("(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
         fun isDid(value: String): Boolean = value.length <= 253 && did.matches(value)
@@ -62,12 +62,12 @@ internal object BlueskyReader : SiteReader {
 
     override fun read(url: String, http: SiteHttp): String? {
         val identity = BlueskyPostIdentity.parse(url) ?: return null
-        val did = identity.did ?: http.get(identity.resolveUrl, MaxBytes, SiteHttp.Json)?.let { page ->
+        val did = identity.did ?: http.get(identity.resolveUrl, MAX_BYTES, SiteHttp.Json)?.let { page ->
             runCatching { JSONObject(page.text).text("did") }.getOrNull()?.takeIf(BlueskyPostIdentity::isDid)
         } ?: return null
-        val thread = http.get(identity.threadUrl(did), MaxBytes, SiteHttp.Json) ?: return null
+        val thread = http.get(identity.threadUrl(did), MAX_BYTES, SiteHttp.Json) ?: return null
         val video = parseThread(thread.text, identity.atUri(did)) ?: return null
-        val server = http.get("https://plc.directory/$did", MaxBytes, SiteHttp.Json)?.let { serverOf(it.text) } ?: return null
+        val server = http.get("https://plc.directory/$did", MAX_BYTES, SiteHttp.Json)?.let { serverOf(it.text) } ?: return null
         return infoJson(video, server, did, identity.rkey, url)
     }
 
@@ -80,19 +80,19 @@ internal object BlueskyReader : SiteReader {
     /** The video of the post [atUri] in its thread's JSON - null where it has none of its own. */
     fun parseThread(json: String, atUri: String): Video? {
         val post = runCatching { JSONObject(json) }.getOrNull()?.optJSONObject("thread")
-            ?.takeIf { it.opt("\$type") == "app.bsky.feed.defs#threadViewPost" }?.optJSONObject("post") ?: return null
+            ?.takeIf { it.opt($$"$type") == "app.bsky.feed.defs#threadViewPost" }?.optJSONObject("post") ?: return null
         val did = atUri.removePrefix("at://").substringBefore('/')
         if (post.opt("uri") != atUri || post.optJSONObject("author")?.opt("did") != did) return null
         var view = post.optJSONObject("embed") ?: return null
         var record = post.optJSONObject("record")?.optJSONObject("embed") ?: return null
         // A quote with a video of its own: the video is the post's, the quoted post is not.
-        if (view.opt("\$type") == "app.bsky.embed.recordWithMedia#view") {
+        if (view.opt($$"$type") == "app.bsky.embed.recordWithMedia#view") {
             view = view.optJSONObject("media") ?: return null
             record = record.optJSONObject("media") ?: return null
         }
-        if (view.opt("\$type") != "app.bsky.embed.video#view") return null
-        val blob = record.optJSONObject("video")?.takeIf { it.opt("\$type") == "blob" } ?: return null
-        val cid = blob.optJSONObject("ref")?.text("\$link")?.takeIf(Cid::matches) ?: return null
+        if (view.opt($$"$type") != "app.bsky.embed.video#view") return null
+        val blob = record.optJSONObject("video")?.takeIf { it.opt($$"$type") == "blob" } ?: return null
+        val cid = blob.optJSONObject("ref")?.text($$"$link")?.takeIf(Cid::matches) ?: return null
         // The size the app recorded of the video on upload: its own.
         val ratio = view.optJSONObject("aspectRatio") ?: record.optJSONObject("aspectRatio")
         val author = post.optJSONObject("author")
@@ -116,7 +116,7 @@ internal object BlueskyReader : SiteReader {
 
     /** The captions uploaded with a video's [record], as yt-dlp's bluesky extractor reads them: each WebVTT blob by its language. */
     private fun captionsOf(record: JSONObject): Map<String, String> = record.optJSONArray("captions")?.objects().orEmpty().mapNotNull { caption ->
-        val cid = caption.optJSONObject("file")?.optJSONObject("ref")?.text("\$link")?.takeIf(Cid::matches) ?: return@mapNotNull null
+        val cid = caption.optJSONObject("file")?.optJSONObject("ref")?.text($$"$link")?.takeIf(Cid::matches) ?: return@mapNotNull null
         languageTagOf(caption.text("lang")) to cid
     }.toMap()
 

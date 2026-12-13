@@ -21,7 +21,7 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 
 /** A post page runs to a megabyte or two. */
-private const val MaxBytes = 3 * 1024 * 1024
+private const val MAX_BYTES = 3 * 1024 * 1024
 
 /** A public TikTok post link, `tiktok.com/@<user>/video|photo/<id>`; its query never reaches the page read. */
 internal class TikTokPostIdentity private constructor(val username: String, val postId: String) {
@@ -56,10 +56,10 @@ internal object TikTokReader : SiteReader {
             TikTokPostIdentity.parse(to.toString())?.takeIf { to.host == "www.tiktok.com" && it.postId == identity.postId }
                 ?.let { HttpsUrl.parse(it.videoUrl) }
         }
-        var page = http.get(identity.videoUrl, MaxBytes, SiteHttp.BrowserPage, follow) ?: return null
+        var page = http.get(identity.videoUrl, MAX_BYTES, SiteHttp.BrowserPage, follow) ?: return null
         val cookies = page.cookies.toMutableMap()
         TikTokWafChallenge.solve(page.text)?.let { answer ->
-            page = http.get(identity.videoUrl, MaxBytes, SiteHttp.BrowserPage + ("Cookie" to answer), follow) ?: return null
+            page = http.get(identity.videoUrl, MAX_BYTES, SiteHttp.BrowserPage + ("Cookie" to answer), follow) ?: return null
             cookies += page.cookies
         }
         if (TikTokPostIdentity.parse(page.url.toString())?.postId != identity.postId) return null
@@ -166,14 +166,14 @@ internal object TikTokReader : SiteReader {
  */
 internal object TikTokWafChallenge {
     /** The check page is about 1.5 KB; a post page is never read as one. */
-    private const val MaxPage = 32 * 1024
-    private const val MaxAttempts = 1_000_000
+    private const val MAX_PAGE = 32 * 1024
+    private const val MAX_ATTEMPTS = 1_000_000
     private val cookieName = Regex("[A-Za-z0-9_-]{1,64}")
     private val cookieValue = Regex("[A-Za-z0-9+/=_.-]{1,4096}")
 
     /** The `Cookie` header that answers [html]'s check - null where it is no check, or one that cannot be solved. */
     fun solve(html: String): String? {
-        if (html.length !in 1..MaxPage) return null
+        if (html.length !in 1..MAX_PAGE) return null
         return runCatching {
             val document = Jsoup.parse(html, "", Parser.htmlParser().setMaxDepth(16))
             fun attribute(id: String) = document.getElementById(id)?.attr("class")?.trim()?.takeIf { it.isNotEmpty() }
@@ -185,7 +185,7 @@ internal object TikTokWafChallenge {
             val expected = decode(values.text("c") ?: return null)
             if (expected.size != 32) return null
             val digest = MessageDigest.getInstance("SHA-256")
-            val answer = (0..MaxAttempts).firstOrNull { number ->
+            val answer = (0..MAX_ATTEMPTS).firstOrNull { number ->
                 digest.update(base)
                 digest.digest(number.toString().toByteArray()).contentEquals(expected)
             } ?: return null
@@ -212,8 +212,11 @@ internal object TikTokWafChallenge {
             else -> null
         }
         val inner = listOf("a", "b", "c").filter(values::has).map { "\"$it\":" + (write(values.get(it)) ?: return null) }
-        val outer = listOf("\"v\":{" + inner.joinToString(",") + "}") +
-            listOfNotNull(challenge.opt("s")?.let { "\"s\":" + (write(it) ?: return null) }) + "\"d\":\"$solved\""
+        val outer = buildList {
+            add("\"v\":{" + inner.joinToString(",") + "}")
+            challenge.opt("s")?.let { add("\"s\":" + (write(it) ?: return null)) }
+            add("\"d\":\"$solved\"")
+        }
         return "{" + outer.joinToString(",") + "}"
     }
 

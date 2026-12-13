@@ -29,7 +29,7 @@ internal object BetterLyricsPortatoSource : LyricsSource {
 
 /** The service both BetterLyrics sources ask - ArchiveTune's `BetterLyrics.fetchLyrics`. */
 private object BetterLyricsApi {
-    private const val Api = "https://lyrics-api.boidu.dev/"
+    private const val API = "https://lyrics-api.boidu.dev/"
 
     /** The lyrics the first of [endpoints] to have them answers with, and the length of their recording where they say. */
     suspend fun fetch(query: LyricsQuery, vararg endpoints: String): List<SourceLyrics> {
@@ -39,7 +39,7 @@ private object BetterLyricsApi {
             query.album?.trim()?.takeIf { it.isNotBlank() }?.let { append("&al=${Http.encode(it)}") }
             if (query.durationSeconds > 0) append("&d=${query.durationSeconds}")
         }
-        val lyrics = endpoints.firstNotNullOfOrNull { endpoint -> Http.text("$Api$endpoint?$parameters")?.let(::lyricsOf) }
+        val lyrics = endpoints.firstNotNullOfOrNull { endpoint -> Http.text("$API$endpoint?$parameters")?.let(::lyricsOf) }
         return listOfNotNull(lyrics?.let { SourceLyrics(it, ttmlDurationMs(it)) })
     }
 

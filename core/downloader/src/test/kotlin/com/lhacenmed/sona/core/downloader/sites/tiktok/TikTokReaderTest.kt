@@ -10,8 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val PostId = "900000001"
-private const val Page = "https://www.tiktok.com/@synthetic/video/$PostId"
+private const val POST_ID = "900000001"
+private const val PAGE = "https://www.tiktok.com/@synthetic/video/$POST_ID"
 
 /** A «Please wait…» page shaped like TikTok's: padding stripped from `cs`, an empty `rs`. */
 private fun wafPage(answer: Int = 4242, rs: String = "", digest: ByteArray? = null): String {
@@ -27,7 +27,7 @@ private fun wafPage(answer: Int = 4242, rs: String = "", digest: ByteArray? = nu
 
 private fun page(json: String) = "<html><script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">$json</script></html>"
 
-private val videoItem = """{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"statusCode":0,"itemInfo":{"itemStruct":{"id":"$PostId",
+private const val VIDEO_ITEM = """{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"statusCode":0,"itemInfo":{"itemStruct":{"id":"$POST_ID",
     "desc":"A synthetic clip\nsecond line","author":{"uniqueId":"synthetic","nickname":"Synthetic"},
     "video":{"duration":12,"width":720,"height":1280,"cover":"https://p16-sign.example.tiktokcdn.com/cover.jpeg",
     "playAddr":"https://v16-webapp-prime.tiktok.com/video/tos/play.mp4?a=1",
@@ -42,9 +42,9 @@ class TikTokReaderTest {
 
     @Test
     fun postLinksKeepTheUserAndId() {
-        val photo = checkNotNull(TikTokPostIdentity.parse("https://www.tiktok.com/@synthetic/photo/$PostId?tracking=fake"))
-        assertEquals(Page, photo.videoUrl)
-        assertNull(TikTokPostIdentity.parse("https://www.tiktok.com.evil.example/@synthetic/video/$PostId"))
+        val photo = checkNotNull(TikTokPostIdentity.parse("https://www.tiktok.com/@synthetic/photo/$POST_ID?tracking=fake"))
+        assertEquals(PAGE, photo.videoUrl)
+        assertNull(TikTokPostIdentity.parse("https://www.tiktok.com.evil.example/@synthetic/video/$POST_ID"))
         assertNull(TikTokPostIdentity.parse("https://www.tiktok.com/@synthetic"))
         assertTrue(TikTokReader.accepts("https://vt.tiktok.com/ZSabc123/"))
         assertFalse(TikTokReader.accepts("https://vm.tiktok.com/"))
@@ -65,7 +65,7 @@ class TikTokReaderTest {
 
     @Test
     fun ordinaryPagesAndUnsolvableChecksAreNotAnswered() {
-        assertNull(solve(page(videoItem)))
+        assertNull(solve(page(VIDEO_ITEM)))
         assertNull(solve(wafPage(digest = ByteArray(32))))
         assertNull(solve(wafPage(digest = ByteArray(5))))
         assertNull(solve("""<p id="wci" class="_wafchallengeid"></p><p id="cs" class="not base64!"></p>"""))
@@ -74,7 +74,7 @@ class TikTokReaderTest {
 
     @Test
     fun aVideoPostsQualitiesBecomeFormatsCarryingTheCookie() {
-        val info = JSONObject(checkNotNull(TikTokReader.parse(page(videoItem), PostId, Page, "token1")))
+        val info = JSONObject(checkNotNull(TikTokReader.parse(page(VIDEO_ITEM), POST_ID, PAGE, "token1")))
         val formats = info.getJSONArray("formats")
         assertEquals(2, formats.length())
         val hd = formats.getJSONObject(0)
@@ -92,10 +92,10 @@ class TikTokReaderTest {
     @Test
     fun aPhotoPostAnotherPostOrAnUnavailableOneIsNotRead() {
         val photos = checkNotNull(javaClass.getResource("/sites/tiktok/photo-post.json")).readText()
-        assertNull(TikTokReader.parse(page(photos), PostId, Page, "t"))
-        assertNull(TikTokReader.parse(page(videoItem), "900000002", Page, "t"))
-        assertNull(TikTokReader.parse(page(videoItem.replace("\"statusCode\":0", "\"statusCode\":10216")), PostId, Page, "t"))
-        assertNull(TikTokReader.parse(page(videoItem.replace("v16-webapp-prime.tiktok.com", "evil.example").replace("v19-webapp-prime.tiktok.com", "evil.example")), PostId, Page, "t"))
-        assertNotNull(TikTokReader.parse(page(videoItem.replace("\"bitrateInfo\"", "\"unused\"")), PostId, Page, "t"))
+        assertNull(TikTokReader.parse(page(photos), POST_ID, PAGE, "t"))
+        assertNull(TikTokReader.parse(page(VIDEO_ITEM), "900000002", PAGE, "t"))
+        assertNull(TikTokReader.parse(page(VIDEO_ITEM.replace("\"statusCode\":0", "\"statusCode\":10216")), POST_ID, PAGE, "t"))
+        assertNull(TikTokReader.parse(page(VIDEO_ITEM.replace("v16-webapp-prime.tiktok.com", "evil.example").replace("v19-webapp-prime.tiktok.com", "evil.example")), POST_ID, PAGE, "t"))
+        assertNotNull(TikTokReader.parse(page(VIDEO_ITEM.replace("\"bitrateInfo\"", "\"unused\"")), POST_ID, PAGE, "t"))
     }
 }

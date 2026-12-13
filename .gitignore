@@ -2,7 +2,9 @@
 *.aab
 .gradle
 /local.properties
-/.idea/
+# The editor's own state stays out - but the inspections the project agrees on are shared: see scripts/inspect.py.
+/.idea/*
+!/.idea/inspectionProfiles/
 .DS_Store
 /build
 /captures

@@ -89,7 +89,7 @@ fun WindowTouchBlocker() {
 }
 
 /** How much of the scrim [WindowBusyOverlay] dims the window with: Material's own for what it lays over a screen. */
-private const val BusyScrimAlpha = 0.32f
+private const val BUSY_SCRIM_ALPHA = 0.32f
 
 /**
  * Holds the whole window while [isBusy] - work the user waits on and must not interrupt, such as a file being
@@ -110,7 +110,7 @@ fun WindowBusyOverlay(isBusy: Boolean) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = BusyScrimAlpha))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = BUSY_SCRIM_ALPHA))
                     .consumeEveryTouch(),
                 contentAlignment = Alignment.Center,
             ) {

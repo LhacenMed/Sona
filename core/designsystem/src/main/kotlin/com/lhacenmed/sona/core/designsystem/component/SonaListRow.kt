@@ -43,7 +43,7 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
  * What parts the facts on one line - a track's artist and album, a count and a duration: a dot, which no
  * name is mistaken for, where a dash could be part of the name itself.
  */
-const val InfoSeparator = " · "
+const val INFO_SEPARATOR = " · "
 
 /** How much of the selection colour washes over a selected row. */
 const val SELECTED_ROW_TINT_ALPHA = 0.12f
@@ -288,7 +288,7 @@ fun SonaTrackRow(
     val current = isCurrent()
     SonaListRow(
         title = track.title,
-        subtitle = subtitle ?: "${track.artist}$InfoSeparator${track.album}",
+        subtitle = subtitle ?: "${track.artist}$INFO_SEPARATOR${track.album}",
         selection = selection,
         selectionKey = selectionKey,
         onClick = onClick,
@@ -312,7 +312,7 @@ fun SonaTrackRow(
 }
 
 /** How faded a watched video's row is drawn: still read, as one done with. */
-private const val WatchedRowAlpha = 0.5f
+private const val WATCHED_ROW_ALPHA = 0.5f
 
 /**
  * A video row: its 16:9 cover - its length, and how far it was watched - title over its frame and file size,
@@ -349,7 +349,7 @@ fun SonaVideoRow(
         onClick = onClick,
         onOpenOptions = onOpenOptions,
         modifier = modifier
-            .graphicsLayer { alpha = if (isFaded) WatchedRowAlpha else 1f }
+            .graphicsLayer { alpha = if (isFaded) WATCHED_ROW_ALPHA else 1f }
             .semantics { if (isFaded) stateDescription = watchedLabel },
         isCurrent = current,
         containerColor = containerColor,
@@ -374,4 +374,4 @@ fun SonaVideoRow(
 fun Track.videoFacts(): String = listOfNotNull(
     minOf(width, height).takeIf { it > 0 }?.let { "${it}p" },
     sizeBytes.takeIf { it > 0L }?.let(::formatFileSize),
-).joinToString(InfoSeparator)
+).joinToString(INFO_SEPARATOR)

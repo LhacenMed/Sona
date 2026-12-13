@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.lhacenmed.sona.feature.playback.Playhead
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -134,7 +135,7 @@ internal fun rememberLyricsPlaybackPosition(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             position.longValue = clock.reset(latestPlayhead.value(), latestSliderPositionProvider.value())
             while (isActive && !isShown) {
-                delay(HIDDEN_READ_INTERVAL_MS)
+                delay(HIDDEN_READ_INTERVAL_MS.milliseconds)
                 position.longValue = clock.reset(latestPlayhead.value(), latestSliderPositionProvider.value())
             }
             while (isActive) {

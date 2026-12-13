@@ -2,47 +2,39 @@
 
 package com.lhacenmed.sona.core.designsystem.component.settings
 
-import kotlin.math.abs
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,19 +46,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaSettingsRow
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
+import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
+import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.settingsDisabledColor
 import com.lhacenmed.sona.core.designsystem.component.settingsTitleStyle
-import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
+import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
+import kotlin.math.abs
 
 /*
  * A row that only means something while another setting is set some way - black surfaces while the theme
@@ -133,7 +133,7 @@ private fun SettingsTrailingDivided(content: @Composable () -> Unit) {
     Row(modifier = Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         VerticalDivider(
             modifier = Modifier.height(TrailingDividerHeight).padding(end = TrailingDividerGap),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = TrailingDividerAlpha),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = TRAILING_DIVIDER_ALPHA),
         )
         content()
     }
@@ -142,7 +142,7 @@ private fun SettingsTrailingDivided(content: @Composable () -> Unit) {
 /** Seal's line between a row and the control at its end: this tall, this far from it, and this faint. */
 private val TrailingDividerHeight = 32.dp
 private val TrailingDividerGap = 8.dp
-private const val TrailingDividerAlpha = 0.3f
+private const val TRAILING_DIVIDER_ALPHA = 0.3f
 
 /**
  * A row that does something at once rather than leading anywhere - clearing a cache, checking for an
@@ -603,7 +603,7 @@ fun SettingsSliderItem(
 ) {
     var draggedValue by remember(value) { mutableFloatStateOf(value) }
     val haptics = LocalHapticFeedback.current
-    val detentWidth = (valueRange.endInclusive - valueRange.start) * DefaultDetentFraction
+    val detentWidth = (valueRange.endInclusive - valueRange.start) * DEFAULT_DETENT_FRACTION
     val drag: (Float) -> Unit = { raw ->
         // A stepped slider stops on its default anyway; a continuous one is drawn to it within the detent.
         val next = if (defaultValue != null && steps == 0 && abs(raw - defaultValue) <= detentWidth) defaultValue else raw
@@ -654,7 +654,7 @@ fun SettingsSliderItem(
                 }
             }
         }
-        Slider(
+        SonaSlider(
             value = draggedValue,
             onValueChange = drag,
             onValueChangeFinished = { onValueChangeFinished(draggedValue) },
@@ -670,7 +670,7 @@ fun SettingsSliderItem(
 private val SliderRowPadding = 16.dp
 
 /** How near its default, as a share of its range, a continuous slider is drawn to it. */
-private const val DefaultDetentFraction = 0.03f
+private const val DEFAULT_DETENT_FRACTION = 0.03f
 
 /** A slider row's reset button: an icon button's touch target. */
 private val ResetButtonSize = 48.dp

@@ -10,7 +10,7 @@ enum class StatsSpan { WEEK, MONTH, YEAR, ALL_TIME }
 /** The days Listening stats shows: the [span] starting on [start], up to but not including [end]. Weeks start on Monday. */
 data class StatsPeriod(val span: StatsSpan, val start: LocalDate, val end: LocalDate) : Serializable {
 
-    operator fun contains(day: LocalDate): Boolean = span == StatsSpan.ALL_TIME || (day >= start && day < end)
+    operator fun contains(day: LocalDate): Boolean = span == StatsSpan.ALL_TIME || day in start..<end
 
     fun earlier(): StatsPeriod = of(span, start.minusDays(1))
 

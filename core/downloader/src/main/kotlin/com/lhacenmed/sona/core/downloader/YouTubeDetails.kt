@@ -22,13 +22,13 @@ import org.json.JSONTokener
 internal object YouTubeDetails {
 
     /** The canonical watch page of [url]'s video - null for a link that is not one YouTube video's. */
-    fun watchUrlOf(url: String): String? = linkKeyOf(url).takeIf { it.startsWith(WatchPrefix) }
+    fun watchUrlOf(url: String): String? = linkKeyOf(url).takeIf { it.startsWith(WATCH_PREFIX) }
 
-    /** [watchUrl]'s details as yt-dlp's fields - see [VideoStatsFields]. Throws where the page cannot be read, or holds none. */
+    /** [watchUrl]'s details as yt-dlp's fields - see [VIDEO_STATS_FIELDS]. Throws where the page cannot be read, or holds none. */
     fun read(watchUrl: String, client: OkHttpClient): String {
         val request = Request.Builder()
             .url("$watchUrl&hl=en&gl=US&has_verified=1")
-            .header("User-Agent", BrowserUserAgent)
+            .header("User-Agent", BROWSER_USER_AGENT)
             .header("Accept-Language", "en-US,en;q=0.9")
             // Past the consent page a European visitor is shown first.
             .header("Cookie", "SOCS=CAI; CONSENT=YES+")
@@ -89,16 +89,16 @@ internal object YouTubeDetails {
 
     /** The first object under [key] within [value], depth first. */
     private fun first(value: Any?, key: String, depth: Int = 0): JSONObject? = when {
-        depth > MaxDepth -> null
+        depth > MAX_DEPTH -> null
         value is JSONObject -> value.optJSONObject(key)
             ?: value.keys().asSequence().firstNotNullOfOrNull { first(value.opt(it), key, depth + 1) }
         value is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { first(value.opt(it), key, depth + 1) }
         else -> null
     }
 
-    private const val WatchPrefix = "https://www.youtube.com/watch?v="
-    private const val MaxDepth = 64
-    private const val BrowserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+    private const val WATCH_PREFIX = "https://www.youtube.com/watch?v="
+    private const val MAX_DEPTH = 64
+    private const val BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
     private val InitialData = Regex("""ytInitialData\s*=\s*(?=\{)""")
     private val DayWords = Regex("""[A-Z][a-z]{2} \d{1,2}, \d{4}""")
     private val DayFormat = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)

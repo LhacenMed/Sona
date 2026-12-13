@@ -1,6 +1,5 @@
 package com.lhacenmed.sona.feature.debug.runtime
 
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
@@ -23,17 +22,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
-import com.lhacenmed.sona.core.navigation.Screen
-import com.lhacenmed.sona.feature.debug.DebugViewModel
-import com.lhacenmed.sona.feature.debug.Message
-import com.lhacenmed.sona.feature.scanner.scanSignatureOf
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsInfoItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.navigation.Screen
+import com.lhacenmed.sona.feature.debug.DebugViewModel
+import com.lhacenmed.sona.feature.debug.Message
+import com.lhacenmed.sona.feature.scanner.scanSignatureOf
 import kotlinx.coroutines.launch
 
 /** What the app is doing and how it stands, followed live, with what can be asked of it from here. */
@@ -98,7 +99,7 @@ private fun ColumnScope.ScannerSection(viewModel: DebugViewModel) {
     val current = scanSignatureOf(context, viewModel.librarySettings.excludedFolders.value, viewModel.librarySettings.separateArtists.value)
 
     fun scan(block: suspend () -> Any) {
-        scope.launch { outcome = runCatching { block() }.fold({ it.toString() }, { it.toString() }) }
+        scope.launch { outcome = runSuspendCatching { block() }.fold({ it.toString() }, { it.toString() }) }
     }
 
     SettingsSection("Scanner") {

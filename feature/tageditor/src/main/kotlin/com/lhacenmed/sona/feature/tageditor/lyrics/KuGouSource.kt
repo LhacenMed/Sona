@@ -12,15 +12,15 @@ import kotlinx.coroutines.coroutineScope
 
 /**
  * KuGou - ArchiveTune's `KuGou`: strongest on Chinese, Japanese and Korean releases. Its songs within
- * [DurationToleranceSeconds] of the track are found by name, and each one's lyrics by its hash; then the lyrics
+ * [DURATION_TOLERANCE_SECONDS] of the track are found by name, and each one's lyrics by its hash; then the lyrics
  * found by name. They come back as base64 LRC, trimmed here of the credits KuGou opens and closes with.
  */
 internal object KuGouSource : LyricsSource {
-    private const val PageSize = 8
-    private const val HeadCutLimit = 30
-    private const val DurationToleranceSeconds = 8
-    private const val MaxResults = 5
-    private const val SecondsLimit = 10_000L
+    private const val PAGE_SIZE = 8
+    private const val HEAD_CUT_LIMIT = 30
+    private const val DURATION_TOLERANCE_SECONDS = 8
+    private const val MAX_RESULTS = 5
+    private const val SECONDS_LIMIT = 10_000L
 
     private val AcceptedLine = Regex("""\[(\d\d):(\d\d)\.(\d{2,3})\].*""")
 
@@ -43,17 +43,17 @@ internal object KuGouSource : LyricsSource {
 
     private suspend fun candidatesOf(keyword: String, durationSeconds: Int): List<Candidate> {
         val songs = Http.json(
-            "https://mobileservice.kugou.com/api/v3/search/song?version=9108&plat=0&pagesize=$PageSize&showtype=0&keyword=$keyword",
+            "https://mobileservice.kugou.com/api/v3/search/song?version=9108&plat=0&pagesize=$PAGE_SIZE&showtype=0&keyword=$keyword",
         )?.optJSONObject("data")?.objects("info").orEmpty()
         val candidates = LinkedHashSet<Candidate>()
         for (song in songs) {
-            if (candidates.size >= MaxResults) break
-            if (durationSeconds != -1 && abs(song.optInt("duration") - durationSeconds) > DurationToleranceSeconds) continue
+            if (candidates.size >= MAX_RESULTS) break
+            if (durationSeconds != -1 && abs(song.optInt("duration") - durationSeconds) > DURATION_TOLERANCE_SECONDS) continue
             searchLyrics("hash=${song.string("hash")}").firstOrNull()?.let(candidates::add)
         }
         val duration = if (durationSeconds != -1) "&duration=${durationSeconds * 1000}" else ""
         candidates += searchLyrics("keyword=$keyword$duration")
-        return candidates.take(MaxResults)
+        return candidates.take(MAX_RESULTS)
     }
 
     private suspend fun searchLyrics(by: String): List<Candidate> =
@@ -64,11 +64,11 @@ internal object KuGouSource : LyricsSource {
 
     /**
      * A candidate's length in milliseconds. KuGou gives it in milliseconds for lyrics found by a song's hash, and
-     * in seconds for some found by name - and no song runs [SecondsLimit] seconds, so a value under it is seconds.
+     * in seconds for some found by name - and no song runs [SECONDS_LIMIT] seconds, so a value under it is seconds.
      */
     private fun durationMsOf(value: Long): Long? = when {
         value <= 0 -> null
-        value < SecondsLimit -> value * 1000
+        value < SECONDS_LIMIT -> value * 1000
         else -> value
     }
 
@@ -95,14 +95,14 @@ internal object KuGouSource : LyricsSource {
         val lines = lrc.replace("&apos;", "'").lines().filter { it.matches(AcceptedLine) }
         if (lines.isEmpty()) return ""
         var headCut = 0
-        for (i in min(HeadCutLimit, lines.lastIndex) downTo 0) {
+        for (i in min(HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
             if (lines[i].matches(CreditLine)) {
                 headCut = i + 1
                 break
             }
         }
         var tailCut = 0
-        for (i in min(lines.size - HeadCutLimit, lines.lastIndex) downTo 0) {
+        for (i in min(lines.size - HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
             if (lines[lines.lastIndex - i].matches(CreditLine)) {
                 tailCut = i + 1
                 break

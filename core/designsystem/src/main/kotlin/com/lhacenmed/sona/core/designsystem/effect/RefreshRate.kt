@@ -70,7 +70,7 @@ private fun applyRefreshRate(
     requestedFps: Float,
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-        view.setRequestedFrameRate(requestedFps)
+        view.requestedFrameRate = requestedFps
         return
     }
 

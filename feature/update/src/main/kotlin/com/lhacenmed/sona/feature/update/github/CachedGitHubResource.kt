@@ -9,7 +9,7 @@ import androidx.core.content.edit
  *
  * A screen opens on the kept answer at once, offline included. GitHub is asked again whenever the app
  * wants the answer current - as it opens, as the device comes back online, as a screen opens - but not
- * within [RefreshIntervalMillis] of the last time unless the user asks outright: an app without a token
+ * within [REFRESH_INTERVAL_MILLIS] of the last time unless the user asks outright: an app without a token
  * has sixty requests an hour, and GitHub counts a 304 against them too. It asks with the last ETag, so an
  * unchanged answer is not sent again.
  */
@@ -27,7 +27,7 @@ internal class CachedGitHubResource<T>(
         prefs(context).getString(bodyKey, null)?.let { runCatching { parse(it) }.getOrNull() }
 
     /**
-     * The answer as it stands: the kept one when it was asked for within [RefreshIntervalMillis] and not
+     * The answer as it stands: the kept one when it was asked for within [REFRESH_INTERVAL_MILLIS] and not
      * [force]d, GitHub's otherwise. Unreachable or refused, the kept one still stands - no longer
      * [Fetched.isCurrent], so a caller that needs today's answer can tell and ask again; with none kept, it
      * fails.
@@ -36,7 +36,7 @@ internal class CachedGitHubResource<T>(
         val prefs = prefs(context)
         val body = prefs.getString(bodyKey, null)
         val now = System.currentTimeMillis()
-        if (body != null && !force && now - prefs.getLong(checkedAtKey, 0L) < RefreshIntervalMillis) {
+        if (body != null && !force && now - prefs.getLong(checkedAtKey, 0L) < REFRESH_INTERVAL_MILLIS) {
             return Fetched(parse(body), isCurrent = true)
         }
 
@@ -64,7 +64,7 @@ internal class CachedGitHubResource<T>(
 
     private companion object {
         const val PREFS = "github_cache"
-        const val RefreshIntervalMillis = 15 * 60 * 1000L
+        const val REFRESH_INTERVAL_MILLIS = 15 * 60 * 1000L
 
         fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }

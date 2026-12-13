@@ -14,6 +14,7 @@ import com.lhacenmed.sona.core.common.notification.startForegroundCompat
 import com.lhacenmed.sona.feature.tageditor.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -56,7 +57,7 @@ class AutoTagService : Service() {
     private fun followRun() = scope.launch {
         autoTagger.progress
             .takeWhile { it != null }
-            .sample(PROGRESS_INTERVAL_MS)
+            .sample(PROGRESS_INTERVAL_MS.milliseconds)
             .collect { SonaNotifications.post(this@AutoTagService, SonaNotificationId.AUTO_TAG, progressNotification(it)) }
         ServiceCompat.stopForeground(this@AutoTagService, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()

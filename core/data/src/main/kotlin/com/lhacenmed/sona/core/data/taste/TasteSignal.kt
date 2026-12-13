@@ -22,7 +22,7 @@ enum class TasteSignal(internal val value: Double, internal val weight: Double) 
     /** Hearted: the plainest liking there is - and again on each favoriting, a song taken out to be put back on top. */
     FAVORITED(value = 1.5, weight = 3.0),
 
-    /** Taken out of Favorites for good - not to be put straight back, which says nothing: see [ReFavoriteMs]. */
+    /** Taken out of Favorites for good - not to be put straight back, which says nothing: see [RE_FAVORITE_MS]. */
     UNFAVORITED(value = 0.0, weight = 2.0),
 
     /** Its album, artist or genre hearted: each of its songs a little liked. */
@@ -75,7 +75,7 @@ enum class TasteSignal(internal val value: Double, internal val weight: Double) 
 }
 
 /** A song taken out of Favorites and put back within this long was being moved to the top, not liked any less. */
-internal const val ReFavoriteMs = 24L * 60 * 60 * 1000
+internal const val RE_FAVORITE_MS = 24L * 60 * 60 * 1000
 
 /** Writes down what the user does to songs, for taste to learn from - see [TasteSignal]. */
 @Singleton

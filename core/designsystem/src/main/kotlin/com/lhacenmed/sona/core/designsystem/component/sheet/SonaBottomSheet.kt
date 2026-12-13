@@ -15,11 +15,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -155,14 +155,14 @@ fun SheetTitle(title: String, modifier: Modifier = Modifier) {
  * finger instead of following it. Only a list longer than the screen by more than the status bar hid that.
  * The content is held below the status bar by a gap fixed at the bar's height instead.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SheetFrame(
     onDismissRequest: () -> Unit,
     modifier: Modifier,
     content: @Composable ColumnScope.(SonaBottomSheetScope) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val coroutineScope = rememberCoroutineScope()
     val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val sheetScope = remember(sheetState, coroutineScope) {

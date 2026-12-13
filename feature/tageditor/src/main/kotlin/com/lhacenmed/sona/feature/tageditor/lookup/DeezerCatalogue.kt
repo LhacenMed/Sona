@@ -18,12 +18,12 @@ import org.json.JSONObject
  * track, the genre and the album artist on the album, so [details] reads both, at once.
  */
 internal object DeezerCatalogue : Catalogue {
-    private const val Api = "https://api.deezer.com"
+    private const val API = "https://api.deezer.com"
 
     override val name = "Deezer"
 
     override suspend fun search(query: String, limit: Int): List<CatalogueMatch>? =
-        Http.json("$Api/search?q=${Http.encode(query)}&limit=$limit")
+        Http.json("$API/search?q=${Http.encode(query)}&limit=$limit")
             // Over its quota, Deezer still answers - with an error in place of the songs, which is not "none".
             ?.takeUnless { it.has("error") }
             ?.objects("data")
@@ -31,8 +31,8 @@ internal object DeezerCatalogue : Catalogue {
             ?.filter { it.isUsable }
 
     override suspend fun details(match: CatalogueMatch): CatalogueMatch = coroutineScope {
-        val track = async { Http.json("$Api/track/${match.trackId}") }
-        val album = async { Http.json("$Api/album/${match.albumId}") }
+        val track = async { Http.json("$API/track/${match.trackId}") }
+        val album = async { Http.json("$API/album/${match.albumId}") }
         match.completedWith(track.await(), album.await())
     }
 

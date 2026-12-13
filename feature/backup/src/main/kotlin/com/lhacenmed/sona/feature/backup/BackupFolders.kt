@@ -40,7 +40,7 @@ data class BackupFilePicks(val music: List<Track>, val videos: List<Track>, val 
  */
 @Singleton
 class BackupFolders @Inject constructor(
-    private val libraryRepository: LibraryRepository,
+    libraryRepository: LibraryRepository,
     private val backupSettings: BackupSettings,
     private val folderSettings: BackupFolderSettings,
 ) {

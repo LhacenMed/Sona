@@ -35,7 +35,7 @@ fun <T> settingsLoadOf(items: List<T>): SettingsLoad<T> =
 fun SettingsLoadStatus(load: SettingsLoad<*>, onRetry: () -> Unit) {
     when (load) {
         SettingsLoad.Loading -> ListItem(
-            headlineContent = { Text(stringResource(R.string.load_loading)) },
+            content = { Text(stringResource(R.string.load_loading)) },
             trailingContent = { LoadingIndicator(modifier = Modifier.size(24.dp)) },
         )
         SettingsLoad.Empty -> RetryItem(stringResource(R.string.load_empty), onRetry)
@@ -64,7 +64,7 @@ fun <T> LazyListScope.settingsLoad(
 @Composable
 private fun RetryItem(message: String, onRetry: () -> Unit) {
     ListItem(
-        headlineContent = { Text(message) },
+        content = { Text(message) },
         supportingContent = { Text(stringResource(R.string.load_retry)) },
         modifier = Modifier.clickable(onClick = onRetry),
     )

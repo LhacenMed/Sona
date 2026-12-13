@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -45,7 +44,6 @@ typealias SonaGroupRow = @Composable (ListItemShapes) -> Unit
  * Rows that belong together, grouped as Material 3 Expressive groups a list: apart by a hairline, the group's own corners
  * round and each row's inner ones tight. Each of [rows] is given the shapes of its place in the group.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SonaRowGroup(rows: List<SonaGroupRow>, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -57,7 +55,6 @@ fun SonaRowGroup(rows: List<SonaGroupRow>, modifier: Modifier = Modifier) {
  * A row of a [SonaRowGroup]: what it sets, and under it the [value] it has - opening what changes it, as its chevron says,
  * unless [trailing] says otherwise. [leading] stands where [icon] would, for a picture of its own.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SonaValueRow(
     label: String,
@@ -89,7 +86,6 @@ fun SonaValueRow(
  * its [icon] while it [showsCheck]. [isCompact] for a group that sits inside a row; otherwise the group fills its width, laid out as
  * [fittedWidths] says, so a label is always on one line, whatever the font size - never broken inside a word.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> SonaConnectedChoice(
     options: List<T>,

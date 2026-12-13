@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,14 +73,14 @@ private val RingWidth = 2.dp
 private val HoleFeather = 36.dp
 
 /** How much the spotlight dims the window: darker than a dialog's scrim, so the lit control is all the eye finds. */
-private const val SpotlightScrimAlpha = 0.62f
+private const val SPOTLIGHT_SCRIM_ALPHA = 0.62f
 
 /**
  * The ring acting out a long press on the control, over and over: easing in onto it, held there, then let go - spreading
  * out past it as it fades, as the press's ripple does.
  */
-private const val PressMillis = 2_000
-private const val ReleasedRingScale = 1.35f
+private const val PRESS_MILLIS = 2_000
+private const val RELEASED_RING_SCALE = 1.35f
 private val ReleaseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** A tip's card: as wide as it may be, its corners round, lifted off what it lies over. */
@@ -100,10 +99,10 @@ private val CaretOverlap = 7.dp
 private val CaretEdgeInset = 20.dp
 
 /** A card springs in from its caret, a touch past its size, and is gone faster than it came. */
-private const val EnterMillis = 320
+private const val ENTER_MILLIS = 320
 private val EnterEasing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
-private const val ExitMillis = 150
-private const val EnterScale = 0.92f
+private const val EXIT_MILLIS = 150
+private const val ENTER_SCALE = 0.92f
 
 private val GlyphSize = 32.dp
 private val GlyphDotRadius = 5.dp
@@ -127,9 +126,9 @@ internal fun TipLayer() {
     val appear = remember(showing) { Animatable(0f) }
     LaunchedEffect(showing, isShowing) {
         if (isShowing) {
-            appear.animateTo(1f, tween(EnterMillis, easing = EnterEasing))
+            appear.animateTo(1f, tween(ENTER_MILLIS, easing = EnterEasing))
         } else {
-            appear.animateTo(0f, tween(ExitMillis, easing = FastOutLinearInEasing))
+            appear.animateTo(0f, tween(EXIT_MILLIS, easing = FastOutLinearInEasing))
             if (displayed === showing) displayed = null
         }
     }
@@ -174,12 +173,12 @@ internal fun TipLayer() {
  */
 @Composable
 private fun Spotlight(control: Rect, holeRadius: Float, appear: () -> Float, takesTouches: Boolean) {
-    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = SpotlightScrimAlpha)
+    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = SPOTLIGHT_SCRIM_ALPHA)
     val ringColor = MaterialTheme.colorScheme.primary
     val press by rememberInfiniteTransition(label = "tipPress").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(PressMillis, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(PRESS_MILLIS, easing = LinearEasing)),
         label = "tipPressProgress",
     )
     Canvas(
@@ -219,7 +218,7 @@ private fun Spotlight(control: Rect, holeRadius: Float, appear: () -> Float, tak
         val ringRadius = if (press < 0.55f) {
             lerp(half + RingRestMargin.toPx(), pressedRadius, stage(press, 0f, 0.2f, FastOutSlowInEasing))
         } else {
-            lerp(pressedRadius, pressedRadius * ReleasedRingScale, released)
+            lerp(pressedRadius, pressedRadius * RELEASED_RING_SCALE, released)
         }
         val ring = RingWidth.toPx()
         drawCircle(ringColor.copy(alpha = stage(press, 0f, 0.12f) * (1f - released)), ringRadius - ring / 2f, center, style = Stroke(ring))
@@ -269,7 +268,6 @@ private fun Modifier.takeTouches(): Modifier = pointerInput(Unit) {
  * in the window's lower half, below it otherwise, and as near over it as the window's edges allow. It springs out of its
  * caret's point as [appear] rises.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TipCard(tip: Tip, control: Rect, reach: Float, window: IntSize, appear: () -> Float, onGotIt: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -312,7 +310,7 @@ private fun TipCard(tip: Tip, control: Rect, reach: Float, window: IntSize, appe
             .graphicsLayer {
                 val shown = appear()
                 alpha = shown.coerceIn(0f, 1f)
-                scaleX = lerp(EnterScale, 1f, shown)
+                scaleX = lerp(ENTER_SCALE, 1f, shown)
                 scaleY = scaleX
                 transformOrigin = pivot
             },

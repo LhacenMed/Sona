@@ -65,7 +65,7 @@ class CaptionsTest {
         assertEquals("en", info(listOf("pt-BR"), speech("en", "fr")).captionGroups.translationSource)
         assertEquals("pt-BR", info(listOf("pt-BR"), emptyList()).captionGroups.translationSource)
         assertEquals(listOf("en"), info(emptyList(), speech("en", "fr")).captionGroups.spoken)
-        assertEquals(translatedCaptionCode("fr", "en"), "fr@en")
+        assertEquals("fr@en", translatedCaptionCode("fr", "en"))
         assertEquals("fr", captionLanguageOf("fr@en"))
     }
 

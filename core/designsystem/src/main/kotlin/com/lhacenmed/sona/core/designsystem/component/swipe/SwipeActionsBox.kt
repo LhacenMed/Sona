@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.gesture.awaitSteepDragSlop
 import com.lhacenmed.sona.core.designsystem.gesture.dragUntilRelease
-import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleDurationMillis
+import com.lhacenmed.sona.core.designsystem.motion.RUBBER_BAND_SETTLE_DURATION_MILLIS
 import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleEasing
-import com.lhacenmed.sona.core.designsystem.motion.SwipeArmFraction
-import com.lhacenmed.sona.core.designsystem.motion.SwipeStretchMaxFraction
+import com.lhacenmed.sona.core.designsystem.motion.SWIPE_ARM_FRACTION
+import com.lhacenmed.sona.core.designsystem.motion.SWIPE_STRETCH_MAX_FRACTION
 import com.lhacenmed.sona.core.designsystem.motion.performSwipeArmHaptic
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandOffset
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandPull
@@ -48,8 +48,8 @@ private val SwipeActionIconSize = 24.dp
 /**
  * [content] swiped sideways to act on it - the mini player's swipe, given to a row.
  *
- * Towards a side with an action the row follows the finger up to [SwipeArmFraction] of its width, and
- * resists past it on the rubber band up to [SwipeStretchMaxFraction]; let go past the arm, it runs the
+ * Towards a side with an action the row follows the finger up to [SWIPE_ARM_FRACTION] of its width, and
+ * resists past it on the rubber band up to [SWIPE_STRETCH_MAX_FRACTION]; let go past the arm, it runs the
  * action. Crossing the arm is felt both ways ([performSwipeArmHaptic]): the action is live, or no longer is. Towards a side with none it resists from the first pixel, showing there is nothing
  * there. Either way it falls back to rest, as the mini player does.
  *
@@ -91,7 +91,7 @@ fun SwipeActionsBox(
                         with(action.icon) {
                             draw(
                                 size = Size(iconSize, iconSize),
-                                alpha = (width / (size.width * SwipeArmFraction)).coerceIn(0f, 1f),
+                                alpha = (width / (size.width * SWIPE_ARM_FRACTION)).coerceIn(0f, 1f),
                                 colorFilter = action.iconColorFilter,
                             )
                         }
@@ -106,13 +106,13 @@ fun SwipeActionsBox(
                     return if ((x > 0f) != isRtl) current.startToEnd else current.endToStart
                 }
 
-                fun armFor(pull: Float) = if (actionTowards(pull) != null) size.width * SwipeArmFraction else 0f
+                fun armFor(pull: Float) = if (actionTowards(pull) != null) size.width * SWIPE_ARM_FRACTION else 0f
 
-                fun stretchLimit() = size.width * (SwipeStretchMaxFraction - SwipeArmFraction)
+                fun stretchLimit() = size.width * (SWIPE_STRETCH_MAX_FRACTION - SWIPE_ARM_FRACTION)
 
                 fun settle() {
                     scope.launch {
-                        offset.animateTo(0f, tween(RubberBandSettleDurationMillis, easing = RubberBandSettleEasing))
+                        offset.animateTo(0f, tween(RUBBER_BAND_SETTLE_DURATION_MILLIS, easing = RubberBandSettleEasing))
                     }
                 }
 

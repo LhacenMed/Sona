@@ -25,10 +25,10 @@ private const val KEY_VERSION = "plays_on_in_version"
 private const val KEY_KEPT_AT = "kept_at"
 
 /** How long after it is kept the music may still be played on - past it, the install it was kept for did not happen. */
-private const val PlaysOnWithinMs = 10 * 60_000L
+private const val PLAYS_ON_WITHIN_MS = 10 * 60_000L
 
 /** How long the new version waits for the music to start before letting go of it. */
-private const val StartTimeoutMs = 8_000L
+private const val START_TIMEOUT_MS = 8_000L
 
 /**
  * Keeps the music for the version an update installs: where it is, to the millisecond, and whether it was playing -
@@ -87,7 +87,7 @@ class PlayOnAfterUpdateReceiver : BroadcastReceiver() {
                     }
                 })
                 controller.play()
-                handler.postDelayed(release, StartTimeoutMs)
+                handler.postDelayed(release, START_TIMEOUT_MS)
             },
             ContextCompat.getMainExecutor(context),
         )
@@ -100,7 +100,7 @@ class PlayOnAfterUpdateReceiver : BroadcastReceiver() {
         val keptAt = prefs.getLong(KEY_KEPT_AT, 0L)
         prefs.edit(commit = true) { clear() }
         val installed = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        return version == installed && System.currentTimeMillis() - keptAt in 0..PlaysOnWithinMs
+        return version == installed && System.currentTimeMillis() - keptAt in 0..PLAYS_ON_WITHIN_MS
     }
 }
 

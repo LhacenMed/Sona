@@ -17,7 +17,7 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 
 /** A Spotlight page runs to about half a megabyte. */
-private const val MaxBytes = 2 * 1024 * 1024
+private const val MAX_BYTES = 2 * 1024 * 1024
 
 /** A public Snapchat Spotlight link, `snapchat.com/spotlight/<id>` or `snapchat.com/@<user>/spotlight/<id>`. */
 internal class SnapchatSpotlightIdentity private constructor(val id: String) {
@@ -48,7 +48,7 @@ internal object SnapchatReader : SiteReader {
         val identity = SnapchatSpotlightIdentity.parse(url) ?: return null
         // Its creator's page is the same post: followed there, and nowhere else.
         val follow = { _: HttpUrl, to: HttpUrl -> to.takeIf { SnapchatSpotlightIdentity.parse(it.toString())?.id == identity.id } }
-        val page = http.get(identity.fetchUrl, MaxBytes, SiteHttp.BrowserPage, follow) ?: return null
+        val page = http.get(identity.fetchUrl, MAX_BYTES, SiteHttp.BrowserPage, follow) ?: return null
         return parse(page.text, identity.id, page.url.toString())
     }
 

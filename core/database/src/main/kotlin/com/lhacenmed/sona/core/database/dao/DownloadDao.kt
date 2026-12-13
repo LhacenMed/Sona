@@ -90,6 +90,18 @@ interface DownloadDao {
     @Query("SELECT id FROM downloads WHERE status = 'PAUSED'")
     suspend fun pausedIds(): List<Long>
 
+    /** The downloads not over - waiting, running or paused: what a link queued again is the same download as. */
+    @Query("SELECT * FROM downloads WHERE status IN ('QUEUED', 'RUNNING', 'PAUSED')")
+    suspend fun unfinished(): List<DownloadEntity>
+
+    /** The downloads stopped before they were over - paused, or failed - but [id]: what a download may carry on from. */
+    @Query("SELECT * FROM downloads WHERE status IN ('PAUSED', 'FAILED') AND id != :id")
+    suspend fun stoppedBut(id: Long): List<DownloadEntity>
+
+    /** Deletes [id] where it is still stopped - paused, or failed - as another takes it over. Whether it was. */
+    @Query("DELETE FROM downloads WHERE id = :id AND status IN ('PAUSED', 'FAILED')")
+    suspend fun deleteStopped(id: Long): Int
+
     /** The downloads that may still carry on from what they fetched - whose folders are kept. */
     @Query("SELECT id FROM downloads WHERE status IN ('QUEUED', 'RUNNING', 'PAUSED', 'FAILED')")
     suspend fun resumableIds(): List<Long>

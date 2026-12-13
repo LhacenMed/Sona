@@ -112,7 +112,7 @@ fun SonaOptionRow(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
-        headlineContent = { Text(label) },
+        content = { Text(label) },
         supportingContent = detail?.let { { Text(it) } },
         leadingContent = { Icon(icon, contentDescription = null) },
         trailingContent = trailingContent,

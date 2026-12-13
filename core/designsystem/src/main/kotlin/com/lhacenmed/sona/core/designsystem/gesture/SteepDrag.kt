@@ -16,11 +16,11 @@ import kotlin.math.abs
  * swipe off its list's scroll: a finger is never quite straight, so a drag taking any movement that went
  * far enough its way would take the other's too.
  */
-private const val SteepDragMinRatio = 2f
+private const val STEEP_DRAG_MIN_RATIO = 2f
 
 /**
  * Watches [pointerId] a touch slop of movement at a time, and claims the gesture with the first stretch
- * that went steeply along [orientation] - [SteepDragMinRatio] times further along it than across -
+ * that went steeply along [orientation] - [STEEP_DRAG_MIN_RATIO] times further along it than across -
  * returning how far that stretch went along it. A shallower stretch is let go and the next one measured
  * afresh, so a drag that turns steep part-way is claimed once it does.
  *
@@ -39,7 +39,7 @@ suspend fun AwaitPointerEventScope.awaitSteepDragSlop(pointerId: PointerId, orie
         if (stretch.getDistance() >= touchSlop) {
             val along = if (orientation == Orientation.Vertical) stretch.y else stretch.x
             val across = if (orientation == Orientation.Vertical) stretch.x else stretch.y
-            if (abs(along) >= abs(across) * SteepDragMinRatio) {
+            if (abs(along) >= abs(across) * STEEP_DRAG_MIN_RATIO) {
                 change.consume()
                 return along
             }

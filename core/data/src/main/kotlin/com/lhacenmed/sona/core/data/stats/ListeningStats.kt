@@ -84,7 +84,7 @@ fun likingIn(record: ListeningRecord, tracksById: Map<Long, Track>, period: Stat
 }
 
 /** How long a track must have been left for playing it again to be coming back to it. */
-private const val CameBackAfterDays = 60L
+private const val CAME_BACK_AFTER_DAYS = 60L
 
 /**
  * [period]'s numbers out of [record], of the [media] asked for. Time and plays are of everything heard, files deleted since
@@ -158,7 +158,7 @@ fun listeningStatsOf(
             val ofTrack = byTrack.getValue(id)
             val lastDay = ofTrack.filter { it.day < period.start }.maxByOrNull { it.startedAt }?.day ?: return@mapNotNull null
             val backOn = ofTrack.filter { it.day in period }.minBy { it.startedAt }.day
-            CameBack(id, lastDay).takeIf { ChronoUnit.DAYS.between(lastDay, backOn) >= CameBackAfterDays }
+            CameBack(id, lastDay).takeIf { ChronoUnit.DAYS.between(lastDay, backOn) >= CAME_BACK_AFTER_DAYS }
         }.maxByOrNull { plays[it.trackId] ?: 0 }
     }
 

@@ -84,7 +84,7 @@ private val BadgeSize = 28.dp
 private val BadgeIconSize = 16.dp
 
 /** How much of the tile's own colour is laid over a cover, enough for the badge and name to read on. */
-private const val CoverScrimAlpha = 0.6f
+private const val COVER_SCRIM_ALPHA = 0.6f
 
 /**
  * The three collections always one tap away, above the browsing tabs - one connected group of tiles, each with its own
@@ -135,7 +135,7 @@ fun LibraryShortcuts(
         modifier = modifier
             .fillMaxWidth()
             .onSizeChanged { rowWidthPx = it.width },
-        expandedRatio = SonaComponentStyle.PressedExpandedRatio,
+        expandedRatio = SonaComponentStyle.PRESSED_EXPANDED_RATIO,
         horizontalArrangement = Arrangement.spacedBy(TileGap),
     ) {
         shortcutTile(
@@ -239,7 +239,7 @@ private fun ButtonGroupScope.shortcutTile(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .drawBehind { drawRect(tileColor().copy(alpha = CoverScrimAlpha)) },
+                                .drawBehind { drawRect(tileColor().copy(alpha = COVER_SCRIM_ALPHA)) },
                         )
                     }
                 }

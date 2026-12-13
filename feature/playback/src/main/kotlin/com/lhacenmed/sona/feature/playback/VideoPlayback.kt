@@ -48,6 +48,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,17 +73,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private const val FilesHolder = "video"
+private const val FILES_HOLDER = "video"
 
 /** How long a video waits for its first frame before playing regardless - its picture may be one the device cannot decode. */
-private const val PictureWaitMs = 2_000L
+private const val PICTURE_WAIT_MS = 2_000L
 
 /**
  * How much of a video is read ahead, however large it is: every byte of it sits on the app's heap, and an app near its heap's
  * limit has Android destroy the screens stopped behind it. Two seconds are read in any case, which a badly interleaved or very
  * high bitrate file may need more of this to reach.
  */
-private const val ReadAheadBytes = 16 * 1024 * 1024
+private const val READ_AHEAD_BYTES = 16 * 1024 * 1024
 
 /** How the video player opens on a video started - over everything, or floating over the app as it goes on. */
 enum class VideoPlayerOpening {
@@ -110,6 +111,9 @@ internal class VideoHandOver(val queue: List<VideoQueueItem>, val index: Int, va
 /**
  * What is being watched. Holds no position, which moves on its own - see [VideoPlayback.currentPositionMs].
  */
+// Its replay heights are replaced whole, never changed in place: compared by reference, as they are, a state is equal
+// exactly when it is the same.
+@Suppress("ArrayInDataClass")
 data class VideoPlaybackState(
     /** Which opening of a video this is - 0 with nothing being watched. What a screen is given, and all it may act on. */
     val opening: Long = 0L,
@@ -379,7 +383,7 @@ class VideoPlayback @Inject constructor(
         override fun onEvents(player: Player, events: Player.Events) {
             if (!isOpen) return
             if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) readQueue()
-            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) trackFiles.hold(FilesHolder, player.heldFileUris())
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) trackFiles.hold(FILES_HOLDER, player.heldFileUris())
             if (events.containsAny(*PublishedEvents)) publish()
         }
     }
@@ -551,7 +555,7 @@ class VideoPlayback @Inject constructor(
         player.setVideoSurfaceView(view)
         if (isAwaitingPicture) {
             pictureWait = scope.launch {
-                delay(PictureWaitMs)
+                delay(PICTURE_WAIT_MS.milliseconds)
                 startPlaying()
             }
         }
@@ -592,12 +596,12 @@ class VideoPlayback @Inject constructor(
     }
 
     /**
-     * Seeks to the keyframe within [ScrubTolerance] of the video around [positionMs] - the frame a scrub's preview showed there -
+     * Seeks to the keyframe within [SCRUB_TOLERANCE] of the video around [positionMs] - the frame a scrub's preview showed there -
      * so the picture is there at once, not after every frame from the keyframe before to the exact moment is decoded.
      */
     fun seekNear(positionMs: Long) {
         if (!isOpen) return
-        val toleranceUs = (Util.msToUs(player.duration.coerceAtLeast(0L)) * ScrubTolerance).toLong()
+        val toleranceUs = (Util.msToUs(player.duration.coerceAtLeast(0L)) * SCRUB_TOLERANCE).toLong()
         // Taken by the seek alone: the player reads each in the order given.
         player.setSeekParameters(SeekParameters(toleranceUs, toleranceUs))
         player.seekTo(positionMs)
@@ -742,14 +746,14 @@ class VideoPlayback @Inject constructor(
         queue = emptyList()
         tracksByMediaId = emptyMap()
         queueVideos = emptyList()
-        trackFiles.hold(FilesHolder, emptySet())
+        trackFiles.hold(FILES_HOLDER, emptySet())
         _subtitleCues.value = emptyList()
         _state.value = VideoPlaybackState()
         writePendingStats()
     }
 
     /**
-     * Marks where the video is, to come back to - or, at a place already marked, within [BookmarkToleranceMs], unmarks it.
+     * Marks where the video is, to come back to - or, at a place already marked, within [BOOKMARK_TOLERANCE_MS], unmarks it.
      * Kept by the video, in its own space.
      */
     fun toggleBookmark() {
@@ -787,7 +791,7 @@ class VideoPlayback @Inject constructor(
                             ?.takeIf { it.hasCounts } ?: error("$link holds none of its details")
                     }.onFailure {
                         failure = it
-                        Log.w(StatsLogTag, "Couldn't read the details of ${video.path} again from $link", it)
+                        Log.w(STATS_LOG_TAG, "Couldn't read the details of ${video.path} again from $link", it)
                     }.getOrNull()
                 }
             }
@@ -860,7 +864,7 @@ class VideoPlayback @Inject constructor(
                 /* bufferForPlaybackMs = */ 100,
                 /* bufferForPlaybackAfterRebufferMs = */ 250,
             )
-            .setTargetBufferBytes(ReadAheadBytes)
+            .setTargetBufferBytes(READ_AHEAD_BYTES)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         return ExoPlayer.Builder(context, sonaRenderersFactory(context, soundDelayMs = { soundDelay.delayMs.value }))
@@ -926,11 +930,11 @@ sealed interface StatsRefresh {
 }
 
 /** What a video's details failing to be read again is logged under. */
-private const val StatsLogTag = "VideoStats"
+private const val STATS_LOG_TAG = "VideoStats"
 
 /** How near the video has to be to a bookmark to stand at it - where marking it again unmarks it. */
-const val BookmarkToleranceMs = 1_000L
+const val BOOKMARK_TOLERANCE_MS = 1_000L
 
 /** The one of [bookmarksMs] the video stands at, at [positionMs] - null at none. */
 fun bookmarkAt(positionMs: Long, bookmarksMs: List<Long>): Long? =
-    bookmarksMs.filter { abs(it - positionMs) <= BookmarkToleranceMs }.minByOrNull { abs(it - positionMs) }
+    bookmarksMs.filter { abs(it - positionMs) <= BOOKMARK_TOLERANCE_MS }.minByOrNull { abs(it - positionMs) }

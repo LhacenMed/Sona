@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel(assistedFactory = FolderDetailViewModel.Factory::class)
 class FolderDetailViewModel @AssistedInject constructor(
     @Assisted private val folderPath: String,
-    @Assisted private val isVideo: Boolean,
+    @Assisted isVideo: Boolean,
     repository: LibraryRepository,
     sortOrders: LibrarySortOrders,
     playbackController: PlaybackController,

@@ -21,10 +21,10 @@ import java.util.concurrent.atomic.AtomicLong
  * A scrub lands on a keyframe within this share of the video - its preview, and the video once it lets go: a pixel of the seek
  * bar already covers more.
  */
-internal const val ScrubTolerance = 0.005
+internal const val SCRUB_TOLERANCE = 0.005
 
 /** How much of the file it holds: enough for a frame or two, whatever the bitrate. */
-private const val PreviewBufferBytes = 8 * 1024 * 1024
+private const val PREVIEW_BUFFER_BYTES = 8 * 1024 * 1024
 
 /**
  * The frames of a video at wherever a scrub has reached, on a player and a decoder of their own - so the video being watched
@@ -150,10 +150,10 @@ internal class VideoScrubPreviewPlayer(private val context: Context, private val
                         /* bufferForPlaybackMs = */ 0,
                         /* bufferForPlaybackAfterRebufferMs = */ 0,
                     )
-                    .setTargetBufferBytes(PreviewBufferBytes)
+                    .setTargetBufferBytes(PREVIEW_BUFFER_BYTES)
                     .build(),
             )
-            .setScrubbingModeParameters(ScrubbingModeParameters.Builder().setFractionalSeekTolerance(ScrubTolerance, ScrubTolerance).build())
+            .setScrubbingModeParameters(ScrubbingModeParameters.Builder().setFractionalSeekTolerance(SCRUB_TOLERANCE, SCRUB_TOLERANCE).build())
             .build()
             .apply {
                 playWhenReady = false

@@ -1,6 +1,5 @@
 package com.lhacenmed.sona.feature.player
 
-import com.lhacenmed.sona.feature.playback.Playhead
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +10,7 @@ import com.lhacenmed.sona.core.datastore.PlaybackSettings
 import com.lhacenmed.sona.core.datastore.PlayerAppearance
 import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.stateIn
+import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Folder
@@ -19,19 +19,21 @@ import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.Track
-import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.vault.VaultRepository
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
+import com.lhacenmed.sona.feature.playback.Playhead
 import com.lhacenmed.sona.feature.playback.QueueEntry
+import com.lhacenmed.sona.feature.playback.R as PlaybackR
 import com.lhacenmed.sona.feature.playback.SleepTimerState
 import com.lhacenmed.sona.feature.playback.labelRes
-import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -45,14 +47,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import com.lhacenmed.sona.feature.playback.R as PlaybackR
 
 /**
  * How long a track must keep loading before the player says so. A local file loads in a moment, and a
  * loader shown at once flashed on every skip; one that takes longer than this still shows it - the delay
  * Android's `ContentLoadingProgressBar` waits.
  */
-private const val LoaderDelayMillis = 500L
+private const val LOADER_DELAY_MILLIS = 500L
 
 /**
  * Playback resolved against the library, for the mini player, the full player and its queue.
@@ -63,7 +64,7 @@ private const val LoaderDelayMillis = 500L
 data class PlayerUiState(
     /**
      * The playback state, save for its position - read that through [PlayerViewModel.currentPositionMs] -
-     * and buffering only once it has lasted [LoaderDelayMillis], so every loader the player draws waits alike.
+     * and buffering only once it has lasted [LOADER_DELAY_MILLIS], so every loader the player draws waits alike.
      */
     val playback: PlaybackUiState = PlaybackUiState(),
     val currentTrack: Track? = null,
@@ -118,7 +119,7 @@ class PlayerViewModel @AssistedInject constructor(
     // player far closer than that, reading it straight through [currentPositionMs]. Carried in, every
     // tick would rebuild the state and recompose the player and every row of the queue - under a
     // reorder drag included, where a list rebuilt twice a second is what the drag stutters against.
-    // Buffering, as the loaders show it: only once it has lasted [LoaderDelayMillis]. Not buffering is told
+    // Buffering, as the loaders show it: only once it has lasted [LOADER_DELAY_MILLIS]. Not buffering is told
     // at once - first thing, so the state below is never held up waiting for the delay.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val isLoaderShown = playbackController.playbackState
@@ -127,7 +128,7 @@ class PlayerViewModel @AssistedInject constructor(
         .transformLatest { isBuffering ->
             if (isBuffering) {
                 emit(false)
-                delay(LoaderDelayMillis)
+                delay(LOADER_DELAY_MILLIS.milliseconds)
             }
             emit(isBuffering)
         }

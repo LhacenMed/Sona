@@ -11,8 +11,8 @@ import com.lhacenmed.sona.core.model.playbackParentOf
 import com.lhacenmed.sona.core.model.toStorageKey
 
 /** The extra an item carries the collection it was queued from under - see [playbackParent]. */
-private const val PlaybackParentExtra = "sona.playbackParent"
-private const val ChosenExtra = "sona.chosen"
+private const val PLAYBACK_PARENT_EXTRA = "sona.playbackParent"
+private const val CHOSEN_EXTRA = "sona.chosen"
 
 /**
  * How a [Track] reaches the player.
@@ -33,7 +33,7 @@ internal fun Track.toMediaItem(parent: PlaybackParent? = null): MediaItem {
         .setMediaType(if (isVideo) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
         .apply {
             coverArtUri?.let { setArtworkUri(Uri.parse(it)) }
-            parent?.let { setExtras(Bundle().apply { putString(PlaybackParentExtra, it.toStorageKey()) }) }
+            parent?.let { setExtras(Bundle().apply { putString(PLAYBACK_PARENT_EXTRA, it.toStorageKey()) }) }
         }
         .build()
     return MediaItem.Builder()
@@ -49,16 +49,16 @@ internal fun Track.toMediaItem(parent: PlaybackParent? = null): MediaItem {
  * player, a watched video, a queue restored with no screen open - knows where it is played from.
  */
 internal val MediaItem.playbackParent: PlaybackParent?
-    get() = mediaMetadata.extras?.getString(PlaybackParentExtra)?.let(::playbackParentOf)
+    get() = mediaMetadata.extras?.getString(PLAYBACK_PARENT_EXTRA)?.let(::playbackParentOf)
 
 /** This item, marked as the one the user asked for - what its queue starts with. */
 internal fun MediaItem.asChosen(): MediaItem {
-    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply { putBoolean(ChosenExtra, true) }
+    val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply { putBoolean(CHOSEN_EXTRA, true) }
     return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
 }
 
 /** Whether the queue this item came in was started for it - see [asChosen]. */
-internal val MediaItem.isChosen: Boolean get() = mediaMetadata.extras?.getBoolean(ChosenExtra) == true
+internal val MediaItem.isChosen: Boolean get() = mediaMetadata.extras?.getBoolean(CHOSEN_EXTRA) == true
 
 /** Whether this item is a video's - see [toMediaItem]. */
 internal val MediaItem.isVideo: Boolean get() = mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_VIDEO

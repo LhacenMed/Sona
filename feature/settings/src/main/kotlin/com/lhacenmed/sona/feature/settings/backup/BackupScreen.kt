@@ -298,7 +298,7 @@ data object BackupScreen : Screen {
 private fun RestorableBackupItem(backup: RestorableBackup, onClick: () -> Unit, onLongClick: () -> Unit, enabled: Boolean) {
     val context = LocalContext.current
     ListItem(
-        headlineContent = { Text(formatDate(context, backup.createdAt)) },
+        content = { Text(formatDate(context, backup.createdAt)) },
         supportingContent = { Text(Formatter.formatShortFileSize(context, backup.sizeBytes)) },
         trailingContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

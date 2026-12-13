@@ -13,6 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -27,18 +33,19 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,8 +53,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogOption
@@ -64,20 +74,10 @@ import com.lhacenmed.sona.core.model.YtDlpChannel
 import com.lhacenmed.sona.feature.download.R
 import com.lhacenmed.sona.feature.download.rememberDownloadFolderPicker
 import kotlin.math.roundToInt
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.drop
-import androidx.compose.foundation.text.input.TextFieldState
 
 /** Where yt-dlp's SponsorBlock options are described - what Seal's dialog links to. */
-private const val SponsorBlockReference = "https://github.com/yt-dlp/yt-dlp#sponsorblock-options"
+private const val SPONSOR_BLOCK_REFERENCE = "https://github.com/yt-dlp/yt-dlp#sponsorblock-options"
 
 /** What each way yt-dlp updates itself is called. */
 private val UpdateInterval?.labelRes: Int
@@ -218,7 +218,7 @@ internal fun SponsorBlockDialog(picked: Set<SponsorSegment>, onSave: (Set<Sponso
                 }
             }
         }
-        TextButton(onClick = { runCatching { uriHandler.openUri(SponsorBlockReference) } }, shapes = buttonPressShapes()) {
+        TextButton(onClick = { runCatching { uriHandler.openUri(SPONSOR_BLOCK_REFERENCE) } }, shapes = buttonPressShapes()) {
             Text(stringResource(R.string.downloads_settings_learn_more))
         }
     }
@@ -288,7 +288,7 @@ internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDism
         },
     ) {
         Text(pluralStringResource(R.plurals.downloads_settings_fragments_count, picked, picked))
-        Slider(
+        SonaSlider(
             value = position,
             onValueChange = { position = it },
             valueRange = 0f..(FragmentCounts.size - 1).toFloat(),
@@ -299,13 +299,13 @@ internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDism
 }
 
 /** Where yt-dlp's file names are described - what Seal's output template dialog links to. */
-private const val OutputTemplateReference = "https://github.com/yt-dlp/yt-dlp#output-template"
+private const val OUTPUT_TEMPLATE_REFERENCE = "https://github.com/yt-dlp/yt-dlp#output-template"
 
 /** Where yt-dlp's folders are described - what Seal's custom command directory dialog links to. */
-private const val FilesystemReference = "https://github.com/yt-dlp/yt-dlp#filesystem-options"
+private const val FILESYSTEM_REFERENCE = "https://github.com/yt-dlp/yt-dlp#filesystem-options"
 
 /** Where yt-dlp's subtitle options are described - what Seal's subtitle language dialog links to. */
-private const val SubtitleReference = "https://github.com/yt-dlp/yt-dlp#subtitle-options"
+private const val SUBTITLE_REFERENCE = "https://github.com/yt-dlp/yt-dlp#subtitle-options"
 
 /** One of Seal's outlined chips under a dialog's field: [label], led by [icon], doing [onClick]. */
 @Composable
@@ -346,7 +346,7 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             DialogChip(stringResource(DesignR.string.dialog_reset), SonaIcons.Sync) { edited.clearText() }
-            DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(SubtitleReference) } }
+            DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(SUBTITLE_REFERENCE) } }
         }
     }
 }
@@ -408,7 +408,7 @@ internal fun OutputTemplateDialog(template: String, onSave: (String) -> Unit, on
                 )
             }
         }
-        TextButton(onClick = { runCatching { uriHandler.openUri(OutputTemplateReference) } }, shapes = buttonPressShapes()) {
+        TextButton(onClick = { runCatching { uriHandler.openUri(OUTPUT_TEMPLATE_REFERENCE) } }, shapes = buttonPressShapes()) {
             Text(stringResource(R.string.downloads_settings_learn_more))
         }
     }
@@ -447,7 +447,7 @@ internal fun CommandFolderDialog(folder: String, onSave: (String) -> Unit, onDis
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             DialogChip(stringResource(R.string.downloads_settings_folder_picker), SonaIcons.FolderOpen, pickFolder)
-            DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(FilesystemReference) } }
+            DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(FILESYSTEM_REFERENCE) } }
         }
     }
 }

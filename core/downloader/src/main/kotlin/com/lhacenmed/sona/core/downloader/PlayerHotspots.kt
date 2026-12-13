@@ -10,10 +10,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The most of a page read for its graph: a video's page, its player's settings within it, is a megabyte or two. */
-private const val PageMaxBytes = 4 * 1024 * 1024
+private const val PAGE_MAX_BYTES = 4 * 1024 * 1024
 
 /** The fewest slices a graph is taken with: fewer is not a graph of the video. */
-private const val FewestSlices = 10
+private const val FEWEST_SLICES = 10
 
 /**
  * A video's Most replayed graph, where its page hands its player one: `hotspots`, how many views each equal slice of the
@@ -32,7 +32,7 @@ class PlayerHotspots @Inject internal constructor(private val newPipe: NewPipeSo
         // The sites the app reads itself hand their players no such graph: their pages are not read for one.
         if (newPipe.accepts(url) || SiteReaders.readerFor(url) != null) return null
         return runInterruptible(Dispatchers.IO) {
-            SiteHttp().get(url, PageMaxBytes, SiteHttp.BrowserPage, follow = { _, to -> to })?.let { heatmapJsonOf(it.text, durationSeconds) }
+            SiteHttp().get(url, PAGE_MAX_BYTES, SiteHttp.BrowserPage, follow = { _, to -> to })?.let { heatmapJsonOf(it.text, durationSeconds) }
         }
     }
 }
@@ -47,7 +47,7 @@ internal fun heatmapJsonOf(page: String, durationSeconds: Long): String? {
     if (durationSeconds <= 0) return null
     val written = HotspotsPattern.find(page)?.groupValues?.get(1) ?: return null
     val views = written.split(',').map { it.trim().removeSurrounding("\"").toDoubleOrNull()?.takeIf { views -> views >= 0 } ?: return null }
-    if (views.size < FewestSlices) return null
+    if (views.size < FEWEST_SLICES) return null
     // Everyone who opens the video is counted at its start: held to the slice after it, or the rest would be flat beside it.
     val counted = views.toMutableList().apply { this[0] = minOf(this[0], this[1]) }
     if (counted.max() <= 0) return null

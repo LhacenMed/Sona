@@ -17,13 +17,13 @@ import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 
 /** A logged-out post page runs to about a megabyte. */
-private const val MaxPageBytes = 3 * 1024 * 1024
+private const val MAX_PAGE_BYTES = 3 * 1024 * 1024
 
 /** A video's DASH manifest is a few kilobytes, as is a caption file. */
-private const val MaxManifestBytes = 256 * 1024
+private const val MAX_MANIFEST_BYTES = 256 * 1024
 
 /** The file Reddit keeps the captions it made from a video's speech in, where its manifest lists none - yt-dlp's last look. */
-private const val SpokenCaptions = "wh_ben_en.vtt"
+private const val SPOKEN_CAPTIONS = "wh_ben_en.vtt"
 
 /** What a post page names of its video. */
 internal class RedditVideo(
@@ -51,9 +51,9 @@ internal object RedditReader : SiteReader {
         val page = page(identity, http) ?: return null
         val postId = RedditPostIdentity.postHop(page.url)?.postId ?: return null
         val video = parsePage(page.text, postId, identity.videoId) ?: return null
-        val manifest = http.get("https://v.redd.it/${video.videoId}/DASHPlaylist.mpd", MaxManifestBytes, SiteHttp.File) ?: return null
-        val spokenCaptions = "https://v.redd.it/${video.videoId}/$SpokenCaptions"
-        return infoJson(video, manifest.text, page.url.toString()) { http.get(spokenCaptions, MaxManifestBytes, SiteHttp.File)?.let { spokenCaptions } }
+        val manifest = http.get("https://v.redd.it/${video.videoId}/DASHPlaylist.mpd", MAX_MANIFEST_BYTES, SiteHttp.File) ?: return null
+        val spokenCaptions = "https://v.redd.it/${video.videoId}/$SPOKEN_CAPTIONS"
+        return infoJson(video, manifest.text, page.url.toString()) { http.get(spokenCaptions, MAX_MANIFEST_BYTES, SiteHttp.File)?.let { spokenCaptions } }
     }
 
     /** The post page [identity] leads to: its redirects kept on www pages of the one post, its check answered. */
@@ -66,10 +66,10 @@ internal object RedditReader : SiteReader {
                 HttpsUrl.parse(hop.fetchUrl)
             }
         }
-        var page = http.get(identity.fetchUrl, MaxPageBytes, SiteHttp.BrowserPage, follow) ?: return null
+        var page = http.get(identity.fetchUrl, MAX_PAGE_BYTES, SiteHttp.BrowserPage, follow) ?: return null
         repeat(2) {
             val answer = RedditJsChallenge.answer(page.text, page.url) ?: return@repeat
-            page = http.get(answer.toString(), MaxPageBytes, SiteHttp.BrowserPage, follow) ?: return null
+            page = http.get(answer.toString(), MAX_PAGE_BYTES, SiteHttp.BrowserPage, follow) ?: return null
         }
         val landed = RedditPostIdentity.postHop(page.url)?.postId ?: return null
         return page.takeIf { post == null || landed == post }
@@ -113,7 +113,7 @@ internal object RedditReader : SiteReader {
         val document = runCatching { Jsoup.parse(manifest, "", Parser.xmlParser()) }.getOrNull() ?: return null
         val base = HttpsUrl.parse("https://v.redd.it/${video.videoId}/") ?: return null
         val captions = mutableListOf<CaptionFile>()
-        val formats = document.getAllElements().filter { it.tagName().equals("Representation", ignoreCase = true) }.mapNotNull { representation ->
+        val formats = document.allElements.filter { it.tagName().equals("Representation", ignoreCase = true) }.mapNotNull { representation ->
             val set = representation.parent()
             fun attribute(name: String) = representation.attr(name).ifBlank { set?.attr(name).orEmpty() }
             val file = representation.children().firstOrNull { it.tagName().equals("BaseURL", ignoreCase = true) }?.text()?.trim() ?: return null
@@ -140,7 +140,7 @@ internal object RedditReader : SiteReader {
             )
         }
         if (formats.none { it.videoCodec != "none" }) return null
-        val root = document.getAllElements().firstOrNull { it.tagName().equals("MPD", ignoreCase = true) }
+        val root = document.allElements.firstOrNull { it.tagName().equals("MPD", ignoreCase = true) }
         return videoInfoJson(
             VideoPost(
                 id = video.videoId,
@@ -176,14 +176,14 @@ internal object RedditReader : SiteReader {
  */
 internal object RedditJsChallenge {
     /** The check page is about 8 KB; a post page is never read as one. */
-    private const val MaxPage = 32 * 1024
+    private const val MAX_PAGE = 32 * 1024
     private val doubled = Regex("""await\s*\(\s*async\s+(\w+)\s*=>\s*\1\s*\+\s*\1\s*\)\s*\(\s*"([0-9a-f]{8,256})"\s*\)""")
     private val fieldName = Regex("[a-z_]{1,32}")
     private val fieldValue = Regex("[A-Za-z0-9_-]{0,512}")
 
     /** The address that answers [html]'s check of [page] - null where it is no check, or one that cannot be answered. */
     fun answer(html: String, page: HttpUrl): HttpUrl? {
-        if (html.length !in 1..MaxPage) return null
+        if (html.length !in 1..MAX_PAGE) return null
         return runCatching {
             val document = Jsoup.parse(html, "", Parser.htmlParser().setMaxDepth(32))
             val seed = document.select("script").mapNotNull { doubled.find(it.data())?.groupValues?.get(2) }.singleOrNull() ?: return null

@@ -16,8 +16,6 @@ import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.LibraryTab
 import com.lhacenmed.sona.core.datastore.QuickPlayMode
 import com.lhacenmed.sona.core.datastore.QuickPlaySettings
-import com.lhacenmed.sona.core.vault.VaultRepository
-import com.lhacenmed.sona.core.vault.VaultState
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Folder
@@ -25,6 +23,8 @@ import com.lhacenmed.sona.core.model.Genre
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.sort.SortableList
+import com.lhacenmed.sona.core.vault.VaultRepository
+import com.lhacenmed.sona.core.vault.VaultState
 import com.lhacenmed.sona.feature.library.selection.SelectionKey
 import com.lhacenmed.sona.feature.library.sort.SortControl
 import com.lhacenmed.sona.feature.library.sort.control
@@ -36,6 +36,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -129,7 +130,7 @@ class LibraryViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val lyricsMatches: StateFlow<LyricsMatches> = _searchQuery
         .mapLatest { query ->
-            delay(LYRICS_SEARCH_DELAY_MS)
+            delay(LYRICS_SEARCH_DELAY_MS.milliseconds)
             lyricsSearchIndex.search(query)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsMatches(query = null, lines = emptyMap()))

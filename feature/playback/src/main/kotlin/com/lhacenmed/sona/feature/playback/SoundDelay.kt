@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Android moves the sound a moment after a device comes or goes. */
-private const val RerouteMs = 1_000L
+private const val REROUTE_MS = 1_000L
 
 /** What sound comes out of, the most particular first: where Android does not say, it plays to the first there is. */
 private val OutputTypes = listOf(
@@ -78,7 +78,7 @@ class SoundDelay @Inject constructor(
 
     private fun followOutput() {
         refresh()
-        handler.postDelayed(::refresh, RerouteMs)
+        handler.postDelayed(::refresh, REROUTE_MS)
     }
 
     /** The output videos play to, by its kind and name. */

@@ -9,14 +9,15 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val TICK_MS = 50L
 
@@ -81,7 +82,7 @@ internal class Crossfade(
         ticking = scope.launch {
             while (isActive) {
                 tick()
-                delay(TICK_MS)
+                delay(TICK_MS.milliseconds)
             }
         }
     }

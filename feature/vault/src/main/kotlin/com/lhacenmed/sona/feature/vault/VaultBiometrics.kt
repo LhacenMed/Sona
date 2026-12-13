@@ -11,7 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
 /** The biometrics the Private Folder opens with: a fingerprint or a face, however strongly the device reads it. */
-private const val VaultAuthenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
+private const val VAULT_AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_WEAK
 
 /**
  * Asks the system for the user's fingerprint or face - its own prompt, titled [title], [cancelLabel] the way out of it -
@@ -22,7 +22,7 @@ private const val VaultAuthenticators = BiometricManager.Authenticators.BIOMETRI
 internal fun rememberBiometricCheck(title: String, cancelLabel: String, onSucceeded: () -> Unit): (() -> Unit)? {
     val activity = LocalActivity.current as? FragmentActivity ?: return null
     val canCheck = remember(activity) {
-        BiometricManager.from(activity).canAuthenticate(VaultAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
+        BiometricManager.from(activity).canAuthenticate(VAULT_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
     }
     if (!canCheck) return null
     val latestOnSucceeded by rememberUpdatedState(onSucceeded)
@@ -35,7 +35,7 @@ internal fun rememberBiometricCheck(title: String, cancelLabel: String, onSuccee
                 BiometricPrompt.PromptInfo.Builder()
                     .setTitle(title)
                     .setNegativeButtonText(cancelLabel)
-                    .setAllowedAuthenticators(VaultAuthenticators)
+                    .setAllowedAuthenticators(VAULT_AUTHENTICATORS)
                     .build(),
             )
         }

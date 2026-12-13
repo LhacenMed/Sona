@@ -38,7 +38,7 @@ internal enum class DownloadExtra(private val steps: List<String>, private val w
 }
 
 /** A music cover cut to a square from the middle of a video's wide frame. */
-private const val SquareCover = "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
+private const val SQUARE_COVER = "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
 
 /**
  * What yt-dlp is told to download with these choices, [options] and [preferences] - the one place each becomes yt-dlp's, so a
@@ -93,7 +93,7 @@ internal fun DownloadChoices.toArguments(
             addAll(listOf("-f", options.formatId ?: inLanguage("ba", "ba/b"), "-x", "--audio-quality", "0"))
             audioFormat.extension?.let { addAll(listOf("--audio-format", it)) }
             // A song's cover is cut square, as covers are; a video keeps its picture as wide as it is.
-            if (DownloadExtra.COVER !in leftOut) addAll(listOf("--ppa", SquareCover))
+            if (DownloadExtra.COVER !in leftOut) addAll(listOf("--ppa", SQUARE_COVER))
             // A song's own title and artist where the site knows them - YouTube Music's - the video's and its channel's otherwise.
             if (DownloadExtra.TAGS !in leftOut) {
                 addAll(listOf("--parse-metadata", "%(track,title)s:%(meta_title)s", "--parse-metadata", "%(artist,uploader)s:%(meta_artist)s"))
@@ -205,7 +205,7 @@ internal fun downloadArguments(
             "--print",
             "before_dl:${YtDlpLines.SIZE} %(requested_formats.0.filesize,requested_formats.0.filesize_approx|)s " +
                 "%(requested_formats.1.filesize,requested_formats.1.filesize_approx|)s %(filesize,filesize_approx|)s",
-            "--print", "after_move:${YtDlpLines.SAVED} %(.{filepath,heatmap,chapters,$VideoStatsFields})j",
+            "--print", "after_move:${YtDlpLines.SAVED} %(.{filepath,heatmap,chapters,$VIDEO_STATS_FIELDS})j",
         ),
     )
 }

@@ -45,42 +45,43 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.lhacenmed.sona.core.designsystem.motion.EmphasizedDecelerate
-import com.lhacenmed.sona.core.designsystem.motion.FadeInMillis
-import com.lhacenmed.sona.core.designsystem.motion.StaggerMillis
+import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
+import com.lhacenmed.sona.core.designsystem.motion.STAGGER_MILLIS
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How far the mark is turned back as the launch screen leaves it, turning upright as it flies - see `ic_splash_anim`. */
-private const val SplashMarkRotation = -120f
+private const val SPLASH_MARK_ROTATION = -120f
 
 /** How long the mark takes to fly to its place. */
-private const val MarkFlightMillis = 560
+private const val MARK_FLIGHT_MILLIS = 560
 
 /** How long something arriving takes to move into its place. */
-private const val ArrivalMillis = 400
+private const val ARRIVAL_MILLIS = 400
 
 /** When the screen's own content starts arriving, as the mark nears its place: the title first. */
-const val LaunchContentDelayMillis = 300
+const val LAUNCH_CONTENT_DELAY_MILLIS = 300
 
 /**
- * The order the screen arrives in, [StaggerMillis] apart from top to bottom: the bar's title, its actions, the shortcuts,
+ * The order the screen arrives in, [STAGGER_MILLIS] apart from top to bottom: the bar's title, its actions, the shortcuts,
  * the tabs, the list's header, then the list's rows one after another - see [RowReveal]. The mini player rises last.
  */
 object LaunchOrder {
-    const val TITLE = LaunchContentDelayMillis
-    const val ACTIONS = TITLE + StaggerMillis
-    const val SHORTCUTS = ACTIONS + StaggerMillis
-    const val TABS = SHORTCUTS + StaggerMillis
-    const val TOOLS = TABS + StaggerMillis
-    const val FIRST_ROW = TOOLS + StaggerMillis
+    const val TITLE = LAUNCH_CONTENT_DELAY_MILLIS
+    const val ACTIONS = TITLE + STAGGER_MILLIS
+    const val SHORTCUTS = ACTIONS + STAGGER_MILLIS
+    const val TABS = SHORTCUTS + STAGGER_MILLIS
+    const val TOOLS = TABS + STAGGER_MILLIS
+    const val FIRST_ROW = TOOLS + STAGGER_MILLIS
     const val MINI_PLAYER = 520
 
     /** How many of a list's rows arrive one after another; the rest come with the last of them. */
     internal const val STAGGERED_ROWS = 8
 
     /** When the list's row at [index] arrives, from the moment its list's rows start arriving. */
-    internal fun rowDelay(index: Int): Int = index.coerceIn(0, STAGGERED_ROWS - 1) * StaggerMillis
+    internal fun rowDelay(index: Int): Int = index.coerceIn(0, STAGGERED_ROWS - 1) * STAGGER_MILLIS
 }
 
 /** How far the content under the bar rises into place, and the mini player. */
@@ -91,13 +92,13 @@ val LaunchMiniPlayerRise = 24.dp
 val LaunchTitleShift = 8.dp
 
 /** How long what the mark was taken from takes to turn to the app's colours - done before the title arrives. */
-private const val RecolorMillis = 250
+private const val RECOLOR_MILLIS = 250
 
 /** The whole entrance, every arrival ended. */
-private const val EntranceMillis = 900
+private const val ENTRANCE_MILLIS = 900
 
 /** How long [LaunchEntrance.awaitSettled] waits at most: the launch screen's own animation, then the whole entrance. */
-private const val MaxSettleWaitMillis = 3_000L
+private const val MAX_SETTLE_WAIT_MILLIS = 3_000L
 
 /** The mark's size as it starts in the middle of the window, where there was no launch screen to take it from. */
 private val CentredMarkSize = 112.dp
@@ -114,7 +115,7 @@ private val CentredMarkSize = 112.dp
  * It starts in two steps, so the mark never moves where it cannot be seen: [holdAt] draws the launch screen again
  * beneath it - its background, and the mark, still, exactly where its icon is - and [fly] starts it once the launch screen
  * is gone, its first frame the very place the launch screen left it. Taking the launch screen away changes no pixel; then
- * its background and the mark's colours turn to the app's together, over [RecolorMillis]. Only the first of each counts,
+ * its background and the mark's colours turn to the app's together, over [RECOLOR_MILLIS]. Only the first of each counts,
  * so a late one can never move a mark already flying. The mark is composed from the first frame, unseen until held, so
  * nothing is built as it starts to move. Touches reach the screen from the first frame.
  */
@@ -132,7 +133,7 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
     /** Where the mark lands, and in what colours - reported by [launchEntranceMark]. */
     internal var markTarget by mutableStateOf<MarkTarget?>(null)
 
-    internal val isMarkFlying: Boolean get() = clock.value < MarkFlightMillis
+    internal val isMarkFlying: Boolean get() = clock.value < MARK_FLIGHT_MILLIS
 
     /** Whether what the mark lands on draws the flight itself, the mark not drawn - see [launchEntranceFlight]. */
     internal var isFlightDrawnByTarget by mutableStateOf(false)
@@ -181,7 +182,7 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
     internal suspend fun run() {
         snapshotFlow { isFlying && isHeld }.first { it }
         // Picks up where it stood, so an entrance whose composition is made again carries on rather than restarting.
-        clock.animateTo(EntranceMillis.toFloat(), tween((EntranceMillis - clock.value).toInt(), easing = LinearEasing))
+        clock.animateTo(ENTRANCE_MILLIS.toFloat(), tween((ENTRANCE_MILLIS - clock.value).toInt(), easing = LinearEasing))
     }
 
     /** How far a part starting at [delayMillis] and lasting [durationMillis] has come, from 0 to 1, eased by [easing]. */
@@ -189,13 +190,13 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
         easing.transform(((clock.value - delayMillis) / durationMillis).coerceIn(0f, 1f))
 
     /** How far the mark has flown to its place, from 0 to 1, eased - read as it is drawn. */
-    fun flown(): Float = progress(0, MarkFlightMillis, EmphasizedDecelerate)
+    fun flown(): Float = progress(0, MARK_FLIGHT_MILLIS, EmphasizedDecelerate)
 
     /** How far the mark is turned [flown] of the way - from as it was held to upright. */
     fun markRotation(flown: Float): Float = lerp(markRotation, 0f, flown)
 
     /** How far what the mark was taken from has turned to the app's colours - its backdrop and its own, together. */
-    fun recolored(): Float = progress(0, RecolorMillis, FastOutSlowInEasing)
+    fun recolored(): Float = progress(0, RECOLOR_MILLIS, FastOutSlowInEasing)
 
     /** Where the mark is held, in a window [window] across - null until it is. See [holdAt]. */
     fun heldBounds(density: Density, window: IntSize): Rect? = held?.let { with(density) { it.boundsIn(this, window) } }
@@ -209,10 +210,10 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
 
     /**
      * Returns once every part of the entrance is in place - for work that would take its frames, held until the screen has
-     * arrived. At most [MaxSettleWaitMillis] - an entrance that never starts holds nothing up for good.
+     * arrived. At most [MAX_SETTLE_WAIT_MILLIS] - an entrance that never starts holds nothing up for good.
      */
     suspend fun awaitSettled() {
-        withTimeoutOrNull(MaxSettleWaitMillis) { snapshotFlow { clock.value >= EntranceMillis }.first { it } }
+        withTimeoutOrNull(MAX_SETTLE_WAIT_MILLIS.milliseconds) { snapshotFlow { clock.value >= ENTRANCE_MILLIS }.first { it } }
     }
 
     /** Returns once the mark has landed - at once where it already has. */
@@ -227,7 +228,7 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
 
     companion object {
         /** From Android's launch screen, which hands the mark over turned back - see `ic_splash_anim`. See [holdAt] and [fly]. */
-        fun fromSplash(): LaunchEntrance = LaunchEntrance(SplashMarkRotation)
+        fun fromSplash(): LaunchEntrance = LaunchEntrance(SPLASH_MARK_ROTATION)
 
         /**
          * From the setup's last shape, upright, once it is the mark - made as the setup starts to end, so the screen it
@@ -292,7 +293,7 @@ private fun FlyingMark(entrance: LaunchEntrance) {
     ) {
         // What it lands on draws the flight itself.
         if (entrance.isFlightDrawnByTarget) return@Box
-        val flown = { entrance.progress(0, MarkFlightMillis, EmphasizedDecelerate) }
+        val flown = { entrance.progress(0, MARK_FLIGHT_MILLIS, EmphasizedDecelerate) }
         SonaMark(
             modifier = Modifier
                 // From the window's left edge, as the bounds it flies between are, whichever way text runs.
@@ -329,7 +330,7 @@ private fun FlyingMark(entrance: LaunchEntrance) {
 }
 
 /** How long a list's rows take to arrive, the last of them in place. */
-private const val RowRevealMillis = (LaunchOrder.STAGGERED_ROWS - 1) * StaggerMillis + ArrivalMillis
+private const val ROW_REVEAL_MILLIS = (LaunchOrder.STAGGERED_ROWS - 1) * STAGGER_MILLIS + ARRIVAL_MILLIS
 
 /**
  * A list's rows arriving one after another, top to bottom, as they first show: with the launch - in their place in its
@@ -343,7 +344,7 @@ class RowReveal internal constructor() {
 
     internal suspend fun run(entrance: LaunchEntrance?) {
         entrance?.awaitRowsTurn()
-        clock.animateTo(RowRevealMillis.toFloat(), tween((RowRevealMillis - clock.value).toInt(), easing = LinearEasing))
+        clock.animateTo(ROW_REVEAL_MILLIS.toFloat(), tween((ROW_REVEAL_MILLIS - clock.value).toInt(), easing = LinearEasing))
     }
 
     internal fun progress(delayMillis: Int, durationMillis: Int, easing: Easing): Float =
@@ -372,8 +373,8 @@ fun Modifier.revealedRow(index: Int): Modifier {
     val reveal = LocalRowReveal.current ?: return this
     val delay = LaunchOrder.rowDelay(index)
     return graphicsLayer {
-        alpha = reveal.progress(delay, FadeInMillis, LinearOutSlowInEasing)
-        translationY = (1f - reveal.progress(delay, ArrivalMillis, EmphasizedDecelerate)) * LaunchRise.toPx()
+        alpha = reveal.progress(delay, FADE_IN_MILLIS, LinearOutSlowInEasing)
+        translationY = (1f - reveal.progress(delay, ARRIVAL_MILLIS, EmphasizedDecelerate)) * LaunchRise.toPx()
     }
 }
 
@@ -411,8 +412,8 @@ fun Modifier.launchEntrance(delayMillis: Int, rise: Dp = 0.dp, fromStart: Dp = 0
     val entrance = LocalLaunchEntrance.current ?: return this
     val startSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
     return graphicsLayer {
-        alpha = entrance.progress(delayMillis, FadeInMillis, LinearOutSlowInEasing)
-        val away = 1f - entrance.progress(delayMillis, ArrivalMillis, EmphasizedDecelerate)
+        alpha = entrance.progress(delayMillis, FADE_IN_MILLIS, LinearOutSlowInEasing)
+        val away = 1f - entrance.progress(delayMillis, ARRIVAL_MILLIS, EmphasizedDecelerate)
         translationY = away * rise.toPx()
         translationX = away * fromStart.toPx() * startSign
     }

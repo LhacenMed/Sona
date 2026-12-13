@@ -52,13 +52,13 @@ import kotlinx.coroutines.isActive
 private val ReferenceScreenSide = 390.dp
 
 /** How far past a phone's sizes subtitles grow on a larger screen. */
-private const val MaxTextScale = 1.3f
+private const val MAX_TEXT_SCALE = 1.3f
 
 /** How much smaller subtitles are in portrait, where they have the screen's narrow width to fill. */
-private const val PortraitTextScale = 0.857f
+private const val PORTRAIT_TEXT_SCALE = 0.857f
 
 /** The text's weight where the device can set it - bolder than regular, short of bold. */
-private const val SubtitleFontWeight = 600
+private const val SUBTITLE_FONT_WEIGHT = 600
 
 /** How tall the place for subtitles beneath a letterboxed picture is: two lines, as most are. */
 private val BelowPictureHeight = 72.dp
@@ -103,7 +103,7 @@ internal fun SubtitleLayer(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isPortrait = maxHeight > maxWidth
         val density = LocalDensity.current
-        val textScale = (min(maxWidth, maxHeight) / ReferenceScreenSide).coerceAtMost(MaxTextScale) * if (isPortrait) PortraitTextScale else 1f
+        val textScale = (min(maxWidth, maxHeight) / ReferenceScreenSide).coerceAtMost(MAX_TEXT_SCALE) * if (isPortrait) PORTRAIT_TEXT_SCALE else 1f
         val belowPictureTop = with(density) { pictureBottomPx().toDp() } + BelowPictureGap
         val controlsHeight = portraitFootMargin + VideoPlayerTokens.PortraitControlsHeight
         val fitsBelowPicture = isPortrait && !isFloating && belowPictureTop + BelowPictureHeight <= maxHeight - controlsHeight
@@ -131,7 +131,7 @@ internal fun SubtitleLayer(
                     isPortrait -> controlsHeight
                     else -> VideoPlayerTokens.SubtitlesAboveControls
                 },
-                animationSpec = tween(VideoPlayerTokens.SubtitleLiftMs),
+                animationSpec = tween(VideoPlayerTokens.SUBTITLE_LIFT_MS),
                 label = "subtitlesBottom",
             )
             val startPadding by animateDpAsState(
@@ -141,7 +141,7 @@ internal fun SubtitleLayer(
                     openPanelWidth != null -> 24.dp
                     else -> 120.dp
                 },
-                animationSpec = tween(VideoPlayerTokens.SubtitleLiftMs),
+                animationSpec = tween(VideoPlayerTokens.SUBTITLE_LIFT_MS),
                 label = "subtitlesStart",
             )
             val endPadding by animateDpAsState(
@@ -151,7 +151,7 @@ internal fun SubtitleLayer(
                     openPanelWidth != null -> openPanelWidth + VideoPlayerTokens.PanelMargin * 2
                     else -> 120.dp
                 },
-                animationSpec = tween(VideoPlayerTokens.SubtitleLiftMs),
+                animationSpec = tween(VideoPlayerTokens.SUBTITLE_LIFT_MS),
                 label = "subtitlesEnd",
             )
             Box(Modifier.fillMaxSize().padding(start = startPadding, end = endPadding), contentAlignment = Alignment.BottomCenter) {
@@ -200,7 +200,7 @@ private fun SubtitleOverlay(
                             show(cues)
                             shown = cues
                         }
-                        delay(VideoPlayerTokens.SubtitleTickMs)
+                        delay(VideoPlayerTokens.SUBTITLE_TICK_MS)
                     }
                 }
                 source == SubtitleSource.Off -> view.setCues(emptyList())
@@ -237,14 +237,14 @@ private fun SubtitleBackdrop.captionStyle(typeface: Typeface?): CaptionStyleComp
     val (background, edgeType) = when (this) {
         SubtitleBackdrop.OUTLINE -> Color.TRANSPARENT to CaptionStyleCompat.EDGE_TYPE_OUTLINE
         SubtitleBackdrop.SHADOW -> Color.TRANSPARENT to CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-        SubtitleBackdrop.BOX -> BoxColor to CaptionStyleCompat.EDGE_TYPE_NONE
+        SubtitleBackdrop.BOX -> BOX_COLOR to CaptionStyleCompat.EDGE_TYPE_NONE
     }
     return CaptionStyleCompat(Color.WHITE, background, Color.TRANSPARENT, edgeType, Color.BLACK, subtitleTypeface(typeface))
 }
 
 /** [font] - the device's own while null - at the subtitles' weight, where the device can set one. */
 private fun subtitleTypeface(font: Typeface?): Typeface =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Typeface.create(font ?: Typeface.DEFAULT, SubtitleFontWeight, false) else font ?: Typeface.DEFAULT_BOLD
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Typeface.create(font ?: Typeface.DEFAULT, SUBTITLE_FONT_WEIGHT, false) else font ?: Typeface.DEFAULT_BOLD
 
 /** Behind a line in a box: black, the picture still showing through. */
-private const val BoxColor = 0xB3000000.toInt()
+private const val BOX_COLOR = 0xB3000000.toInt()

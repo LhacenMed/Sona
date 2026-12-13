@@ -8,12 +8,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.common.coroutines.launchOperation
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
+import com.lhacenmed.sona.feature.backup.BackupFilePicks
+import com.lhacenmed.sona.feature.backup.BackupFolder
+import com.lhacenmed.sona.feature.backup.BackupFolders
 import com.lhacenmed.sona.feature.backup.BackupRepository
 import com.lhacenmed.sona.feature.backup.BackupSchedule
 import com.lhacenmed.sona.feature.backup.BackupSettings
-import com.lhacenmed.sona.feature.backup.BackupFolder
-import com.lhacenmed.sona.feature.backup.BackupFilePicks
-import com.lhacenmed.sona.feature.backup.BackupFolders
 import com.lhacenmed.sona.feature.backup.LocalBackups
 import com.lhacenmed.sona.feature.backup.OpenedBackup
 import com.lhacenmed.sona.feature.backup.RestorePreview
@@ -31,7 +32,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.FileNotFoundException
 import java.io.InputStream
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,8 +47,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 
 /** Where opening a backup to restore it stands, as its dialog shows it. */
@@ -199,7 +200,7 @@ class BackupViewModel @Inject constructor(
      */
     fun connectDrive(onConsent: (PendingIntent) -> Unit, onFailed: () -> Unit) {
         viewModelScope.launch {
-            when (val connection = runCatching { driveAccess.connect() }.getOrNull()) {
+            when (val connection = runSuspendCatching { driveAccess.connect() }.getOrNull()) {
                 is DriveConnection.NeedsConsent -> onConsent(connection.consent)
                 DriveConnection.Connected -> Unit
                 null -> onFailed()

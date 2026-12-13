@@ -67,7 +67,7 @@ fun SonaIconButtonGroup(
                 )
             },
             modifier = modifier,
-            expandedRatio = SonaComponentStyle.PressedExpandedRatio,
+            expandedRatio = SonaComponentStyle.PRESSED_EXPANDED_RATIO,
             // An ungrouped icon button separates itself from its neighbour with the padding left over
             // between its 40dp container and the edge of its 48dp touch target. A grouped one has no
             // such margin to give, so the row spaces the buttons itself.

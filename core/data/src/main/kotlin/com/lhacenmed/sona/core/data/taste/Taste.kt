@@ -10,49 +10,49 @@ import kotlin.random.Random
 
 // Every number taste is tuned by stands here.
 
-private const val DayMs = 24L * 60 * 60 * 1000
+private const val DAY_MS = 24L * 60 * 60 * 1000
 
 /** The score of a song nothing is known of, and how many listens' worth of it every song starts with: one skip barely moves it. */
-private const val NeutralScore = 0.5
-private const val NeutralListens = 6.0
+private const val NEUTRAL_SCORE = 0.5
+private const val NEUTRAL_LISTENS = 6.0
 
 /** How long it takes a listen to count half as much, and how far back any is looked at. */
-private const val HalfLifeMs = 180.0 * DayMs
-internal const val TasteWindowMs = 730L * DayMs
+private const val HALF_LIFE_MS = 180.0 * DAY_MS
+internal const val TASTE_WINDOW_MS = 730L * DAY_MS
 
-private const val ChosenBonus = 0.5
+private const val CHOSEN_BONUS = 0.5
 
 /** What a favorite starts from instead: where little is known of it the heart speaks, then how it is listened to does. */
-private const val FavoriteScore = 0.75
+private const val FAVORITE_SCORE = 0.75
 
 /** Plays from before dates were kept speak for a song as this many listens right through, at most. */
-private const val MaxUndatedListens = 5
+private const val MAX_UNDATED_LISTENS = 5
 
-/** A skip this early in a song, [SearchRunLength] of them back to back, is looking for a song rather than disliking these. */
-private const val QuickSkipShare = 0.25f
-private const val SearchRunLength = 3
-private const val SearchGapMs = 10_000L
-private const val SearchEvidence = 0.1
+/** A skip this early in a song, [SEARCH_RUN_LENGTH] of them back to back, is looking for a song rather than disliking these. */
+private const val QUICK_SKIP_SHARE = 0.25f
+private const val SEARCH_RUN_LENGTH = 3
+private const val SEARCH_GAP_MS = 10_000L
+private const val SEARCH_EVIDENCE = 0.1
 
 /** Skipping a song heard this recently is being tired of it, and shuffle holds it back as long. */
-private const val RestMs = DayMs
-private const val HeardShare = 0.5f
-private const val RestedLeast = 0.1
+private const val REST_MS = DAY_MS
+private const val HEARD_SHARE = 0.5f
+private const val RESTED_LEAST = 0.1
 
 /** How much likelier than a neutral song the most liked is to come up, and the least liked less likely: reached a whole point away. */
-private const val MaxLift = 4.0
+private const val MAX_LIFT = 4.0
 
 /** How far ahead another artist is looked for, so one is not heard twice in a row. */
-private const val ArtistLookAhead = 10
+private const val ARTIST_LOOK_AHEAD = 10
 
 /** How many songs heard through either side of one are heard with it - what it is liked alongside. */
-private const val CompanionReach = 3
+private const val COMPANION_REACH = 3
 
 /** How far what a song's artist, genre and companions are liked moves where it starts: half, as they are not the song itself. */
-private const val KinTrust = 0.5
+private const val KIN_TRUST = 0.5
 
 /** Listens further apart than this are in different sittings, never heard together. */
-private const val SittingGapMs = 30L * 60 * 1000
+private const val SITTING_GAP_MS = 30L * 60 * 1000
 
 /**
  * How much each song is liked, learned from how it is listened to and what the user does to it - see [TasteSignal]: the average
@@ -69,7 +69,7 @@ class Tastes internal constructor(
 ) {
     /** How much [trackId] is liked: 0.5 when nothing is known, up to 1.5 for a song always asked for and heard through. */
     fun likingOf(trackId: Long, isFavorite: Boolean): Double {
-        val start = if (isFavorite) FavoriteScore else starts[trackId] ?: NeutralScore
+        val start = if (isFavorite) FAVORITE_SCORE else starts[trackId] ?: NEUTRAL_SCORE
         return pooled(points[trackId] ?: 0.0, evidence[trackId] ?: 0.0, start)
     }
 
@@ -77,17 +77,17 @@ class Tastes internal constructor(
     fun likingOf(trackIds: Collection<Long>): Double =
         pooled(trackIds.sumOf { points[it] ?: 0.0 }, trackIds.sumOf { evidence[it] ?: 0.0 })
 
-    /** How likely [trackId] is to come up next to a neutral song's 1: at most [MaxLift], never none - less while just heard. */
+    /** How likely [trackId] is to come up next to a neutral song's 1: at most [MAX_LIFT], never none - less while just heard. */
     fun weightOf(trackId: Long, isFavorite: Boolean, now: Long): Double {
-        val lift = MaxLift.pow(likingOf(trackId, isFavorite) - NeutralScore)
-        val sinceHeard = lastHeardAt[trackId]?.let { now - it } ?: RestMs
-        return lift * (sinceHeard.toDouble() / RestMs).coerceIn(RestedLeast, 1.0)
+        val lift = MAX_LIFT.pow(likingOf(trackId, isFavorite) - NEUTRAL_SCORE)
+        val sinceHeard = lastHeardAt[trackId]?.let { now - it } ?: REST_MS
+        return lift * (sinceHeard.toDouble() / REST_MS).coerceIn(RESTED_LEAST, 1.0)
     }
 }
 
-/** The average of what [points] over [evidence] say, begun from [start] as [NeutralListens] listens: one listen barely moves it. */
-private fun pooled(points: Double, evidence: Double, start: Double = NeutralScore): Double =
-    (start * NeutralListens + points) / (NeutralListens + evidence)
+/** The average of what [points] over [evidence] say, begun from [start] as [NEUTRAL_LISTENS] listens: one listen barely moves it. */
+private fun pooled(points: Double, evidence: Double, start: Double = NEUTRAL_SCORE): Double =
+    (start * NEUTRAL_LISTENS + points) / (NEUTRAL_LISTENS + evidence)
 
 /**
  * What [listens] - oldest first - [undatedPlays], by track, and [signals], oldest first, say as of [now]. [tracksById] says
@@ -106,7 +106,7 @@ fun tastesOf(
         points.merge(trackId, value * weight, Double::plus)
         evidence.merge(trackId, weight, Double::plus)
     }
-    undatedPlays.forEach { (trackId, plays) -> add(trackId, 1.0, minOf(plays, MaxUndatedListens).toDouble()) }
+    undatedPlays.forEach { (trackId, plays) -> add(trackId, 1.0, minOf(plays, MAX_UNDATED_LISTENS).toDouble()) }
 
     val searching = searchesIn(listens)
     val heardAt = HashMap<Long, Long>()
@@ -114,17 +114,17 @@ fun tastesOf(
         val share = listen.heardShare.toDouble()
         // Skipped though it came up by itself: the one thing that can speak against a song.
         val isPassedOver = listen.isSkipped && !listen.isChosen
-        val isTired = isPassedOver && heardAt[listen.trackId]?.let { listen.startedAt - it < RestMs } == true
-        val value = (if (isPassedOver && share < 0.5) 2 * share - 0.5 else maxOf(share, NeutralScore)) + if (listen.isChosen) ChosenBonus else 0.0
+        val isTired = isPassedOver && heardAt[listen.trackId]?.let { listen.startedAt - it < REST_MS } == true
+        val value = (if (isPassedOver && share < 0.5) 2 * share - 0.5 else maxOf(share, NEUTRAL_SCORE)) + if (listen.isChosen) CHOSEN_BONUS else 0.0
         val weight = when {
             isTired -> 0.0
-            index in searching -> SearchEvidence
+            index in searching -> SEARCH_EVIDENCE
             isPassedOver -> 1.0
             // Stopped, or the app closed: it says as much as was heard.
             else -> share
         }
         add(listen.trackId, value, weight * fadeOf(listen.startedAt, now))
-        if (listen.heardShare >= HeardShare) heardAt[listen.trackId] = listen.startedAt
+        if (listen.heardShare >= HEARD_SHARE) heardAt[listen.trackId] = listen.startedAt
     }
     val known = signalsIn(signals)
     known.forEach { (signal, row) ->
@@ -180,42 +180,44 @@ private fun startsOf(
     for (song in songs) {
         val ownPoints = points[song.id] ?: 0.0
         val ownEvidence = evidence[song.id] ?: 0.0
-        val groups = song.artistKeys().map { (artistPoints[it] ?: 0.0) - ownPoints to (artistEvidence[it] ?: 0.0) - ownEvidence } +
-            song.genreKeys().map { (genrePoints[it] ?: 0.0) - ownPoints to (genreEvidence[it] ?: 0.0) - ownEvidence } +
-            listOfNotNull(companions[song.id]?.let { ids -> ids.sumOf { points[it] ?: 0.0 } to ids.sumOf { evidence[it] ?: 0.0 } })
+        val groups = buildList {
+            song.artistKeys().mapTo(this) { (artistPoints[it] ?: 0.0) - ownPoints to (artistEvidence[it] ?: 0.0) - ownEvidence }
+            song.genreKeys().mapTo(this) { (genrePoints[it] ?: 0.0) - ownPoints to (genreEvidence[it] ?: 0.0) - ownEvidence }
+            companions[song.id]?.let { ids -> add(ids.sumOf { points[it] ?: 0.0 } to ids.sumOf { evidence[it] ?: 0.0 }) }
+        }
         val liked = groups.filter { (_, groupEvidence) -> groupEvidence > 1e-9 }.map { (groupPoints, groupEvidence) -> pooled(groupPoints, groupEvidence) }
-        if (liked.isNotEmpty()) starts[song.id] = NeutralScore + (liked.average() - NeutralScore) * KinTrust
+        if (liked.isNotEmpty()) starts[song.id] = NEUTRAL_SCORE + (liked.average() - NEUTRAL_SCORE) * KIN_TRUST
     }
     return starts
 }
 
-/** For each song heard through, the songs heard through up to [CompanionReach] either side of it in the same sitting. */
+/** For each song heard through, the songs heard through up to [COMPANION_REACH] either side of it in the same sitting. */
 private fun companionsIn(listens: List<ListenEntity>): Map<Long, Set<Long>> {
     val companions = HashMap<Long, MutableSet<Long>>()
     val sitting = ArrayList<Long>()
     fun endSitting() {
         sitting.forEachIndexed { index, id ->
-            val near = sitting.subList(maxOf(0, index - CompanionReach), minOf(sitting.size, index + CompanionReach + 1))
+            val near = sitting.subList(maxOf(0, index - COMPANION_REACH), minOf(sitting.size, index + COMPANION_REACH + 1))
             companions.getOrPut(id, ::HashSet).addAll(near.filter { it != id })
         }
         sitting.clear()
     }
     var lastEnd = 0L
     for (listen in listens) {
-        if (listen.startedAt - lastEnd > SittingGapMs) endSitting()
+        if (listen.startedAt - lastEnd > SITTING_GAP_MS) endSitting()
         lastEnd = maxOf(lastEnd, listen.startedAt + listen.listenedMs)
-        if (listen.heardShare >= HeardShare) sitting += listen.trackId
+        if (listen.heardShare >= HEARD_SHARE) sitting += listen.trackId
     }
     endSitting()
     return companions
 }
 
-/** How much something done at [at] still counts at [now]: half as much every [HalfLifeMs]. */
-private fun fadeOf(at: Long, now: Long): Double = 0.5.pow((now - at).coerceAtLeast(0) / HalfLifeMs)
+/** How much something done at [at] still counts at [now]: half as much every [HALF_LIFE_MS]. */
+private fun fadeOf(at: Long, now: Long): Double = 0.5.pow((now - at).coerceAtLeast(0) / HALF_LIFE_MS)
 
 /**
  * The [signals] - oldest first - that say something, each with what it is: a song taken out of Favorites only to be put back
- * within [ReFavoriteMs] was being moved, so that taking out says nothing. One of a kind no longer known is left out.
+ * within [RE_FAVORITE_MS] was being moved, so that taking out says nothing. One of a kind no longer known is left out.
  */
 private fun signalsIn(signals: List<TasteSignalEntity>): List<Pair<TasteSignal, TasteSignalEntity>> {
     val known = signals.mapNotNull { row -> TasteSignal.entries.firstOrNull { it.name == row.kind }?.let { it to row } }
@@ -224,7 +226,7 @@ private fun signalsIn(signals: List<TasteSignalEntity>): List<Pair<TasteSignal, 
     for ((signal, row) in known) {
         when (signal) {
             TasteSignal.UNFAVORITED -> takenOut[row.trackId] = row
-            TasteSignal.FAVORITED -> takenOut.remove(row.trackId)?.takeIf { row.at - it.at <= ReFavoriteMs }?.let(putBack::add)
+            TasteSignal.FAVORITED -> takenOut.remove(row.trackId)?.takeIf { row.at - it.at <= RE_FAVORITE_MS }?.let(putBack::add)
             else -> Unit
         }
     }
@@ -236,13 +238,13 @@ private fun searchesIn(listens: List<ListenEntity>): Set<Int> {
     val searching = HashSet<Int>()
     val run = ArrayList<Int>()
     fun endRun() {
-        if (run.size >= SearchRunLength) searching += run
+        if (run.size >= SEARCH_RUN_LENGTH) searching += run
         run.clear()
     }
     listens.forEachIndexed { index, listen ->
         val previous = run.lastOrNull()?.let(listens::get)
-        if (previous != null && listen.startedAt - (previous.startedAt + previous.listenedMs) > SearchGapMs) endRun()
-        if (listen.isSkipped && !listen.isChosen && listen.heardShare < QuickSkipShare) run += index else endRun()
+        if (previous != null && listen.startedAt - (previous.startedAt + previous.listenedMs) > SEARCH_GAP_MS) endRun()
+        if (listen.isSkipped && !listen.isChosen && listen.heardShare < QUICK_SKIP_SHARE) run += index else endRun()
     }
     endRun()
     return searching
@@ -258,7 +260,7 @@ fun shuffledByWeight(weights: List<Double>, artists: List<Long?>, random: Random
     for (position in 1 until order.size) {
         val before = artists[order[position - 1]] ?: continue
         if (artists[order[position]] != before) continue
-        val other = (position + 1..minOf(position + ArtistLookAhead, order.lastIndex)).firstOrNull { artists[order[it]] != before } ?: continue
+        val other = (position + 1..minOf(position + ARTIST_LOOK_AHEAD, order.lastIndex)).firstOrNull { artists[order[it]] != before } ?: continue
         order.add(position, order.removeAt(other))
     }
     return order

@@ -2,7 +2,6 @@ package com.lhacenmed.sona.feature.settings.screen
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.runtime.getValue
@@ -29,7 +28,7 @@ import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchIte
  * player's look is in one place.
  */
 @Composable
-internal fun ColumnScope.VideoPlayerAppearanceRows() {
+internal fun VideoPlayerAppearanceRows() {
     val viewModel: VideoSettingsViewModel = hiltViewModel()
     val keepAspect by viewModel.keepAspect.collectAsStateWithLifecycle()
     val showClock by viewModel.showClock.collectAsStateWithLifecycle()
@@ -120,7 +119,7 @@ internal fun ColumnScope.VideoPlayerAppearanceRows() {
 
 /** What a video does as it starts and as Sona is left: in Playback, beside what songs do. */
 @Composable
-internal fun ColumnScope.VideoPlaybackRows() {
+internal fun VideoPlaybackRows() {
     val viewModel: VideoSettingsViewModel = hiltViewModel()
     val resume by viewModel.resume.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
@@ -156,7 +155,7 @@ internal fun ColumnScope.VideoPlaybackRows() {
 
 /** How the video player answers the hand: in Playback's gestures, with the music player's. */
 @Composable
-internal fun ColumnScope.VideoGestureRows() {
+internal fun VideoGestureRows() {
     val viewModel: VideoSettingsViewModel = hiltViewModel()
     val gestures by viewModel.gestures.collectAsStateWithLifecycle()
     val doubleTapSeek by viewModel.doubleTapSeek.collectAsStateWithLifecycle()

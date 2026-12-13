@@ -81,7 +81,7 @@ object PlayerControls {
     val TransportGap = 32.dp
 
     /** How quiet a player's secondary text is - an artist, a header's second line, the time at the seek bar's end. */
-    const val SecondaryAlpha = 0.72f
+    const val SECONDARY_ALPHA = 0.72f
 
     /**
      * The transport's gap across [width]: its controls - with [hasCorners], shuffle and repeat at its ends too - as far
@@ -245,7 +245,7 @@ fun ButtonGroupScope.playerTextButton(text: String, label: String, color: Color,
                     containerColor = Color.Transparent,
                     contentColor = color,
                     disabledContainerColor = Color.Transparent,
-                    disabledContentColor = color.copy(alpha = DisabledAlpha),
+                    disabledContentColor = color.copy(alpha = DISABLED_ALPHA),
                     checkedContainerColor = checkedColors.container,
                     checkedContentColor = checkedColors.content,
                 ),
@@ -281,7 +281,7 @@ private fun PlayerIconButton(
             onClick = onClick,
             shapes = iconButtonPressShapes(edge),
             enabled = enabled,
-            colors = IconButtonColors(containerColor, color, containerColor, color.copy(alpha = DisabledAlpha)),
+            colors = IconButtonColors(containerColor, color, containerColor, color.copy(alpha = DISABLED_ALPHA)),
             interactionSource = interactionSource,
             modifier = modifier,
             content = content,
@@ -297,7 +297,7 @@ private fun PlayerIconButton(
                 containerColor = containerColor,
                 contentColor = color,
                 disabledContainerColor = containerColor,
-                disabledContentColor = color.copy(alpha = DisabledAlpha),
+                disabledContentColor = color.copy(alpha = DISABLED_ALPHA),
                 checkedContainerColor = checkedColors.container,
                 checkedContentColor = checkedColors.content,
             ),
@@ -322,7 +322,7 @@ internal fun PlayerMenuItem(label: String, onClick: (() -> Unit)?, dismiss: () -
 }
 
 /** What a control that cannot act right now keeps of its colour. */
-internal const val DisabledAlpha = 0.38f
+internal const val DISABLED_ALPHA = 0.38f
 
 @Composable
 @ReadOnlyComposable

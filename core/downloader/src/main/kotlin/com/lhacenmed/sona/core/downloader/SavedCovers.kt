@@ -9,7 +9,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** How much of the JPEG's detail a saved cover keeps. */
-private const val CoverJpegQuality = 92
+private const val COVER_JPEG_QUALITY = 92
 
 /**
  * A download's cover kept as a picture of its own, beside its file - what Save cover art adds to the cover every song has in
@@ -27,7 +27,7 @@ object SavedCovers {
         val bytes = embeddedCover(file) ?: pictureUrl?.let(::fetch) ?: return null
         val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         File(file.parentFile, "${file.nameWithoutExtension}.jpg").apply {
-            outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, CoverJpegQuality, it) }
+            outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, COVER_JPEG_QUALITY, it) }
         }
     }.getOrNull()
 

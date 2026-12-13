@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 
 /** How near a recording's length has to be to the track's for lyrics timed to it to fit - LrcLib's own margin. */
-private const val FittingDurationMarginMs = 2_000L
+private const val FITTING_DURATION_MARGIN_MS = 2_000L
 
 /**
  * Lyrics one of the [OnlineLyrics] sources found, as a file holds them, which source it was, and the length of
@@ -27,7 +27,7 @@ data class FoundLyrics(val lyrics: LyricsText, val source: String, val durationM
 
     /** Whether these lyrics were timed to a recording as long as a track [trackDurationMs] long. */
     fun fits(trackDurationMs: Long): Boolean =
-        durationDifferenceMs(trackDurationMs)?.let { abs(it) <= FittingDurationMarginMs } == true
+        durationDifferenceMs(trackDurationMs)?.let { abs(it) <= FITTING_DURATION_MARGIN_MS } == true
 
     /**
      * Whether these lyrics can be given a track [trackDurationMs] long unasked: plain, or timed to a recording not

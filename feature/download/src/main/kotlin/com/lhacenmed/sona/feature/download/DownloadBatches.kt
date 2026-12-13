@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -107,9 +107,9 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
         SonaListRow(
             title = batch.title,
             subtitle = listOf(
-                stringResource(if (batch.key.startsWith(WatchBatchPrefix)) R.string.download_batch_channel else R.string.download_playlist),
+                stringResource(if (batch.key.startsWith(WATCH_BATCH_PREFIX)) R.string.download_batch_channel else R.string.download_playlist),
                 context.resources.getQuantityString(R.plurals.download_videos, videos.size, videos.size),
-            ).joinToString(InfoSeparator),
+            ).joinToString(INFO_SEPARATOR),
             selection = selection,
             selectionKey = ListedDownload.Batch(batch).key,
             onClick = onOpen,
@@ -121,7 +121,7 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
                         listOfNotNull(
                             context.getString(R.string.download_batch_saved, saved, videos.size),
                             videos.count { it.status == DownloadStatus.FAILED }.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.download_batch_failed, it, it) },
-                        ).joinToString(InfoSeparator),
+                        ).joinToString(INFO_SEPARATOR),
                         if (isRunning) StatusTone.ACTIVE else StatusTone.QUIET,
                     ),
                 )
@@ -154,7 +154,7 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
 }
 
 /** What a watched channel's batches are known by - see [WatchChecker]. */
-internal const val WatchBatchPrefix = "watch:"
+internal const val WATCH_BATCH_PREFIX = "watch:"
 
 /**
  * A batch opened - a playlist's or a watched channel's videos - as a list of its own: the Downloads list itself, each video one
@@ -178,9 +178,9 @@ internal data class DownloadBatchScreen(val key: String, val title: String) : Sc
         val isPaused = videos.none { it.id in running || it.status == DownloadStatus.QUEUED }
         val saved = videos.count { it.status == DownloadStatus.DONE }
         val summary = listOf(
-            stringResource(if (key.startsWith(WatchBatchPrefix)) R.string.download_batch_channel else R.string.download_playlist),
+            stringResource(if (key.startsWith(WATCH_BATCH_PREFIX)) R.string.download_batch_channel else R.string.download_playlist),
             stringResource(R.string.download_batch_saved, saved, videos.size),
-        ).joinToString(InfoSeparator)
+        ).joinToString(INFO_SEPARATOR)
 
         Column(modifier = Modifier.fillMaxSize()) {
             SonaTopAppBar(

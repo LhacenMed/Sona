@@ -150,7 +150,7 @@ internal fun withYtDlpDay(json: JSONObject): Boolean {
 private val YtDlpDay = Regex("""\d{8}""")
 
 /** How long before its streams' own expiry a read is let go: a download started then has time to finish. */
-private const val ExpiryMarginMs = 30 * 60 * 1000L
+private const val EXPIRY_MARGIN_MS = 30 * 60 * 1000L
 
 /** What a read is marked as, in yt-dlp's `_type`, where its link serves a file that is not media - see [MediaInfo.isFile]. */
 internal const val FILE_TYPE = "file"
@@ -183,17 +183,17 @@ internal fun mediaInfoOf(json: JSONObject): MediaInfo {
 }
 
 /** yt-dlp's marks on a YouTube sound, by its `language_preference`: the one recorded, one dubbed, one that describes what is seen. */
-internal const val OriginalLanguagePreference = 10
-internal const val DubbedLanguagePreference = -1
-internal const val DescriptiveLanguagePreference = -10
+internal const val ORIGINAL_LANGUAGE_PREFERENCE = 10
+internal const val DUBBED_LANGUAGE_PREFERENCE = -1
+internal const val DESCRIPTIVE_LANGUAGE_PREFERENCE = -10
 
 /** The sound [format] holds, by yt-dlp's `language` and `language_preference` - null where it names no language. */
 private fun audioTrackOf(format: JSONObject): AudioTrack? {
     val language = format.stringOrNull("language")?.takeIf { format.stringOrNull("acodec") != "none" } ?: return null
     val preference = format.optInt("language_preference", 0)
     val kind = when {
-        preference >= OriginalLanguagePreference -> AudioTrackKind.ORIGINAL
-        preference <= DescriptiveLanguagePreference -> AudioTrackKind.DESCRIPTIVE
+        preference >= ORIGINAL_LANGUAGE_PREFERENCE -> AudioTrackKind.ORIGINAL
+        preference <= DESCRIPTIVE_LANGUAGE_PREFERENCE -> AudioTrackKind.DESCRIPTIVE
         else -> AudioTrackKind.DUBBED
     }
     return AudioTrack(language, kind)
@@ -204,7 +204,7 @@ internal fun expiryOf(json: JSONObject): Long? {
     val urls = json.optJSONArray("formats")?.objects()?.mapNotNull { it.stringOrNull("url") }.orEmpty()
     return urls.mapNotNull { url ->
         Regex("""[?&](?:expire|x-expires)=(\d+)""").find(url)?.groupValues?.get(1)?.toLongOrNull()?.times(1000)
-    }.minOrNull()?.minus(ExpiryMarginMs)
+    }.minOrNull()?.minus(EXPIRY_MARGIN_MS)
 }
 
 private fun formatOf(format: JSONObject): MediaFormat? {

@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.feature.playback
 
 import android.view.KeyEvent
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,7 +27,7 @@ internal class HeadsetTaps(
             flush()
         } else {
             wait = scope.launch {
-                delay(windowMs)
+                delay(windowMs.milliseconds)
                 flush()
             }
         }

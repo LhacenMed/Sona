@@ -26,6 +26,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | A screen's scrolling list or column | `FastScroller` around it, with `sectionAt` where it is sorted | a bare `LazyColumn` or `verticalScroll` |
 | An icon | `SonaIcons` by meaning, a new one added there - the players' too | `Icons.Filled.X` in a screen, or a drawable drawn by hand |
 | An action a sheet also offers | `OptionsAction`'s own label and icon; on a selection's bar, `SelectionOptionsHost`'s `barActions` | a hand-made `TopBarAction` copy |
+| A slider | `SonaSlider` | Material's `Slider` with a `value` |
 | Text the user reads | a string resource in the module's `strings.xml`, `<plurals>` for counts - see `docs/TRANSLATING.md` | a string literal |
 | One of the app's own lists - Favorites, Recently played, Your top | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
 
@@ -105,6 +106,13 @@ screen's `titleRes`.
   needs.
 - A comment says why, in a line or two. No KDoc that repeats its declaration's name (`/** The short hash. */` on
   `sha`). Existing comments stay as they are unless the code they describe changes.
+- A constant is named in SCREAMING_CASE: `const val MAX_ATTEMPTS = 3`.
+- No warning is left behind. Every compiler warning fails the build, and `scripts/inspect.py` - run by the pre-commit
+  hook (`git config core.hooksPath scripts/hooks`) - fails on any the editor's inspections show. One is silenced only
+  where it truly does not matter: with `@Suppress` and a comment saying why, on the code itself, or for the whole
+  project in `.idea/inspectionProfiles/Project_Default.xml`, with its reason.
+- Code that suspends catches with `runSuspendCatching`, never `runCatching`, which would swallow the coroutine's
+  cancellation.
 
 ## Data
 

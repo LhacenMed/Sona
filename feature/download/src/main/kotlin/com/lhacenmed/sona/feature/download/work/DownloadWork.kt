@@ -40,7 +40,7 @@ private const val YT_DLP_UPDATE = "yt_dlp_update"
 private const val WATCH_CHECK = "download_watch_check"
 
 /** How often the notification is redrawn while downloads run: often enough to move, rarely enough not to be throttled. */
-private const val NotificationEveryMs = 1_000L
+private const val NOTIFICATION_EVERY_MS = 1_000L
 
 /**
  * Every download is run here, by WorkManager - in the foreground, with its notification, so it outlives the screen and the app
@@ -122,7 +122,7 @@ internal class DownloadWorker(context: Context, params: WorkerParameters) : Coro
                 var shown = emptySet<Int>()
                 var seen = emptySet<Long>()
                 try {
-                    entryPoint.queue().running.sample(NotificationEveryMs)
+                    entryPoint.queue().running.sample(NOTIFICATION_EVERY_MS)
                         // Posted only as what a notification shows changes - never for a line the downloader wrote.
                         .map { running -> running.values.map { it.copy(line = null) } }
                         .distinctUntilChanged()

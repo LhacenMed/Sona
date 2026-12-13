@@ -244,11 +244,11 @@ class LyricsEditorState internal constructor(
 
     /**
      * Makes [newLines] - and, for lines brought in, [arrivedLines] - the editor's, as one step [undo] can take back.
-     * A change that changes nothing is no step; the oldest steps are let go past [MaxRevisions].
+     * A change that changes nothing is no step; the oldest steps are let go past [MAX_REVISIONS].
      */
     private fun edit(newLines: List<LyricsLine>, arrivedLines: Map<Long, LyricsLine> = this.arrivedLines) {
         if (newLines == lines && arrivedLines == this.arrivedLines) return
-        undoRevisions = (undoRevisions + currentRevision()).takeLast(MaxRevisions)
+        undoRevisions = (undoRevisions + currentRevision()).takeLast(MAX_REVISIONS)
         redoRevisions = emptyList()
         restore(Revision(newLines, arrivedLines))
     }
@@ -267,6 +267,6 @@ class LyricsEditorState internal constructor(
 
     private companion object {
         /** How many steps back undo reaches. */
-        const val MaxRevisions = 100
+        const val MAX_REVISIONS = 100
     }
 }

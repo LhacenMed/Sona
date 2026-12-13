@@ -11,14 +11,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -26,7 +32,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,22 +56,25 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.actionButton
-import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
+import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
+import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.fab.ExtendedFloatingActionButtonContent
 import com.lhacenmed.sona.core.designsystem.component.fab.SonaExtendedFloatingActionButtons
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.toast
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
@@ -78,27 +87,18 @@ import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.feature.settings.appearance.palette.PalettePreview
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.drop
 
 /** The longest a theme's name may be. */
-private const val MaxThemeNameLength = 48
+private const val MAX_THEME_NAME_LENGTH = 48
 
 /** How much of an unreadable import is shown back to the user. */
-private const val MaxImportErrorLength = 1200
+private const val MAX_IMPORT_ERROR_LENGTH = 1200
 
 /** How many preset colours the editor offers to start a seed from. */
-private const val PresetSwatchCount = 18
+private const val PRESET_SWATCH_COUNT = 18
 
 /** The four seeds a theme is built from, in the order the editor offers them. */
 private enum class SeedRole(val labelRes: Int) {
@@ -168,7 +168,7 @@ data object ThemeCreatorScreen : Screen {
                 val text = readThemeFile(context, uri)
                 val imported = ThemeSeedPaletteCodec.decodeFromJson(text)
                 if (imported == null) {
-                    importErrorText = text.take(MaxImportErrorLength)
+                    importErrorText = text.take(MAX_IMPORT_ERROR_LENGTH)
                     return@launch
                 }
                 viewModel.setColorPalette(
@@ -229,7 +229,7 @@ data object ThemeCreatorScreen : Screen {
                         Text(text = stringResource(R.string.theme_meta_title), style = MaterialTheme.typography.titleSmall)
                         OutlinedTextField(
                             state = themeNameState,
-                            inputTransformation = InputTransformation.maxLength(MaxThemeNameLength),
+                            inputTransformation = InputTransformation.maxLength(MAX_THEME_NAME_LENGTH),
                             label = { Text(stringResource(R.string.theme_name_optional)) },
                             lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -480,7 +480,7 @@ private fun ChannelSlider(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        Slider(
+        SonaSlider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toInt().coerceIn(0, 255)) },
             valueRange = 0f..255f,
@@ -502,7 +502,7 @@ private fun PresetSwatches(
     onPick: (Color) -> Unit,
 ) {
     val swatches = remember {
-        ThemePalettes.all.map { it.seeds.primary }.distinctBy { it.toArgb() }.take(PresetSwatchCount)
+        ThemePalettes.all.map { it.seeds.primary }.distinctBy { it.toArgb() }.take(PRESET_SWATCH_COUNT)
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(

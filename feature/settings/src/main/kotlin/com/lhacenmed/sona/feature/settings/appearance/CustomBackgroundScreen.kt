@@ -66,8 +66,8 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /** From this width the previews stand beside the adjustments rather than above them. */
 private val ExpandedContentBreakpoint = 840.dp
-private const val PlayerPreviewAspectRatio = 718f / 1518f
-private const val LyricsPreviewAspectRatio = 720f / 1386f
+private const val PLAYER_PREVIEW_ASPECT_RATIO = 718f / 1518f
+private const val LYRICS_PREVIEW_ASPECT_RATIO = 720f / 1386f
 
 /**
  * The image the custom player background draws, and how it is adjusted - ArchiveTune's
@@ -178,7 +178,7 @@ private fun PreviewSection(background: CustomBackground) {
                 PreviewPane(
                     title = stringResource(R.string.custom_background_preview_player),
                     overlayRes = R.drawable.custom_background_preview_player,
-                    aspectRatio = PlayerPreviewAspectRatio,
+                    aspectRatio = PLAYER_PREVIEW_ASPECT_RATIO,
                     imageUri = imageUri,
                     blur = background.blur,
                     colorFilter = colorFilter,
@@ -187,7 +187,7 @@ private fun PreviewSection(background: CustomBackground) {
                 PreviewPane(
                     title = stringResource(R.string.custom_background_preview_lyrics),
                     overlayRes = R.drawable.custom_background_preview_lyrics,
-                    aspectRatio = LyricsPreviewAspectRatio,
+                    aspectRatio = LYRICS_PREVIEW_ASPECT_RATIO,
                     imageUri = imageUri,
                     blur = background.blur,
                     colorFilter = colorFilter,

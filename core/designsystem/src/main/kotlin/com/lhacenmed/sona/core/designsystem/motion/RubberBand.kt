@@ -35,29 +35,29 @@ fun rubberBandOffset(pull: Float, arm: Float, limit: Float): Float {
 fun rubberBandPull(offset: Float, arm: Float, limit: Float): Float {
     val distance = abs(offset)
     if (distance <= arm) return offset
-    val stretch = (distance - arm).coerceAtMost(limit * FullStretch)
+    val stretch = (distance - arm).coerceAtMost(limit * FULL_STRETCH)
     return offset.sign * (arm + limit * stretch / (limit - stretch))
 }
 
-private const val FullStretch = 0.99f
+private const val FULL_STRETCH = 0.99f
 
 /**
  * How a released band falls back to rest: this long, decelerating with this tension - Khatmah's page
  * falling back over an unfinished wall.
  */
-const val RubberBandSettleDurationMillis = 240
-const val RubberBandSettleTension = 1.6f
+const val RUBBER_BAND_SETTLE_DURATION_MILLIS = 240
+const val RUBBER_BAND_SETTLE_TENSION = 1.6f
 
-/** [RubberBandSettleTension] as a Compose easing, for a band settled by a Compose animation. */
-val RubberBandSettleEasing = Easing(DecelerateInterpolator(RubberBandSettleTension)::getInterpolation)
+/** [RUBBER_BAND_SETTLE_TENSION] as a Compose easing, for a band settled by a Compose animation. */
+val RubberBandSettleEasing = Easing(DecelerateInterpolator(RUBBER_BAND_SETTLE_TENSION)::getInterpolation)
 
 /**
  * Where a sideways swipe - the mini player's, a list row's - stops following the finger and releasing it
  * acts, and the ceiling it can never pass, both as a share of the width swiped: Khatmah's wird wall, as
  * it is of its page.
  */
-const val SwipeArmFraction = 0.15f
-const val SwipeStretchMaxFraction = 0.27f
+const val SWIPE_ARM_FRACTION = 0.15f
+const val SWIPE_STRETCH_MAX_FRACTION = 0.27f
 
 /**
  * Felt as a swipe crosses its arm, either way - [isArmed] as it reaches it, so letting go now acts, and

@@ -86,7 +86,7 @@ class SonaEqualizer @Inject constructor(
             sessionId = audioSessionId,
             equalizer = equalizer,
             bassBoost = runCatching { BassBoost(0, audioSessionId) }.getOrNull(),
-            virtualizer = runCatching { Virtualizer(0, audioSessionId) }.getOrNull(),
+            virtualizer = runCatching { @Suppress("DEPRECATION") Virtualizer(0, audioSessionId) }.getOrNull(),
             loudnessEnhancer = runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull(),
         )
         effects = attached
@@ -162,6 +162,9 @@ fun resampleBandLevels(levelsMb: List<Int>, bandCount: Int): List<Int> {
     }
 }
 
+// Virtualizer is deprecated with no successor an app can apply - Spatializer is the system's own - and still works
+// on the devices that have it, so the equalizer keeps offering it.
+@Suppress("DEPRECATION")
 private class AudioEffects(
     val sessionId: Int,
     val equalizer: Equalizer,

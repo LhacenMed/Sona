@@ -4,7 +4,7 @@ import com.lhacenmed.sona.feature.playback.Playhead
 import com.lhacenmed.sona.feature.player.BottomSheetPlayer
 import com.lhacenmed.sona.feature.player.PlayerPillCornerRadius
 import com.lhacenmed.sona.feature.player.PlayerPillHeight
-import com.lhacenmed.sona.feature.player.PlayerPillTintAlpha
+import com.lhacenmed.sona.feature.player.PLAYER_PILL_TINT_ALPHA
 import com.lhacenmed.sona.feature.player.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -77,8 +77,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** How long the player takes to open into its lyrics; closing runs the same timeline back, a little quicker. */
-private const val LyricsOpenDurationMs = 520
-private const val LyricsCloseDurationMs = 430
+private const val LYRICS_OPEN_DURATION_MS = 520
+private const val LYRICS_CLOSE_DURATION_MS = 430
 
 /** Where a player style's lyrics open - looked up for each style in `style/PlayerStyles.kt`. */
 internal enum class LyricsPresentation {
@@ -181,7 +181,7 @@ internal fun rememberPlayerLyricsState(
         ) { PlayerLyricsState(false, showsPlayerControls, latestPresentation) }
     LaunchedEffect(state, state.isOpenInPlayer) {
         val target = if (state.isOpenInPlayer) 1f else 0f
-        val fullDurationMs = if (state.isOpenInPlayer) LyricsOpenDurationMs else LyricsCloseDurationMs
+        val fullDurationMs = if (state.isOpenInPlayer) LYRICS_OPEN_DURATION_MS else LYRICS_CLOSE_DURATION_MS
         // Turned back part-way, it takes only as long as the way it has come.
         val durationMs = (abs(target - state.progress.value) * fullDurationMs).roundToInt()
         state.progress.animateTo(target, tween(durationMs, easing = LinearEasing))
@@ -243,7 +243,7 @@ internal fun PlayerLyrics(
         val pane = state.paneBounds.let { it.copy(bottom = it.bottom + state.paneExtensionPx) }
         val density = LocalDensity.current
         val pillCornerRadius = roundedRadius(PlayerPillCornerRadius)
-        val tint = contentColor.copy(alpha = PlayerPillTintAlpha)
+        val tint = contentColor.copy(alpha = PLAYER_PILL_TINT_ALPHA)
 
         // The pill's own fill, growing with it and fading into the player's background as it opens.
         Spacer(

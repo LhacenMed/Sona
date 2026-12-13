@@ -10,7 +10,7 @@ import okhttp3.HttpUrl
  * page's own post container can bridge them, never a redirect.
  */
 internal class LinkedInPostIdentity private constructor(val isShortlink: Boolean, val slug: String?, private val ids: Map<String, String>) {
-    val activityId: String? get() = ids[Activity]
+    val activityId: String? get() = ids[ACTIVITY]
 
     /** Never true of a short link. Shared typed ids must all agree; without one, the slugs must. */
     fun sameAs(other: LinkedInPostIdentity): Boolean {
@@ -24,7 +24,7 @@ internal class LinkedInPostIdentity private constructor(val isShortlink: Boolean
     val cleanUrl: String? get() = when {
         isShortlink -> null
         slug != null -> "https://www.linkedin.com/posts/$slug/"
-        else -> (activityId?.let { Activity to it } ?: ids.entries.firstOrNull()?.toPair())
+        else -> (activityId?.let { ACTIVITY to it } ?: ids.entries.firstOrNull()?.toPair())
             ?.let { (kind, id) -> "https://www.linkedin.com/feed/update/urn:li:$kind:$id/" }
     }
 
@@ -47,13 +47,13 @@ internal class LinkedInPostIdentity private constructor(val isShortlink: Boolean
 
     /** This post with the activity id its page's own container evidences; one it has is never replaced. */
     fun withBridgedActivity(id: String): LinkedInPostIdentity =
-        if (activityId != null) this else LinkedInPostIdentity(isShortlink, slug, ids + (Activity to id))
+        if (activityId != null) this else LinkedInPostIdentity(isShortlink, slug, ids + (ACTIVITY to id))
 
     companion object {
         /** A slug as LinkedIn serves it: `[A-Za-z0-9_-]` and escapes, never of `#`, `%`, `.`, `/`, `?`, `\` or a control. */
-        private const val Slug = "(?:[A-Za-z0-9_-]|%(?![01][0-9A-Fa-f]|2[35EeFf]|3[Ff]|5[Cc]|7[Ff])[0-9A-Fa-f]{2})+"
-        private const val Activity = "activity"
-        private val post = Regex("/posts/($Slug)/?")
+        private const val SLUG = "(?:[A-Za-z0-9_-]|%(?![01][0-9A-Fa-f]|2[35EeFf]|3[Ff]|5[Cc]|7[Ff])[0-9A-Fa-f]{2})+"
+        private const val ACTIVITY = "activity"
+        private val post = Regex("/posts/($SLUG)/?")
         private val update = Regex("(?:/embed)?/feed/update/urn:li:(activity|share|ugcPost):([0-9]+)/?")
         private val encodedColon = Regex("%3[Aa]")
         private val slugIds = Regex("(?:^|[_-])(activity|share|ugcPost)-([0-9]+)(?:-|$)")
@@ -78,7 +78,7 @@ internal class LinkedInPostIdentity private constructor(val isShortlink: Boolean
         }
 
         fun isPost(url: HttpUrl): Boolean = url.host == "www.linkedin.com" &&
-            (Regex("/posts/$Slug/?").matches(url.encodedPath) || Regex("/feed/update/urn:li:(?:activity|share|ugcPost):[0-9]+/?").matches(url.encodedPath))
+            (Regex("/posts/$SLUG/?").matches(url.encodedPath) || Regex("/feed/update/urn:li:(?:activity|share|ugcPost):[0-9]+/?").matches(url.encodedPath))
 
         fun isEntryHost(host: String): Boolean = host == "linkedin.com" || host == "www.linkedin.com" || Regex("[a-z]{2}\\.linkedin\\.com").matches(host)
 

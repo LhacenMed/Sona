@@ -35,17 +35,17 @@ import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 internal val StatsEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** How long what is said takes to change, and a bar to reach its height. */
-internal const val ChangeMillis = 260
-internal const val BarMillis = 360
-private const val LeaveMillis = 120
-private const val FadeMillis = 200
+internal const val CHANGE_MILLIS = 260
+internal const val BAR_MILLIS = 360
+private const val LEAVE_MILLIS = 120
+private const val FADE_MILLIS = 200
 private val Rise = 8.dp
 
 /** What is new fades in from [from], as what it replaces fades out - its room growing or shrinking to it. */
 internal fun changeFrom(from: IntOffset): ContentTransform = ContentTransform(
-    targetContentEnter = fadeIn(tween(ChangeMillis, easing = StatsEasing)) + slideIn(tween(ChangeMillis, easing = StatsEasing)) { from },
-    initialContentExit = fadeOut(tween(LeaveMillis)),
-    sizeTransform = SizeTransform(clip = false) { _, _ -> tween(ChangeMillis, easing = StatsEasing) },
+    targetContentEnter = fadeIn(tween(CHANGE_MILLIS, easing = StatsEasing)) + slideIn(tween(CHANGE_MILLIS, easing = StatsEasing)) { from },
+    initialContentExit = fadeOut(tween(LEAVE_MILLIS)),
+    sizeTransform = SizeTransform(clip = false) { _, _ -> tween(CHANGE_MILLIS, easing = StatsEasing) },
 )
 
 /** [state]'s content, the next rising in over it as it changes; the same [key] is the same content, updated in place. */
@@ -72,8 +72,8 @@ internal fun <T> Changing(
 @Composable
 internal fun <T> Fading(state: T, modifier: Modifier = Modifier, key: (T) -> Any? = { it }, content: @Composable (T) -> Unit) {
     val fade: AnimatedContentTransitionScope<T>.() -> ContentTransform = {
-        fadeIn(tween(FadeMillis)) togetherWith fadeOut(tween(LeaveMillis)) using
-            SizeTransform(clip = false) { _, _ -> tween(ChangeMillis, easing = StatsEasing) }
+        fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(LEAVE_MILLIS)) using
+            SizeTransform(clip = false) { _, _ -> tween(CHANGE_MILLIS, easing = StatsEasing) }
     }
     AnimatedContent(targetState = state, modifier = modifier, transitionSpec = fade, contentKey = key, label = "statsFade") { content(it) }
 }
@@ -121,7 +121,7 @@ internal fun <T : Any> Appearing(value: T?, content: @Composable (T) -> Unit) {
 @Composable
 internal fun Modifier.fadesIn(): Modifier {
     val entered = remember { Animatable(0f) }
-    LaunchedEffect(entered) { entered.animateTo(1f, tween(ChangeMillis, easing = StatsEasing)) }
+    LaunchedEffect(entered) { entered.animateTo(1f, tween(CHANGE_MILLIS, easing = StatsEasing)) }
     return graphicsLayer { alpha = entered.value }
 }
 
@@ -129,6 +129,6 @@ internal fun Modifier.fadesIn(): Modifier {
 @Composable
 internal fun growingTo(target: Dp, from: Dp): Dp {
     val height = remember { Animatable(from.value) }
-    LaunchedEffect(target) { height.animateTo(target.value, tween(BarMillis, easing = StatsEasing)) }
+    LaunchedEffect(target) { height.animateTo(target.value, tween(BAR_MILLIS, easing = StatsEasing)) }
     return height.value.dp
 }

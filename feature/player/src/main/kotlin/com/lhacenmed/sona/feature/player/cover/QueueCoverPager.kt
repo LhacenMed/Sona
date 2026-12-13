@@ -14,7 +14,7 @@ import kotlin.math.abs
  * How long the cover takes to slide one page, when something other than a finger moves it - Auxio's
  * duration. Public so what a track change sets off elsewhere can wait for the slide to be over.
  */
-const val CoverSlideDurationMillis = 300
+const val COVER_SLIDE_DURATION_MILLIS = 300
 
 /**
  * The player's covers: the whole queue as pages, swiped to move through it. Auxio's playback pager
@@ -192,7 +192,7 @@ internal class QueueCoverPager(
         }
         // A slide is an animation like any other: none while animations are disabled, a jump instead.
         if (animate && abs(delta) == 1 && SonaEffects.shouldAnimate) {
-            pager.smoothScrollByPageTo(playerIndex, CoverSlideDurationMillis)
+            pager.smoothScrollByPageTo(playerIndex, COVER_SLIDE_DURATION_MILLIS)
         } else {
             pager.setCurrentItem(playerIndex, false)
         }

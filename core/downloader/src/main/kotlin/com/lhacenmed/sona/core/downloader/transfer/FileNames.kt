@@ -8,7 +8,6 @@ package com.lhacenmed.sona.core.downloader.transfer
 
 import android.webkit.MimeTypeMap
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -81,7 +80,6 @@ private fun decodeFileName(encoded: String): String {
 private val MimeWord = """=\?(?<charset>[^?]+)\?(?<encoding>[BQ])\?(?<encodedText>[^?]+)\?=""".toRegex(RegexOption.IGNORE_CASE)
 
 /** RFC 2047's encoded words - `=?UTF-8?B?…?=` - as mail servers name their attachments, decoded; the rest left as it is. */
-@OptIn(ExperimentalEncodingApi::class)
 private fun decodeMimeWords(input: String): String = MimeWord.replace(input) { word ->
     runCatching {
         val groups = word.groups

@@ -77,7 +77,7 @@ private fun keyOf(row: PlaylistsRow): String = when (row) {
 }
 
 /** The narrowest a grid's tile is: as many fit across as this allows, two at the least. */
-private const val GridTileMinWidthDp = 168
+private const val GRID_TILE_MIN_WIDTH_DP = 168
 
 /** Whether [row] is the one playing - the one rule its row and the scroll button to it both go by. */
 private fun LibraryPlayback.marks(row: PlaylistsRow): Boolean = when (row) {
@@ -116,7 +116,7 @@ data object PlaylistsScreen : Screen {
         val playlistSections by viewModel.playlistSections.collectAsStateWithLifecycle()
         val layout by viewModel.layout.collectAsStateWithLifecycle()
         val isGrid = layout == ListLayout.GRID
-        val gridColumns = maxOf(2, LocalConfiguration.current.screenWidthDp / GridTileMinWidthDp)
+        val gridColumns = maxOf(2, LocalConfiguration.current.screenWidthDp / GRID_TILE_MIN_WIDTH_DP)
         val selection = rememberSelectionState()
         val listState = rememberLazyListState()
         // What a row's swipe carries out - the options sheet's own actions.

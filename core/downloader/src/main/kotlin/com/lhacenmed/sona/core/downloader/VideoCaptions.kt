@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private const val LogTag = "VideoCaptions"
+private const val LOG_TAG = "VideoCaptions"
 
 /**
  * A video's captions in a language, for one already saved - got the way its download would get them, the video's page read
@@ -46,7 +46,7 @@ class VideoCaptions @Inject internal constructor(
             pageLines = { code -> read?.let { CaptionTranslation.linesOf(it, code) } },
             own = own,
             translate = { lines -> translated(lines, language) },
-            transcribe = read?.let { json -> { CaptionTranscription.transcribe(json, preferences, usage) { Log.i(LogTag, it) } } },
+            transcribe = read?.let { json -> { CaptionTranscription.transcribe(json, preferences, usage) { Log.i(LOG_TAG, it) } } },
         )
     }
 
@@ -56,7 +56,7 @@ class VideoCaptions @Inject internal constructor(
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (e: Exception) {
-        Log.w(LogTag, "Couldn't read $url for its captions", e)
+        Log.w(LOG_TAG, "Couldn't read $url for its captions", e)
         null
     }
 

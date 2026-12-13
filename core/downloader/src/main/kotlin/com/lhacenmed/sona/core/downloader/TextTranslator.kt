@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader
 
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -16,16 +17,16 @@ import okhttp3.Request
 import org.json.JSONArray
 
 /** The most text one translation request carries - well within what the endpoint takes. */
-private const val MaxBatchChars = 4_000
+private const val MAX_BATCH_CHARS = 4_000
 
 /** Chrome's own translator's endpoint: it answers each text sent apart - see [translationsOf]. */
 private val TranslateUrl = "https://translate.googleapis.com/translate_a/t?client=dict-chrome-ex&sl=auto".toHttpUrl()
 
 /** How long a refused request waits before it is asked again. */
-private const val RetryDelayMs = 1_500L
+private const val RETRY_DELAY_MS = 1_500L
 
 /** How many requests are under way at once: a film's subtitles go in a few at a time, rather than one after another. */
-private const val ConcurrentRequests = 4
+private const val CONCURRENT_REQUESTS = 4
 
 /**
  * The one translator in Sona - of captions made as a video downloads, a video's subtitles, a song's lyrics - by Google
@@ -49,7 +50,7 @@ object TextTranslator {
 
     /** [lines] in [language], in their order - null where a request fails. */
     private suspend fun translateLines(lines: List<String>, language: String): List<String>? = coroutineScope {
-        val requests = Semaphore(ConcurrentRequests)
+        val requests = Semaphore(CONCURRENT_REQUESTS)
         lines.chunkedByLength()
             .map { batch -> async { requests.withPermit { translated(batch, language) } } }
             .awaitAll()
@@ -64,7 +65,7 @@ object TextTranslator {
         val url = TranslateUrl.newBuilder().addQueryParameter("tl", language).build()
         val body = FormBody.Builder().apply { lines.forEach { add("q", it) } }.build()
         repeat(2) { attempt ->
-            if (attempt > 0) delay(RetryDelayMs)
+            if (attempt > 0) delay(RETRY_DELAY_MS.milliseconds)
             val answer = runCatching {
                 client.newCall(Request.Builder().url(url).post(body).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
             }.getOrNull()
@@ -74,7 +75,7 @@ object TextTranslator {
     }
 
     private fun List<String>.chunkedByLength(): List<List<String>> = fold(mutableListOf(mutableListOf<String>())) { batches, line ->
-        if (batches.last().isNotEmpty() && batches.last().sumOf { it.length + 1 } + line.length > MaxBatchChars) batches += mutableListOf<String>()
+        if (batches.last().isNotEmpty() && batches.last().sumOf { it.length + 1 } + line.length > MAX_BATCH_CHARS) batches += mutableListOf<String>()
         batches.last() += line
         batches
     }

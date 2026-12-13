@@ -10,8 +10,8 @@ import androidx.core.animation.doOnEnd
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
-import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleDurationMillis
-import com.lhacenmed.sona.core.designsystem.motion.RubberBandSettleTension
+import com.lhacenmed.sona.core.designsystem.motion.RUBBER_BAND_SETTLE_DURATION_MILLIS
+import com.lhacenmed.sona.core.designsystem.motion.RUBBER_BAND_SETTLE_TENSION
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandOffset
 import com.lhacenmed.sona.core.designsystem.motion.rubberBandPull
 
@@ -19,7 +19,7 @@ import com.lhacenmed.sona.core.designsystem.motion.rubberBandPull
  * How far into a swipe the band can take the cover, as a share of its width: past the carousel's gap
  * breakpoint, so the stretch shows as the cover shrinking in its mask, not only as the gap opening.
  */
-private const val CoverStretchReach = 0.3f
+private const val COVER_STRETCH_REACH = 0.3f
 
 /**
  * The band at the ends of the queue. A swipe past the first or last cover, where there is no track to
@@ -216,8 +216,8 @@ internal class CoverOverscroll(
             return
         }
         spring = ValueAnimator.ofFloat(from, 0f).apply {
-            duration = SonaEffects.animationDuration(RubberBandSettleDurationMillis.toLong())
-            interpolator = DecelerateInterpolator(RubberBandSettleTension)
+            duration = SonaEffects.animationDuration(RUBBER_BAND_SETTLE_DURATION_MILLIS.toLong())
+            interpolator = DecelerateInterpolator(RUBBER_BAND_SETTLE_TENSION)
             addUpdateListener { apply(it.animatedValue as Float) }
             doOnEnd {
                 spring = null
@@ -227,7 +227,7 @@ internal class CoverOverscroll(
         }
     }
 
-    private fun stretchLimit() = pager.width * CoverStretchReach
+    private fun stretchLimit() = pager.width * COVER_STRETCH_REACH
 }
 
 /** Wakes [overscroll] when either end of the queue is reached. */

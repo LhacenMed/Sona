@@ -17,7 +17,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationChannel
 import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.feature.download.R
 import com.lhacenmed.sona.feature.download.presentation
@@ -152,7 +152,7 @@ internal object DownloadNotifications {
             running.item?.let { item -> running.itemCount?.let { "$item/$it" } },
             running.downloadedBytes?.let { done -> running.totalBytes?.let { "${size(done)} / ${size(it)}" } ?: size(done) },
             running.bytesPerSecond?.let { context.getString(R.string.download_speed, size(it)) },
-        ).joinToString(InfoSeparator).ifEmpty { null }
+        ).joinToString(INFO_SEPARATOR).ifEmpty { null }
     }
 
     /** [done] of [total] bytes as a percent, never 100 before it is all there - null while the whole is unknown. */

@@ -52,8 +52,8 @@ class JapaneseDictionary @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val directory = File(context.filesDir, "romanization")
-    private val archive = File(directory, ArchiveName)
-    private val partial = File(directory, "$ArchiveName.part")
+    private val archive = File(directory, ARCHIVE_NAME)
+    private val partial = File(directory, "$ARCHIVE_NAME.part")
 
     private val _state = MutableStateFlow<DictionaryState>(DictionaryState.Missing)
     val state: StateFlow<DictionaryState> = _state.asStateFlow()
@@ -64,7 +64,7 @@ class JapaneseDictionary @Inject constructor(
         // A download the process did not live to finish, or a dictionary an earlier app used, is let go - two
         // looks at one small folder, done before anything can start another download into it.
         directory.listFiles()?.filter { it != archive }?.forEach(File::delete)
-        if (archive.length() == ArchiveBytes) {
+        if (archive.length() == ARCHIVE_BYTES) {
             JapaneseTokenizer.use(archive)
             _state.value = DictionaryState.Installed
         }
@@ -73,7 +73,7 @@ class JapaneseDictionary @Inject constructor(
     /** Downloads the dictionary, unless it is here already or on its way. */
     fun download() {
         if (_state.value == DictionaryState.Installed || download?.isActive == true) return
-        _state.value = DictionaryState.Downloading(0, ArchiveBytes)
+        _state.value = DictionaryState.Downloading(0, ARCHIVE_BYTES)
         download = scope.launch(ioDispatcher) {
             try {
                 fetch()
@@ -109,9 +109,9 @@ class JapaneseDictionary @Inject constructor(
     /** Streams the archive into [partial], checking its digest as it arrives. */
     private suspend fun fetch() {
         directory.mkdirs()
-        val connection = URL(ArchiveUrl).openConnection() as HttpURLConnection
-        connection.connectTimeout = TimeoutMillis
-        connection.readTimeout = TimeoutMillis
+        val connection = URL(ARCHIVE_URL).openConnection() as HttpURLConnection
+        connection.connectTimeout = TIMEOUT_MILLIS
+        connection.readTimeout = TIMEOUT_MILLIS
         try {
             check(connection.responseCode == HttpURLConnection.HTTP_OK) { "HTTP ${connection.responseCode}" }
             val digest = MessageDigest.getInstance("SHA-256")
@@ -119,7 +119,7 @@ class JapaneseDictionary @Inject constructor(
             var reported = 0L
             connection.inputStream.use { input ->
                 partial.outputStream().use { output ->
-                    val buffer = ByteArray(BufferBytes)
+                    val buffer = ByteArray(BUFFER_BYTES)
                     while (true) {
                         currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
@@ -128,27 +128,27 @@ class JapaneseDictionary @Inject constructor(
                         digest.update(buffer, 0, read)
                         received += read
                         // A few dozen updates over the whole download: enough to move smoothly, not to flood.
-                        if (received - reported >= ReportEveryBytes) {
+                        if (received - reported >= REPORT_EVERY_BYTES) {
                             reported = received
-                            _state.value = DictionaryState.Downloading(received, ArchiveBytes)
+                            _state.value = DictionaryState.Downloading(received, ARCHIVE_BYTES)
                         }
                     }
                 }
             }
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            check(received == ArchiveBytes && sha256 == ArchiveSha256) { "The dictionary did not arrive whole" }
+            check(received == ARCHIVE_BYTES && sha256 == ARCHIVE_SHA256) { "The dictionary did not arrive whole" }
         } finally {
             connection.disconnect()
         }
     }
 
     private companion object {
-        const val ArchiveName = "kuromoji-ipadic-0.9.0.jar"
-        const val ArchiveUrl = "https://repo1.maven.org/maven2/com/atilika/kuromoji/kuromoji-ipadic/0.9.0/$ArchiveName"
-        const val ArchiveBytes = 13_343_016L
-        const val ArchiveSha256 = "24909fd751c0b439f7af5131b080eb65bc85062f0c4977ca4a71c76abe74e0b6"
-        const val TimeoutMillis = 20_000
-        const val BufferBytes = 64 * 1024
-        const val ReportEveryBytes = 256 * 1024L
+        const val ARCHIVE_NAME = "kuromoji-ipadic-0.9.0.jar"
+        const val ARCHIVE_URL = "https://repo1.maven.org/maven2/com/atilika/kuromoji/kuromoji-ipadic/0.9.0/$ARCHIVE_NAME"
+        const val ARCHIVE_BYTES = 13_343_016L
+        const val ARCHIVE_SHA256 = "24909fd751c0b439f7af5131b080eb65bc85062f0c4977ca4a71c76abe74e0b6"
+        const val TIMEOUT_MILLIS = 20_000
+        const val BUFFER_BYTES = 64 * 1024
+        const val REPORT_EVERY_BYTES = 256 * 1024L
     }
 }

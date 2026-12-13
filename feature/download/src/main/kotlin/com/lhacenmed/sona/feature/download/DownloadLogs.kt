@@ -7,6 +7,7 @@ import java.io.File
 import java.io.FileWriter
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
 /** How often an open log is read again for what was written since. */
-private const val FollowEveryMs = 500L
+private const val FOLLOW_EVERY_MS = 500L
 
 /**
  * What each download said as it ran - every line the downloader wrote, and Sona's own steps - YTDLnis's download logs: kept
@@ -38,7 +39,7 @@ class DownloadLogs @Inject constructor(@ApplicationContext context: Context) {
         val file = fileOf(id)
         while (true) {
             emit(if (file.isFile) file.readText() else "")
-            delay(FollowEveryMs)
+            delay(FOLLOW_EVERY_MS.milliseconds)
         }
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 

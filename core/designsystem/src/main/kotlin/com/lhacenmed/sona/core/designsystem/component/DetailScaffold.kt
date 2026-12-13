@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.lhacenmed.sona.core.designsystem.component
 
 import androidx.compose.animation.core.animate
@@ -23,7 +21,6 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -189,10 +186,10 @@ fun rememberDetailHeaderState(listState: LazyListState = rememberLazyListState()
 }
 
 /** Auxio's `layout_collapseParallaxMultiplier`: how much of the collapse the header is held back by. */
-private const val HeaderParallax = 0.85f
+private const val HEADER_PARALLAX = 0.85f
 
 /** How much smaller the header gets on its way out - Auxio's `0.2 / (5 / 3)`. */
-private const val HeaderShrink = 0.12f
+private const val HEADER_SHRINK = 0.12f
 
 /**
  * A detail screen: a header that collapses into the [bar] as its [content] scrolls up - Auxio's
@@ -200,7 +197,7 @@ private const val HeaderShrink = 0.12f
  *
  * Laid out as Auxio's is. The list is as tall as the screen below the collapsed bar and starts where
  * the header ends, so a collapse only moves things - nothing is measured again. The header is held
- * back by [HeaderParallax] as it goes and cut off at its bottom edge, so it slides out from under
+ * back by [HEADER_PARALLAX] as it goes and cut off at its bottom edge, so it slides out from under
  * itself; over the first half of the collapse it shrinks and fades away (Auxio's `onOffsetChanged`),
  * and a divider stays pinned where it ends. Let go part-way, and it settles open or collapsed. The
  * header can be dragged itself, and a drag that collapses it all the way carries on into the list,
@@ -289,8 +286,8 @@ fun DetailScaffold(
                             .padding(top = barHeight)
                             .graphicsLayer {
                                 val out = min(state.shownCollapse * 2, 1f)
-                                scaleX = 1 - HeaderShrink * out
-                                scaleY = 1 - HeaderShrink * out
+                                scaleX = 1 - HEADER_SHRINK * out
+                                scaleY = 1 - HEADER_SHRINK * out
                                 alpha = 1 - out
                             },
                     ) {
@@ -343,11 +340,11 @@ fun DetailScaffold(
                 val collapsed = state.collapsedOffsetPx
                 val headerBottom = (headerPlaceable.height - collapsed).roundToInt()
                 headerPlaceable.placeWithLayer(0, 0) {
-                    translationY = -collapsed * (1 - HeaderParallax)
+                    translationY = -collapsed * (1 - HEADER_PARALLAX)
                     // Cut off where the collapsing app bar would end: the header's own bottom, moved up
                     // by the collapse and back down by the parallax.
                     shape = GenericShape { size, _ ->
-                        addRect(Rect(0f, 0f, size.width, size.height - collapsed * HeaderParallax))
+                        addRect(Rect(0f, 0f, size.width, size.height - collapsed * HEADER_PARALLAX))
                     }
                     clip = true
                 }
@@ -437,7 +434,7 @@ fun DetailHeader(
 /**
  * The header's Play and Shuffle, sharing its width - Auxio's `MaterialButtonGroup` of a tonal and a
  * filled button. They press as every labelled button does ([buttonPressShapes]) and hand width to one
- * another as a bar's buttons do ([SonaComponentStyle.PressedExpandedRatio]).
+ * another as a bar's buttons do ([SonaComponentStyle.PRESSED_EXPANDED_RATIO]).
  */
 @Composable
 private fun DetailPlaybackButtons(
@@ -452,7 +449,7 @@ private fun DetailPlaybackButtons(
     ButtonGroup(
         overflowIndicator = {},
         modifier = Modifier.fillMaxWidth(),
-        expandedRatio = SonaComponentStyle.PressedExpandedRatio,
+        expandedRatio = SonaComponentStyle.PRESSED_EXPANDED_RATIO,
         horizontalArrangement = Arrangement.spacedBy(SonaComponentStyle.ItemSpacing),
     ) {
         customItem(

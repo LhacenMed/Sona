@@ -12,7 +12,7 @@ import com.lhacenmed.sona.feature.tageditor.lyrics.LyricsText
 import com.lhacenmed.sona.feature.tageditor.tags.TagField
 
 /** The sets of lyrics a run keeps of all it finds for a track - enough to choose among, without a library's worth of every source's answer. */
-private const val KeptLyrics = 3
+private const val KEPT_LYRICS = 3
 
 /** What a run fills each track's draft with - tags, a cover, lyrics - and whether it leaves alone what the file already holds. */
 @Immutable
@@ -63,7 +63,7 @@ internal suspend fun TrackTagDraft.autoFill(choices: AutoTagChoices, hasOwnCover
     } else {
         null
     }
-    val isConfident = listed != null && readings.any { TrackMatcher.score(it, listed) >= TrackMatcher.Confident }
+    val isConfident = listed != null && readings.any { TrackMatcher.score(it, listed) >= TrackMatcher.CONFIDENT }
     val match = listed?.let { complete(it) }
     if (listed != null && match != null) {
         val tags = when {
@@ -83,7 +83,7 @@ internal suspend fun TrackTagDraft.autoFill(choices: AutoTagChoices, hasOwnCover
             } else {
                 lyricsQuery(reading.title, reading.artist, track.album.takeUnless { it == UnknownNames.ALBUM })
             },
-            kept = KeptLyrics,
+            kept = KEPT_LYRICS,
         )
         val held = LyricsText.of(original[TagField.LYRICS])?.timing
         trustedLyrics

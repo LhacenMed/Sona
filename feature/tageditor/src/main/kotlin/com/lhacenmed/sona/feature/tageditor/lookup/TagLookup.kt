@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
  */
 internal object TagLookup {
     /** Each catalogue's answers kept after ranking - enough that narrowing the list to one catalogue still leaves a choice. */
-    private const val MatchesPerCatalogue = 8
+    private const val MATCHES_PER_CATALOGUE = 8
 
     /** The catalogues, in the order that decides between two equally good matches. Adding one is adding it here. */
     private val catalogues = listOf(DeezerCatalogue, ItunesCatalogue)
@@ -34,7 +34,7 @@ internal object TagLookup {
             isAnswered = true
             val top = matches.firstOrNull() ?: continue
             if (best == null) best = matches
-            if (TrackMatcher.score(query, top) >= TrackMatcher.Confident) {
+            if (TrackMatcher.score(query, top) >= TrackMatcher.CONFIDENT) {
                 best = matches
                 break
             }
@@ -49,8 +49,8 @@ internal object TagLookup {
 
     /** One round: every catalogue at once, so asking them all costs the slowest rather than their sum. */
     private suspend fun lookup(query: TrackQuery): List<CatalogueMatch>? {
-        val answers = coroutineScope { catalogues.map { async { it.search(query.text, MatchesPerCatalogue) } }.awaitAll() }
+        val answers = coroutineScope { catalogues.map { async { it.search(query.text, MATCHES_PER_CATALOGUE) } }.awaitAll() }
         if (answers.all { it == null }) return null
-        return TrackMatcher.rank(query, answers.map { it.orEmpty() }, MatchesPerCatalogue * catalogues.size)
+        return TrackMatcher.rank(query, answers.map { it.orEmpty() }, MATCHES_PER_CATALOGUE * catalogues.size)
     }
 }

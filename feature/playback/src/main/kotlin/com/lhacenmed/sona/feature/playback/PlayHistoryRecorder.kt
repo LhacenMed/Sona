@@ -7,28 +7,27 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** How often a listen under way is written down, so a crash loses little of it. */
-private const val SaveIntervalMs = 30_000L
+private const val SAVE_INTERVAL_MS = 30_000L
 
 /** A listen shorter than this that is no play is not worth keeping: a song skipped past. */
-private const val MinListenMs = 1_000L
+private const val MIN_LISTEN_MS = 1_000L
 
 /** A seek back further than this, within one listen, is hearing a part again. */
-private const val ReplayedBackMs = 5_000L
+private const val REPLAYED_BACK_MS = 5_000L
 
 /**
  * How much of an item has to be played before the listen is a play: a video counts the moment it plays, as a view does; a
  * song once it is really heard, past a slip of the finger. A song skipped is still a play - how much of it was heard is what
  * taste learns from, see `Tastes`.
  */
-internal fun countedAfterMs(isVideo: Boolean): Long = if (isVideo) 0L else MinListenMs
+internal fun countedAfterMs(isVideo: Boolean): Long = if (isVideo) 0L else MIN_LISTEN_MS
 
 /**
  * Keeps the play records Recent, Your top and Listening stats are made of - Fossify's `PlayHistoryRecorder`, attached to
@@ -151,7 +150,7 @@ internal class PlayHistoryRecorder(
         }
         if (!isSeek) return
         val listened = item
-        if (!isReplayed && listened != null && newPosition.positionMs < oldPosition.positionMs - ReplayedBackMs && isKept(listened)) {
+        if (!isReplayed && listened != null && newPosition.positionMs < oldPosition.positionMs - REPLAYED_BACK_MS && isKept(listened)) {
             isReplayed = true
             write { history.recordReplayed(listened) }
         }
@@ -192,7 +191,7 @@ internal class PlayHistoryRecorder(
         saveJob?.cancel()
         saveJob = scope.launch {
             while (true) {
-                delay(SaveIntervalMs)
+                delay(SAVE_INTERVAL_MS.milliseconds)
                 save()
             }
         }
@@ -216,7 +215,7 @@ internal class PlayHistoryRecorder(
     private fun save() {
         val listened = item ?: return
         val realMs = realTimePlayed()
-        if (startedAt == 0L || (realMs < MinListenMs && !isCounted) || !isKept(listened)) return
+        if (startedAt == 0L || (realMs < MIN_LISTEN_MS && !isCounted) || !isKept(listened)) return
         val begunAt = startedAt
         val isPlay = isCounted
         val heardShare = if (durationMs > 0) (listened().toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -228,10 +227,7 @@ internal class PlayHistoryRecorder(
     private fun isKept(listened: MediaItem): Boolean =
         !playbackSettings.pausesListenHistory.value && listened.playbackParent !in playbackSettings.uncountedParents.value
 
-    /** Not cancelled with [scope], so the last of a listen is written as its player goes. */
-    private fun write(record: suspend () -> Unit) {
-        scope.launch(NonCancellable + Dispatchers.IO) { record() }
-    }
+    private fun write(record: suspend () -> Unit) = history.write(record)
 
     private fun endSegment(atMs: Long) {
         if (segmentStartMs == C.TIME_UNSET) return
@@ -263,7 +259,7 @@ internal class PlayHistoryRecorder(
         }
         val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
         countJob = scope.launch {
-            delay((remainingMs / speed).toLong() + 1)
+            delay(((remainingMs / speed).toLong() + 1).milliseconds)
             scheduleCount()
         }
     }

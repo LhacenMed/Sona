@@ -20,6 +20,7 @@ import com.lhacenmed.sona.feature.download.work.DownloadWork
 import com.lhacenmed.sona.feature.feedback.CrashReports
 import com.lhacenmed.sona.feature.tageditor.lyrics.MissingLyricsFinder
 import com.lhacenmed.sona.feature.update.UpdateMonitor
+import com.lhacenmed.sona.shortcut.QuickPlayShortcut
 import com.lhacenmed.sona.widget.PlaybackWidgets
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject

@@ -34,15 +34,16 @@ import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** How long a step button is held before it starts stepping on its own - the platform's long press, near enough. */
-private const val RepeatDelayMs = 400L
+private const val REPEAT_DELAY_MS = 400L
 
 /** How often a held step button steps at first, how much faster each step comes, and the fastest it goes. */
-private const val FirstRepeatMs = 150L
-private const val RepeatSpeedUp = 0.85
-private const val FastestRepeatMs = 30L
+private const val FIRST_REPEAT_MS = 150L
+private const val REPEAT_SPEED_UP = 0.85
+private const val FASTEST_REPEAT_MS = 30L
 
 /** The number's room between the buttons: three digits, so the buttons never move as it grows. */
 private val NumberWidth = 64.dp
@@ -110,12 +111,12 @@ private fun StepButton(icon: ImageVector, label: String, enabled: Boolean, onSte
     LaunchedEffect(isPressed) {
         if (!isPressed) return@LaunchedEffect
         hasRepeated = false
-        delay(RepeatDelayMs)
-        var intervalMs = FirstRepeatMs
+        delay(REPEAT_DELAY_MS.milliseconds)
+        var intervalMs = FIRST_REPEAT_MS
         hasRepeated = true
         while (stepWithTick()) {
-            delay(intervalMs)
-            intervalMs = (intervalMs * RepeatSpeedUp).toLong().coerceAtLeast(FastestRepeatMs)
+            delay(intervalMs.milliseconds)
+            intervalMs = (intervalMs * REPEAT_SPEED_UP).toLong().coerceAtLeast(FASTEST_REPEAT_MS)
         }
     }
     FilledTonalIconButton(

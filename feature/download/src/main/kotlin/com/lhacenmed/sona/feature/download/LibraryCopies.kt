@@ -23,15 +23,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** How far apart in length two files may be and still be the same recording - those nearest the likeliest. */
-private const val NearLengthSeconds = 10
-private const val SameLengthSeconds = 2
+private const val NEAR_LENGTH_SECONDS = 10
+private const val SAME_LENGTH_SECONDS = 2
 
 /** How sure a file is a copy, from 0 to 100, for it to be asked about - and for it to be told as one. See [likeness]. */
-internal const val LikelyConfidence = 60
-internal const val CertainConfidence = 90
+internal const val LIKELY_CONFIDENCE = 60
+internal const val CERTAIN_CONFIDENCE = 90
 
 /** The most files of about the length whose tags are read for the video's link - the rest of the library is never opened. */
-private const val TagReads = 24
+private const val TAG_READS = 24
 
 /** A YouTube video's id, in any of its links. */
 private val VideoIdInLink = Regex("""(?:[?&]v=|youtu\.be/|/shorts/|/live/|/embed/)([\w-]{11})""")
@@ -97,7 +97,7 @@ data class LibraryCheck(val copies: Map<DownloadKind, Map<String, List<LibraryCo
  * is the very one. Saved by Sona, it is known in its [form]; any other file's is not.
  */
 data class LibraryCopy(val title: String, val path: String, val confidence: Int, val form: DownloadForm? = null) {
-    val isExact: Boolean get() = confidence >= CertainConfidence
+    val isExact: Boolean get() = confidence >= CERTAIN_CONFIDENCE
 
     /**
      * Whether it is a copy of a download in [form]: one Sona saved, in that very form; any other, of the whole of it - a part of
@@ -169,8 +169,8 @@ private class Search(val query: CopyQuery, history: List<Download>, files: List<
         val ownPaths = ofLink.flatMapTo(HashSet()) { it.savedPaths }
         val sameKind = files.filter { it.track.isVideo == (query.kind == DownloadKind.VIDEO) && it.track.path !in ownPaths }
         val named = if (videoId == null) emptyList() else sameKind.filter { videoId in it.fileName }
-        nearLength = query.durationSeconds?.let { seconds -> sameKind.filter { abs(it.track.durationMs / 1000 - seconds) <= NearLengthSeconds } }.orEmpty()
-        val alike = (nearLength - named.toSet()).mapNotNull { file -> confidenceOf(file).takeIf { it >= LikelyConfidence }?.let { file to it } }
+        nearLength = query.durationSeconds?.let { seconds -> sameKind.filter { abs(it.track.durationMs / 1000 - seconds) <= NEAR_LENGTH_SECONDS } }.orEmpty()
+        val alike = (nearLength - named.toSet()).mapNotNull { file -> confidenceOf(file).takeIf { it >= LIKELY_CONFIDENCE }?.let { file to it } }
         found = (named + alike.map { it.first }).toSet()
         copies = (downloaded + named.map { LibraryCopy(it.track.title, it.track.path, 100) } +
             alike.map { (file, confidence) -> LibraryCopy(file.track.title, file.track.path, confidence) }).distinctBy(LibraryCopy::path)
@@ -188,7 +188,7 @@ private class Search(val query: CopyQuery, history: List<Download>, files: List<
     fun taggedCopies(): List<LibraryCopy> = if (videoId == null) {
         emptyList()
     } else {
-        (nearLength - found).take(TagReads).filter { EmbeddedExtras.mentions(File(it.track.path), videoId) }.map { LibraryCopy(it.track.title, it.track.path, 100) }
+        (nearLength - found).take(TAG_READS).filter { EmbeddedExtras.mentions(File(it.track.path), videoId) }.map { LibraryCopy(it.track.title, it.track.path, 100) }
     }
 }
 
@@ -199,7 +199,7 @@ private fun likeness(title: String, artist: String?, seconds: Long, file: Librar
  * How sure, from 0 to 100, a file titled [fileTitle] by [fileArtist], named [fileName], [fileSeconds] long, is what is titled
  * [title] - by [artist], where known - and is [seconds] long: by how many of their words they share - the file's title with its
  * artist, or its name, whichever shares more - and how near their lengths are. Sharing too few words, or more than
- * [NearLengthSeconds] apart, it is none: a length alone says nothing, nor a title alone.
+ * [NEAR_LENGTH_SECONDS] apart, it is none: a length alone says nothing, nor a title alone.
  */
 internal fun likeness(title: String, artist: String?, seconds: Long, fileTitle: String, fileArtist: String, fileName: String, fileSeconds: Long): Int {
     val wanted = wordsOf(title)
@@ -207,13 +207,13 @@ internal fun likeness(title: String, artist: String?, seconds: Long, fileTitle: 
     val fileWords = listOf(wordsOf(fileTitle) + wordsOf(fileArtist), wordsOf(fileName))
     val shared = fileWords.maxOf { words -> maxOf(diceOf(wanted, words), diceOf(withArtist, words)) }
     val apart = abs(seconds - fileSeconds)
-    if (shared < MinSharedWords || apart > NearLengthSeconds) return 0
-    val near = if (apart <= SameLengthSeconds) 1.0 else (1.0 - (apart - SameLengthSeconds).toDouble() / (NearLengthSeconds - SameLengthSeconds)).coerceAtLeast(0.0)
+    if (shared < MIN_SHARED_WORDS || apart > NEAR_LENGTH_SECONDS) return 0
+    val near = if (apart <= SAME_LENGTH_SECONDS) 1.0 else (1.0 - (apart - SAME_LENGTH_SECONDS).toDouble() / (NEAR_LENGTH_SECONDS - SAME_LENGTH_SECONDS)).coerceAtLeast(0.0)
     return (100 * (0.75 * shared + 0.25 * near)).roundToInt()
 }
 
 /** The least part of their words two titles share to be alike at all. */
-private const val MinSharedWords = 0.5
+private const val MIN_SHARED_WORDS = 0.5
 
 /** How much of their words [a] and [b] share - Dice's: twice those shared over all of both, from 0 to 1. */
 private fun diceOf(a: Set<String>, b: Set<String>): Double = if (a.isEmpty() || b.isEmpty()) 0.0 else 2.0 * (a intersect b).size / (a.size + b.size)

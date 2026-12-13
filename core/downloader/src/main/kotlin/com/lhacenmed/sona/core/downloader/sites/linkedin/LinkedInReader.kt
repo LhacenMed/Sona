@@ -18,7 +18,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 
 /** A public video post's page runs to about four megabytes. */
-private const val MaxBytes = 6 * 1024 * 1024
+private const val MAX_BYTES = 6 * 1024 * 1024
 
 /**
  * LinkedIn, read from a public post's page, as yt-dlp's linkedin extractor reads it: the post's one video's `data-sources`,
@@ -35,7 +35,7 @@ internal object LinkedInReader : SiteReader {
             val next = LinkedInPostIdentity.hopTarget(to)
             next.takeIf { !LinkedInPostIdentity.isLoginWall(it) && LinkedInPostIdentity.allowsHop(from, to) }
         }
-        val page = http.get(entry.toString(), MaxBytes, SiteHttp.MobilePage, follow) ?: return null
+        val page = http.get(entry.toString(), MAX_BYTES, SiteHttp.MobilePage, follow) ?: return null
         if (!LinkedInPostIdentity.isPost(page.url)) return null
         val resolved = LinkedInPostIdentity.parse(page.url.toString())?.takeUnless { it.isShortlink } ?: return null
         return parse(page.text, resolved)
@@ -104,7 +104,7 @@ internal object LinkedInReader : SiteReader {
         if (!bound) return null
         if (document.select("ul.feed-images-content").isNotEmpty()) return null
         if (nodes.any { node -> types(node).any { it == "SocialMediaPosting" || it == "DiscussionForumPosting" } }) return null
-        val video = nodes.filter(::isVideoObject).singleOrNull() ?: return null
+        val video = nodes.singleOrNull(::isVideoObject) ?: return null
         val ids = named(video) ?: return null
         if (ids.isEmpty() || ids.any { !it.sameAs(canonical) }) return null
         val url = video.text("contentUrl")?.takeIf(::isVideo) ?: return null
@@ -154,7 +154,7 @@ internal object LinkedInReader : SiteReader {
             }
         }
 
-    private fun types(node: JSONObject): List<String> = when (val type = node.opt("@type")) {
+    private fun types(node: JSONObject): List<String> = when (val type: Any? = node.opt("@type")) {
         is String -> listOf(type)
         is JSONArray -> (0 until type.length()).mapNotNull { type.opt(it) as? String }
         else -> emptyList()

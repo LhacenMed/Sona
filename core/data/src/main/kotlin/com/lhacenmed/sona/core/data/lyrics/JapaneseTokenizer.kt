@@ -58,7 +58,7 @@ internal object JapaneseTokenizer {
             // Kuromoji's own defaults: kanji runs longer than 2 cost 3000, other runs longer than 7 cost 1700.
             penalties = mutableListOf(2, 3000, 7, 1700)
             resolver = ResourceResolver { name ->
-                val entry = archive.getEntry("$DictionaryPath$name") ?: throw FileNotFoundException(name)
+                val entry = archive.getEntry("$DICTIONARY_PATH$name") ?: throw FileNotFoundException(name)
                 archive.getInputStream(entry)
             }
             doubleArrayTrie = DoubleArrayTrie.newInstance(resolver)
@@ -70,5 +70,5 @@ internal object JapaneseTokenizer {
         }
     }
 
-    private const val DictionaryPath = "com/atilika/kuromoji/ipadic/"
+    private const val DICTIONARY_PATH = "com/atilika/kuromoji/ipadic/"
 }

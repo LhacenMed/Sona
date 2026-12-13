@@ -38,9 +38,9 @@ import kotlin.math.sin
 /** How far the cover is blurred behind the player: ArchiveTune's default blur intensity. */
 private val CoverBlurRadius = 48.dp
 
-private const val CrossfadeMillis = 1000
-private const val GlowCrossfadeMillis = 1200
-private const val GlowCycleMillis = 20_000
+private const val CROSSFADE_MILLIS = 1000
+private const val GLOW_CROSSFADE_MILLIS = 1200
+private const val GLOW_CYCLE_MILLIS = 20_000
 
 /** The backgrounds drawn in the cover's colours - ArchiveTune extracts them for these alone. */
 private val CoverColoredBackgrounds = setOf(
@@ -80,7 +80,7 @@ internal fun PlayerBackground(
                             .fillMaxSize()
                             .background(Brush.verticalGradient(colorStops = blurOverlayStops(gradientColors, scrim))),
                     )
-                    Box(modifier = Modifier.fillMaxSize().background(scrim.copy(alpha = BlurredCoverVeilAlpha)))
+                    Box(modifier = Modifier.fillMaxSize().background(scrim.copy(alpha = BLURRED_COVER_VEIL_ALPHA)))
                 }
 
             PlayerBackgroundStyle.BLUR_GRADIENT ->
@@ -90,7 +90,7 @@ internal fun PlayerBackground(
                             .fillMaxSize()
                             .background(Brush.verticalGradient(colorStops = blurGradientStops(gradientColors))),
                     )
-                    Box(modifier = Modifier.fillMaxSize().background(scrim.copy(alpha = BlurredCoverVeilAlpha)))
+                    Box(modifier = Modifier.fillMaxSize().background(scrim.copy(alpha = BLURRED_COVER_VEIL_ALPHA)))
                 }
 
             PlayerBackgroundStyle.GRADIENT -> GradientBackground(gradientColors, scrim)
@@ -110,14 +110,14 @@ internal fun PlayerBackground(
  * How far a blurred cover is veiled in the theme's surface, over its colours' own: the cover itself is as light or
  * dark as it is, whatever the theme, so it is taken most of the way to the theme's tone for its text to read.
  */
-private const val BlurredCoverVeilAlpha = 0.3f
+private const val BLURRED_COVER_VEIL_ALPHA = 0.3f
 
 /** The cover, blurred to fill the player, with [overlay] over it. */
 @Composable
 private fun BlurredCover(coverArtUri: String?, overlay: @Composable () -> Unit) {
     AnimatedContent(
         targetState = coverArtUri,
-        transitionSpec = { fadeIn(tween(CrossfadeMillis)) togetherWith fadeOut(tween(CrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(CROSSFADE_MILLIS)) togetherWith fadeOut(tween(CROSSFADE_MILLIS)) },
         label = "blurred-cover-background",
     ) { artworkUri ->
         if (artworkUri != null) {
@@ -138,7 +138,7 @@ private fun BlurredCover(coverArtUri: String?, overlay: @Composable () -> Unit) 
 private fun GradientBackground(gradientColors: List<Color>, scrim: Color) {
     AnimatedContent(
         targetState = gradientColors,
-        transitionSpec = { fadeIn(tween(CrossfadeMillis)) togetherWith fadeOut(tween(CrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(CROSSFADE_MILLIS)) togetherWith fadeOut(tween(CROSSFADE_MILLIS)) },
         label = "gradient-background",
     ) { colors ->
         if (colors.isNotEmpty()) {
@@ -170,7 +170,7 @@ private fun GradientBackground(gradientColors: List<Color>, scrim: Color) {
 private fun ColoringBackground(gradientColors: List<Color>, scrim: Color) {
     AnimatedContent(
         targetState = gradientColors,
-        transitionSpec = { fadeIn(tween(CrossfadeMillis)) togetherWith fadeOut(tween(CrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(CROSSFADE_MILLIS)) togetherWith fadeOut(tween(CROSSFADE_MILLIS)) },
         label = "coloring-background",
     ) { colors ->
         if (colors.isNotEmpty()) {
@@ -193,7 +193,7 @@ private fun ColoringBackground(gradientColors: List<Color>, scrim: Color) {
 private fun CustomImageBackground(customBackground: CustomBackground) {
     AnimatedContent(
         targetState = customBackground.imageUri,
-        transitionSpec = { fadeIn(tween(CrossfadeMillis)) togetherWith fadeOut(tween(CrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(CROSSFADE_MILLIS)) togetherWith fadeOut(tween(CROSSFADE_MILLIS)) },
         label = "custom-background",
     ) { imageUri ->
         if (imageUri != null) {
@@ -223,7 +223,7 @@ val customBackgroundScrim: Color
 private fun GlowBackground(gradientColors: List<Color>, scrim: Color) {
     AnimatedContent(
         targetState = gradientColors,
-        transitionSpec = { fadeIn(tween(GlowCrossfadeMillis)) togetherWith fadeOut(tween(GlowCrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(GLOW_CROSSFADE_MILLIS)) togetherWith fadeOut(tween(GLOW_CROSSFADE_MILLIS)) },
         label = "glow-background",
     ) { colors ->
         if (colors.isNotEmpty()) {
@@ -265,7 +265,7 @@ private fun GlowBackground(gradientColors: List<Color>, scrim: Color) {
 private fun AnimatedGlowBackground(gradientColors: List<Color>, scrim: Color) {
     AnimatedContent(
         targetState = gradientColors,
-        transitionSpec = { fadeIn(tween(GlowCrossfadeMillis)) togetherWith fadeOut(tween(GlowCrossfadeMillis)) },
+        transitionSpec = { fadeIn(tween(GLOW_CROSSFADE_MILLIS)) togetherWith fadeOut(tween(GLOW_CROSSFADE_MILLIS)) },
         label = "animated-glow-background",
     ) { colors ->
         if (colors.isNotEmpty()) {
@@ -273,7 +273,7 @@ private fun AnimatedGlowBackground(gradientColors: List<Color>, scrim: Color) {
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(GlowCycleMillis, easing = LinearEasing),
+                    animation = tween(GLOW_CYCLE_MILLIS, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart,
                 ),
                 label = "glow-progress",

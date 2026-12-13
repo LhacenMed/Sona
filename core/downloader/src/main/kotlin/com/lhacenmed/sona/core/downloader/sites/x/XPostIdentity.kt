@@ -1,6 +1,8 @@
 package com.lhacenmed.sona.core.downloader.sites.x
 
 import com.lhacenmed.sona.core.downloader.sites.HttpsUrl
+import kotlin.math.floor
+import kotlin.math.nextUp
 
 /**
  * A public X post link: `x.com`, `twitter.com` or a mirror's `/<user>/status/<id>` or `/i/status/<id>`, with the viewer's
@@ -48,9 +50,9 @@ internal class XPostIdentity private constructor(
         fun jsRadixString(input: Double, radix: Int): String {
             require(input.isFinite() && input >= 0 && radix in 2..36)
             val chars = "0123456789abcdefghijklmnopqrstuvwxyz"
-            var integer = Math.floor(input)
+            var integer = floor(input)
             var fraction = input - integer
-            var delta = maxOf(0.5 * (Math.nextUp(input) - input), Math.nextUp(0.0))
+            var delta = maxOf(0.5 * (input.nextUp() - input), 0.0.nextUp())
             val digits = StringBuilder()
             if (fraction >= delta) {
                 do {

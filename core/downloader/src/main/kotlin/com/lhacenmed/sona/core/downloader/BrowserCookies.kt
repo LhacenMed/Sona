@@ -34,7 +34,7 @@ data class CookieSite(val domain: String, val cookieCount: Int)
  */
 @Singleton
 class BrowserCookies @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext context: Context,
     private val runtime: DownloaderRuntime,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -110,8 +110,8 @@ class BrowserCookies @Inject constructor(
 
     /** Writes every site's cookies to [output] - a file the user picked - as the one file yt-dlp reads. */
     suspend fun export(output: OutputStream) = withContext(Dispatchers.IO) {
-        val text = domains().joinToString("") { domain -> netscapeOf(domain, cookiesOf(domain)).removePrefix(NetscapeHeader) }
-        output.write((NetscapeHeader + text).toByteArray())
+        val text = domains().joinToString("") { domain -> netscapeOf(domain, cookiesOf(domain)).removePrefix(NETSCAPE_HEADER) }
+        output.write((NETSCAPE_HEADER + text).toByteArray())
     }
 
     /** Lists [sites] as the browser holds them now: one whose cookies are all gone - forgotten as it closed - goes. */
@@ -131,7 +131,7 @@ class BrowserCookies @Inject constructor(
     private fun netscapeOf(domain: String, cookies: List<String>): String {
         // The web view tells a cookie's name and value alone: each is sent to the whole site, over HTTPS, for a year.
         val expires = TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()) + TimeUnit.DAYS.toSeconds(365)
-        return NetscapeHeader + cookies.joinToString("") { "\n.$domain\tTRUE\t/\tTRUE\t$expires\t${it.substringBefore('=')}\t${it.substringAfter('=')}" } + "\n"
+        return NETSCAPE_HEADER + cookies.joinToString("") { "\n.$domain\tTRUE\t/\tTRUE\t$expires\t${it.substringBefore('=')}\t${it.substringAfter('=')}" } + "\n"
     }
 
     /** [url]'s site as a person names it - `youtube.com` for www.youtube.com and m.youtube.com alike - null for no web address. */
@@ -140,6 +140,6 @@ class BrowserCookies @Inject constructor(
 
     private companion object {
         /** The first line of every file of cookies yt-dlp reads. */
-        const val NetscapeHeader = "# Netscape HTTP Cookie File"
+        const val NETSCAPE_HEADER = "# Netscape HTTP Cookie File"
     }
 }

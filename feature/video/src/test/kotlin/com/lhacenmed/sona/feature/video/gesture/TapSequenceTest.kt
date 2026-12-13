@@ -3,11 +3,11 @@ package com.lhacenmed.sona.feature.video.gesture
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private const val Timeout = 300L
+private const val TIMEOUT = 300L
 
 class TapSequenceTest {
 
-    private val taps = TapSequence(Timeout)
+    private val taps = TapSequence(TIMEOUT)
 
     /** A tap going down at [atMs] and lifting 50 ms later. */
     private fun tap(atMs: Long, zone: TapZone, answersDoubleTap: Boolean = true) =
@@ -16,7 +16,7 @@ class TapSequenceTest {
     @Test
     fun `the first tap ever is a tap of its own, however early it comes`() {
         assertEquals(TapOutcome.Single, tap(0, TapZone.END))
-        assertEquals(TapOutcome.Single, TapSequence(Timeout).onTap(Long.MIN_VALUE, Long.MIN_VALUE + 50, TapZone.START, true))
+        assertEquals(TapOutcome.Single, TapSequence(TIMEOUT).onTap(Long.MIN_VALUE, Long.MIN_VALUE + 50, TapZone.START, true))
     }
 
     @Test

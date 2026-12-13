@@ -34,10 +34,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** How far past its end a list can be stretched, as a share of its length - the cover pager's reach. */
-private const val ListStretchReach = 0.3f
+private const val LIST_STRETCH_REACH = 0.3f
 
 /** Less than this, of a pixel or a pixel a second, is no movement at all. */
-private const val MovementThreshold = 0.5f
+private const val MOVEMENT_THRESHOLD = 0.5f
 
 /**
  * The pace a released band runs at: its own, whatever Android's animator duration scale is - the band
@@ -85,7 +85,7 @@ interface OverscrollHold {
 /**
  * A list's ends as a rubber band: past either end the content follows the finger with a resistance that
  * grows the farther it goes - [rubberBandOffset], the curve every band in the app is held by - and only
- * ever approaches [ListStretchReach] of the list's length.
+ * ever approaches [LIST_STRETCH_REACH] of the list's length.
  *
  * - **Dragged past an end**, it stretches; dragged back, it gives the stretch back before the list moves.
  * - **Let go while stretched**, it settles back as every released band does, and the list does not fling.
@@ -135,7 +135,7 @@ class RubberBandOverscroll internal constructor() : OverscrollEffect {
 
     /** The farthest the band can hold the content, 0 until the list is measured. */
     private val stretchLimit: Float
-        get() = (if (isHorizontal) widthPx else heightPx) * ListStretchReach
+        get() = (if (isHorizontal) widthPx else heightPx) * LIST_STRETCH_REACH
 
     /**
      * How far past its end the band holds the content now, in pixels: positive past its start - the top
@@ -174,7 +174,7 @@ class RubberBandOverscroll internal constructor() : OverscrollEffect {
         // What the list had no room for stretches the band - a drag's only: a fling's is taken whole, as
         // the velocity it ends with.
         val leftover = scroll - released - consumed.along()
-        if (source == NestedScrollSource.UserInput && abs(leftover) > MovementThreshold && stretchLimit > 0f) {
+        if (source == NestedScrollSource.UserInput && abs(leftover) > MOVEMENT_THRESHOLD && stretchLimit > 0f) {
             pull += leftover
         }
         return axisOffset(released) + consumed
@@ -190,7 +190,7 @@ class RubberBandOverscroll internal constructor() : OverscrollEffect {
             return
         }
         val remaining = velocity.along() - performFling(velocity).along()
-        if (abs(remaining) > MovementThreshold && stretchLimit > 0f) release { bounce(remaining) }
+        if (abs(remaining) > MOVEMENT_THRESHOLD && stretchLimit > 0f) release { bounce(remaining) }
     }
 
     private fun holdPast(pull: Float): OverscrollHold? = if (pull > 0f) startHold else endHold
@@ -223,7 +223,7 @@ class RubberBandOverscroll internal constructor() : OverscrollEffect {
         animate(
             initialValue = stretch,
             targetValue = to,
-            animationSpec = tween(RubberBandSettleDurationMillis, easing = RubberBandSettleEasing),
+            animationSpec = tween(RUBBER_BAND_SETTLE_DURATION_MILLIS, easing = RubberBandSettleEasing),
         ) { value, _ -> pull = rubberBandPull(value, 0f, stretchLimit) }
         isRestingOpen = to != 0f
     }

@@ -8,7 +8,7 @@ import androidx.core.os.LocaleListCompat
 import java.util.Locale
 import org.xmlpull.v1.XmlPullParser
 
-private const val AndroidNamespace = "http://schemas.android.com/apk/res/android"
+private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 
 /**
  * The languages the app is in, each named in itself and sorted so: the list the build generates from the translations it
@@ -23,7 +23,7 @@ internal fun appLanguages(context: Context): List<Locale> {
     val languages = buildList {
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             if (parser.eventType == XmlPullParser.START_TAG && parser.name == "locale") {
-                add(Locale.forLanguageTag(parser.getAttributeValue(AndroidNamespace, "name")))
+                add(Locale.forLanguageTag(parser.getAttributeValue(ANDROID_NAMESPACE, "name")))
             }
         }
     }
@@ -56,7 +56,7 @@ internal fun List<Locale>.bestMatchOf(wanted: Locale): Locale? {
 }
 
 /** Where Sona is translated, for a language it is not in yet - see docs/TRANSLATING.md. */
-internal const val TranslateUrl = "https://translate.codeberg.org/projects/sona/"
+internal const val TRANSLATE_URL = "https://translate.codeberg.org/projects/sona/"
 
 /** The device's languages, in the user's order - those Android sets, whatever language the app has picked. */
 internal fun systemLanguages(context: Context): List<Locale> {

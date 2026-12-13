@@ -1,4 +1,4 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.theme
 
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.datastore.CoverMode
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
  * user chose rather than a default replaced a moment later.
  */
 @Singleton
-class SonaCoverStyle @Inject constructor(
+class SonaAppCoverStyle @Inject constructor(
     @ApplicationScope scope: CoroutineScope,
     imageSettings: ImageSettings,
     themeSettings: ThemeSettings,
@@ -65,5 +65,5 @@ private fun coverStyleOf(coverMode: CoverMode, forceSquareCovers: Boolean, round
 @InstallIn(SingletonComponent::class)
 abstract class CoverStyleModule {
     @Binds
-    abstract fun bindAppCoverStyle(style: SonaCoverStyle): AppCoverStyle
+    abstract fun bindAppCoverStyle(style: SonaAppCoverStyle): AppCoverStyle
 }

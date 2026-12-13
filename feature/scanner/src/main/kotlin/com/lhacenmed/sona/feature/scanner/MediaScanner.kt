@@ -19,11 +19,11 @@ import com.lhacenmed.sona.core.datastore.ScanSettings
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Genre
-import com.lhacenmed.sona.core.model.genreNamesIn
-import com.lhacenmed.sona.core.model.joinedGenreNames
-import com.lhacenmed.sona.core.model.genres
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.UnknownNames
+import com.lhacenmed.sona.core.model.genreNamesIn
+import com.lhacenmed.sona.core.model.genres
+import com.lhacenmed.sona.core.model.joinedGenreNames
 import com.lhacenmed.sona.feature.scanner.filesystem.ManualFileWalker
 import com.lhacenmed.sona.feature.scanner.mediastore.MediaStoreChangeObserver
 import com.lhacenmed.sona.feature.scanner.mediastore.MediaStoreQuerier
@@ -34,6 +34,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -246,7 +247,7 @@ class MediaScanner @Inject constructor(
                         scanSettings.setLastScanSignature(signature)
                     } else {
                         appScope.launch {
-                            delay(GONE_FILE_SETTLE_MS)
+                            delay(GONE_FILE_SETTLE_MS.milliseconds)
                             enqueue(ScanKind.REFRESH)
                         }
                     }

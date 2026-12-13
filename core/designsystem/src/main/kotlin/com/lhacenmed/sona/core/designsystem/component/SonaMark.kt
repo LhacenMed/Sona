@@ -16,16 +16,16 @@ import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.designsystem.R
 
 /** The cookie's path is drawn in a box this many units across. */
-private const val CookieBoxUnits = 168f
+private const val COOKIE_BOX_UNITS = 168f
 
 /**
  * The note is laid on the cookie in units of a cookie this many across, as the launch screen lays it - see
  * `ic_splash_anim`: 0.4 of the cookie tall, in its middle, with room around it.
  */
-private const val CookieUnits = 288f
-private const val NoteScale = 0.5333f
-private const val NoteLeft = 75.73f
-private const val NoteTop = 75.73f
+private const val COOKIE_UNITS = 288f
+private const val NOTE_SCALE = 0.5333f
+private const val NOTE_LEFT = 75.73f
+private const val NOTE_TOP = 75.73f
 
 /**
  * Sona's mark: Material's seven-sided cookie with the launcher icon's note on it, in the theme's colours - the primary
@@ -54,13 +54,13 @@ fun SonaMark(
         modifier = modifier.drawBehind {
             val side = size.minDimension
             rotate(cookieRotation()) {
-                scale(side / CookieBoxUnits, pivot = Offset.Zero) {
+                scale(side / COOKIE_BOX_UNITS, pivot = Offset.Zero) {
                     drawPath(cookie, cookieColor?.invoke() ?: restingCookie)
                 }
             }
-            val unit = side / CookieUnits
-            translate(NoteLeft * unit, NoteTop * unit) {
-                scale(NoteScale * unit, pivot = Offset.Zero) {
+            val unit = side / COOKIE_UNITS
+            translate(NOTE_LEFT * unit, NOTE_TOP * unit) {
+                scale(NOTE_SCALE * unit, pivot = Offset.Zero) {
                     drawPath(note, noteColor?.invoke() ?: restingNote, alpha = noteAlpha())
                 }
             }

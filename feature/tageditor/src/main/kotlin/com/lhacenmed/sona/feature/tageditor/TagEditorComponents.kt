@@ -76,7 +76,7 @@ private val CoverChoiceSize = 112.dp
 private val SelectedRingWidth = 3.dp
 
 /** How much of a set of lyrics its card shows - enough to tell one from another. */
-private const val LyricsPreviewLines = 4
+private const val LYRICS_PREVIEW_LINES = 4
 
 private val ContentPadding = SonaComponentStyle.ContentHorizontalPadding
 
@@ -348,7 +348,7 @@ private fun CoverChoice(uri: String?, label: String, isSelected: Boolean, onClic
 @Composable
 internal fun LyricsResultCard(found: FoundLyrics, trackDurationMs: Long, isApplied: Boolean, onApply: () -> Unit) {
     val preview = remember(found) {
-        LyricsUtils.displayLyricsText(found.lyrics.text).lineSequence().take(LyricsPreviewLines).joinToString("\n")
+        LyricsUtils.displayLyricsText(found.lyrics.text).lineSequence().take(LYRICS_PREVIEW_LINES).joinToString("\n")
     }
     Card(
         onClick = onApply,
@@ -373,7 +373,7 @@ internal fun LyricsResultCard(found: FoundLyrics, trackDurationMs: Long, isAppli
                 preview,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = LyricsPreviewLines,
+                maxLines = LYRICS_PREVIEW_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }

@@ -19,7 +19,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /** A logged-out pin page runs to about a megabyte. */
-private const val MaxBytes = 3 * 1024 * 1024
+private const val MAX_BYTES = 3 * 1024 * 1024
 
 /**
  * A public pin. Country hosts, a slug (`/pin/<words>--<id>/`) and an invite's `/sent/` are the same pin, read only as
@@ -50,7 +50,7 @@ internal class PinterestPostIdentity private constructor(val pinId: String) {
 /**
  * Pinterest, read from a pin's logged-out page - or, where it asks to sign in, the public widget JSON - for its video's
  * progressive MP4s of `video_list`, an idea pin's from its one video block. The pin is taken only from its own Redux entry,
- * `PinResource` or Relay result, never a related pin's. An image pin is not read. A `pin.it` link is followed first.
+ * `PinResource` or RELAY result, never a related pin's. An image pin is not read. A `pin.it` link is followed first.
  */
 internal object PinterestReader : SiteReader {
     override fun accepts(url: String): Boolean =
@@ -65,9 +65,9 @@ internal object PinterestReader : SiteReader {
             to.takeIf { !PinterestPostIdentity.isLoginWall(it) && it.host == "www.pinterest.com" && PinterestPostIdentity.parse(it)?.pinId == identity.pinId }
                 ?.newBuilder()?.query(null)?.build()
         }
-        val page = http.get(identity.fetchUrl, MaxBytes, SiteHttp.MobilePage, follow)
+        val page = http.get(identity.fetchUrl, MAX_BYTES, SiteHttp.MobilePage, follow)
         if (page != null) return parsePage(page.text, identity.pinId, identity.fetchUrl)
-        val widget = http.get(identity.widgetUrl, MaxBytes, SiteHttp.Json) ?: return null
+        val widget = http.get(identity.widgetUrl, MAX_BYTES, SiteHttp.Json) ?: return null
         return parseWidget(widget.text, identity.pinId, identity.fetchUrl)
     }
 
@@ -145,18 +145,18 @@ internal object PinterestReader : SiteReader {
         return videos.singleOrNull()
     }
 
-    /** Relay results whose query names [pinId]; one that names it but holds another pin, or none, is refused. */
+    /** RELAY results whose query names [pinId]; one that names it but holds another pin, or none, is refused. */
     private fun relayPins(page: String, pinId: String): List<JSONObject> {
         val found = ArrayList<JSONObject>()
         var from = 0
-        repeat(MaxRelays) {
-            val at = page.indexOf(Relay, from)
+        repeat(MAX_RELAYS) {
+            val at = page.indexOf(RELAY, from)
             if (at < 0) return found
             val open = page.indexOf('(', at)
             val quote = page.indexOf('"', open)
             val endQuote = page.indexOf('"', quote + 1)
             if (open < 0 || quote < 0 || endQuote < 0 || quote - open > 4 || endQuote - quote > 8 * 1024) {
-                from = at + Relay.length
+                from = at + RELAY.length
                 return@repeat
             }
             val named = runCatching { URLDecoder.decode(page.substring(quote + 1, endQuote), "UTF-8") }.getOrNull()
@@ -178,7 +178,7 @@ internal object PinterestReader : SiteReader {
         return found
     }
 
-    /** `entityId`, or for a light result without one, its Relay node id `base64("Pin:<id>")`. */
+    /** `entityId`, or for a light result without one, its RELAY node id `base64("Pin:<id>")`. */
     private fun namesPin(pin: JSONObject, pinId: String): Boolean {
         pin.opt("entityId")?.let { return it.toString() == pinId }
         val node = pin.text("id")?.takeIf { it.length <= 64 } ?: return false
@@ -200,6 +200,6 @@ internal object PinterestReader : SiteReader {
     }
 
     private val ShortHosts = setOf("pin.it", "api.pinterest.com")
-    private const val Relay = "window.__PWS_RELAY_REGISTER_COMPLETED_REQUEST__("
-    private const val MaxRelays = 8
+    private const val RELAY = "window.__PWS_RELAY_REGISTER_COMPLETED_REQUEST__("
+    private const val MAX_RELAYS = 8
 }

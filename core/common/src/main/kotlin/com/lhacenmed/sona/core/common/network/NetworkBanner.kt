@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.common.network
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -16,9 +17,9 @@ sealed interface NetworkBanner {
 }
 
 /** How long going offline must last before it is said, so a blip between networks never is. */
-private const val OfflineDebounceMillis = 750L
-private const val OfflineShownMillis = 3_000L
-private const val BackOnlineShownMillis = 2_500L
+private const val OFFLINE_DEBOUNCE_MILLIS = 750L
+private const val OFFLINE_SHOWN_MILLIS = 3_000L
+private const val BACK_ONLINE_SHOWN_MILLIS = 2_500L
 
 /**
  * The banner for a connection going up and down - ArchiveTune's `asNetworkBannerUiState`: going offline is
@@ -31,16 +32,16 @@ internal fun Flow<Boolean>.asNetworkBanner(): Flow<NetworkBanner> {
     return distinctUntilChanged().transformLatest { isOnline ->
         when {
             !isOnline -> {
-                delay(OfflineDebounceMillis)
+                delay(OFFLINE_DEBOUNCE_MILLIS.milliseconds)
                 hasShownOffline = true
                 emit(NetworkBanner.Offline)
-                delay(OfflineShownMillis)
+                delay(OFFLINE_SHOWN_MILLIS.milliseconds)
                 emit(NetworkBanner.Hidden)
             }
             hasShownOffline -> {
                 hasShownOffline = false
                 emit(NetworkBanner.BackOnline)
-                delay(BackOnlineShownMillis)
+                delay(BACK_ONLINE_SHOWN_MILLIS.milliseconds)
                 emit(NetworkBanner.Hidden)
             }
             else -> emit(NetworkBanner.Hidden)

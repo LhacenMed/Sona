@@ -208,15 +208,15 @@ internal class BottomSheetState(
         get() = progress.coerceIn(0f, 1f)
 
     /**
-     * The collapsed bar and the open content hand over rather than overlap: the bar is gone by [CollapsedHandOff] of the
+     * The collapsed bar and the open content hand over rather than overlap: the bar is gone by [COLLAPSED_HAND_OFF] of the
      * way open, and only then does the content start to show - arriving with the background as it finishes, never
      * ahead of it.
      */
     val collapsedContentAlpha: Float
-        get() = 1f - (revealFraction / CollapsedHandOff).coerceAtMost(1f)
+        get() = 1f - (revealFraction / COLLAPSED_HAND_OFF).coerceAtMost(1f)
 
     val contentAlpha: Float
-        get() = ((revealFraction - CollapsedHandOff) / (1f - CollapsedHandOff)).coerceIn(0f, 1f)
+        get() = ((revealFraction - COLLAPSED_HAND_OFF) / (1f - COLLAPSED_HAND_OFF)).coerceIn(0f, 1f)
 
     private fun updateAnchor(anchor: Int) {
         targetAnchor = anchor
@@ -300,9 +300,7 @@ internal class BottomSheetState(
                     expand(BottomSheetAnimationSpec)
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
     }
@@ -372,7 +370,7 @@ internal class BottomSheetState(
 }
 
 /** How far open a sheet is when its collapsed bar has gone and its content starts to show. */
-private const val CollapsedHandOff = 0.25f
+private const val COLLAPSED_HAND_OFF = 0.25f
 
 internal const val EXPANDED_ANCHOR = 2
 internal const val COLLAPSED_ANCHOR = 1

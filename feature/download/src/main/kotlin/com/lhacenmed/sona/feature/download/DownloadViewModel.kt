@@ -133,7 +133,7 @@ class DownloadViewModel @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val playbackController: PlaybackController,
     private val workspaces: DownloadWorkspaces,
-    private val live: LiveDownloads,
+    live: LiveDownloads,
     private val libraryCopies: LibraryCopies,
     private val fileChanges: TrackFileChanges,
     dao: DownloadDao,

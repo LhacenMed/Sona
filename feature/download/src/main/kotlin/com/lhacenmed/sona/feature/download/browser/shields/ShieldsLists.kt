@@ -12,6 +12,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,15 +32,15 @@ import okhttp3.Request
 import org.json.JSONArray
 
 /** Brave's catalog of filter lists - which there are, what each is made of, and which are on by default. */
-private const val CatalogUrl = "https://raw.githubusercontent.com/brave/adblock-resources/master/filter_lists/list_catalog.json"
-private const val DebounceUrl = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/debounce.json"
-private const val QueryFilterUrl = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/query-filter.json"
+private const val CATALOG_URL = "https://raw.githubusercontent.com/brave/adblock-resources/master/filter_lists/list_catalog.json"
+private const val DEBOUNCE_URL = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/debounce.json"
+private const val QUERY_FILTER_URL = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/query-filter.json"
 
 /** The catalog id of Brave's default list - the one its default engine holds, every other list going to its additional one. */
-private const val DefaultListId = "default"
+private const val DEFAULT_LIST_ID = "default"
 
 /** How long the lists stay read once the browser closes. */
-private const val ReleaseAfterMs = 10_000L
+private const val RELEASE_AFTER_MS = 10_000L
 
 /** How long a list is kept before it is fetched again - Brave's component updater checks for new ones every few hours. */
 private val RefreshAfterMs = TimeUnit.HOURS.toMillis(24)
@@ -112,7 +113,7 @@ class ShieldsLists @Inject constructor(
     fun close() {
         if (--openCount > 0) return
         releasing = scope.launch {
-            delay(ReleaseAfterMs)
+            delay(RELEASE_AFTER_MS.milliseconds)
             synchronized(this@ShieldsLists) {
                 if (openCount > 0) return@launch
                 following?.cancel()
@@ -141,19 +142,19 @@ class ShieldsLists @Inject constructor(
 
     /** The catalog as on the device, for the settings to show before a browser ever opened. */
     fun readCatalog() {
-        scope.launch(Dispatchers.IO) { if (_catalog.value.isEmpty()) _catalog.value = parseCatalog(cached(CatalogUrl, refresh = false) ?: return@launch) }
+        scope.launch(Dispatchers.IO) { if (_catalog.value.isEmpty()) _catalog.value = parseCatalog(cached(CATALOG_URL, refresh = false) ?: return@launch) }
     }
 
     private suspend fun load(refresh: Boolean) = mutex.withLock {
         withContext(Dispatchers.IO) {
             val shields = settings.browserShields.value
-            val catalog = cached(CatalogUrl, refresh)?.let(::parseCatalog).orEmpty()
+            val catalog = cached(CATALOG_URL, refresh)?.let(::parseCatalog).orEmpty()
             _catalog.value = catalog
-            val (debounceJson, queryJson) = listOf(DebounceUrl, QueryFilterUrl).map { async { cached(it, refresh) } }.awaitAll()
+            val (debounceJson, queryJson) = listOf(DEBOUNCE_URL, QUERY_FILTER_URL).map { async { cached(it, refresh) } }.awaitAll()
             val debounceRules = debounceJson?.let(DebounceRule::parse).orEmpty()
             val engines = if (shields.adBlock == AdBlockMode.OFF) null else {
                 val lists = catalog.filter { it.isOn(shields) }
-                val (default, additional) = lists.partition { it.id == DefaultListId }
+                val (default, additional) = lists.partition { it.id == DEFAULT_LIST_ID }
                 val sources = lists.flatMap { it.sources }.distinct().map { url -> async { url to cached(url, refresh) } }.awaitAll().toMap()
                 // Fetched for the settings' update with no browser open - read into engines only for one.
                 suspend fun engineOf(of: List<FilterList>): FilterEngine? {

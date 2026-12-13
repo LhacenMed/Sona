@@ -31,7 +31,7 @@ import com.lhacenmed.sona.core.designsystem.component.selectableRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaAlbumCover
 import com.lhacenmed.sona.core.designsystem.component.SonaArtistCover
@@ -175,7 +175,7 @@ internal fun ArtistRow(
     val current = isCurrent()
     SonaListRow(
         title = artist.name,
-        subtitle = countLabel(R.plurals.library_albums, artist.albumCount) + InfoSeparator +
+        subtitle = countLabel(R.plurals.library_albums, artist.albumCount) + INFO_SEPARATOR +
             countLabel(R.plurals.library_tracks, artist.trackCount),
         selection = selection,
         selectionKey = selectionKeyOf(artist),
@@ -210,7 +210,7 @@ internal fun GenreRow(
     val current = isCurrent()
     SonaListRow(
         title = genre.name,
-        subtitle = countLabel(R.plurals.library_artists, genre.artistCount) + InfoSeparator +
+        subtitle = countLabel(R.plurals.library_artists, genre.artistCount) + INFO_SEPARATOR +
             countLabel(R.plurals.library_tracks, genre.trackCount),
         selection = selection,
         selectionKey = selectionKeyOf(genre),
@@ -376,7 +376,7 @@ internal fun mediaCountLabel(trackCount: Int, videoCount: Int): String {
     return when {
         videoCount == 0 -> trackCountLabel(trackCount)
         musicCount == 0 -> countLabel(R.plurals.library_videos, videoCount)
-        else -> countLabel(R.plurals.library_tracks, musicCount) + InfoSeparator + countLabel(R.plurals.library_videos, videoCount)
+        else -> countLabel(R.plurals.library_tracks, musicCount) + INFO_SEPARATOR + countLabel(R.plurals.library_videos, videoCount)
     }
 }
 

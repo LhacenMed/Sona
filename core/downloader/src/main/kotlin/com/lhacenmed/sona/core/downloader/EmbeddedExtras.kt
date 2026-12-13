@@ -25,12 +25,12 @@ class DownloadedExtras(
  * extractor names them - and
  * the page it came from, kept with them so the file can always be read again from its site: see [EmbeddedExtras.linkOf].
  */
-internal const val VideoStatsFields = "upload_date,timestamp,view_count,like_count,comment_count,repost_count,webpage_url"
+internal const val VIDEO_STATS_FIELDS = "upload_date,timestamp,view_count,like_count,comment_count,repost_count,webpage_url"
 
-/** Those of [VideoStatsFields] [json] has, as yt-dlp gave them - null where it has none. */
+/** Those of [VIDEO_STATS_FIELDS] [json] has, as yt-dlp gave them - null where it has none. */
 internal fun videoStatsJsonOf(json: JSONObject): String? {
     val stats = JSONObject()
-    VideoStatsFields.split(',').forEach { field -> json.opt(field)?.takeUnless { it == JSONObject.NULL }?.let { stats.put(field, it) } }
+    VIDEO_STATS_FIELDS.split(',').forEach { field -> json.opt(field)?.takeUnless { it == JSONObject.NULL }?.let { stats.put(field, it) } }
     return stats.takeIf { it.length() > 0 }?.toString()
 }
 
@@ -73,7 +73,7 @@ object EmbeddedExtras {
         }
     }.getOrNull()
 
-    /** [stats] as yt-dlp's fields - see [VideoStatsFields] - what [writeStats] keeps and [statsOf] reads back. */
+    /** [stats] as yt-dlp's fields - see [VIDEO_STATS_FIELDS] - what [writeStats] keeps and [statsOf] reads back. */
     fun statsJsonOf(stats: VideoStats): String = JSONObject()
         .put("timestamp", stats.uploadedAtMs?.div(1_000))
         .put("view_count", stats.viewCount)

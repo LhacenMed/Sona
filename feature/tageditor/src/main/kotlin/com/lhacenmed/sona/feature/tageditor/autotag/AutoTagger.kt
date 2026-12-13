@@ -34,7 +34,7 @@ import kotlinx.coroutines.sync.withPermit
  * How many tracks are looked up at once: enough to keep every catalogue and lyrics source busy, few enough to stay
  * inside what they let one device ask - past it, they stop answering for a while.
  */
-private const val TracksAtOnce = 3
+private const val TRACKS_AT_ONCE = 3
 
 /** How far a working run is - what its notification shows. */
 data class AutoTagProgress(val phase: AutoTagPhase, val done: Int, val total: Int)
@@ -162,7 +162,7 @@ class AutoTagger @Inject constructor(
         session.done = 0
         session.total = items.size
         work = scope.launch {
-            val gate = Semaphore(TracksAtOnce)
+            val gate = Semaphore(TRACKS_AT_ONCE)
             items.map { item -> launch { gate.withPermit { lookUp(session, item, scope) } } }.joinAll()
             session.phase = AutoTagPhase.REVIEWING
         }

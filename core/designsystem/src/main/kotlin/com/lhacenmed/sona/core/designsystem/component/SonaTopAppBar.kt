@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -191,7 +190,6 @@ private sealed interface BarContent {
  * - the library's, arriving with the launch. [onTitleClick] makes the title, with what stands before it, one pressable
  * target - the library's name opening About.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SonaTopAppBar(
     title: String,
@@ -400,7 +398,7 @@ private fun maxActionButtons(): Int {
     val height = configuration.screenHeightDp
     return when {
         configuration.smallestScreenWidthDp > 600 || (width > 960 && height > 720) || (width > 720 && height > 960) -> 5
-        width >= 500 || (width > 640 && height > 480) || (width > 480 && height > 640) -> 4
+        width >= 500 || (width > 480 && height > 640) -> 4
         width >= 360 -> 3
         else -> 2
     }

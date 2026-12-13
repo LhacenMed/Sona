@@ -19,9 +19,9 @@ import org.json.JSONObject
  * that token is taken as no answer at all rather than trusted.
  */
 internal object MusixmatchSource : LyricsSource {
-    private const val Api = "https://apic-desktop.musixmatch.com/ws/1.1/"
-    private const val AppId = "web-desktop-app-v1.0"
-    private const val TokenLifetimeMillis = 10 * 60 * 1000L
+    private const val API_URL = "https://apic-desktop.musixmatch.com/ws/1.1/"
+    private const val APP_ID = "web-desktop-app-v1.0"
+    private const val TOKEN_LIFETIME_MILLIS = 10 * 60 * 1000L
 
     override val name = "Musixmatch"
 
@@ -58,7 +58,7 @@ internal object MusixmatchSource : LyricsSource {
             ?.takeIf { it.isNotBlank() && it.any { char -> char != '0' } }
             ?: return@withLock null
         token = fresh
-        tokenExpiresAt = now + TokenLifetimeMillis
+        tokenExpiresAt = now + TOKEN_LIFETIME_MILLIS
         fresh
     }
 
@@ -92,11 +92,11 @@ internal object MusixmatchSource : LyricsSource {
     private suspend fun get(action: String, token: String?, vararg query: Pair<String, String>): JSONObject? {
         val parameters = buildList {
             addAll(query)
-            add("app_id" to AppId)
+            add("app_id" to APP_ID)
             token?.let { add("usertoken" to it) }
             add("t" to System.currentTimeMillis().toString())
         }.joinToString("&") { (key, value) -> "$key=${Http.encode(value)}" }
-        return Http.json("$Api$action?$parameters")?.optJSONObject("message")
+        return Http.json("$API_URL$action?$parameters")?.optJSONObject("message")
     }
 
     /** syncedlyrics' `format_time`: seconds as "mm:ss.xx". */

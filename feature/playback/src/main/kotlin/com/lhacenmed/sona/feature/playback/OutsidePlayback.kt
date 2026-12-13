@@ -62,6 +62,9 @@ internal fun outsideVideo(uri: Uri, title: String) = Track(
 )
 
 /** An outside track as its popup shows it - see [OutsideTrackPlayer]. */
+// Its artwork is replaced whole, never changed in place: compared by reference, as it is, a state is equal exactly when
+// it is the same - without reading the picture's bytes on every update.
+@Suppress("ArrayInDataClass")
 data class OutsideTrackState(
     /** The file's own title, or its name until its tags are read - or where it has none. */
     val title: String,

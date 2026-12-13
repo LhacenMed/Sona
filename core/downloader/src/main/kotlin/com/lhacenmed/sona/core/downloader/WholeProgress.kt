@@ -41,7 +41,7 @@ internal class WholeProgress(private val countsStreamsOnly: Boolean = true) {
         // One saying only its size - a stream fetched whole before, as yt-dlp passes it by - says nothing of how far it is.
         is DownloadEvent.Progress -> if (!isCounted || event.downloadedBytes == null) null else {
             current = event
-            val done = finishedBytes + (event.downloadedBytes ?: 0)
+            val done = finishedBytes + event.downloadedBytes
             val total = maxOf(expectedBytes ?: 0, finishedBytes + (event.totalBytes ?: 0)).takeIf { it > 0 }
             DownloadEvent.Progress(done, total, event.bytesPerSecond, fileFraction = event.fraction)
         }

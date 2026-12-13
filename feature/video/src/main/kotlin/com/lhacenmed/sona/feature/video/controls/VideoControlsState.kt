@@ -91,7 +91,7 @@ internal fun rememberVideoPosition(currentPositionMs: () -> Long, isFollowing: B
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 position.positionMs = latestCurrentPositionMs()
-                if (isPlaying) withFrameMillis {} else delay(VideoPlayerTokens.PositionTickMs)
+                if (isPlaying) withFrameMillis {} else delay(VideoPlayerTokens.POSITION_TICK_MS)
             }
         }
     }

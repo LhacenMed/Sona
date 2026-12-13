@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The library database's file, as Room names it, and the journal files beside it. */
-private const val DatabaseFileName = "sona.db"
+private const val DATABASE_FILE_NAME = "sona.db"
 private val DatabaseFileSuffixes = listOf("", "-wal", "-shm")
 
 /**
@@ -29,7 +29,7 @@ private val DatabaseFileSuffixes = listOf("", "-wal", "-shm")
 @HiltViewModel
 class StorageViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val mediaScanner: MediaScanner,
+    mediaScanner: MediaScanner,
 ) : ViewModel() {
 
     private val _databaseBytes = MutableStateFlow<Long?>(null)
@@ -66,7 +66,7 @@ class StorageViewModel @Inject constructor(
 
     private fun measure() {
         viewModelScope.launch(Dispatchers.IO) {
-            val database = context.getDatabasePath(DatabaseFileName)
+            val database = context.getDatabasePath(DATABASE_FILE_NAME)
             _databaseBytes.value = DatabaseFileSuffixes.sumOf { File(database.path + it).length() }
             _imageCacheBytes.value = SingletonImageLoader.get(context).diskCache?.size ?: 0L
         }

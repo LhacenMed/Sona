@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +29,6 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
  * It scrolls with no overscroll: the app's rubber band, stretched by a drag at the path's end, would pull against
  * the pager a sheet lays its tabs out in - the glitch the tabs once had.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SonaPathBar(levels: List<String>, onOpen: (level: Int) -> Unit, modifier: Modifier = Modifier) {
     val scrollState = rememberScrollState()
@@ -49,7 +47,6 @@ fun SonaPathBar(levels: List<String>, onOpen: (level: Int) -> Unit, modifier: Mo
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PathButton(label: String, isOpen: Boolean, onClick: () -> Unit) {
     val text = @Composable { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }

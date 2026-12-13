@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.InfoSeparator
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogSwitch
@@ -322,7 +322,7 @@ private fun mediaSummary(music: List<Track>, videos: List<Track>): String {
         music.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.backup_folder_songs, it, it) },
         videos.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.backup_folder_videos, it, it) },
         Formatter.formatShortFileSize(LocalContext.current, (music + videos).sumOf { it.sizeBytes }),
-    ).joinToString(InfoSeparator)
+    ).joinToString(INFO_SEPARATOR)
 }
 
 /**

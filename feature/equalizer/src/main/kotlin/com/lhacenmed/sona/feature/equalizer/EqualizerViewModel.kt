@@ -3,6 +3,7 @@ package com.lhacenmed.sona.feature.equalizer
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.datastore.EqualizerChoices
 import com.lhacenmed.sona.core.datastore.EqualizerControlMode
 import com.lhacenmed.sona.core.datastore.EqualizerProfile
@@ -185,14 +186,14 @@ class EqualizerViewModel @Inject constructor(
     fun deleteProfile(profile: EqualizerProfile) = launch { settings.deleteProfile(profile.id) }
 
     fun importProfiles(uri: Uri) = launch {
-        val message = runCatching { settings.importProfiles(uri) }
+        val message = runSuspendCatching { settings.importProfiles(uri) }
             .fold(onSuccess = EqualizerMessage::ProfilesImported, onFailure = { EqualizerMessage.ImportFailed })
         draft.value = EqualizerDraft()
         _messages.send(message)
     }
 
     fun exportProfile(uri: Uri, profile: EqualizerProfile) = launch {
-        val message = runCatching { settings.exportProfile(uri, profile) }
+        val message = runSuspendCatching { settings.exportProfile(uri, profile) }
             .fold(onSuccess = { EqualizerMessage.ProfileExported }, onFailure = { EqualizerMessage.ExportFailed })
         _messages.send(message)
     }

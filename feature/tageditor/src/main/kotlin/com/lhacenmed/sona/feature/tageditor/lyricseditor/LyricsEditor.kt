@@ -37,6 +37,8 @@ import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.ShowMiniPlayerSeekBar
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.fab.ExtendedFloatingActionButtonContent
+import com.lhacenmed.sona.core.designsystem.component.fab.SonaExtendedFloatingActionButtons
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
 import com.lhacenmed.sona.core.designsystem.component.selectAllAction
@@ -45,19 +47,18 @@ import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionTone
 import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActions
 import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionsBox
 import com.lhacenmed.sona.core.designsystem.component.toTopBarSelection
-import com.lhacenmed.sona.core.designsystem.component.fab.ExtendedFloatingActionButtonContent
-import com.lhacenmed.sona.core.designsystem.component.fab.SonaExtendedFloatingActionButtons
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.feature.tageditor.R
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** How often the line the player is on is looked for while it plays. */
-private const val PositionTickMs = 100L
+private const val POSITION_TICK_MS = 100L
 
 /** How far down the list the line the player is on is kept as it plays: a third, with what comes next beneath it. */
-private const val CurrentLineViewportFraction = 1f / 3
+private const val CURRENT_LINE_VIEWPORT_FRACTION = 1f / 3
 
 /**
  * The lyrics editor, on [state]: every line with its time, in the order they are sung, the one the player is on
@@ -132,7 +133,7 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
         positionMs = state.currentPositionMs()
         if (!playback.isPlaying) return@LaunchedEffect
         while (true) {
-            delay(PositionTickMs)
+            delay(POSITION_TICK_MS.milliseconds)
             positionMs = state.currentPositionMs()
         }
     }
@@ -148,7 +149,7 @@ internal fun LyricsEditor(state: LyricsEditorState, confirmAction: TopBarAction,
     LaunchedEffect(currentLineId, playback.isPlaying, isFollowingPlayback) {
         if (!isFollowingPlayback || !playback.isPlaying || listState.isScrollInProgress) return@LaunchedEffect
         val index = state.lines.indexOfFirst { it.id == currentLineId }.takeIf { it >= 0 } ?: return@LaunchedEffect
-        val offset = (listState.layoutInfo.viewportSize.height * CurrentLineViewportFraction).toInt()
+        val offset = (listState.layoutInfo.viewportSize.height * CURRENT_LINE_VIEWPORT_FRACTION).toInt()
         listState.animateScrollToItem(index, scrollOffset = -offset)
     }
 

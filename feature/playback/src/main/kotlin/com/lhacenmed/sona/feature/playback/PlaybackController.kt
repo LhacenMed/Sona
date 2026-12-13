@@ -36,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -795,7 +796,7 @@ class PlaybackController @Inject constructor(
                 controller?.let { mediaController ->
                     _playbackState.update { it.copy(positionMs = mediaController.currentPosition) }
                 }
-                delay(500)
+                delay(500.milliseconds)
             }
         }
     }

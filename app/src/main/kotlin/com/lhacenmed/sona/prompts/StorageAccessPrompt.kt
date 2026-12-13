@@ -1,6 +1,5 @@
-package com.lhacenmed.sona
+package com.lhacenmed.sona.prompts
 
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,11 +8,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.lhacenmed.sona.R
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermissionRequest
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /**
  * Asks for access to the device's files as the app opens, where Android grants it only from a settings page of

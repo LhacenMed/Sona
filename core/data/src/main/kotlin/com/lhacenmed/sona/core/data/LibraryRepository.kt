@@ -1,14 +1,10 @@
 package com.lhacenmed.sona.core.data
 
-import kotlinx.coroutines.flow.transform
-import kotlinx.coroutines.delay
-import com.lhacenmed.sona.core.data.taste.Tastes
+import android.database.sqlite.SQLiteConstraintException
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.di.DefaultDispatcher
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
-import com.lhacenmed.sona.core.data.taste.TasteSignal
-import com.lhacenmed.sona.core.data.taste.TasteSignals
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.data.playlist.cover
 import com.lhacenmed.sona.core.data.playlist.coverArtUris
@@ -17,30 +13,33 @@ import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.data.sort.LibrarySortSpecs
 import com.lhacenmed.sona.core.data.sort.ListEntry
 import com.lhacenmed.sona.core.data.sort.SortSpec
-import com.lhacenmed.sona.core.database.dao.AlbumDao
-import com.lhacenmed.sona.core.database.dao.ArrangementDao
-import com.lhacenmed.sona.core.database.dao.ArtistDao
-import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
-import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.data.stats.DatedSignal
 import com.lhacenmed.sona.core.data.stats.Listen
 import com.lhacenmed.sona.core.data.stats.ListeningRecord
 import com.lhacenmed.sona.core.data.stats.StatsPeriod
 import com.lhacenmed.sona.core.data.stats.StatsSpan
 import com.lhacenmed.sona.core.data.stats.likingIn
-import com.lhacenmed.sona.core.database.dao.MostPlayedCount
+import com.lhacenmed.sona.core.data.taste.TasteSignal
+import com.lhacenmed.sona.core.data.taste.TasteSignals
+import com.lhacenmed.sona.core.data.taste.Tastes
+import com.lhacenmed.sona.core.database.dao.AlbumDao
+import com.lhacenmed.sona.core.database.dao.ArrangementDao
+import com.lhacenmed.sona.core.database.dao.ArtistDao
+import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
+import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.database.dao.LyricsOffsetDao
+import com.lhacenmed.sona.core.database.dao.MostPlayedCount
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
+import com.lhacenmed.sona.core.database.dao.TrackDao
+import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.FolderRow
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.TrackEntity
-import com.lhacenmed.sona.core.database.dao.TrackDao
-import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
@@ -56,20 +55,22 @@ import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.PlaylistCover
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.playbackParentOf
-import com.lhacenmed.sona.core.model.toStorageKey
-import com.lhacenmed.sona.core.model.topMostFoldersOf
 import com.lhacenmed.sona.core.model.sort.SortOrder
 import com.lhacenmed.sona.core.model.sort.SortTarget
 import com.lhacenmed.sona.core.model.sort.SortableList
+import com.lhacenmed.sona.core.model.toStorageKey
+import com.lhacenmed.sona.core.model.topMostFoldersOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,6 +86,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 
 /**
  * The whole app's single view of the music library.
@@ -177,7 +179,7 @@ class LibraryRepository @Inject constructor(
         .conflate()
         .transform { liking ->
             emit(liking)
-            delay(LikingEveryMs)
+            delay(LIKING_EVERY_MS.milliseconds)
         }
         .flowOn(defaultDispatcher)
         .shareIn(scope, SharingStarted.Eagerly, replay = 1)
@@ -509,13 +511,14 @@ class LibraryRepository @Inject constructor(
     /** Favorites is an ordinary playlist, so screens open it the same way as any other. */
     val favoritesPlaylistId: Long get() = FAVORITES_PLAYLIST_ID
 
+    /** Creates a playlist named [name] - null where one is named so already: names are unique. */
     suspend fun createPlaylist(name: String): Long? {
         val createdAt = System.currentTimeMillis()
-        return runCatching {
-            playlistDao.insert(
-                PlaylistEntity(name = name.trim(), createdAt = createdAt, modifiedAt = createdAt),
-            )
-        }.getOrNull()
+        return try {
+            playlistDao.insert(PlaylistEntity(name = name.trim(), createdAt = createdAt, modifiedAt = createdAt))
+        } catch (_: SQLiteConstraintException) {
+            null
+        }
     }
 
     /** Holds [playlistIds] above the other playlists, or lets them go back among them. */
@@ -844,7 +847,7 @@ class LibraryRepository @Inject constructor(
 }
 
 /** How often what is liked is worked out again - see [LibraryRepository]'s allTimeLiking. */
-private const val LikingEveryMs = 60_000L
+private const val LIKING_EVERY_MS = 60_000L
 
 /** How much each track is liked over all time, the hearted songs starting from the heart - see [likingIn]. */
 private class AllTimeLiking(private val tastes: Tastes = Tastes(), private val favorites: Set<Long> = emptySet()) {

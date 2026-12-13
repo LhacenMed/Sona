@@ -26,7 +26,7 @@ private val ReactionKeys = setOf("unified_reactors", "reaction_count")
 private val TitleCounts = Regex("""^\s*(?:([\d.,]+\s*[KMB]?)\s+views?)?\s*(?:·\s*)?(?:([\d.,]+\s*[KMB]?)\s+reactions?)?\s*\|""", RegexOption.IGNORE_CASE)
 
 /** A logged-out post page runs to several megabytes. */
-private const val MaxBytes = 10 * 1024 * 1024
+private const val MAX_BYTES = 10 * 1024 * 1024
 
 /**
  * Facebook, read from a logged-out desktop page: its `data-sjs` Relay results name the video - the link's own, or the one
@@ -58,7 +58,7 @@ internal object FacebookReader : SiteReader {
             }
             HttpsUrl.parse(identity.fetchUrlOn(to.host))
         }
-        val page = http.get(requested.fetchUrl, MaxBytes, SiteHttp.BrowserPage, follow) ?: return null
+        val page = http.get(requested.fetchUrl, MAX_BYTES, SiteHttp.BrowserPage, follow) ?: return null
         val landed = FacebookPostIdentity.parse(page.url.toString())?.takeUnless { it.isShortlink } ?: return null
         return parse(page.text, landed, requested, landed.fetchUrl)
     }
@@ -161,7 +161,7 @@ internal object FacebookReader : SiteReader {
         val videos = ArrayList<String>()
         var others = 0
         val signature = StringBuilder()
-        for (index in 0 until minOf(attachments.length(), MaxCandidates)) {
+        for (index in 0 until minOf(attachments.length(), MAX_CANDIDATES)) {
             val entry = attachments.optJSONObject(index) ?: continue
             val styled = entry.optJSONObject("styles")?.optJSONObject("attachment")
             if ((styled?.optJSONObject("all_subattachments") ?: entry.optJSONObject("all_subattachments")) != null) {
@@ -186,7 +186,7 @@ internal object FacebookReader : SiteReader {
                 signature.append("other;")
             }
         }
-        if (attachments.length() > MaxCandidates) others++
+        if (attachments.length() > MAX_CANDIDATES) others++
         return StoryMedia(photos, videos, others, signature.toString())
     }
 
@@ -194,7 +194,7 @@ internal object FacebookReader : SiteReader {
 
     /** Every Video node with [videoId] anywhere in [value] that names its files. */
     private fun videoNodes(value: Any?, videoId: String, depth: Int): List<JSONObject> {
-        if (depth > MaxDepth) return emptyList()
+        if (depth > MAX_DEPTH) return emptyList()
         return when (value) {
             is JSONObject -> {
                 val fields = value.optJSONObject("videoDeliveryLegacyFields") ?: value
@@ -260,7 +260,7 @@ internal object FacebookReader : SiteReader {
 
     /** The first number under one of [keys] within [value], depth first - itself, or the `count` it holds. */
     private fun numberOf(value: Any?, keys: Set<String>, depth: Int): Long? {
-        if (depth > MaxDepth) return null
+        if (depth > MAX_DEPTH) return null
         return when (value) {
             is JSONObject -> keys.firstNotNullOfOrNull { key ->
                 value.opt(key).let { it.wholeNumber() ?: (it as? JSONObject)?.opt("count").wholeNumber() }
@@ -271,7 +271,7 @@ internal object FacebookReader : SiteReader {
     }
 
     private fun results(value: Any?, depth: Int): List<JSONObject> {
-        if (depth > MaxDepth) return emptyList()
+        if (depth > MAX_DEPTH) return emptyList()
         return when (value) {
             is JSONObject -> listOfNotNull(value.optJSONObject("__bbox")?.optJSONObject("result")?.optJSONObject("data")) +
                 value.keyList().flatMap { results(value.opt(it), depth + 1) }
@@ -282,7 +282,7 @@ internal object FacebookReader : SiteReader {
 
     /** The page route's `initialRouteInfo.route.rootView.resource.__dr`. */
     private fun routeName(value: Any?, depth: Int): String? {
-        if (depth > MaxDepth) return null
+        if (depth > MAX_DEPTH) return null
         return when (value) {
             is JSONObject -> value.optJSONObject("initialRouteInfo")?.optJSONObject("route")?.optJSONObject("rootView")
                 ?.optJSONObject("resource")?.text("__dr") ?: value.keyList().firstNotNullOfOrNull { routeName(value.opt(it), depth + 1) }
@@ -297,6 +297,6 @@ internal object FacebookReader : SiteReader {
             Regex("/(?:o[0-9]+/)?v/[A-Za-z0-9_./%-]+\\.mp4").matches(url.encodedPath)
     }
 
-    private const val MaxCandidates = 64
-    private const val MaxDepth = 192
+    private const val MAX_CANDIDATES = 64
+    private const val MAX_DEPTH = 192
 }

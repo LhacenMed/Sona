@@ -22,10 +22,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** How far a video coming up is already where whoever started it took it somewhere: it is not moved to where it was left. */
-private const val AlreadyMovedMs = 1_000L
+private const val ALREADY_MOVED_MS = 1_000L
 
 /** How often a video playing has where it is written down - so the app closing, or stopped, loses no more of it. */
-private const val CheckpointMs = 10_000L
+private const val CHECKPOINT_MS = 10_000L
 
 /** Where one [PlaybackSpace]'s resume positions are kept, by the id each item has in it. */
 internal interface ResumePositionStore {
@@ -198,7 +198,7 @@ internal class ResumePositionRecorder(
     private val checkpoint = object : Runnable {
         override fun run() {
             recordCurrent()
-            checkpoints.postDelayed(this, CheckpointMs)
+            checkpoints.postDelayed(this, CHECKPOINT_MS)
         }
     }
 
@@ -220,13 +220,13 @@ internal class ResumePositionRecorder(
         if (mediaItem == null) return
         // Repeating, it played to its end and starts over: watched, as one played to its end and left is.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return positions.watched(mediaItem)
-        if (player.currentPosition >= AlreadyMovedMs) return
+        if (player.currentPosition >= ALREADY_MOVED_MS) return
         positions.startPositionOf(mediaItem).takeIf { it > 0L }?.let(player::seekTo)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         checkpoints.removeCallbacks(checkpoint)
-        if (isPlaying) checkpoints.postDelayed(checkpoint, CheckpointMs) else recordCurrent()
+        if (isPlaying) checkpoints.postDelayed(checkpoint, CHECKPOINT_MS) else recordCurrent()
     }
 
     // Played to its very end, the last of the queue - no other taking its place, which forgets it - it starts over next time.

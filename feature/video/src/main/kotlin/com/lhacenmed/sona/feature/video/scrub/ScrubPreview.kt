@@ -105,8 +105,8 @@ internal fun ScrubPreview(
     ) {
         AnimatedVisibility(
             visible = isVisible && durationMs > 0L,
-            enter = fadeIn(tween(VideoPlayerTokens.ScrubFadeMs)) + scaleIn(tween(VideoPlayerTokens.ScrubFadeMs), initialScale = 0.92f),
-            exit = fadeOut(tween(VideoPlayerTokens.ScrubFadeMs)) + scaleOut(tween(VideoPlayerTokens.ScrubFadeMs), targetScale = 0.92f),
+            enter = fadeIn(tween(VideoPlayerTokens.SCRUB_FADE_MS)) + scaleIn(tween(VideoPlayerTokens.SCRUB_FADE_MS), initialScale = 0.92f),
+            exit = fadeOut(tween(VideoPlayerTokens.SCRUB_FADE_MS)) + scaleOut(tween(VideoPlayerTokens.SCRUB_FADE_MS), targetScale = 0.92f),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PreviewPicture(scrub, frames, pictureSize)
@@ -162,8 +162,8 @@ private fun chapterTitleAt(chapters: List<VideoChapter>, positionMs: Long): Stri
 internal fun ScrubPill(scrub: VideoScrubState, isVisible: Boolean, durationMs: Long, chapters: List<VideoChapter>, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = isVisible,
-        enter = fadeIn(tween(VideoPlayerTokens.ScrubFadeMs)),
-        exit = fadeOut(tween(VideoPlayerTokens.ScrubFadeMs)),
+        enter = fadeIn(tween(VideoPlayerTokens.SCRUB_FADE_MS)),
+        exit = fadeOut(tween(VideoPlayerTokens.SCRUB_FADE_MS)),
         // Clear of the system bars and the cutout alike on either side, so it stands in the middle of the screen.
         modifier = modifier
             .padding(videoControlsPadding(isLandscape = false))

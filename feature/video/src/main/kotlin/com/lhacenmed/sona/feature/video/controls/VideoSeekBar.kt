@@ -70,17 +70,17 @@ internal fun VideoSeekBar(
         val density = LocalDensity.current
         val scrubProgress = animateFloatAsState(
             targetValue = if (scrub.isActive) 1f else 0f,
-            animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
+            animationSpec = tween(VideoPlayerTokens.SEEK_MOTION_MS),
             label = "scrubProgress",
         )
         val snapProgress = animateFloatAsState(
             targetValue = if (scrub.isSnapped) 1f else 0f,
-            animationSpec = tween(VideoPlayerTokens.SeekMotionMs),
+            animationSpec = tween(VideoPlayerTokens.SEEK_MOTION_MS),
             label = "snapProgress",
         )
         val heatmapReveal = animateFloatAsState(
             targetValue = if (scrub.isActive && replayHeights != null) 1f else 0f,
-            animationSpec = tween(VideoPlayerTokens.HeatmapRevealMs, easing = FastOutSlowInEasing),
+            animationSpec = tween(VideoPlayerTokens.HEATMAP_REVEAL_MS, easing = FastOutSlowInEasing),
             label = "heatmapReveal",
         )
         Slider(

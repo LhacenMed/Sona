@@ -75,16 +75,16 @@ import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.theme.pressMorphingClip
 
 /** The size the line is drawn at, in sp - the player's own, whatever size the sheet's lyrics are set to. */
-private const val LyricsPreviewTextSize = 15f
+private const val LYRICS_PREVIEW_TEXT_SIZE = 15f
 
 /** A row's height, as a multiple of the text size. */
-private const val LyricsPreviewLineHeight = 1.35f
+private const val LYRICS_PREVIEW_LINE_HEIGHT = 1.35f
 
 /** The full lyrics' breathing dots, at the preview row's size. */
 private fun lyricsPreviewDots(color: Color) = KaraokeBreathingDotsDefaults(size = 8.dp, margin = 6.dp, breathingDotsColor = color)
 
 /** How quiet plain lyrics and the lyrics' status are beneath the title - quieter than the artist, so the title leads. */
-private const val LyricsPreviewAlpha = 0.56f
+private const val LYRICS_PREVIEW_ALPHA = 0.56f
 
 /**
  * The line playing, beneath the title - for lyrics that open in a sheet of their own, which a tap on it opens. It is
@@ -107,9 +107,9 @@ internal fun LyricsPreview(
     modifier: Modifier = Modifier,
 ) {
     val timeline = lyrics.timeline
-    val lineHeight = with(LocalDensity.current) { (LyricsPreviewTextSize * LyricsPreviewLineHeight).sp.toDp() }
+    val lineHeight = with(LocalDensity.current) { (LYRICS_PREVIEW_TEXT_SIZE * LYRICS_PREVIEW_LINE_HEIGHT).sp.toDp() }
     val fadeHeight = lineHeight / 2
-    val lineColor = textColor.copy(alpha = LyricsPreviewAlpha)
+    val lineColor = textColor.copy(alpha = LYRICS_PREVIEW_ALPHA)
 
     val interactionSource = remember { MutableInteractionSource() }
     Box(
@@ -177,14 +177,14 @@ private fun LyricsPreviewLines(
 ) {
     val content = rememberLyricsContent(timeline)
     val lines = content.syncedLyrics.lines
-    val textStyle = lyricsLineTextStyle(LyricsPreviewTextSize)
+    val textStyle = lyricsLineTextStyle(LYRICS_PREVIEW_TEXT_SIZE)
     if (!timeline.isSynced || lines.isEmpty()) {
         // Plain lyrics: their first line, as it is.
         Text(
             text = timeline.entries.firstOrNull { it.text.isNotBlank() }?.text.orEmpty(),
             style = textStyle,
             // Nothing sung to set it apart: quiet, beneath the title.
-            color = textColor.copy(alpha = LyricsPreviewAlpha),
+            color = textColor.copy(alpha = LYRICS_PREVIEW_ALPHA),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(horizontal = LyricsTextInset),

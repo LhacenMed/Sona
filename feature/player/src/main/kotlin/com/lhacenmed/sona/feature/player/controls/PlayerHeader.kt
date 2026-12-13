@@ -3,7 +3,7 @@ package com.lhacenmed.sona.feature.player.controls
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import com.lhacenmed.sona.feature.player.PlayerGlyphRowPadding
-import com.lhacenmed.sona.feature.player.PlayerSecondaryAlpha
+import com.lhacenmed.sona.feature.player.PLAYER_SECONDARY_ALPHA
 import com.lhacenmed.sona.feature.player.PlayingFrom
 import com.lhacenmed.sona.feature.player.QueueTrack
 import com.lhacenmed.sona.feature.player.R
@@ -155,7 +155,7 @@ private fun PlayerHeaderTitle(
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-            color = color.copy(alpha = PlayerSecondaryAlpha),
+            color = color.copy(alpha = PLAYER_SECONDARY_ALPHA),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
