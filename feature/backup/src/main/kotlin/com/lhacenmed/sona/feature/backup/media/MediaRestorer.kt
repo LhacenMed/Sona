@@ -12,6 +12,9 @@ import kotlinx.coroutines.sync.withLock
 /** A storage volume's root, and a path's place under it: `/storage/emulated/0/Music/a.mp3`, `/storage/1A2B-3C4D/a.mp3`. */
 private val VOLUME_PATH = Regex("^(/storage/emulated/\\d+|/storage/[^/]+)/(.+)$")
 
+/** A file brought back: where it now is, and the [fingerprint] of its bytes - an older version's, where that is what was kept. */
+data class RestoredFile(val file: File, val fingerprint: String)
+
 /**
  * Brings files a device is missing back from the [cloud], never over a file already there.
  *
@@ -31,17 +34,16 @@ class MediaRestorer(
     private val placing = Mutex()
 
     /** Brings [media] back, and returns where it now is. Several can be brought back at once. */
-    suspend fun restore(media: BackedUpMedia): File {
-        placementOf(media).takeIf { it.exists() }?.let { return it }
+    suspend fun restore(media: BackedUpMedia): RestoredFile {
+        placementOf(media).takeIf { it.exists() }?.let { return RestoredFile(it, media.fingerprint) }
         incoming.mkdirs()
         val download = File(incoming, media.fingerprint)
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             DigestInputStream(cloud.open(media.fingerprint), digest).use { input -> download.outputStream().use { input.copyTo(it) } }
-            if (digest.digest().joinToString("") { "%02x".format(it) } != media.fingerprint) {
-                throw IOException("${media.path} did not download intact")
-            }
-            return placing.withLock { place(download, media) }
+            val read = digest.digest().joinToString("") { "%02x".format(it) }
+            if (!cloud.isIntact(media.fingerprint, read)) throw IOException("${media.path} did not download intact")
+            return placing.withLock { RestoredFile(place(download, media.copy(fingerprint = read)), read) }
         } finally {
             download.delete()
         }
@@ -55,8 +57,12 @@ class MediaRestorer(
         if (!download.renameTo(placement)) {
             // Another volume: copied beside its place under a hidden name, so it only appears there whole.
             val partial = File(placement.parentFile, ".${placement.name}.part")
-            download.copyTo(partial, overwrite = true)
-            if (!partial.renameTo(placement)) throw IOException("${media.path} could not be put in place")
+            try {
+                download.copyTo(partial, overwrite = true)
+                if (!partial.renameTo(placement)) throw IOException("${media.path} could not be put in place")
+            } finally {
+                partial.delete()
+            }
         }
         placement.setLastModified(media.modifiedAt)
         return placement

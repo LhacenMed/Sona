@@ -32,7 +32,7 @@ data class BackupDevice(val name: String, val model: String) {
 /**
  * Everything the user made in the library, with each track named by its file's path rather than by an id - so
  * it means the same on any device - and the library's files listed by fingerprint, for a restore to compare
- * this device against. The files themselves are not in a backup.
+ * this device against. The files themselves are not in a backup, only the lyrics and subtitle files beside them.
  */
 @Serializable
 data class BackupLibrary(
@@ -50,6 +50,7 @@ data class BackupLibrary(
     val listens: List<BackedUpListen> = emptyList(),
     val lyricsOffsets: List<BackedUpLyricsOffset> = emptyList(),
     val tasteSignals: List<BackedUpTasteSignal> = emptyList(),
+    val sideFiles: List<BackedUpSideFile> = emptyList(),
 )
 
 /**
@@ -197,6 +198,17 @@ data class BackedUpMedia(
     val isKeptInDrive: Boolean = true,
     val durationMs: Long = 0L,
     val addedAtSeconds: Long = 0L,
+)
+
+/**
+ * A lyrics or subtitle file that lay at [path], beside the track at [trackPath], with [file] the backup's own copy of it -
+ * one copy where two tracks share it.
+ */
+@Serializable
+data class BackedUpSideFile(
+    val trackPath: String,
+    val path: String,
+    val file: String,
 )
 
 /** One stored setting's value, of each kind a settings file holds. */

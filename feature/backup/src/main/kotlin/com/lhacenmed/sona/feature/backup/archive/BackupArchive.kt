@@ -27,6 +27,7 @@ object BackupEntries {
     fun cover(name: String) = "files/covers/$name"
     fun font(name: String) = "$FONTS/$name"
     fun subtitle(name: String) = "files/subtitles/$name"
+    fun sideFile(name: String) = "files/beside/$name"
     const val DOWNLOAD_COOKIES = "files/download-cookies.txt"
     const val DOWNLOAD_ARCHIVE = "files/download-archive.txt"
 }

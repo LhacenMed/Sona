@@ -46,6 +46,8 @@ import com.lhacenmed.sona.feature.backup.media.LibraryFile
 import com.lhacenmed.sona.feature.backup.media.MediaPlan
 import com.lhacenmed.sona.feature.backup.media.MediaRestorer
 import com.lhacenmed.sona.feature.backup.media.reconcileMedia
+import com.lhacenmed.sona.feature.backup.media.restoreSideFile
+import com.lhacenmed.sona.feature.backup.media.sideFilesOnDevice
 import com.lhacenmed.sona.feature.scanner.MediaScanner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -133,8 +135,8 @@ sealed interface OpenedBackup {
  * A backup holds what the user made - playlists, favorites, hand-made orders, play history, resume positions -
  * every setting, and the user's own covers, background and font. It is kept on this device, and in Google Drive
  * once that is connected - one at each, the latest, in place of the one before. The library's music and videos
- * are listed by fingerprint, not carried: Drive keeps one copy of each file, and a restore compares the list with
- * this device and brings back, from Drive, only what it lacks.
+ * are listed by fingerprint, not carried - only the lyrics and subtitle files beside them are: Drive keeps one copy
+ * of each file, and a restore compares the list with this device and brings back, from Drive, only what it lacks.
  *
  * A restore merges rather than replaces, and every step of it keeps what is already there, so it can run again
  * from the start - after being cut short, or once restored files are in - and arrive at the same library.
@@ -201,6 +203,8 @@ class BackupRepository @Inject constructor(
                 addedAtSeconds = track.dateAddedSeconds,
             )
         }
+        // Storage access taken back: a backup naming no file would take the place of a good one, and empty Drive.
+        if (media.isEmpty() && trackFiles.isNotEmpty()) throw IOException("None of the library's files can be read")
         onProgress(BackupProgress(BackupStep.READING_LIBRARY))
 
         val playlists = backupDao.playlists()
@@ -216,6 +220,9 @@ class BackupRepository @Inject constructor(
         }.toMap()
         // Each kept in the backup as `7.fr`, beside the attached file's `7`.
         val translationFiles = videoSubtitleRows.associate { row -> row.trackId to librarySubtitles.translationFiles(row.trackId) }
+        val sideFiles = sideFilesOnDevice(media.map { it.path })
+        // Each kept in the backup by a number, once, however many tracks it lies beside.
+        val sideFileNames = sideFiles.map { it.path }.distinct().withIndex().associate { (index, path) -> path to index.toString() }
         val library = BackupLibrary(
             playlists = playlists.map { playlist ->
                 BackedUpPlaylist(
@@ -278,6 +285,7 @@ class BackupRepository @Inject constructor(
                 pathOf[row.trackId]?.let { BackedUpReplayHeatmap(it, row.durationMs, row.playedMs.toBase64()) }
             },
             downloads = localDownloads(),
+            sideFiles = sideFiles.map { BackedUpSideFile(it.trackPath, it.path, sideFileNames.getValue(it.path)) },
         )
         val settings = settingsBackup.read()
         val files = buildMap<String, () -> InputStream?> {
@@ -285,6 +293,10 @@ class BackupRepository @Inject constructor(
             subtitleFiles.forEach { (trackId, file) -> put(BackupEntries.subtitle(trackId.toString())) { file.inputStream() } }
             translationFiles.forEach { (trackId, files) ->
                 files.forEach { (language, file) -> put(BackupEntries.subtitle("$trackId.$language")) { file.inputStream() } }
+            }
+            sideFileNames.forEach { (path, name) ->
+                // The user's own files, in folders anything may change: one gone since it was found is left out.
+                put(BackupEntries.sideFile(name)) { runCatching { File(path).inputStream() }.getOrNull() }
             }
             playerStyleSettings.appearance.value.customBackground.imageUri?.let { uri ->
                 // An image picked before copies were kept is read through its grant, as long as that still holds.
@@ -335,7 +347,8 @@ class BackupRepository @Inject constructor(
             onProgress(BackupProgress(BackupStep.SAVING_TO_DRIVE))
             driveChecksum = keep(driveBackups, name, device, write)
             // Only once every file is there: what a file still on its way replaces is all Drive has of it until then.
-            if (outcome == BackupOutcome.SAVED) {
+            // And only with every file read: one out of reach - on a memory card taken out - is in Drive still, unlisted.
+            if (outcome == BackupOutcome.SAVED && media.size == trackFiles.size) {
                 onProgress(BackupProgress(BackupStep.CLEANING_DRIVE))
                 collectDriveMedia(key)
             }
@@ -515,6 +528,8 @@ class BackupRepository @Inject constructor(
         val playlistIds = mergeLibrary(contents, library, plan.present)
         restoreSettingsAndFiles(contents, playlistIds, withSettings = RestorePart.SETTINGS in parts)
 
+        var present = plan.present
+        var failedDownloads = 0
         val missing = plan.missing.filter { it.media.fingerprint in filesToRestore }
         if (missing.isNotEmpty()) {
             val downloads = download(missing, restorer, onProgress)
@@ -526,11 +541,30 @@ class BackupRepository @Inject constructor(
                 mediaScanner.rescan(force = true)
                 // Where each restored file now is, for every path the backup had its bytes at - nothing to compare again.
                 val restoredAt = downloads.restored.flatMap { (item, file) -> (listOf(item.media.path) + item.otherPaths).map { it to file.path } }
-                mergeLibrary(contents, library, plan.present + restoredAt)
+                present = present + restoredAt
+                mergeLibrary(contents, library, present)
             }
-            if (downloads.failed > 0) throw IOException("${downloads.failed} of ${missing.size} files could not be downloaded")
+            failedDownloads = downloads.failed
         }
+        val failedSideFiles = restoreSideFiles(contents, present)
+        if (failedDownloads > 0) throw IOException("$failedDownloads of ${missing.size} files could not be downloaded")
+        if (failedSideFiles > 0) throw IOException("$failedSideFiles lyrics or subtitle files could not be put in place")
         restoreDirectory.deleteRecursively()
+    }
+
+    /**
+     * Puts the backup's lyrics and subtitle files beside their tracks, found through [present], where there is none of that
+     * name. One that fails leaves the others to go on: how many did.
+     */
+    private fun restoreSideFiles(contents: BackupContents, present: Map<String, String>): Int = contents.library.sideFiles.count { side ->
+        val trackNow = present[side.trackPath] ?: return@count false
+        val copy = contents.file(BackupEntries.sideFile(side.file)) ?: return@count false
+        try {
+            restoreSideFile(copy, side.path, side.trackPath, trackNow)
+            false
+        } catch (_: IOException) {
+            true
+        }
     }
 
     /**
@@ -546,9 +580,9 @@ class BackupRepository @Inject constructor(
                 async {
                     slots.withPermit {
                         try {
-                            val file = restorer.restore(item.media)
-                            fingerprints.remember(file, item.media.fingerprint)
-                            item to file
+                            val restored = restorer.restore(item.media)
+                            fingerprints.remember(restored.file, restored.fingerprint)
+                            item to restored.file
                         } catch (e: DriveAccessLostException) {
                             throw e
                         } catch (_: IOException) {
@@ -590,7 +624,7 @@ class BackupRepository @Inject constructor(
 
     /** Which of the backup's files [cloud] keeps - none while Drive is not connected. Asks Drive, so it may fail. */
     private suspend fun cloudFingerprints(contents: BackupContents, cloud: CloudMediaStore): Set<String> =
-        if (backupSettings.isDriveConnectedNow()) cloud.keeps(contents.library.media.map { it.fingerprint }) else emptySet()
+        if (backupSettings.isDriveConnectedNow()) cloud.keeps(contents.library.media) else emptySet()
 
     /** How the backup's files stand against this device, with [inCloud] those the cloud keeps. */
     private suspend fun mediaPlanOf(contents: BackupContents, restorer: MediaRestorer, inCloud: Set<String>): MediaPlan = reconcileMedia(

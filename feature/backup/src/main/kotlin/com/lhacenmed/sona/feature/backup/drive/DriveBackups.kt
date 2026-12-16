@@ -188,8 +188,8 @@ class DriveBackups @Inject internal constructor(
  * name says nothing of which file it is.
  *
  * What a Drive file is, is kept in its properties: its [MEDIA_IDENTITY], and the path it came from. So a file moved
- * or renamed is not sent again, only its details catching up, and one whose tags changed updates its Drive file rather
- * than adding another - see [planDriveMedia].
+ * or renamed is not sent again, only its details catching up, and one whose tags changed is known for the same file: its
+ * new version goes up beside the older, which is let go of when Drive is tidied - see [planDriveMedia].
  *
  * A file counts as kept only where Drive's own checksum of what it holds is the one it should be: an upload is checked
  * as it ends, and everything Drive holds as it is listed, so a damaged file is found and sent again however it got
@@ -214,11 +214,17 @@ internal class DriveMedia(
     private val extraCopies = mutableListOf<String>()
     private val storedLock = Mutex()
 
-    /** Those of [fingerprints] Drive has to give back: all but a file known damaged, which a restore would only refuse. */
-    override suspend fun keeps(fingerprints: Collection<String>): Set<String> {
-        val stored = stored()
-        return fingerprints.filterTo(mutableSetOf()) { stored[identityOf(it)]?.isDamaged == false }
+    /** What [keeps] found for a restore to bring back, by the fingerprint it was asked for. */
+    private var restorable: Map<String, StoredMedia> = emptyMap()
+
+    /** See [planDriveRestore]. Of files with the same bytes, one kept in Drive is asked for: its path is the one Drive knows. */
+    override suspend fun keeps(media: List<BackedUpMedia>): Set<String> {
+        restorable = planDriveRestore(wantedOf(media.sortedByDescending { it.isKeptInDrive }), stored().values)
+        return restorable.keys
     }
+
+    override fun isIntact(fingerprint: String, readFingerprint: String): Boolean =
+        restorable[fingerprint]?.identity == identityOf(readFingerprint)
 
     /** Whether Drive already holds each of [media] whole, under the name and path it has now: nothing is left to do. */
     suspend fun isSettled(media: List<BackedUpMedia>): Boolean =
@@ -226,7 +232,7 @@ internal class DriveMedia(
 
     /** Unsealed as it arrives, where it is sealed - never written to the device as Drive keeps it. */
     override suspend fun open(fingerprint: String): InputStream {
-        val input = api.open(stored().getValue(identityOf(fingerprint)).id)
+        val input = api.open(restorable.getValue(fingerprint).id)
         if (key == null) return input
         return withContext(ioDispatcher) {
             val buffered = input.buffered()
@@ -252,11 +258,15 @@ internal class DriveMedia(
         val slots = Semaphore(PARALLEL_UPLOADS)
         updateDetails(kept.filter { it.needsDetails }, slots, onProgress)
         if (uploads.isEmpty()) return@coroutineScope MediaUpload(leftForSpace = 0, failed = 0)
-        // A file updated takes about the room it already had; only a new one needs more.
+        // Where there is no room for a file's new version beside its older one, it goes over it: about the room it had.
         var room = api.freeBytes() ?: Long.MAX_VALUE
-        val fitting = uploads.filter { step ->
+        val fitting = uploads.mapNotNull { step ->
             val size = step.wanted.media.sizeBytes
-            step.replacing != null || (size <= room).also { fits -> if (fits) room -= size }
+            when {
+                step.replacing != null -> step
+                size <= room -> step.also { room -= size }
+                else -> step.olderVersion?.let { step.copy(replacing = it) }
+            }
         }
         val meter = UploadMeter(
             filesDone = kept.size,
@@ -343,6 +353,10 @@ internal class DriveMedia(
     private suspend fun send(step: MediaStep.Upload, folder: String, onProgress: (position: Long) -> Unit): DriveFile {
         val wanted = step.wanted
         val file = File(wanted.media.path)
+        // Changed since it was read for this backup: sent as it is now, it would only be refused once all of it arrived.
+        if (file.length() != wanted.media.sizeBytes || file.lastModified() != wanted.media.modifiedAt) {
+            throw IOException("${file.name} changed since it was read")
+        }
         val properties = propertiesOf(wanted)
         val replacing = step.replacing?.id
         if (key == null) {
@@ -386,9 +400,9 @@ internal class DriveMedia(
         return this
     }
 
-    /** Every file of this kind in Drive, wherever it is - one for each identity, its best, the other copies set aside. */
+    /** Every file of this kind in Drive, wherever it is, oldest first - one for each identity, its best, the other copies set aside. */
     private suspend fun stored(): MutableMap<String, StoredMedia> = stored ?: mutableMapOf<String, StoredMedia>().also { all ->
-        api.find(mapOf(KIND to fileKind)).map { it.toStoredMedia() }.forEach { file ->
+        api.find(mapOf(KIND to fileKind)).sortedBy { it.createdAt }.map { it.toStoredMedia() }.forEach { file ->
             val other = all[file.identity]
             when {
                 other == null -> all[file.identity] = file

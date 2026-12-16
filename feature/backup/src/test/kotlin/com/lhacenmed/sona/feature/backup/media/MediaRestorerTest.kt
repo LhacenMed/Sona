@@ -18,10 +18,12 @@ class MediaRestorerTest {
     private val storage = File(root, "storage").apply { mkdirs() }
 
     /** A cloud keeping [files] by fingerprint, counting its downloads. */
-    private class Cloud(private val files: Map<String, ByteArray>) : CloudMediaStore {
+    private class Cloud(private val files: Map<String, ByteArray>, private val versions: Set<String> = emptySet()) : CloudMediaStore {
         var downloads = 0
 
-        override suspend fun keeps(fingerprints: Collection<String>) = fingerprints.filterTo(mutableSetOf()) { it in files }
+        override suspend fun keeps(media: List<BackedUpMedia>) = files.keys
+
+        override fun isIntact(fingerprint: String, readFingerprint: String) = readFingerprint in versions || readFingerprint == fingerprint
 
         override suspend fun open(fingerprint: String): InputStream {
             downloads++
@@ -39,7 +41,7 @@ class MediaRestorerTest {
         val bytes = "song".toByteArray()
         val media = media(File(storage, "Music/a.mp3").path, bytes)
 
-        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media)
+        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media).file
 
         assertEquals(File(storage, "Music/a.mp3"), restored)
         assertEquals("song", restored.readText())
@@ -53,7 +55,7 @@ class MediaRestorerTest {
         val bytes = "song".toByteArray()
         val media = media(File(storage, "Music/a.mp3").path, bytes)
 
-        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media)
+        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media).file
 
         assertEquals(File(storage, "Music/a (1).mp3"), restored)
         assertEquals("someone else", File(storage, "Music/a.mp3").readText())
@@ -86,8 +88,19 @@ class MediaRestorerTest {
         val bytes = "song".toByteArray()
         val media = media("/storage/0000-NONE/Music/a.mp3", bytes)
 
-        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media)
+        val restored = restorer(Cloud(mapOf(media.fingerprint to bytes))).restore(media).file
 
         assertEquals(File(storage, "Music/a.mp3"), restored)
+    }
+
+    @Test
+    fun `an older version comes back as what it is`() = runBlocking {
+        val media = media(File(storage, "Music/a.mp3").path, "song, edited".toByteArray())
+        val older = fingerprintOf("song".byteInputStream())
+
+        val restored = restorer(Cloud(mapOf(media.fingerprint to "song".toByteArray()), versions = setOf(older))).restore(media)
+
+        assertEquals(RestoredFile(File(storage, "Music/a.mp3"), older), restored)
+        assertEquals("song", restored.file.readText())
     }
 }

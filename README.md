@@ -79,6 +79,8 @@ Sona plays the music stored on your device. It has no accounts, no streaming, no
 - Back up playlists, favorites, play history, settings, and the covers, background and font you chose - by hand, daily or weekly.
 - Backups are kept in `Android/media/com.lhacenmed.sona/Backup`, the latest one, and can be encrypted with a passphrase.
 - Connect Google Drive to keep backups there too, with one copy of each music and video file from the folders you choose (uploaded over Wi-Fi). A restore brings back only the files a device is missing, compared by their contents, so nothing is duplicated.
+- A song or video you change - its tags, cover or embedded lyrics - is uploaded again with the next backup, and Drive lets go of the older copy once that backup is saved.
+- Lyrics and subtitle files beside a song or video (`Song.lrc`, `Movie.ar.srt`) are kept in the backup itself, and come back beside it.
 - Restoring adds to what is on the device; nothing there is removed.
 
 ### Updates

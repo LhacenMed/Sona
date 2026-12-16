@@ -37,15 +37,18 @@ internal sealed interface MediaStep {
         val needsDetails: Boolean get() = stored.name != wanted.name || stored.pathId != wanted.pathId
     }
 
-    /** Its bytes go up: over the file [replacing], where it updates one, or as a new one. */
-    data class Upload(override val wanted: WantedMedia, val replacing: StoredMedia?) : MediaStep
+    /**
+     * Its bytes go up: over the file [replacing], where that is damaged, or as a new one. [olderVersion] is what Drive has
+     * of it from before it changed, kept until a backup listing the new one is saved: until then it is all a restore has.
+     */
+    data class Upload(override val wanted: WantedMedia, val replacing: StoredMedia?, val olderVersion: StoredMedia? = null) : MediaStep
 }
 
 /**
- * How to bring [stored] to what [wanted] asks, so Drive ends with one file for each:
+ * How to bring [stored] to what [wanted] asks, so Drive ends - once tidied - with one file for each:
  * 1. a file with its bytes, whole, is kept - wherever the file now lies and whatever it is now called;
  * 2. a file with its bytes that is not whole is sent again over itself;
- * 3. a file from its path whose bytes nothing wants is the older version of it - its tags changed - and is updated;
+ * 3. a file from its path whose bytes nothing wants is the older version of it - its tags changed - and the new one goes beside it;
  * 4. otherwise it is new.
  *
  * [wanted] holds each identity once.
@@ -59,7 +62,22 @@ internal fun planDriveMedia(wanted: List<WantedMedia>, stored: Collection<Stored
         when {
             sameBytes?.isWhole == true -> MediaStep.Keep(item, sameBytes)
             sameBytes != null -> MediaStep.Upload(item, replacing = sameBytes)
-            else -> MediaStep.Upload(item, replacing = olderVersions.remove(item.pathId))
+            else -> MediaStep.Upload(item, replacing = null, olderVersion = olderVersions.remove(item.pathId))
         }
     }
+}
+
+/**
+ * What a restore brings back from [stored] for each of [wanted], by fingerprint: the file with its bytes - or, where a backup
+ * was saved before they were sent, the last version sent from its path. Never a file known damaged, which it would refuse.
+ *
+ * [stored] comes oldest first.
+ */
+internal fun planDriveRestore(wanted: List<WantedMedia>, stored: Collection<StoredMedia>): Map<String, StoredMedia> {
+    val sound = stored.filterNot { it.isDamaged }
+    val byIdentity = sound.associateBy { it.identity }
+    val latestByPath = sound.filter { it.pathId != null }.associateBy { it.pathId }
+    return wanted.mapNotNull { item ->
+        (byIdentity[item.identity] ?: latestByPath[item.pathId])?.let { item.media.fingerprint to it }
+    }.toMap()
 }

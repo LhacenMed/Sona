@@ -46,9 +46,22 @@ class DriveMediaPlanTest {
     }
 
     @Test
-    fun aRetaggedFile_updatesItsOlderVersion_ratherThanAddingACopy() {
+    fun aRetaggedFile_isUploadedBesideItsOlderVersion_ratherThanOverIt() {
         val older = stored("old", "/a/song.mp3")
-        assertEquals(older, (singleStep(wanted("new", "/a/song.mp3"), older) as MediaStep.Upload).replacing)
+        assertEquals(MediaStep.Upload(wanted("new", "/a/song.mp3"), replacing = null, olderVersion = older), singleStep(wanted("new", "/a/song.mp3"), older))
+    }
+
+    @Test
+    fun aRestore_bringsBackTheFilesVeryBytes_whereDriveHasThem() {
+        val current = stored("new", "/a/song.mp3")
+        assertEquals(mapOf("new" to current), planDriveRestore(listOf(wanted("new", "/a/song.mp3")), listOf(current, stored("old", "/a/song.mp3"))))
+    }
+
+    @Test
+    fun aRestore_bringsBackTheLatestVersionSent_whereTheChangedOneNeverWas() {
+        val latest = stored("older", "/a/song.mp3")
+        val stored = listOf(stored("oldest", "/a/song.mp3"), latest, stored("damaged", "/a/song.mp3", isWhole = false), stored("x", "/a/x.mp3"))
+        assertEquals(mapOf("new" to latest), planDriveRestore(listOf(wanted("new", "/a/song.mp3"), wanted("y", "/a/y.mp3")), stored))
     }
 
     @Test

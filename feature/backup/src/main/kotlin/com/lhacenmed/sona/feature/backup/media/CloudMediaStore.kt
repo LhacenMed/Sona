@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.backup.media
 
+import com.lhacenmed.sona.feature.backup.BackedUpMedia
 import java.io.InputStream
 
 /**
@@ -8,9 +9,15 @@ import java.io.InputStream
  */
 interface CloudMediaStore {
 
-    /** Which of [fingerprints] are kept. */
-    suspend fun keeps(fingerprints: Collection<String>): Set<String>
+    /**
+     * Which of [media] can be brought back, by fingerprint: those whose very bytes are kept, and those changed since they
+     * were last sent, whose version before is.
+     */
+    suspend fun keeps(media: List<BackedUpMedia>): Set<String>
 
-    /** The bytes of the file with [fingerprint], as they were backed up - read as they arrive. */
+    /** The bytes kept for the file with [fingerprint], one [keeps] has given - read as they arrive. */
     suspend fun open(fingerprint: String): InputStream
+
+    /** Whether what [open] gave for [fingerprint] arrived intact, [readFingerprint] being that of the bytes read. */
+    fun isIntact(fingerprint: String, readFingerprint: String): Boolean
 }
