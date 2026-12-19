@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.5] - 2026-12-19
+
+### Added
+
+- Artists are shown by their own photos, found online. Turn it off in Settings › Library › Artist pictures.
+- Choose an artist's picture yourself, from your photos or a web search - tap the picture on the artist's page, or open their options.
+- Backups keep artists' pictures. The ones you chose come back with the backup, and the ones found online are downloaded again.
+
+### Fixed
+
+- Carry lyrics files, and never lose a changed song's copy in Drive.
+- A row being moved or swiped keeps its rounded shape, and what a swipe uncovers has the same one. Every row's press does too, in lists, settings and sheets, and all of them are square with rounded corners turned off.
+- An album whose songs have different guests is listed once, under the album's own artist. On a guest's page it is under Appears on.
+
 ## [1.12.4] - 2026-12-13
 
 ### Added
