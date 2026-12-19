@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component.settings
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -138,7 +139,7 @@ fun SettingsList(
 fun Modifier.settingsScrollTarget(key: Any): Modifier {
     val target = LocalSettingsScrollTarget.current
     if (target?.key != key) return this
-    return onPlaced { target.row = it }.indication(target.interactionSource, ripple())
+    return onPlaced { target.row = it }.listRowClip().indication(target.interactionSource, ripple())
 }
 
 /**
@@ -152,6 +153,8 @@ fun Modifier.settingsScrollTarget(key: Any): Modifier {
  * itself at a press, so the groups under it are one press from sight. What acts on the whole group sits on
  * that heading - its [actions].
  */
+// The receiver keeps a section where it belongs: in a settings list's column.
+@Suppress("UnusedReceiverParameter")
 @Composable
 fun ColumnScope.SettingsSection(
     title: String,

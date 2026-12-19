@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component.dialog
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.alpha
@@ -170,6 +171,7 @@ fun SonaDialogOption(
     Row(
         modifier = Modifier
             .acrossDialog()
+            .listRowClip()
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_OPTION_ALPHA)
             .padding(horizontal = DialogPadding, vertical = 12.dp),
@@ -211,6 +213,7 @@ fun SonaDialogCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolea
     Row(
         modifier = Modifier
             .acrossDialog()
+            .listRowClip()
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
             .padding(horizontal = DialogPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -236,6 +239,7 @@ fun SonaDialogSwitch(
     Row(
         modifier = Modifier
             .acrossDialog()
+            .listRowClip()
             .clickable(onClick = onClick)
             .padding(horizontal = DialogPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

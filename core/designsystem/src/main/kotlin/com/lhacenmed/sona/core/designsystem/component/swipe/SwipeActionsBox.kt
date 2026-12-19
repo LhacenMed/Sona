@@ -1,5 +1,10 @@
 package com.lhacenmed.sona.core.designsystem.component.swipe
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedRadius
+import com.lhacenmed.sona.core.designsystem.component.ListRowInset
+import com.lhacenmed.sona.core.designsystem.component.ListRowGap
+import com.lhacenmed.sona.core.designsystem.component.ListRowCornerRadius
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
@@ -53,8 +58,9 @@ private val SwipeActionIconSize = 24.dp
  * action. Crossing the arm is felt both ways ([performSwipeArmHaptic]): the action is live, or no longer is. Towards a side with none it resists from the first pixel, showing there is nothing
  * there. Either way it falls back to rest, as the mini player does.
  *
- * What the row uncovers as it slides is the action's own: its tone's colour across the strip it has left,
- * its icon centred in it and fading in on the way to the arm. It is drawn, not composed, so a swipe
+ * What the row uncovers as it slides is the action's own: its tone's colour on a piece of a row's own shape - its
+ * inset, its corners - as far from the row as rows are from each other, its icon centred in it and fading in on the
+ * way to the arm. It is drawn, not composed, so a swipe
  * recomposes nothing.
  *
  * With no [actions] the row does not swipe, and is laid out exactly as it is with them.
@@ -72,6 +78,8 @@ fun SwipeActionsBox(
     // The gesture handler outlives compositions, so it reads the actions as they are when it runs.
     val latestActions by rememberUpdatedState(actions)
 
+    val cornerRadius = roundedRadius(ListRowCornerRadius)
+
     // What each side of the screen uncovers: a row pulled rightwards uncovers its left edge.
     val revealedOnLeft = (if (isRtl) actions?.endToStart else actions?.startToEnd)?.let { revealed(it) }
     val revealedOnRight = (if (isRtl) actions?.startToEnd else actions?.endToStart)?.let { revealed(it) }
@@ -82,16 +90,24 @@ fun SwipeActionsBox(
                 val x = offset.value
                 val action = (if (x > 0f) revealedOnLeft else revealedOnRight)
                 if (x == 0f || action == null) return@drawBehind
-                val width = abs(x)
-                val left = if (x > 0f) 0f else size.width - width
+                val gap = ListRowGap.toPx()
+                val inset = ListRowInset.toPx()
+                val width = abs(x) - gap
+                if (width <= 0f) return@drawBehind
+                val left = if (x > 0f) inset else size.width - inset - width
                 val iconSize = SwipeActionIconSize.toPx()
                 clipRect(left = left, top = 0f, right = left + width, bottom = size.height) {
-                    drawRect(action.containerColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
+                    drawRoundRect(
+                        color = action.containerColor,
+                        topLeft = Offset(left, gap / 2),
+                        size = Size(width, size.height - gap),
+                        cornerRadius = CornerRadius(minOf(cornerRadius.toPx(), width / 2)),
+                    )
                     translate(left + (width - iconSize) / 2f, (size.height - iconSize) / 2f) {
                         with(action.icon) {
                             draw(
                                 size = Size(iconSize, iconSize),
-                                alpha = (width / (size.width * SWIPE_ARM_FRACTION)).coerceIn(0f, 1f),
+                                alpha = (abs(x) / (size.width * SWIPE_ARM_FRACTION)).coerceIn(0f, 1f),
                                 colorFilter = action.iconColorFilter,
                             )
                         }

@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.selection
 
+import com.lhacenmed.sona.core.designsystem.component.ListRowShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
-import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.library.mediaCountLabel
 import kotlin.math.roundToInt
@@ -46,7 +46,7 @@ internal fun MovingTracks(
     val coverArtUris = remember(tracks) { rankedCoverArtUris(tracks.map { it.coverArtUri }) }
     Box(modifier = modifier.fillMaxSize().onPlaced { origin = it }) {
         Surface(
-            shape = roundedShape(16.dp),
+            shape = ListRowShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 8.dp,
             modifier = Modifier.layout { measurable, constraints ->

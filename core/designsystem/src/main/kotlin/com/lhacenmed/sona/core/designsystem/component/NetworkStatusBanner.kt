@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -88,7 +88,7 @@ private fun NetworkStatusBanner(banner: NetworkBanner, modifier: Modifier = Modi
         label = "networkStatusBanner",
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = roundedShape(14.dp),
             color = look.containerColor,
             contentColor = Color.White,
             shadowElevation = 8.dp,

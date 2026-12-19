@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.download
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -221,7 +221,7 @@ private fun MediaHeader(info: MediaInfo?, preview: LinkPreview?, showsThumbnail:
     }
     Row(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         // Not drawn at all - nor loaded - where the preview is turned off: the title takes its place.
-        if (showsThumbnail) Box(modifier = Modifier.size(width = 128.dp, height = HeaderHeight).clip(RoundedCornerShape(12.dp))) {
+        if (showsThumbnail) Box(modifier = Modifier.size(width = 128.dp, height = HeaderHeight).clip(roundedShape(12.dp))) {
             if (thumbnail == null) {
                 Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainerHighest).shimmer())
             } else {
@@ -235,7 +235,7 @@ private fun MediaHeader(info: MediaInfo?, preview: LinkPreview?, showsThumbnail:
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(roundedShape(6.dp))
                         .background(Color.Black.copy(alpha = 0.72f))
                         .padding(horizontal = 6.dp, vertical = 1.dp),
                 )
@@ -254,7 +254,7 @@ private fun MediaHeader(info: MediaInfo?, preview: LinkPreview?, showsThumbnail:
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             } else {
                 Row(
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = stringResource(R.string.download_name_file), onClick = onName),
+                    modifier = Modifier.clip(roundedShape(8.dp)).clickable(onClickLabel = stringResource(R.string.download_name_file), onClick = onName),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -283,7 +283,7 @@ private fun Bone(widthFraction: Float, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth(widthFraction)
             .height(14.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(roundedShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .shimmer(),
     )

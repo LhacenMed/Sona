@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.backup
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import android.content.Context
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -306,7 +307,7 @@ private fun RestorableBackupItem(backup: RestorableBackup, onClick: () -> Unit, 
                 if (backup.inDrive != null) Icon(SonaIcons.Cloud, contentDescription = stringResource(R.string.restore_in_drive))
             }
         },
-        modifier = Modifier.pressable(onClick = onClick, onLongClick = onLongClick, enabled = enabled),
+        modifier = Modifier.listRowClip().pressable(onClick = onClick, onLongClick = onLongClick, enabled = enabled),
     )
 }
 

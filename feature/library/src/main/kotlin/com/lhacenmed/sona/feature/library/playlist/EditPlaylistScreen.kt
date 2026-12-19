@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.library.playlist
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -258,6 +259,7 @@ private fun CoverOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .listRowClip()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

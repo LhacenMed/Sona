@@ -219,6 +219,7 @@ private fun Ranking(items: List<TopItem>, text: StatsText, navigator: AppNavigat
 private val RankDigitWidth = 12.sp
 
 /** A pressed row's shape here is any list's - see [listRowBounds] - with what it holds still on the keyline. */
+@Composable
 private fun Modifier.statsRow(onClick: () -> Unit): Modifier = this
     .outdented(SonaComponentStyle.ContentHorizontalPadding)
     .fillMaxWidth()

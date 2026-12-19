@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.designsystem.component.LocalIsRowLifted
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -12,14 +14,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -577,13 +576,13 @@ internal fun <T> LazyListScope.reorderableRows(
                 key = key(item),
                 enabled = reorderableRows.takesDrop(item),
                 animateItemModifier = sectionItemAnimation(),
-            ) {
+            ) { isLifted ->
                 // The row draws the handle itself, beside its menu button, and gives it this gesture.
                 val handle = Modifier.draggableHandle(
                     onDragStarted = { reorderableRows.draggedKey = key(item) },
                     onDragStopped = { reorderableRows.draggedKey = null },
                 )
-                CompositionLocalProvider(LocalDragHandle provides handle) {
+                CompositionLocalProvider(LocalDragHandle provides handle, LocalIsRowLifted provides isLifted) {
                     row(item)
                 }
             }
@@ -643,10 +642,10 @@ private fun SkeletonRows() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Box(modifier = Modifier.size(CoverArtDefaults.ListSize).background(tone, RoundedCornerShape(CoverArtDefaults.ListCornerRadius)))
+                Box(modifier = Modifier.size(CoverArtDefaults.ListSize).background(tone, roundedShape(CoverArtDefaults.ListCornerRadius)))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.size(SkeletonTitleWidths[index], 12.dp).background(tone, RoundedCornerShape(6.dp)))
-                    Box(modifier = Modifier.size(SkeletonLineWidths[index], 10.dp).background(tone, RoundedCornerShape(5.dp)))
+                    Box(modifier = Modifier.size(SkeletonTitleWidths[index], 12.dp).background(tone, roundedShape(6.dp)))
+                    Box(modifier = Modifier.size(SkeletonLineWidths[index], 10.dp).background(tone, roundedShape(5.dp)))
                 }
             }
         }

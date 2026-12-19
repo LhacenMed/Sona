@@ -2,6 +2,8 @@
 
 package com.lhacenmed.sona.feature.tageditor.lyricseditor
 
+import com.lhacenmed.sona.core.designsystem.component.listRowMarks
+import com.lhacenmed.sona.core.designsystem.component.listRowBounds
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -46,7 +48,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -91,9 +92,6 @@ private val TimePartPadding = 2.dp
 /** Room for the cursor after a time part's last digit, so a full field never scrolls its first one away. */
 private val TimePartCursorWidth = 2.dp
 
-/** How much of the selection colour washes over a selected line - as over every selected row in the app. */
-private const val SELECTED_LINE_TINT_ALPHA = 0.12f
-
 /** How wide the mark down a line changed by hand is. */
 private val EditedMarkWidth = 4.dp
 
@@ -124,16 +122,14 @@ internal fun LyricsLineRow(
     // which a list delays to tell a tap from a scroll. Null for a press that came another way, a key's.
     var stampPressedAtUptimeMs by remember { mutableStateOf<Long?>(null) }
     val editedColor = MaterialTheme.colorScheme.primary
-    val surface = MaterialTheme.colorScheme.surface
-    val color = when {
-        selection.isSelected(line.id) -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_LINE_TINT_ALPHA).compositeOver(surface)
-        isCurrent -> MaterialTheme.colorScheme.secondaryContainer
-        else -> surface
-    }
-    Surface(color = color) {
+    Surface(
+        color = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        modifier = Modifier.listRowBounds(),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .listRowMarks(isCurrent = false, isSelected = selection.isSelected(line.id))
                 .selectableRow(selection, selectionKey = line.id, dragSelection = null, onClick = onEditText)
                 // Drawn rather than laid out, so a line keeps its shape as it is marked.
                 .drawBehind {
@@ -143,7 +139,7 @@ internal fun LyricsLineRow(
                     val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
                     drawRect(editedColor, topLeft = Offset(x, 0f), size = Size(width, size.height))
                 }
-                .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TimeControls(timeMs = line.timeMs, onSetTime = onSetTime)

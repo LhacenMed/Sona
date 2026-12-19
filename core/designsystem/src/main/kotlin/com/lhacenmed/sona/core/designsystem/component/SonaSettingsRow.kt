@@ -74,7 +74,7 @@ fun SonaSettingsRow(
             { Box(modifier = Modifier.widthIn(min = SettingsTrailingWidth), contentAlignment = Alignment.Center) { content() } }
         },
         colors = settingsRowColors(enabled),
-        modifier = if (onClick == null) modifier else modifier.clickable(enabled = enabled, onClick = onClick),
+        modifier = if (onClick == null) modifier else modifier.listRowClip().clickable(enabled = enabled, onClick = onClick),
     )
 }
 

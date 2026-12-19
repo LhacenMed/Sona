@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component.section
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ internal fun SectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .listRowClip()
             .clickable(
                 onClickLabel = stringResource(if (isCollapsed) R.string.section_expand else R.string.section_collapse),
                 onClick = onToggle,

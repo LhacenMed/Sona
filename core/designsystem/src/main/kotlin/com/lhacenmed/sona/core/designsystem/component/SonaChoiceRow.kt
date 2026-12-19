@@ -27,6 +27,7 @@ fun SonaChoiceRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .listRowClip()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

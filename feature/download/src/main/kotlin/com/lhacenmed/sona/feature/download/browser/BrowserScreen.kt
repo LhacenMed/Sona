@@ -4,6 +4,8 @@
  */
 package com.lhacenmed.sona.feature.download.browser
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,7 +79,6 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButtonGroup
-import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
@@ -113,18 +113,14 @@ import androidx.compose.ui.text.style.TextAlign
 import com.lhacenmed.sona.feature.download.linkIn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import java.util.Locale
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.ui.res.pluralStringResource
 import android.net.Uri
 import com.lhacenmed.sona.feature.download.browser.shields.Shields
 import com.lhacenmed.sona.feature.download.settings.BrowserSettingsScreen
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -471,7 +467,7 @@ private fun AddressField(
         onEditingChange(false)
     }
     BackHandler(enabled = isEditing, onBack = ::stopEditing)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = roundedShape(12.dp)
     // Remembered here, not in the field: its buttons, at the bar's end, write in it too.
     val text = rememberTextFieldState(url, initialSelection = TextRange(0, url.length))
     LaunchedEffect(isEditing) { if (isEditing) text.edit { replace(0, length, url); selection = TextRange(0, url.length) } }
@@ -637,7 +633,7 @@ private fun BottomBar(
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(22.dp).border(2.dp, frameColor, RoundedCornerShape(5.dp)),
+                            modifier = Modifier.size(22.dp).border(2.dp, frameColor, roundedShape(5.dp)),
                         ) {
                             Text(
                                 text = if (tabCount > 99) "99+" else "$tabCount",
@@ -965,7 +961,7 @@ private fun BookmarksSheet(
                         SonaIconButton(onClick = { onRemove(bookmark) }, icon = SonaIcons.Delete, contentDescription = stringResource(R.string.browser_remove_from_bookmarks))
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.pressable(onClick = { onOpen(bookmark) }, onLongClick = { onEdit(bookmark) }),
+                    modifier = Modifier.listRowClip().pressable(onClick = { onOpen(bookmark) }, onLongClick = { onEdit(bookmark) }),
                 )
             }
         }

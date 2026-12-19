@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.player.queue
 
+import com.lhacenmed.sona.core.designsystem.component.LocalIsRowLifted
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -314,7 +314,7 @@ internal fun Queue(
                                     // the gap or to open it: a fade would leave the row that went half there, over
                                     // the ones taking its place.
                                     animateItemModifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                                ) {
+                                ) { isLifted ->
                                     val currentItem by rememberUpdatedState(item)
                                     val isActive = item.entry.key == currentPlayingKey
                                     // Towards the row's end it plays next - save the track playing, which is already
@@ -340,6 +340,7 @@ internal fun Queue(
                                     // otherwise swipe as well.
                                     CompositionLocalProvider(
                                         LocalSwipeActions provides swipeActions.takeUnless { reorderableState.isAnyItemDragging },
+                                        LocalIsRowLifted provides isLifted,
                                     ) {
                                         SonaTrackRow(
                                             // Moved by a long press on the row itself rather than a handle always on show,

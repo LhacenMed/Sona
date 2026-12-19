@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.download
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import android.content.Context
 import android.content.Intent
 import android.os.Environment
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -147,12 +147,12 @@ private fun SavedSheet(download: Download, viewModel: DownloadViewModel, onDismi
                     model = download.thumbnailUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(roundedShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 )
                 Row(
                     modifier = Modifier
                         .padding(start = 8.dp, end = 8.dp, top = 16.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(roundedShape(8.dp))
                         .then(if (canRename) Modifier.clickable(onClickLabel = stringResource(R.string.download_name_file)) { isRenaming = true } else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

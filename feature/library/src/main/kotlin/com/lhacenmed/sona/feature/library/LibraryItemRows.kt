@@ -1,26 +1,20 @@
 package com.lhacenmed.sona.feature.library
 
+import com.lhacenmed.sona.core.designsystem.component.listRowMarks
+import com.lhacenmed.sona.core.designsystem.component.ListRowShape
 import androidx.annotation.PluralsRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,13 +23,11 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.component.selectableRow
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaAlbumCover
 import com.lhacenmed.sona.core.designsystem.component.SonaArtistCover
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaFolderCover
 import com.lhacenmed.sona.core.designsystem.component.SonaGenreCover
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
@@ -418,7 +410,8 @@ internal fun PlaylistTile(
     val isSelected = selectionKey != null && selection?.isSelected(selectionKey) == true
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(SonaComponentStyle.CornerRadius))
+            .clip(ListRowShape)
+            .listRowMarks(current, isSelected)
             .then(if (selection != null) Modifier.selectableRow(selection, selectionKey, dragSelection = null, onClick = onClick) else Modifier.clickable(onClick = onClick))
             .padding(GridTilePadding),
     ) {

@@ -1,5 +1,16 @@
 package com.lhacenmed.sona.core.designsystem.component
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
+import com.lhacenmed.sona.core.designsystem.theme.roundedRadius
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
@@ -12,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +58,9 @@ const val INFO_SEPARATOR = " · "
 /** How much of the selection colour washes over a selected row. */
 const val SELECTED_ROW_TINT_ALPHA = 0.12f
 
+/** How much lighter a row being moved is than the rows it passes over. */
+private const val LIFTED_ROW_TINT_ALPHA = 0.08f
+
 /** A row takes the selection colour faster than it lets it go, so selecting reads as the deliberate act. */
 private const val SELECTED_ROW_FADE_IN_MILLIS = 200
 private const val SELECTED_ROW_FADE_OUT_MILLIS = 100
@@ -57,13 +70,56 @@ private const val SELECTED_ROW_FADE_OUT_MILLIS = 100
  * a selected row's tint and a press's ripple all fill, so each row reads as one piece wherever it is listed.
  */
 val ListRowInset = 8.dp
-private val RowShape = RoundedCornerShape(16.dp)
+internal val ListRowCornerRadius = 16.dp
+
+/** The shape every row is cut to, square while round mode is off. */
+val ListRowShape: Shape
+    @Composable get() = roundedShape(ListRowCornerRadius)
 
 /** The space between one row's shape and the next, half of it above each row and half below. */
 val ListRowGap = 4.dp
 
 /** Brings what is drawn to a row's own inset, rounded shape - its tint, and whatever is laid over it, as a download's progress. */
-fun Modifier.listRowBounds(): Modifier = padding(horizontal = ListRowInset, vertical = ListRowGap / 2).clip(RowShape)
+@Composable
+fun Modifier.listRowBounds(): Modifier = padding(horizontal = ListRowInset, vertical = ListRowGap / 2).clip(ListRowShape)
+
+/**
+ * Cuts what is drawn of a row laid out from side to side - a press's ripple - to the same shape as [listRowBounds], what it
+ * holds staying where it is: for a setting, an option, a heading, whatever is pressed but is no [SonaListRow].
+ */
+@Composable
+fun Modifier.listRowClip(): Modifier = clip(InsetRowShape(roundedRadius(ListRowCornerRadius)))
+
+private data class InsetRowShape(val cornerRadius: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val side = ListRowInset.toPx()
+        val gap = ListRowGap.toPx() / 2
+        val inset = Rect(side, gap, size.width - side, size.height - gap)
+        Outline.Rounded(RoundRect(inset, CornerRadius(cornerRadius.toPx())))
+    }
+}
+
+/** Marks a row, over its shape: the playing one on a container of its own, the selected ones tinted, the one being moved raised. */
+@Composable
+fun Modifier.listRowMarks(isCurrent: Boolean, isSelected: Boolean): Modifier {
+    // The fade is animated rather than the colour, and read only when drawing: an animated colour would
+    // trail behind every theme transition, and reading it here would recompose the row every frame.
+    val selectedFraction = animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (isSelected) SELECTED_ROW_FADE_IN_MILLIS else SELECTED_ROW_FADE_OUT_MILLIS,
+        ),
+        label = "listRowSelection",
+    )
+    val selectedTint = MaterialTheme.colorScheme.primary
+    val liftedTint = LocalContentColor.current
+    val isLifted = LocalIsRowLifted.current
+    return then(if (isCurrent) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier)
+        .drawBehind {
+            drawRect(selectedTint.copy(alpha = SELECTED_ROW_TINT_ALPHA * selectedFraction.value))
+            if (isLifted) drawRect(liftedTint.copy(alpha = LIFTED_ROW_TINT_ALPHA))
+        }
+}
 
 /** A row's title and its line beneath: a little smaller than a list's usual, so a row stays 64dp tall. */
 private val RowTitleSize = 15.sp
@@ -84,6 +140,9 @@ private val TrailingSlotSize = 48.dp
  * through a parameter every list without a handle would have to pass.
  */
 val LocalDragHandle = compositionLocalOf<Modifier?> { null }
+
+/** Whether the row drawn here is the one being moved - told through the composition, as [LocalDragHandle] is. */
+val LocalIsRowLifted = compositionLocalOf { false }
 
 /**
  * A row that joins whatever selection is running: once one is, tapping it selects rather than opens.
@@ -156,16 +215,6 @@ fun SonaListRow(
     cover: @Composable (isSelected: Boolean) -> Unit,
 ) {
     val isSelected = selectionKey != null && selection?.isSelected(selectionKey) == true
-    // The fade is animated rather than the colour, and read only when drawing: an animated colour would
-    // trail behind every theme transition, and reading it here would recompose the row every frame.
-    val selectedFraction = animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = if (isSelected) SELECTED_ROW_FADE_IN_MILLIS else SELECTED_ROW_FADE_OUT_MILLIS,
-        ),
-        label = "listRowSelection",
-    )
-    val selectedTint = MaterialTheme.colorScheme.primary
     val dragHandle = LocalDragHandle.current
     val dragSelection = LocalDragSelection.current
     // A row being selected is not swiped: a sideways swipe over a selection would act on one row of it.
@@ -175,14 +224,11 @@ fun SonaListRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(containerColor)
-                    // Every row is inset from the list's sides in a shape of its own, its content still on the keyline;
-                    // the playing row stands apart on a container in it.
+                    // Every row is inset from the list's sides in a shape of its own, its content still on the keyline. It is
+                    // painted within it alone: a row moved or swiped shows no edge past its own.
                     .listRowBounds()
-                    .then(if (isCurrent) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier)
-                    .drawBehind {
-                        drawRect(selectedTint.copy(alpha = SELECTED_ROW_TINT_ALPHA * selectedFraction.value))
-                    }
+                    .background(containerColor)
+                    .listRowMarks(isCurrent, isSelected)
                     .then(
                         if (selection == null) {
                             Modifier.pressable(onClick = onClick, onLongClick = onLongClick)

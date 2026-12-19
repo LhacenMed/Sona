@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.settings.component
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -66,6 +67,6 @@ private fun RetryItem(message: String, onRetry: () -> Unit) {
     ListItem(
         content = { Text(message) },
         supportingContent = { Text(stringResource(R.string.load_retry)) },
-        modifier = Modifier.clickable(onClick = onRetry),
+        modifier = Modifier.listRowClip().clickable(onClick = onRetry),
     )
 }

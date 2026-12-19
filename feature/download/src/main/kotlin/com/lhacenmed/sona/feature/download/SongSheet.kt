@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.download
 
+import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -317,7 +317,7 @@ private fun CoverChoices(song: VideoSong) {
             Box(
                 modifier = Modifier
                     .size(CoverTileSize)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(roundedShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .selectable(selected = false, role = Role.Button) { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 contentAlignment = Alignment.Center,
@@ -331,7 +331,7 @@ private fun CoverChoices(song: VideoSong) {
 
 @Composable
 private fun CoverTile(uri: String?, label: String, isSelected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = roundedShape(14.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(modifier = Modifier.padding(4.dp)) {
             SonaCoverImage(

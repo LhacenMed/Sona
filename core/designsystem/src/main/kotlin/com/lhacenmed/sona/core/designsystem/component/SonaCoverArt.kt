@@ -112,7 +112,7 @@ private const val VIDEO_OVERLAY_SCRIM_ALPHA = 0.6f
 fun CoverStyle.shape(cornerRadius: Dp): Shape = RoundedCornerShape(if (isRounded) cornerRadius else 0.dp)
 
 /** The shape an artist's cover is cut to: Auxio's circular shape appearance - square when round mode is off. */
-private fun CoverStyle.circularShape(): Shape = if (isRounded) CircleShape else RoundedCornerShape(0.dp)
+fun CoverStyle.circularShape(): Shape = if (isRounded) CircleShape else RoundedCornerShape(0.dp)
 
 /**
  * A cover filling whatever it is laid over, for artwork that sits behind content rather than beside it.

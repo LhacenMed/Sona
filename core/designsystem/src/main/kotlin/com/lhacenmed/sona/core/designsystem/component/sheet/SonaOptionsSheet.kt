@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.component.sheet
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -121,6 +122,7 @@ fun SonaOptionRow(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_OPTION_ALPHA)
+            .listRowClip()
             .clickable(enabled = enabled, onClick = onClick),
     )
 }

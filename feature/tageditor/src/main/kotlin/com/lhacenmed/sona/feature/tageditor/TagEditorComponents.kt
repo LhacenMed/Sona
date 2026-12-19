@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.tageditor
 
+import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -457,6 +458,7 @@ internal fun MatchRow(match: CatalogueMatch, isApplying: Boolean, isApplied: Boo
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .listRowClip()
             .clickable(enabled = !isApplying, onClick = onApply)
             .padding(horizontal = ContentPadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -493,7 +495,7 @@ internal fun FileFact(label: String, value: String, onClick: (() -> Unit)? = nul
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.listRowClip().clickable(onClick = onClick) else Modifier)
             .padding(horizontal = ContentPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
