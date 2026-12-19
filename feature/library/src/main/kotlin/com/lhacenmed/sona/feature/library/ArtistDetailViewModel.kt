@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.datastore.LibrarySettings
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
+import com.lhacenmed.sona.core.data.artist.ArtistPictures
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.model.Artist
@@ -33,11 +34,16 @@ class ArtistDetailViewModel @AssistedInject constructor(
     playbackController: PlaybackController,
     continueWatching: ContinueWatching,
     librarySettings: LibrarySettings,
+    artistPictures: ArtistPictures,
 ) : TrackListDetailViewModel(playbackController, repository, librarySettings, continueWatching) {
 
     @AssistedFactory
     interface Factory {
         fun create(artistId: Long): ArtistDetailViewModel
+    }
+
+    init {
+        artistPictures.onArtistOpened(artistId)
     }
 
     override val playbackParent: PlaybackParent = PlaybackParent.Artist(artistId)

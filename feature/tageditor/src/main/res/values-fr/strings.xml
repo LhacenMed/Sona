@@ -201,4 +201,14 @@
     <string name="tag_file_no_tags">Le format de ce fichier n’accepte pas de tags</string>
     <string name="tag_file_write_failed">Impossible d’écrire les tags dans ce fichier</string>
     <string name="tag_file_no_cover">Le format de ce fichier n’accepte pas de pochette</string>
+    <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
+    <string name="artist_picture_title">Photo de l’artiste</string>
+    <string name="artist_picture_choose">Choisir une image</string>
+    <string name="artist_picture_use">Utiliser cette photo</string>
+    <string name="artist_picture_automatic">Utiliser la photo automatique</string>
+    <string name="artist_picture_unreadable">Impossible de charger cette photo. Essayez-en une autre.</string>
+    <string name="image_search_title">Rechercher des photos</string>
+    <string name="image_search_failed">Impossible de charger les photos</string>
+    <string name="image_search_failed_message">Vérifiez votre connexion, puis réessayez.</string>
+    <string name="image_search_small_copy">Seule une petite copie de cette photo a pu être chargée.</string>
 </resources>

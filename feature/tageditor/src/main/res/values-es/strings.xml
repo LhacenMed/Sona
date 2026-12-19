@@ -201,4 +201,14 @@
     <string name="tag_file_no_tags">El formato de este archivo no admite etiquetas</string>
     <string name="tag_file_write_failed">No se pudieron escribir las etiquetas en este archivo</string>
     <string name="tag_file_no_cover">El formato de este archivo no admite carátula</string>
+    <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
+    <string name="artist_picture_title">Foto del artista</string>
+    <string name="artist_picture_choose">Elegir imagen</string>
+    <string name="artist_picture_use">Usar esta foto</string>
+    <string name="artist_picture_automatic">Usar la foto automática</string>
+    <string name="artist_picture_unreadable">No se puede cargar esta foto. Prueba con otra.</string>
+    <string name="image_search_title">Buscar fotos</string>
+    <string name="image_search_failed">No se pudieron cargar las fotos</string>
+    <string name="image_search_failed_message">Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="image_search_small_copy">Solo se pudo cargar una copia pequeña de esta foto.</string>
 </resources>

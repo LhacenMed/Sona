@@ -7,6 +7,7 @@ import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.feature.backup.BackedUpArrangement
+import com.lhacenmed.sona.feature.backup.BackedUpArtistPicture
 import com.lhacenmed.sona.feature.backup.BackedUpFavoriteCollection
 import com.lhacenmed.sona.feature.backup.BackedUpLyricsOffset
 import com.lhacenmed.sona.feature.backup.BackedUpPlayStats
@@ -202,5 +203,15 @@ class LibraryMergeTest {
             videoBookmarks = listOf(BackedUpVideoBookmark("/m/a.mp3", 5L), BackedUpVideoBookmark("/m/a.mp3", 5L), BackedUpVideoBookmark("/m/gone.mp4", 7L)),
         )
         assertEquals(listOf(VideoBookmarkEntity(1L, 5L)), planLibraryMerge(library, local(), trackIds::get).videoBookmarks)
+    }
+
+    @Test
+    fun `an artist's picture is the device's, unless only the backup's was chosen`() {
+        val chosen = { id: Long -> BackedUpArtistPicture(id, sourceUrl = null) }
+        val found = { id: Long -> BackedUpArtistPicture(id, sourceUrl = "https://a/$id.jpg") }
+        val backup = backup().copy(artistPictures = listOf(chosen(1), found(2), chosen(3), found(4), chosen(5), found(6)))
+        // 1 and 2 have none here, 3 and 4 one found, 5 and 6 one chosen.
+        val local = local().copy(artistPictures = mapOf(3L to false, 4L to false, 5L to true, 6L to true))
+        assertEquals(listOf(chosen(1), found(2), chosen(3)), planLibraryMerge(backup, local) { null }.artistPictures)
     }
 }

@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteConstraintException
 import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.di.DefaultDispatcher
+import com.lhacenmed.sona.core.data.artist.ArtistPictures
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.data.playlist.cover
@@ -35,6 +36,7 @@ import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
 import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
+import com.lhacenmed.sona.core.database.entity.ArtistEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
 import com.lhacenmed.sona.core.database.entity.FolderRow
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
@@ -126,6 +128,7 @@ class LibraryRepository @Inject constructor(
     private val watchedVideoDao: WatchedVideoDao,
     private val lyricsOffsetDao: LyricsOffsetDao,
     private val playlistCoverImages: PlaylistCoverImages,
+    private val artistPictures: ArtistPictures,
     private val sortOrders: LibrarySortOrders,
     librarySettings: LibrarySettings,
     private val playbackSettings: PlaybackSettings,
@@ -229,6 +232,7 @@ class LibraryRepository @Inject constructor(
         .shareContent()
 
     val artists: StateFlow<LibraryContent<Artist>> = artistDao.observeAll()
+        .combine(artistPictures.uris) { rows, pictures -> rows.map { it.withPicture(pictures[it.id]) } }
         .withStatsBy(Track::artistIds)
         .sortedFor(LibrarySortSpecs.artists) { (rows, stats) -> rows.map { it.toDomain().copy(stats = stats.of(it.id)) } }
         .shareContent()
@@ -331,7 +335,9 @@ class LibraryRepository @Inject constructor(
         albumDao.observeById(albumId).map { it?.toDomain() }.distinctUntilChanged()
 
     fun artist(artistId: Long): Flow<Artist?> =
-        artistDao.observeById(artistId).map { it?.toDomain() }.distinctUntilChanged()
+        artistDao.observeById(artistId)
+            .combine(artistPictures.uris) { row, pictures -> row?.withPicture(pictures[artistId])?.toDomain() }
+            .distinctUntilChanged()
 
     fun genre(genreId: Long): Flow<Genre?> =
         genreDao.observeById(genreId).map { it?.toDomain() }.distinctUntilChanged()
@@ -855,3 +861,6 @@ private class AllTimeLiking(private val tastes: Tastes = Tastes(), private val f
 
     fun ofTracks(trackIds: List<Long>): Double = tastes.likingOf(trackIds)
 }
+
+/** The artist covered by [pictureUri], their own picture, in place of their albums' covers - where there is one. */
+private fun ArtistEntity.withPicture(pictureUri: String?): ArtistEntity = if (pictureUri == null) this else copy(coverArtUris = listOf(pictureUri))

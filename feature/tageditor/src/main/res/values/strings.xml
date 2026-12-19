@@ -194,4 +194,15 @@
     <string name="tag_file_no_tags">This file\'s format holds no tags</string>
     <string name="tag_file_write_failed">The tags could not be written into this file</string>
     <string name="tag_file_no_cover">This file\'s format cannot hold a cover</string>
+    <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
+    <string name="artist_picture_title">Artist picture</string>
+    <string name="artist_picture_choose">Choose image</string>
+    <string name="artist_picture_use">Use this picture</string>
+    <string name="artist_picture_automatic">Use automatic picture</string>
+    <string name="artist_picture_unreadable">This picture can’t be loaded. Try another one.</string>
+    <string name="image_search_title">Search pictures</string>
+    <string name="image_search_failed">Couldn’t load pictures</string>
+    <string name="image_search_failed_message">Check your connection, then try again.</string>
+    <string name="image_search_small_copy">Only a small copy of this picture could be loaded.</string>
+    <string name="image_search_size" translatable="false">%1$d × %2$d</string>
 </resources>

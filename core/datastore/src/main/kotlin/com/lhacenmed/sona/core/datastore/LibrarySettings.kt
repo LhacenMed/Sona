@@ -40,6 +40,7 @@ private val PULL_TO_REFRESH_ENABLED = booleanPreferencesKey("pull_to_refresh_ena
 
 private val SEPARATE_ARTISTS = booleanPreferencesKey("separate_artists")
 private val HIDES_COLLABORATORS = booleanPreferencesKey("hides_collaborators")
+private val SHOWS_ARTIST_PICTURES = booleanPreferencesKey("shows_artist_pictures")
 private val AUTOMATIC_RELOADING = booleanPreferencesKey("automatic_reloading")
 
 private val FOLDER_VIEW = stringPreferencesKey("folder_view")
@@ -179,6 +180,13 @@ class LibrarySettings @Inject constructor(
 
     suspend fun setHidesCollaborators(enabled: Boolean) {
         dataStore.edit { it[HIDES_COLLABORATORS] = enabled }
+    }
+
+    /** Whether artists are shown by their own pictures, found on the web, rather than by their albums' covers. */
+    val showsArtistPictures: Setting<Boolean> = cache.setting { it[SHOWS_ARTIST_PICTURES] ?: true }
+
+    suspend fun setShowsArtistPictures(enabled: Boolean) {
+        dataStore.edit { it[SHOWS_ARTIST_PICTURES] = enabled }
     }
 
     /** Whether the library follows the device on its own, rather than only as the app opens or is asked to. */

@@ -28,6 +28,7 @@ object BackupEntries {
     fun font(name: String) = "$FONTS/$name"
     fun subtitle(name: String) = "files/subtitles/$name"
     fun sideFile(name: String) = "files/beside/$name"
+    fun artistPicture(artistId: Long) = "files/artists/$artistId"
     const val DOWNLOAD_COOKIES = "files/download-cookies.txt"
     const val DOWNLOAD_ARCHIVE = "files/download-archive.txt"
 }
@@ -51,7 +52,7 @@ class BackupContents(
 
 /**
  * A backup as a file: a zip of what it says of itself, the library, the settings, and the user's own files -
- * playlist covers, the player's background, fonts - each opened only as it is written.
+ * playlist covers, the artists' pictures they chose, the player's background, fonts - each opened only as it is written.
  */
 object BackupArchive {
 

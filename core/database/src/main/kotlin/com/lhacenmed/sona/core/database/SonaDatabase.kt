@@ -4,11 +4,12 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.lhacenmed.sona.core.database.dao.AddedDateDao
-import com.lhacenmed.sona.core.database.dao.FileYearDao
+import com.lhacenmed.sona.core.database.dao.FileTagsDao
 import com.lhacenmed.sona.core.database.dao.HeldLyricsDao
 import com.lhacenmed.sona.core.database.dao.AlbumDao
 import com.lhacenmed.sona.core.database.dao.ArrangementDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
+import com.lhacenmed.sona.core.database.dao.ArtistPictureDao
 import com.lhacenmed.sona.core.database.dao.BackupDao
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
@@ -30,11 +31,12 @@ import com.lhacenmed.sona.core.database.dao.VideoExtrasDao
 import com.lhacenmed.sona.core.database.dao.VideoSubtitleDao
 import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.AddedDateEntity
-import com.lhacenmed.sona.core.database.entity.FileYearEntity
+import com.lhacenmed.sona.core.database.entity.FileTagsEntity
 import com.lhacenmed.sona.core.database.entity.HeldLyricsEntity
 import com.lhacenmed.sona.core.database.entity.AlbumEntity
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
 import com.lhacenmed.sona.core.database.entity.ArtistEntity
+import com.lhacenmed.sona.core.database.entity.ArtistPictureEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandShortcutEntity
 import com.lhacenmed.sona.core.database.entity.DownloadEntity
@@ -78,7 +80,7 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         VideoSubtitleEntity::class,
         AddedDateEntity::class,
         HeldLyricsEntity::class,
-        FileYearEntity::class,
+        FileTagsEntity::class,
         ReplayHeatmapEntity::class,
         DownloadEntity::class,
         OnlineHeatmapEntity::class,
@@ -92,8 +94,9 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         ListenEntity::class,
         LyricsOffsetEntity::class,
         TasteSignalEntity::class,
+        ArtistPictureEntity::class,
     ],
-    version = 47,
+    version = 48,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)
@@ -101,6 +104,7 @@ abstract class SonaDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
     abstract fun albumDao(): AlbumDao
     abstract fun artistDao(): ArtistDao
+    abstract fun artistPictureDao(): ArtistPictureDao
     abstract fun genreDao(): GenreDao
     abstract fun queueItemDao(): QueueItemDao
     abstract fun playlistDao(): PlaylistDao
@@ -117,7 +121,7 @@ abstract class SonaDatabase : RoomDatabase() {
     abstract fun videoSubtitleDao(): VideoSubtitleDao
     abstract fun addedDateDao(): AddedDateDao
     abstract fun heldLyricsDao(): HeldLyricsDao
-    abstract fun fileYearDao(): FileYearDao
+    abstract fun fileTagsDao(): FileTagsDao
     abstract fun replayHeatmapDao(): ReplayHeatmapDao
     abstract fun downloadDao(): DownloadDao
     abstract fun onlineHeatmapDao(): OnlineHeatmapDao

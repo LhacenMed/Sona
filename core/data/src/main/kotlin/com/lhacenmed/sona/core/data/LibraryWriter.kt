@@ -9,7 +9,8 @@ import com.lhacenmed.sona.core.database.dao.AddedDateDao
 import com.lhacenmed.sona.core.database.dao.AlbumDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
 import com.lhacenmed.sona.core.database.dao.DownloadDao
-import com.lhacenmed.sona.core.database.dao.FileYearDao
+import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
+import com.lhacenmed.sona.core.database.dao.FileTagsDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.database.dao.HeldLyricsDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
@@ -23,7 +24,9 @@ import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.toStorageKey
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -97,7 +100,8 @@ class LibraryWriter @Inject constructor(
     private val albumDao: AlbumDao,
     private val artistDao: ArtistDao,
     private val genreDao: GenreDao,
-    private val fileYearDao: FileYearDao,
+    private val fileTagsDao: FileTagsDao,
+    private val favoriteCollectionDao: FavoriteCollectionDao,
     private val heldLyricsDao: HeldLyricsDao,
     private val downloadDao: DownloadDao,
     private val mediaFingerprints: MediaFingerprints,
@@ -171,6 +175,11 @@ class LibraryWriter @Inject constructor(
             }
             if (trackDiff.upserts.isNotEmpty()) trackDao.upsertAll(trackDiff.upserts)
 
+            // An album favorited stays so under the one its songs are in now, its credit read another way.
+            renamedAlbums(desiredTracks, storedTracks).forEach { (from, to) ->
+                favoriteCollectionDao.move(PlaybackParent.Album(from).toStorageKey(), PlaybackParent.Album(to).toStorageKey())
+            }
+
             moves.forEach { (path, moved) ->
                 mediaFingerprints.moved(moved.path, path)
                 addedDateDao.move(moved.path, path)
@@ -184,7 +193,7 @@ class LibraryWriter @Inject constructor(
             trackDiff.deleted.mapNotNull { storedTracks[it]?.path }.chunked(MAX_BIND_ARGS).forEach { paths ->
                 addedDateDao.deleteByPaths(paths)
                 heldLyricsDao.deleteByPaths(paths)
-                fileYearDao.deleteByPaths(paths)
+                fileTagsDao.deleteByPaths(paths)
             }
 
             albumDiff.deleted.chunked(MAX_BIND_ARGS).forEach { albumDao.deleteByIds(it) }
@@ -193,6 +202,14 @@ class LibraryWriter @Inject constructor(
         }
 
         stats
+    }
+
+    /** Each album of [stored] whose songs have all left it, by the one most of them are in now. */
+    private fun renamedAlbums(desired: List<TrackEntity>, stored: Map<Long, TrackEntity>): Map<Long, Long> {
+        val albumIds = desired.mapTo(HashSet()) { it.albumId }
+        return desired.mapNotNull { track -> stored[track.id]?.albumId?.takeIf { it !in albumIds }?.let { it to track.albumId } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, newIds) -> newIds.groupingBy { it }.eachCount().maxBy { it.value }.key }
     }
 
     /**

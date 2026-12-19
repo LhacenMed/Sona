@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.feature.library.R
+import com.lhacenmed.sona.feature.tageditor.R as TagEditorR
 
 /**
  * Every row an options sheet can offer, icon and label together - Auxio's `action_*` menu items.
@@ -31,6 +32,7 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     ALBUM_DETAILS(SonaIcons.GoToAlbum, R.string.options_album_details),
     SONG_PROPERTIES(SonaIcons.Details, R.string.options_song_properties),
     EDIT_TAGS(SonaIcons.EditNote, R.string.options_edit_tags),
+    ARTIST_PICTURE(SonaIcons.Image, TagEditorR.string.artist_picture_title),
     AUTO_TAG(SonaIcons.AutoFixHigh, R.string.options_auto_tag),
     MARK_WATCHED(SonaIcons.Visibility, R.string.options_mark_watched),
     MARK_UNWATCHED(SonaIcons.VisibilityOff, R.string.options_mark_unwatched),

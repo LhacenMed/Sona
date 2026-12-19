@@ -23,6 +23,7 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.ADD_TO_PRIVATE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.ADD_TRACKS
 import com.lhacenmed.sona.feature.library.options.OptionsAction.ALBUM_DETAILS
 import com.lhacenmed.sona.feature.library.options.OptionsAction.ARTIST_DETAILS
+import com.lhacenmed.sona.feature.library.options.OptionsAction.ARTIST_PICTURE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.AUTO_TAG
 import com.lhacenmed.sona.feature.library.options.OptionsAction.DELETE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.DELETE_FROM_DEVICE
@@ -127,8 +128,8 @@ private val CollectionPlay = listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD)
 private val TrackEnd = listOf(SHARE, EDIT_TAGS, SONG_PROPERTIES, DELETE_FROM_DEVICE)
 
 private val AlbumActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_DETAILS, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
-private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
-private val GenreActions = ArtistActions
+private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_PICTURE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
+private val GenreActions = ArtistActions - ARTIST_PICTURE
 private val PlaylistActions =
     CollectionPlay + listOf(MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, PIN, EDIT, AUTO_TAG, IMPORT, EXPORT, DELETE)
 private val FolderActions = CollectionPlay +

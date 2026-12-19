@@ -264,6 +264,8 @@
     <string name="album_covers_off">Desactivadas</string>
     <string name="force_square_covers_title">Portadas cuadradas</string>
     <string name="force_square_covers_summary">Recortar cada portada en cuadrado</string>
+    <string name="artist_pictures_title">Fotos de artistas</string>
+    <string name="artist_pictures_summary">Mostrar la foto de cada artista, buscada en línea</string>
     <string name="library_tabs_summary">Mostrar, ocultar y reordenar</string>
     <string name="fast_scroll_touch_area_title">Zona de desplazamiento rápido</string>
     <string name="fast_scroll_touch_area_narrow">Estrecha</string>

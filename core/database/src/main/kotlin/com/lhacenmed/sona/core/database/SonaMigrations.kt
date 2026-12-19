@@ -415,7 +415,7 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
     }
 }
 
-/** The years read from files MediaStore gives none - see `FileYearEntity`. A table of its own, starting empty. */
+/** The years read from files MediaStore gives none - see `FileTagsEntity`. A table of its own, starting empty. */
 val MIGRATION_23_24 = object : Migration(23, 24) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `file_years` (`path` TEXT NOT NULL, `signature` INTEGER NOT NULL, `year` INTEGER, PRIMARY KEY(`path`))")
@@ -714,5 +714,20 @@ val MIGRATION_46_47 = object : Migration(46, 47) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `tracks` ADD COLUMN `genreIds` TEXT NOT NULL DEFAULT ''")
         db.execSQL("UPDATE `tracks` SET `genreIds` = ',' || `genreId` || ',' WHERE `genreId` IS NOT NULL")
+    }
+}
+
+/**
+ * The album artist read from each file beside its year, and the pictures found for artists - a table of its own, starting
+ * empty. Every file is read again for the first, as `FileTags` reads by a new version.
+ */
+val MIGRATION_47_48 = object : Migration(47, 48) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `file_years` RENAME TO `file_tags`")
+        db.execSQL("ALTER TABLE `file_tags` ADD COLUMN `albumArtist` TEXT")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `artist_pictures` (`artistId` INTEGER NOT NULL, `uri` TEXT, `sourceUrl` TEXT, " +
+                "`checkedAt` INTEGER NOT NULL, PRIMARY KEY(`artistId`))",
+        )
     }
 }

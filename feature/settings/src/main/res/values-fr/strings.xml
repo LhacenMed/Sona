@@ -264,6 +264,8 @@
     <string name="album_covers_off">Désactivées</string>
     <string name="force_square_covers_title">Pochettes carrées</string>
     <string name="force_square_covers_summary">Recadrer chaque pochette en carré</string>
+    <string name="artist_pictures_title">Photos des artistes</string>
+    <string name="artist_pictures_summary">Afficher la photo de chaque artiste, trouvée en ligne</string>
     <string name="library_tabs_summary">Afficher, masquer et réordonner</string>
     <string name="fast_scroll_touch_area_title">Zone de défilement rapide</string>
     <string name="fast_scroll_touch_area_narrow">Étroite</string>

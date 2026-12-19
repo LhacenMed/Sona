@@ -279,6 +279,8 @@
     <string name="album_covers_off">Off</string>
     <string name="force_square_covers_title">Square covers</string>
     <string name="force_square_covers_summary">Crop every cover to a square</string>
+    <string name="artist_pictures_title">Artist pictures</string>
+    <string name="artist_pictures_summary">Show artists’ own photos, found online</string>
 
     <!-- Behavior -->
     <string name="library_tabs_summary">Show, hide and reorder</string>

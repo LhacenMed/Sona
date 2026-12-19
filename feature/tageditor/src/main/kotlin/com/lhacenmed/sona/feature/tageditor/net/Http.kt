@@ -27,6 +27,7 @@ import org.json.JSONObject
  */
 internal object Http {
     private const val USER_AGENT = "Sona"
+    private const val MAX_BYTES = 32L * 1024 * 1024
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -55,10 +56,12 @@ internal object Http {
     suspend fun jsonArray(url: String): JSONArray? =
         text(url)?.let { runCatching { JSONArray(it) }.getOrNull() }
 
+    /** The file at [url], or null when there is none to read - or it is past [MAX_BYTES], more than memory may hold. */
     suspend fun bytes(url: String): ByteArray? =
         attempt {
             client.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).await().use { response ->
-                if (response.isSuccessful) withContext(Dispatchers.IO) { response.body?.bytes() } else null
+                if (!response.isSuccessful) return@use null
+                withContext(Dispatchers.IO) { response.body?.takeUnless { it.source().request(MAX_BYTES + 1) }?.bytes() }
             }
         }
 

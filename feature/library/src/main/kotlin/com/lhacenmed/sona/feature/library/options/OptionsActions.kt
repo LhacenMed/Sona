@@ -46,6 +46,7 @@ import com.lhacenmed.sona.feature.library.playlist.AddTracksScreen
 import com.lhacenmed.sona.feature.library.playlist.PickDestination
 import com.lhacenmed.sona.feature.library.playlist.EditPlaylistScreen
 import com.lhacenmed.sona.feature.tageditor.TagEditorScreen
+import com.lhacenmed.sona.feature.tageditor.artist.ArtistPictureSheet
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
 
 /**
@@ -65,6 +66,7 @@ internal sealed interface FollowUp {
     data class DeleteFromDevice(override val target: OptionsTarget) : FollowUp
     data class ImportFile(override val target: OptionsTarget.ForPlaylist) : FollowUp
     data class ExportFile(override val target: OptionsTarget) : FollowUp
+    data class ArtistPicture(override val target: OptionsTarget.ForArtist) : FollowUp
     data class ChooseArtist(override val target: OptionsTarget, val artists: List<Artist>) : FollowUp
 }
 
@@ -111,6 +113,7 @@ internal class OptionsActions(
             OptionsAction.ALBUM_DETAILS -> navigator.go(AlbumDetailScreen(albumIdOf(target)))
             OptionsAction.SONG_PROPERTIES -> followUp = FollowUp.Properties(target as OptionsTarget.ForTrack)
             OptionsAction.EDIT_TAGS -> navigator.go(TagEditorScreen((target as OptionsTarget.ForTrack).track.id))
+            OptionsAction.ARTIST_PICTURE -> followUp = FollowUp.ArtistPicture(target as OptionsTarget.ForArtist)
             OptionsAction.AUTO_TAG -> if (target is OptionsTarget.ForSelection) {
                 navigator.go(AutoTagScreen(target.tracks.map { it.id }))
             } else {
@@ -275,6 +278,8 @@ internal fun OptionsFollowUps(
         }
 
         is FollowUp.Properties -> TrackPropertiesDialog(track = followUp.target.track, onDismiss = finish)
+
+        is FollowUp.ArtistPicture -> ArtistPictureSheet(followUp.target.artist, onDismissRequest = finish, onChanged = onActionDone)
 
         is FollowUp.ChooseArtist -> {
             val navigator = LocalNavigator.current

@@ -120,7 +120,7 @@ class MediaScanner @Inject constructor(
     private val librarySubtitles: LibrarySubtitleStore,
     private val trackDao: TrackDao,
     private val addedDateDao: AddedDateDao,
-    private val fileYears: FileYears,
+    private val fileTags: FileTags,
     private val videoExtras: VideoExtras,
     private val librarySettings: LibrarySettings,
     private val scanSettings: ScanSettings,
@@ -158,7 +158,7 @@ class MediaScanner @Inject constructor(
     private val changeWatch = appScope.launch(start = CoroutineStart.LAZY) {
         merge(
             // What the device did is followed only while the user lets it; turning that back on catches up at once.
-            merge(mediaStoreChangeObserver.changes.debounce(CHANGE_SETTLE_MS), returnsToForeground()).filter { librarySettings.automaticReloading.value },
+            merge(mediaStoreChangeObserver.changes.debounce(CHANGE_SETTLE_MS.milliseconds), returnsToForeground()).filter { librarySettings.automaticReloading.value },
             librarySettings.automaticReloading.flow.drop(1).filter { it }.map { },
             // Separating artists or not changes what every artist is, though no file changed.
             librarySettings.separateArtists.flow.drop(1).map { },
@@ -280,31 +280,16 @@ class MediaScanner @Inject constructor(
         // Drop tracks in an excluded folder, and tracks whose album/artist row didn't make it
         // through MediaStore's own query (Audio.Albums/Audio.Artists only return rows with at least
         // one track/album, so a track referencing a since-emptied album/artist is orphaned).
-        var tracks = mediaStoreResult.tracks.withAddedDates(addedDates).filterNot { track ->
+        val songs = mediaStoreResult.tracks.withAddedDates(addedDates).filterNot { track ->
             track.folderPath in excludedFolders || track.path in excludedFolders ||
                 track.albumId !in albumIds ||
                 track.artistId !in artistIds
         }
 
-        // Dated before any album is made of them: an album is as old as most of its tracks.
-        tracks = fileYears.dated(tracks)
-
-        // From here on every track names the genres its tag does, and every genre is one row per name.
-        tracks = canonicalGenreTracks(tracks, mediaStoreResult.genres)
-
-        // And exactly one album, and the artists its credit names, each of them a row per name rather
-        // than per MediaStore id - see canonicalArtistTracks. A credit is spelled one way on its tracks
-        // and on the albums credited to it, so both are counted towards how it is spelled.
-        val creditNames = tracks.map { it.artist.orUnknownName(UnknownNames.ARTIST) } +
-            mediaStoreResult.albums.map { it.artistName.orUnknownName(UnknownNames.ARTIST) }
-        val artistSpellings = commonestSpellings(creditNames)
+        val albumCovers = mediaStoreResult.albums.associate { it.id to it.coverArtUri }
         val credits = ArtistCredits(separatesArtists = librarySettings.separateArtists.value)
-        val canonicalAlbums = canonicalAlbumsByMediaStoreId(mediaStoreResult.albums, tracks, artistSpellings, credits)
-        tracks = canonicalAlbumTracks(canonicalArtistTracks(tracks, artistSpellings, credits), canonicalAlbums)
-
-        var albums = recomputeAlbums(canonicalAlbums.values.distinctBy { it.id }, tracks)
-        var artists = recomputeArtists(artistsOf(tracks, albums, credits), albums, tracks)
-        var genres = recomputeGenres(genresOf(tracks), albums, tracks)
+        val taggedSongs = fileTags.read(songs)
+        var library = libraryOf(taggedSongs, albumCovers, mediaStoreResult.genres, credits)
 
         // Videos are rows of their own: no album, artist or genre is made of them, so they skip every
         // pass above and are stored alongside the music.
@@ -316,33 +301,25 @@ class MediaScanner @Inject constructor(
             // deletions - on a first run this is what paints the library, and the slow filesystem
             // walk below never gets to delay it. Because it is a diff, on any later scan it writes
             // nothing.
-            stats = libraryWriter.sync(tracks + videos, albums, artists, genres, deleteMissing = false)
+            stats = libraryWriter.sync(library.tracks + videos, library.albums, library.artists, library.genres, deleteMissing = false)
             // Stage 2: pick up files MediaStore hasn't indexed yet.
-            findUnindexedTracks(tracks + videos, excludedFolders)
+            findUnindexedTracks(library.tracks + videos, excludedFolders)
         } else {
             // A refresh: MediaStore is all that changed, so what the last walk found is kept as is.
-            storedUnindexedTracks(tracks + videos)
-        }.withAddedDates(addedDates).let { fileYears.dated(it) }.partition { it.isVideo }
+            storedUnindexedTracks(library.tracks + videos)
+        }.withAddedDates(addedDates).partition { it.isVideo }
 
         if (manualTracks.isNotEmpty()) {
-            val merged = mergeManualTracks(
-                manualTracks = manualTracks,
-                existingTracks = tracks,
-                existingAlbums = albums,
-                existingArtists = artists,
-                existingGenres = genres,
-                credits = credits,
-            )
-            tracks = merged.tracks
-            albums = merged.albums
-            artists = merged.artists
-            genres = merged.genres
+            // Made anew from every song at once: one MediaStore missed can be what tells whose album the others are on.
+            val taggedManual = fileTags.read(manualTracks)
+            val everySong = TaggedTracks(taggedSongs.tracks + taggedManual.tracks, taggedSongs.albumArtists + taggedManual.albumArtists)
+            library = libraryOf(everySong, albumCovers, mediaStoreResult.genres, credits)
         }
 
         // Final pass: the authoritative one, and the only one allowed to delete. When stage 1
         // already stored exactly this, it opens no transaction at all.
         _progress.value = ScanProgress(ScanStep.SAVING)
-        stats += libraryWriter.sync(tracks + videos + manualVideos, albums, artists, genres)
+        stats += libraryWriter.sync(library.tracks + videos + manualVideos, library.albums, library.artists, library.genres)
         // Once the videos are tracks: what their files carry is kept by the track each is saved as.
         videoExtras.index()
         return stats
@@ -396,77 +373,66 @@ class MediaScanner @Inject constructor(
         }
     }
 
-    /**
-     * Every track pointed at the one artist for its name, and named after it.
-     *
-     * MediaStore keys artists by an id of its own, and a file it has not indexed yet has no such id -
-     * so [mergeManualTracks] derives one from the name instead. A newly downloaded track therefore
-     * arrives under two different artist rows: the walk's, and then MediaStore's once it has indexed
-     * the file. Until the scan's final pass sweeps the first one away, both are listed, which is what
-     * showed an artist twice. Deriving the id from the name, the way a genre's already is, makes the
-     * two arrivals the same row and leaves nothing to sweep.
-     *
-     * The name is taken whatever its case, as Auxio clusters artists: "5 Seconds of Summer" and "5
-     * Seconds Of Summer" are one artist, spelled on every track as [spellings] says most spell it. A credit
-     * naming several artists points the track at each of them, as [credits] reads it.
-     */
-    private fun canonicalArtistTracks(tracks: List<Track>, spellings: Map<String, String>, credits: ArtistCredits): List<Track> =
-        tracks.map { track ->
-            val name = spellings.getValue(nameKey(track.artist.orUnknownName(UnknownNames.ARTIST)))
-            val artistIds = credits.artistIdsOf(name)
-            track.copy(artist = name, artistId = artistIds.first(), artistIds = artistIds)
-        }
+    /** Songs, and the albums, artists and genres made of them. */
+    private class ScannedLibrary(val tracks: List<Track>, val albums: List<Album>, val artists: List<Artist>, val genres: List<Genre>)
 
     /**
-     * Each of [albums] under the id derived from its artist and title rather than MediaStore's own,
-     * for the same reason as [canonicalArtistTracks], kept under the MediaStore id it arrived with so
-     * a track can be repointed from one to the other.
+     * [songs] as the library lists them, each pointed at its album, its artists and its genres - rows made of what the songs'
+     * own tags say, wherever the songs were found. MediaStore's rows are not used: it groups albums by each song's artist or
+     * folder, and gives a file it has not indexed yet no id at all. Every id here is made from the name instead, so a song
+     * found by the storage walk and then by MediaStore is under the same rows both times.
      *
-     * The cover MediaStore found for the album rides along: it is a URI the row already holds, not
-     * something read back from the id.
+     * Names are taken whatever their case, as Auxio clusters artists - "5 Seconds of Summer" and "5 Seconds Of Summer" are one
+     * artist - and spelled as most songs spell them. Whose album each is, [AlbumCredits] says.
      *
-     * Like an artist, an album is its artist and title whatever their case, so MediaStore rows that
-     * differ only in that are one album - titled the way most of its [tracks] have it, and credited to
-     * its artist as [artistSpellings] spells them.
+     * @param albumCovers MediaStore's cover for each of its albums, by the id the songs still carry.
      */
-    private fun canonicalAlbumsByMediaStoreId(
-        albums: List<Album>,
-        tracks: List<Track>,
-        artistSpellings: Map<String, String>,
-        credits: ArtistCredits,
-    ): Map<Long, Album> {
-        fun artistNameOf(album: Album) =
-            artistSpellings.getValue(nameKey(album.artistName.orUnknownName(UnknownNames.ARTIST)))
-        fun keyOf(album: Album) = nameKey(artistNameOf(album)) to nameKey(album.title.orUnknownName(UnknownNames.ALBUM))
-
-        val albumsByMediaStoreId = albums.associateBy { it.id }
-        // Each track votes for the title its own MediaStore row gave the album.
-        val titleSpellings = tracks
-            .mapNotNull { track -> albumsByMediaStoreId[track.albumId] }
-            .groupBy(::keyOf) { it.title.orUnknownName(UnknownNames.ALBUM) }
-            .mapValues { (_, titles) -> commonest(titles) }
-
-        return albums.associate { album ->
-            val artistName = artistNameOf(album)
-            val title = titleSpellings[keyOf(album)] ?: album.title.orUnknownName(UnknownNames.ALBUM)
-            val artistIds = credits.artistIdsOf(artistName)
-            album.id to album.copy(
-                id = albumIdOf(artistName, title),
-                title = title,
-                artistName = artistName,
-                artistId = artistIds.first(),
-                artistIds = artistIds,
-            )
+    private fun libraryOf(songs: TaggedTracks, albumCovers: Map<Long, String?>, mediaStoreGenres: List<Genre>, credits: ArtistCredits): ScannedLibrary {
+        val named = canonicalGenreTracks(songs.tracks, mediaStoreGenres).map {
+            it.copy(artist = it.artist.orUnknownName(UnknownNames.ARTIST), album = it.album.orUnknownName(UnknownNames.ALBUM))
         }
+        val albumArtists = AlbumCredits(songs.albumArtists).albumArtistsOf(named)
+        val artistSpellings = commonestSpellings(named.map { it.artist } + named.map { albumArtists.getValue(it.id) })
+
+        val albums = mutableListOf<Album>()
+        val tracks = mutableListOf<Track>()
+        named.groupBy { albumIdOf(albumArtists.getValue(it.id), it.album) }.forEach { (albumId, albumSongs) ->
+            val title = commonest(albumSongs.map { it.album })
+            albums += albumOf(albumId, title, artistSpellings.getValue(nameKey(albumArtists.getValue(albumSongs.first().id))), albumSongs, albumCovers, credits)
+            albumSongs.mapTo(tracks) { track ->
+                val artist = artistSpellings.getValue(nameKey(track.artist))
+                val artistIds = credits.artistIdsOf(artist)
+                track.copy(artist = artist, artistId = artistIds.first(), artistIds = artistIds, album = title, albumId = albumId)
+            }
+        }
+        return ScannedLibrary(
+            tracks = tracks,
+            albums = albums,
+            artists = recomputeArtists(artistsOf(tracks, albums, credits), albums, tracks),
+            genres = recomputeGenres(genresOf(tracks), albums, tracks),
+        )
     }
 
-    /** Every track pointed at the one album for its artist and title, and named after it. */
-    private fun canonicalAlbumTracks(tracks: List<Track>, albums: Map<Long, Album>): List<Track> =
-        tracks.map { track ->
-            // Orphaned tracks are already filtered out, so every track's album is one of these.
-            val album = albums.getValue(track.albumId)
-            track.copy(album = album.title, albumId = album.id)
-        }
+    /**
+     * The album [songs] are, with what it is made of worked out from them: how many, when the first was added, and the year -
+     * the one most of them give, the earliest of a tie. Its cover is the one MediaStore has for most of them - drawn from
+     * whichever of its files has a picture - or, where it has none, its first track's own.
+     */
+    private fun albumOf(id: Long, title: String, artistName: String, songs: List<Track>, albumCovers: Map<Long, String?>, credits: ArtistCredits): Album {
+        val artistIds = credits.artistIdsOf(artistName)
+        return Album(
+            id = id,
+            title = title,
+            artistId = artistIds.first(),
+            artistName = artistName,
+            artistIds = artistIds,
+            coverArtUri = rankedCoverArtUris(songs.map { albumCovers[it.albumId] }).firstOrNull()
+                ?: songs.sortedWith(AlbumOrder).firstNotNullOfOrNull { it.coverArtUri },
+            year = commonestYear(songs),
+            trackCount = songs.size,
+            dateAddedSeconds = songs.minOf { it.dateAddedSeconds },
+        )
+    }
 
     /**
      * The artists [tracks] and [albums] are credited to, one row per name - as [genresOf] is for genres - each
@@ -494,29 +460,6 @@ class MediaScanner @Inject constructor(
                 coverArtUris = emptyList(),
             )
         }
-
-    /**
-     * Every album that still has tracks, with what it is made of worked out from them: how many, when the
-     * first was added, and the year - the one most of them give, the earliest of a tie - so an album follows
-     * every change to its tracks, one retagged included. Its cover is MediaStore's for it - drawn from
-     * whichever of its files has a picture - or, for an album MediaStore does not know, its first track's own.
-     */
-    private fun recomputeAlbums(albums: List<Album>, tracks: List<Track>): List<Album> {
-        val tracksByAlbumId = tracks.groupBy { it.albumId }
-        return albums.mapNotNull { album ->
-            val albumTracks = tracksByAlbumId[album.id]
-            if (albumTracks.isNullOrEmpty()) {
-                null
-            } else {
-                album.copy(
-                    trackCount = albumTracks.size,
-                    dateAddedSeconds = albumTracks.minOf { it.dateAddedSeconds },
-                    year = commonestYear(albumTracks),
-                    coverArtUri = album.coverArtUri ?: albumTracks.sortedWith(AlbumOrder).firstNotNullOfOrNull { it.coverArtUri },
-                )
-            }
-        }
-    }
 
     /**
      * Every artist with a track or an album of its own - Auxio's artists, who are those credited on songs as
@@ -575,108 +518,13 @@ class MediaScanner @Inject constructor(
         return { track -> albumCovers[track.albumId] ?: track.coverArtUri }
     }
 
-
-    private class MergedResult(
-        val tracks: List<Track>,
-        val albums: List<Album>,
-        val artists: List<Artist>,
-        val genres: List<Genre>,
-    )
-
-    /**
-     * Groups the manually-discovered [manualTracks] into artists/albums/genres, matching by name
-     * against what MediaStore already produced. A manual track whose artist/album/genre name already
-     * exists is attached to that existing row; only genuinely new names get a fresh id, derived with
-     * [stableIdOf] so it is identical on every future scan and cannot collide with a MediaStore id.
-     */
-    private fun mergeManualTracks(
-        manualTracks: List<Track>,
-        existingTracks: List<Track>,
-        existingAlbums: List<Album>,
-        existingArtists: List<Artist>,
-        existingGenres: List<Genre>,
-        credits: ArtistCredits,
-    ): MergedResult {
-        // Keyed by name whatever its case, so a file MediaStore missed joins the row its name already
-        // has, and takes that row's spelling rather than adding another - its credit's, too.
-        val artistByName = existingArtists.associateBy { nameKey(it.name) }.toMutableMap()
-        val creditSpellings = (existingTracks.map { it.artist } + existingAlbums.map { it.artistName }).associateBy(::nameKey)
-        val albumByKey = existingAlbums.associateBy { nameKey(it.artistName) to nameKey(it.title) }.toMutableMap()
-        val genreByName = existingGenres.associateBy { nameKey(it.name) }.toMutableMap()
-
-        val newArtists = mutableListOf<Artist>()
-        val newAlbums = mutableListOf<Album>()
-        val newGenres = mutableListOf<Genre>()
-
-        val resolvedTracks = manualTracks.map { track ->
-            // Named the way a MediaStore track is, so the row this joins is the one that already
-            // holds it - a tag's stray whitespace is not a second artist.
-            val taggedCredit = track.artist.orUnknownName(UnknownNames.ARTIST)
-            val credit = creditSpellings.getOrElse(nameKey(taggedCredit)) { taggedCredit }
-            val taggedAlbum = track.album.orUnknownName(UnknownNames.ALBUM)
-
-            val artistIds = credits.artistsOf(credit).map { name ->
-                artistByName.getOrPut(nameKey(name)) {
-                    Artist(
-                        id = artistIdOf(name),
-                        name = name,
-                        trackCount = 0,
-                        albumCount = 0,
-                        coverArtUris = emptyList(),
-                    ).also { newArtists += it }
-                }.id
-            }
-
-            val album = albumByKey.getOrPut(nameKey(credit) to nameKey(taggedAlbum)) {
-                Album(
-                    id = albumIdOf(credit, taggedAlbum),
-                    title = taggedAlbum,
-                    artistId = artistIds.first(),
-                    artistName = credit,
-                    coverArtUri = null,
-                    year = null,
-                    trackCount = 0,
-                    dateAddedSeconds = track.dateAddedSeconds,
-                    artistIds = artistIds,
-                ).also { newAlbums += it }
-            }
-
-            // A manual file names its genres or joins the unknown one, the rule every track follows.
-            val genres = genreNamesIn(track.genre).ifEmpty { listOf(UnknownNames.GENRE) }.map { taggedGenre ->
-                genreByName.getOrPut(nameKey(taggedGenre)) {
-                    Genre(
-                        id = genreIdOf(taggedGenre),
-                        name = taggedGenre,
-                        trackCount = 0,
-                        artistCount = 0,
-                        coverArtUris = emptyList(),
-                    ).also { newGenres += it }
-                }.name
-            }.distinctBy(::nameKey)
-
-            track.copy(
-                artist = credit,
-                artistId = artistIds.first(),
-                artistIds = artistIds,
-                album = album.title,
-                albumId = album.id,
-            ).inGenres(genres)
-        }
-
-        val allTracks = existingTracks + resolvedTracks
-        val allAlbums = recomputeAlbums(existingAlbums + newAlbums, allTracks)
-        val allArtists = recomputeArtists(existingArtists + newArtists, allAlbums, allTracks)
-        val allGenres = recomputeGenres(existingGenres + newGenres, allAlbums, allTracks)
-
-        return MergedResult(allTracks, allAlbums, allArtists, allGenres)
-    }
 }
 
-/** The year most of [tracks] give, the earliest of a tie, or null where none gives one. */
 /** These tracks, each counted as added when [addedDates] says - see `AddedDateEntity` - where it says. */
 private fun List<Track>.withAddedDates(addedDates: Map<String, Long>): List<Track> =
     if (addedDates.isEmpty()) this else map { track -> addedDates[track.path]?.let { track.copy(dateAddedSeconds = it) } ?: track }
 
+/** The year most of [tracks] give, the earliest of a tie, or null where none gives one. */
 private fun commonestYear(tracks: List<Track>): Int? =
     tracks.mapNotNull { it.year }.groupingBy { it }.eachCount().entries
         .minWithOrNull(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
@@ -717,7 +565,7 @@ internal fun nameKey(name: String): String =
  * The spelling most of [spellings] use - Auxio melds a cluster into its most popular variant. A tie
  * goes to the first in order, so every scan settles on the same one.
  */
-private fun commonest(spellings: List<String>): String =
+internal fun commonest(spellings: List<String>): String =
     spellings.groupingBy { it }.eachCount().entries
         .minWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
         .key

@@ -264,6 +264,8 @@
     <string name="album_covers_off">متوقفة</string>
     <string name="force_square_covers_title">أغلفة مربعة</string>
     <string name="force_square_covers_summary">قص كل غلاف إلى مربع</string>
+    <string name="artist_pictures_title">صور الفنانين</string>
+    <string name="artist_pictures_summary">عرض صورة كل فنان من الإنترنت</string>
     <string name="library_tabs_summary">الإظهار والإخفاء وإعادة الترتيب</string>
     <string name="fast_scroll_touch_area_title">منطقة التمرير السريع</string>
     <string name="fast_scroll_touch_area_narrow">ضيقة</string>

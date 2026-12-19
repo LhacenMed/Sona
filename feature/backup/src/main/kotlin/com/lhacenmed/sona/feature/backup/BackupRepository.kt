@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import com.lhacenmed.sona.core.common.di.IoDispatcher
 import com.lhacenmed.sona.core.data.LibrarySubtitleStore
 import com.lhacenmed.sona.core.data.background.CustomBackgroundImages
+import com.lhacenmed.sona.core.data.artist.ArtistPictures
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
 import com.lhacenmed.sona.core.database.SonaDatabase
 import com.lhacenmed.sona.core.database.dao.BackupDao
@@ -133,7 +134,7 @@ sealed interface OpenedBackup {
  * Backs the user's library up, and restores one - the one place either is done.
  *
  * A backup holds what the user made - playlists, favorites, hand-made orders, play history, resume positions -
- * every setting, and the user's own covers, background and font. It is kept on this device, and in Google Drive
+ * every setting, and the user's own covers, artists' pictures, background and font. It is kept on this device, and in Google Drive
  * once that is connected - one at each, the latest, in place of the one before. The library's music and videos
  * are listed by fingerprint, not carried - only the lyrics and subtitle files beside them are: Drive keeps one copy
  * of each file, and a restore compares the list with this device and brings back, from Drive, only what it lacks.
@@ -149,6 +150,7 @@ class BackupRepository @Inject constructor(
     private val settingsBackup: SettingsBackup,
     private val playerStyleSettings: PlayerStyleSettings,
     private val playlistCoverImages: PlaylistCoverImages,
+    private val artistPictures: ArtistPictures,
     private val customBackgroundImages: CustomBackgroundImages,
     private val fingerprints: MediaFingerprints,
     private val localBackups: LocalBackups,
@@ -212,6 +214,7 @@ class BackupRepository @Inject constructor(
             val file = playlist.coverImageUri?.takeIf { playlist.coverSource == PlaylistCoverSource.IMAGE }?.let(::fileOf)
             file?.takeIf { it.isFile }?.let { playlist.id to it }
         }.toMap()
+        val pictures = artistPictures.kept()
         val playlistTracks = backupDao.playlistTracks().groupBy { it.playlistId }
         val videoSubtitleRows = backupDao.videoSubtitles()
         val subtitleFiles = videoSubtitleRows.mapNotNull { row ->
@@ -286,10 +289,15 @@ class BackupRepository @Inject constructor(
             },
             downloads = localDownloads(),
             sideFiles = sideFiles.map { BackedUpSideFile(it.trackPath, it.path, sideFileNames.getValue(it.path)) },
+            artistPictures = pictures.map { BackedUpArtistPicture(it.artistId, it.sourceUrl) },
         )
         val settings = settingsBackup.read()
         val files = buildMap<String, () -> InputStream?> {
             coverFiles.forEach { (playlistId, file) -> put(BackupEntries.cover(playlistId.toString())) { file.inputStream() } }
+            pictures.filter { it.isChosen }.forEach { picture ->
+                // One replaced while the backup is made is left out, for the next to carry.
+                put(BackupEntries.artistPicture(picture.artistId)) { runCatching { picture.uri?.let(::fileOf)?.inputStream() }.getOrNull() }
+            }
             subtitleFiles.forEach { (trackId, file) -> put(BackupEntries.subtitle(trackId.toString())) { file.inputStream() } }
             translationFiles.forEach { (trackId, files) ->
                 files.forEach { (language, file) -> put(BackupEntries.subtitle("$trackId.$language")) { file.inputStream() } }
@@ -657,6 +665,7 @@ class BackupRepository @Inject constructor(
             resumePositionTrackIds = backupDao.resumePositions().mapTo(HashSet()) { it.trackId },
             videoSubtitleTrackIds = backupDao.videoSubtitles().mapTo(HashSet()) { it.trackId },
             replayHeatmapTrackIds = backupDao.replayHeatmaps().mapTo(HashSet()) { it.trackId },
+            artistPictures = artistPictures.kept().associate { it.artistId to it.isChosen },
         )
         val downloads = planDownloadsMerge(contents.library.downloads, localDownloads())
         val plan = planLibraryMerge(library, local) { path -> present[path]?.let(idByPath::get) }
@@ -687,6 +696,14 @@ class BackupRepository @Inject constructor(
                 new.subtitle
             } else {
                 new.subtitle.copy(attachedName = null)
+            }
+        }
+        plan.artistPictures.forEach { picture ->
+            val url = picture.sourceUrl
+            if (url != null) {
+                artistPictures.restoreFound(picture.artistId, url)
+            } else {
+                contents.file(BackupEntries.artistPicture(picture.artistId))?.let { artistPictures.choose(picture.artistId, it) }
             }
         }
         database.withTransaction {

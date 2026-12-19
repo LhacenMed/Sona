@@ -18,6 +18,7 @@ import com.lhacenmed.sona.feature.backup.BackupSettings
 import com.lhacenmed.sona.feature.backup.work.BackupWork
 import com.lhacenmed.sona.feature.download.work.DownloadWork
 import com.lhacenmed.sona.feature.feedback.CrashReports
+import com.lhacenmed.sona.feature.tageditor.artist.ArtistPictureFinder
 import com.lhacenmed.sona.feature.tageditor.lyrics.MissingLyricsFinder
 import com.lhacenmed.sona.feature.update.UpdateMonitor
 import com.lhacenmed.sona.shortcut.QuickPlayShortcut
@@ -44,6 +45,9 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject
     lateinit var missingLyricsFinder: Provider<MissingLyricsFinder>
+
+    @Inject
+    lateinit var artistPictureFinder: Provider<ArtistPictureFinder>
 
     @Inject
     lateinit var playbackWidgets: Provider<PlaybackWidgets>
@@ -100,6 +104,8 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
         updateMonitor.start()
         // The tracks around the one playing are given the lyrics their files lack, whichever screen is open.
         missingLyricsFinder.get().start()
+        // Every artist is given their own picture, where the web has one.
+        artistPictureFinder.get().start()
         // A widget on the home screen follows playback from the moment the process starts, whatever started it.
         playbackWidgets.get().takeIf { it.isPlaced }?.start()
         // Automatic backups are made exactly as often as the user chose.

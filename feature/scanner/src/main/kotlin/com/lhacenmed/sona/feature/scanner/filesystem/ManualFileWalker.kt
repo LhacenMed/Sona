@@ -131,7 +131,7 @@ class ManualFileWalker @Inject constructor(
                 durationMs = durationMs,
                 trackNumber = trackNumber,
                 discNumber = discNumber,
-                // Read from the file with every other track's - see FileYears.
+                // Read from the file with every other track's - see FileTags.
                 year = null,
                 dateAddedSeconds = dateAddedSeconds,
                 // Its own cover, as every track's and video's is, stamped with its latest change.

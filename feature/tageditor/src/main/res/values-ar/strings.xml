@@ -237,4 +237,14 @@
     <string name="tag_file_no_tags">صيغة هذا الملف لا تحتفظ بالوسوم</string>
     <string name="tag_file_write_failed">تعذّرت كتابة الوسوم في هذا الملف</string>
     <string name="tag_file_no_cover">صيغة هذا الملف لا تحتفظ بغلاف</string>
+    <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
+    <string name="artist_picture_title">صورة الفنان</string>
+    <string name="artist_picture_choose">اختيار صورة</string>
+    <string name="artist_picture_use">استخدام هذه الصورة</string>
+    <string name="artist_picture_automatic">استخدام الصورة التلقائية</string>
+    <string name="artist_picture_unreadable">تعذّر تحميل هذه الصورة. جرّب صورة أخرى.</string>
+    <string name="image_search_title">البحث عن صور</string>
+    <string name="image_search_failed">تعذّر تحميل الصور</string>
+    <string name="image_search_failed_message">تحقّق من اتصالك، ثم حاول مرة أخرى.</string>
+    <string name="image_search_small_copy">تعذّر تحميل سوى نسخة صغيرة من هذه الصورة.</string>
 </resources>

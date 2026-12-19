@@ -204,6 +204,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         R.string.library_covers_section,
         row(R.string.album_covers_title),
         row(R.string.force_square_covers_title, R.string.force_square_covers_summary),
+        row(R.string.artist_pictures_title, R.string.artist_pictures_summary),
     ) + section(
         R.string.library_storage_section,
         row(R.string.storage_database_used_title),

@@ -18,3 +18,6 @@ object UnknownNames {
     const val ALBUM = "Unknown album"
     const val GENRE = "Unknown genre"
 }
+
+/** Who an album of songs by many artists is credited to, as taggers write it - what one whose files do not say is given. */
+const val VARIOUS_ARTISTS = "Various Artists"

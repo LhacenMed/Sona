@@ -51,6 +51,7 @@ data class BackupLibrary(
     val lyricsOffsets: List<BackedUpLyricsOffset> = emptyList(),
     val tasteSignals: List<BackedUpTasteSignal> = emptyList(),
     val sideFiles: List<BackedUpSideFile> = emptyList(),
+    val artistPictures: List<BackedUpArtistPicture> = emptyList(),
 )
 
 /**
@@ -209,6 +210,16 @@ data class BackedUpSideFile(
     val trackPath: String,
     val path: String,
     val file: String,
+)
+
+/**
+ * The picture an artist is shown by. One found on the web is named by where it was, [sourceUrl], to be read from there again:
+ * hundreds of them would weigh on every backup. One the user chose has none, and the backup carries its image.
+ */
+@Serializable
+data class BackedUpArtistPicture(
+    val artistId: Long,
+    val sourceUrl: String?,
 )
 
 /** One stored setting's value, of each kind a settings file holds. */

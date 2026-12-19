@@ -67,6 +67,13 @@ class ContentSettingsViewModel @Inject constructor(
         viewModelScope.launch { librarySettings.setHidesCollaborators(enabled) }
     }
 
+    val showsArtistPictures: StateFlow<Boolean> = librarySettings.showsArtistPictures.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.showsArtistPictures.value)
+
+    fun setShowsArtistPictures(enabled: Boolean) {
+        viewModelScope.launch { librarySettings.setShowsArtistPictures(enabled) }
+    }
+
     val playsShownList: StateFlow<Boolean> = librarySettings.playsShownList.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.playsShownList.value)
 

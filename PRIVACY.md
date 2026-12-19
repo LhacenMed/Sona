@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-09
+Last updated: 2026-12-19
 
 Sona does not collect, sell or share personal data. It has no accounts of its own, no analytics, no advertising and no crash reporting. This document lists everything the app stores, and every time it uses the network.
 
@@ -17,6 +17,7 @@ Sona keeps the following **only on your device**, in its private app storage:
 | Settings | Your preferences |
 | Lyrics cache | Avoid re-reading lyrics from files |
 | A fingerprint of each music and video file's contents (SHA-256), while backups or **Keep tracks when files move** need it | Tell a moved file from a new one, and which files a backup already holds |
+| Pictures of the artists in your library, and when each was last looked for | Show artists by their own photos |
 | The Japanese romanization dictionary, once you download it | Show Japanese lyrics in Latin script |
 | A downloaded update APK, while an update is pending | Install the update; deleted once installed |
 
@@ -28,7 +29,7 @@ Sona changes your music files only when you ask it to - editing their tags, or d
 
 ## Backups
 
-Backups are made only when you ask for one, or on the schedule you turn on in Settings › Backup & restore. A backup holds your playlists, favorites, play statistics, resume positions, settings, and the covers, background image and font you chose. It lists your music and video files by their path and a fingerprint of their contents (SHA-256), so a restore can tell which ones a device is missing.
+Backups are made only when you ask for one, or on the schedule you turn on in Settings › Backup & restore. A backup holds your playlists, favorites, play statistics, resume positions, settings, and the covers, artists' pictures, background image and font you chose. For an artist's picture Sona found online, it holds only the web address. It lists your music and video files by their path and a fingerprint of their contents (SHA-256), so a restore can tell which ones a device is missing.
 
 | Where | What is kept |
 | --- | --- |
@@ -47,7 +48,7 @@ Sona's use and transfer of information received from Google APIs adheres to the 
 
 ## Network use
 
-Sona has no server of its own. It connects only to the services below, each for one feature, and sends none of them anything that identifies you. The only content it sends is a track's title, artist, album and length, when it looks up that track's lyrics or tags.
+Sona has no server of its own. It connects only to the services below, each for one feature, and sends none of them anything that identifies you. The only content it sends is a track's title, artist, album and length, when it looks up that track's lyrics, tags or artist.
 
 | Feature | When | What is sent | To |
 | --- | --- | --- | --- |
@@ -58,6 +59,8 @@ Sona has no server of its own. It connects only to the services below, each for 
 | **Find missing lyrics** (off by default, in Settings › Lyrics) | While music plays and the device is online, for the playing, next and previous tracks whose files have no lyrics | Title, artist, album, length | The lyrics services below |
 | Lyrics search in the tag editor | When you search for a track's lyrics | Title, artist, album, length | The lyrics services below |
 | Tag lookup in the tag editor | When you look up a track's tags, or auto-tag tracks | Title, artist, album | `api.deezer.com`, `itunes.apple.com`, and their cover image servers |
+| **Artist pictures** (on by default, in Settings › Library) | While the device is online: for every artist in your library on Wi-Fi, and on mobile data only for an artist whose page you open; again every 30 days, and after a restore | The artist's name, and the titles of up to three of their songs | `api.deezer.com`, `itunes.apple.com`, `music.apple.com` and their image servers |
+| Picture search for an artist | When you open **Search pictures** from an artist's picture | What you search for, the artist's name to begin with, and the cookies Google set in Sona's browser | `www.google.com` and its image servers; the website of the picture you pick |
 | Japanese romanization | When you choose to download its dictionary (13 MB) in Settings › Lyrics | Nothing | `repo1.maven.org` |
 | Google Drive backup | When you back up or restore with Google Drive connected | Your backups and files | `googleapis.com`, your own Google Drive |
 

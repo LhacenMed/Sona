@@ -17,6 +17,7 @@ import com.lhacenmed.sona.core.database.entity.VideoSubtitleEntity
 import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.core.model.withRenamedPlaylist
+import com.lhacenmed.sona.feature.backup.BackedUpArtistPicture
 import com.lhacenmed.sona.feature.backup.BackedUpPlaylist
 import com.lhacenmed.sona.feature.backup.BackupLibrary
 
@@ -28,6 +29,8 @@ data class LocalLibrary(
     val resumePositionTrackIds: Set<Long>,
     val videoSubtitleTrackIds: Set<Long> = emptySet(),
     val replayHeatmapTrackIds: Set<Long> = emptySet(),
+    /** The pictures artists have, by the artist's id: whether the user chose each. */
+    val artistPictures: Map<Long, Boolean> = emptyMap(),
 )
 
 /**
@@ -81,6 +84,7 @@ data class LibraryMergePlan(
     val listens: List<ListenEntity> = emptyList(),
     val lyricsOffsets: List<LyricsOffsetEntity> = emptyList(),
     val tasteSignals: List<TasteSignalEntity> = emptyList(),
+    val artistPictures: List<BackedUpArtistPicture> = emptyList(),
 )
 
 /**
@@ -98,6 +102,7 @@ data class LibraryMergePlan(
  *   at that moment;
  * - a resume position, a track's lyrics offset, what was settled on for a video's subtitles, or how often each moment of it was watched, is the
  *   device's where it has one, else the backup's;
+ * - an artist's picture is the device's where it has one, else the backup's - but one the user chose wins over one found;
  * - a video watched on either is watched, and a place marked in a video on either is marked.
  *
  * Tracks are named in a backup by path; [trackIdOf] gives the id of the library track each now is, or null for
@@ -211,6 +216,13 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
         },
         tasteSignals = backup.tasteSignals.mapNotNull { signal ->
             trackIdOf(signal.path)?.let { TasteSignalEntity(it, signal.at, signal.kind, signal.strength) }
+        },
+        artistPictures = backup.artistPictures.filter { picture ->
+            when (local.artistPictures[picture.artistId]) {
+                null -> true
+                true -> false
+                false -> picture.sourceUrl == null
+            }
         },
     )
 }

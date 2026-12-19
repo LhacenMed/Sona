@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.taglib)
 
     testImplementation(libs.junit)
+    // Android's own org.json is a stub off the device.
+    testImplementation("org.json:json:20240303")
 }
 
 kotlin {

@@ -18,6 +18,10 @@ interface FavoriteCollectionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(rows: List<FavoriteCollectionEntity>)
 
+    /** [from] favorited as [to] instead, where [to] is not already. */
+    @Query("UPDATE OR IGNORE favorite_collections SET collection = :to WHERE collection = :from")
+    suspend fun move(from: String, to: String)
+
     @Query("DELETE FROM favorite_collections WHERE collection IN (:collections)")
     suspend fun delete(collections: List<String>)
 }

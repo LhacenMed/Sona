@@ -2,17 +2,14 @@ package com.lhacenmed.sona.core.data.playlist
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
 import com.lhacenmed.sona.core.common.di.IoDispatcher
+import com.lhacenmed.sona.core.data.scaledImageOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -42,7 +39,7 @@ class PlaylistCoverImages @Inject constructor(
 
     /** Copies the image at [sourceUri] in, and returns the copy's address. */
     suspend fun import(sourceUri: String): String = withContext(ioDispatcher) {
-        val bitmap = decode(Uri.parse(sourceUri)) ?: error("Could not read $sourceUri")
+        val bitmap = scaledImageOf(context, Uri.parse(sourceUri), MAX_SIDE_PX) ?: error("Could not read $sourceUri")
         try {
             // Transparency would turn black as a JPEG, so only an image that has none is compressed as one.
             val format = if (bitmap.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
@@ -70,30 +67,4 @@ class PlaylistCoverImages @Inject constructor(
         if (parsed.scheme != "file") return null
         return parsed.path?.let(::File)?.takeIf { it.parentFile == directory }
     }
-
-    /**
-     * [uri]'s image, sampled down towards [MAX_SIDE_PX]. Upright on Android 9 and later, where the
-     * platform decoder applies a photo's orientation; before that, as its pixels are stored.
-     */
-    private fun decode(uri: Uri): Bitmap? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                val scale = MAX_SIDE_PX.toFloat() / maxOf(info.size.width, info.size.height)
-                if (scale < 1f) {
-                    decoder.setTargetSize(
-                        (info.size.width * scale).roundToInt().coerceAtLeast(1),
-                        (info.size.height * scale).roundToInt().coerceAtLeast(1),
-                    )
-                }
-                // Compressed again once decoded, which reads the pixels back - a hardware bitmap cannot be.
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            }
-        } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sampleSize = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= MAX_SIDE_PX) sampleSize *= 2
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-        }
 }

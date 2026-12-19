@@ -57,6 +57,7 @@ data object LibrarySettingsScreen : Screen {
         val defaultSortScope by viewModel.defaultSortScope.collectAsStateWithLifecycle()
         val hidesCollaborators by viewModel.hidesCollaborators.collectAsStateWithLifecycle()
         val automaticReloading by viewModel.automaticReloading.collectAsStateWithLifecycle()
+        val showsArtistPictures by viewModel.showsArtistPictures.collectAsStateWithLifecycle()
         val playsShownList by viewModel.playsShownList.collectAsStateWithLifecycle()
         val detailPlaysAll by viewModel.detailPlaysAll.collectAsStateWithLifecycle()
         val pullToRefreshEnabled by behaviorViewModel.pullToRefreshEnabled.collectAsStateWithLifecycle()
@@ -227,6 +228,13 @@ data object LibrarySettingsScreen : Screen {
                     checked = forceSquareCovers,
                     onCheckedChange = viewModel::setForceSquareCovers,
                     icon = SonaIcons.AspectCrop,
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.artist_pictures_title),
+                    summary = stringResource(R.string.artist_pictures_summary),
+                    checked = showsArtistPictures,
+                    onCheckedChange = viewModel::setShowsArtistPictures,
+                    icon = SonaIcons.Artist,
                 )
             }
 

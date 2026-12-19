@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -32,33 +34,41 @@ class NetworkMonitor @Inject constructor(
 ) {
     private val connectivityManager = requireNotNull(context.getSystemService(ConnectivityManager::class.java))
 
+    /** The networks validated for internet access, each with whether it is unmetered. */
+    private val networks: Flow<Map<Network, Boolean>> = validatedNetworks().shareIn(scope, SharingStarted.Eagerly, replay = 1)
+
     /**
      * Online now, and every change after - followed for as long as the app runs, so its value is always
      * the current answer and every collector shares the one callback.
      */
-    val isOnline: StateFlow<Boolean> = validatedNetworks()
+    val isOnline: StateFlow<Boolean> = networks.map { it.isNotEmpty() }
         .stateIn(scope, SharingStarted.Eagerly, context.isNetworkOnline())
+
+    /** Whether a network that costs nothing by the megabyte is up - Wi-Fi, mostly - for what is better left until one is. */
+    val isUnmetered: StateFlow<Boolean> = networks.map { networks -> networks.any { it.value } }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** What the banner over every screen says of [isOnline] - see [asNetworkBanner]. */
     val banner: StateFlow<NetworkBanner> = isOnline.asNetworkBanner()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), NetworkBanner.Hidden)
 
-    private fun validatedNetworks(): Flow<Boolean> = callbackFlow {
-        val validated = mutableSetOf<Network>()
-        connectivityManager.activeNetwork
-            ?.takeIf { connectivityManager.getNetworkCapabilities(it).isValidatedInternet() }
-            ?.let(validated::add)
-        trySend(validated.isNotEmpty())
+    private fun validatedNetworks(): Flow<Map<Network, Boolean>> = callbackFlow {
+        val validated = mutableMapOf<Network, Boolean>()
+        connectivityManager.activeNetwork?.let { network ->
+            val capabilities = connectivityManager.getNetworkCapabilities(network)
+            if (capabilities.isValidatedInternet()) validated[network] = capabilities.isUnmetered()
+        }
+        trySend(validated.toMap())
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                if (capabilities.isValidatedInternet()) validated += network else validated -= network
-                trySend(validated.isNotEmpty())
+                if (capabilities.isValidatedInternet()) validated[network] = capabilities.isUnmetered() else validated -= network
+                trySend(validated.toMap())
             }
 
             override fun onLost(network: Network) {
                 validated -= network
-                trySend(validated.isNotEmpty())
+                trySend(validated.toMap())
             }
         }
         val request = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
@@ -76,3 +86,6 @@ fun Context.isNetworkOnline(): Boolean {
 private fun NetworkCapabilities?.isValidatedInternet(): Boolean =
     this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
         hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+private fun NetworkCapabilities?.isUnmetered(): Boolean =
+    this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
