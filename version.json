@@ -1,6 +1,6 @@
 {
-  "versionCode": 112059000,
-  "versionName": "1.12.5",
-  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.5/sona-1.12.5-release-universal.apk",
-  "notes": "# Sona 1.12.5 is here! 🎉\n\nHello again! This update gives your artists their own photos, puts albums back under the artist they belong to, and\nmakes backups keep more of what's yours.\n\n## 🎤 Your artists, with their own photos\n\n- **Real artist photos.** Sona finds a photo for each artist in your library and shows it wherever they appear. It looks\n  on Wi-Fi, and on mobile data only for an artist you open. Turn it off in Settings > Library > Artist pictures.\n- **Pick the photo yourself.** Tap the picture on an artist's page, or open their options, then choose one of your own\n  photos or search the web. Keep scrolling and more results keep coming. Your choice stays until you change it.\n\n## 💾 Backups that keep more\n\n- **Artist pictures come back too.** The ones you chose are kept in your backup, and the ones Sona found are downloaded\n  again after a restore.\n- **Lyrics and subtitles included.** The lyrics and subtitle files beside your songs and videos are now backed up, and\n  put back beside them when you restore.\n- **Safer in Google Drive.** When a song changes, its older copy stays in Drive until the new backup is saved.\n\n## 🐛 Fixed\n\n- An album whose songs have different guests is listed once, under its own artist. On a guest's page, it's under\n  Appears on.\n- Rows keep their rounded shape while you move, swipe or press them, in every list and sheet.\n\n## 💙 Thank you\n\nThank you for listening with Sona. Email us, open an issue, or start a discussion on GitHub. We read everything.\n\nEnjoy the update!"
+  "versionCode": 112069000,
+  "versionName": "1.12.6",
+  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.6/sona-1.12.6-release-universal.apk",
+  "notes": "### Fixed\n\n- A video opened with Sona from another app stays in its floating window, and opens full screen with a double tap.\n- A video of your library opened from another app is kept in your history and resumes where you left it."
 }

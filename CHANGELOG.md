@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.6] - 2026-12-20
+
+### Fixed
+
+- A video opened with Sona from another app stays in its floating window, and opens full screen with a double tap.
+- A video of your library opened from another app is kept in your history and resumes where you left it.
+
 ## [1.12.5] - 2026-12-19
 
 ### Added
