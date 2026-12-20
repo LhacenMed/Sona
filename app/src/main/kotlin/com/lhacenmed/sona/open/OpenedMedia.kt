@@ -1,8 +1,10 @@
 package com.lhacenmed.sona.open
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.IntentCompat
@@ -37,3 +39,21 @@ private fun Context.displayNameOf(uri: Uri): String {
     }.getOrNull()
     return shownName?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast('/').orEmpty()
 }
+
+/**
+ * Where [uri]'s file lies on the device: its own path, or as the device's media index lists it - found by its name and size,
+ * as an app opening it through a provider of its own gives no path. Null for a file the index does not list - one inside
+ * an archive, or in a hidden folder - or cannot tell apart from another.
+ */
+internal fun Context.devicePathOf(uri: Uri): String? = if (uri.scheme == ContentResolver.SCHEME_FILE) uri.path else runCatching {
+    val (name, size) = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+        ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) to cursor.getLong(1) else null }
+        ?: return null
+    contentResolver.query(
+        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+        arrayOf(MediaStore.MediaColumns.DATA),
+        "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.SIZE} = ?",
+        arrayOf(name, size.toString()),
+        null,
+    )?.use { cursor -> if (cursor.count == 1 && cursor.moveToFirst()) cursor.getString(0) else null }
+}.getOrNull()

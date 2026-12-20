@@ -35,6 +35,7 @@ import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
+import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.ArtistEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
@@ -384,6 +385,9 @@ class LibraryRepository @Inject constructor(
 
     private fun folderTracksOf(rows: Flow<List<TrackEntity>>, folderPath: String): Flow<LibraryContent<Track>> =
         rows.arrangedFor(LibrarySortSpecs.folderTracks, folderPath) { ListEntry(it.toDomain()) }.asTrackContent()
+
+    /** The library's track or video kept at [path] - null for a file it does not hold. */
+    suspend fun trackAt(path: String): Track? = tracksByIds(listOf(stableIdOf(path))).firstOrNull()
 
     /** Resolves persisted queue ids to tracks, in the order given. */
     suspend fun tracksByIds(ids: List<Long>): List<Track> {

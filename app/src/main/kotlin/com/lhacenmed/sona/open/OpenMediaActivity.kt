@@ -6,6 +6,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.designsystem.SonaActivity
 import com.lhacenmed.sona.core.designsystem.theme.AppCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.AppFastScrollTouchArea
@@ -16,13 +17,15 @@ import com.lhacenmed.sona.feature.playback.VideoPlayback
 import com.lhacenmed.sona.feature.video.openVideoPlayer
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Where another app's "Open with", or a share, lands with a track or a video: played over that app without opening Sona -
- * a track in [TrackPopup], on a player of its own; a video in the video player's floating window. Neither joins the
- * library, nor leaves anything in it.
+ * a track in [TrackPopup], on a player of its own; a video in the video player's floating window. A video of the library
+ * plays as itself, remembered as any other; anything else joins nothing, nor leaves anything behind.
  *
  * A task of its own, kept out of Recents, so it opens over the app it was opened from whatever of Sona is open, and goes
  * with it. A track's popup closes - and its track stops - as it leaves the screen; a file opened while it shows takes its
@@ -45,6 +48,9 @@ class OpenMediaActivity : SonaActivity() {
 
     @Inject
     lateinit var videoPlayback: VideoPlayback
+
+    @Inject
+    lateinit var libraryRepository: LibraryRepository
 
     private val popup: TrackPopupViewModel by viewModels()
 
@@ -89,8 +95,18 @@ class OpenMediaActivity : SonaActivity() {
 
     /** Has the video player float [media] over the app it came from, then steps out of its way. */
     private fun watch(media: OpenedMedia) {
-        playbackController.watchOutsideVideo(media.uri, media.title)
         lifecycleScope.launch {
+            val libraryVideo = withContext(Dispatchers.IO) { devicePathOf(media.uri) }
+                ?.let { libraryRepository.trackAt(it) }
+                ?.takeIf { it.isVideo }
+            val lastOpening = videoPlayback.state.value.opening
+            if (libraryVideo != null) {
+                playbackController.playTracks(listOf(libraryVideo), startIndex = 0, opensFloating = true)
+            } else {
+                playbackController.watchOutsideVideo(media.uri, media.title)
+            }
+            // The very video already playing simply goes on, in the window it is in: no player opens for this to wait on.
+            if (videoPlayback.state.value.opening == lastOpening) return@launch finish()
             openVideoPlayer(videoPlayback.openings.first(), sharedUri = media.uri)
             finish()
         }

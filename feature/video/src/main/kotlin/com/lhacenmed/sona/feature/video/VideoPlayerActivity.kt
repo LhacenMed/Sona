@@ -55,9 +55,17 @@ fun Context.openVideoPlayer(request: VideoScreenRequest, sharedUri: Uri? = null)
     val intent = Intent(this, VideoPlayerActivity::class.java)
         .putExtra(EXTRA_FLOATING, request.isFloating)
         .putExtra(EXTRA_OPENING, request.opening)
-    sharedUri?.let { uri ->
-        intent.clipData = ClipData.newRawUri(null, uri)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (sharedUri != null) {
+        intent.clipData = ClipData.newRawUri(null, sharedUri)
+        // Opened for another app, by a screen that closes at once: a task of its own, which floats and opens back out full
+        // screen whole. Launched straight into its window, the window would be that screen's, and the system would close the
+        // two together.
+        intent.addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
+        )
+        startActivity(intent)
+        return
     }
     if (request.isFloating && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hasFloatingWindows()) {
         // Straight into the window, never a moment full screen first.
