@@ -47,7 +47,8 @@ private const val SQUARE_COVER = "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf cr
  * What yt-dlp is told to download with these choices, [options] and [preferences] - the one place each becomes yt-dlp's, so a
  * choice added is a line added here. [captionLanguages] is which of a video's captions are embedded - see
  * [captionLanguagesOf] - null for none. [decodesAv1InHardware] is whether the device decodes AV1 in hardware at the quality
- * chosen, which a video's format asks. [leftOut] are the extras it goes without.
+ * chosen, which a video's format asks. [hasSoundsApart] is whether the video's sounds are fetched apart from its picture - see
+ * [MediaInfo.hasSoundsApart]. [leftOut] are the extras it goes without.
  */
 internal fun DownloadChoices.toArguments(
     options: DownloadOptions,
@@ -55,6 +56,7 @@ internal fun DownloadChoices.toArguments(
     captionLanguages: String?,
     decodesAv1InHardware: Boolean,
     leftOut: Set<DownloadExtra> = emptySet(),
+    hasSoundsApart: Boolean = true,
 ): List<String> = buildList {
     // The name the user gave it is its title too - in its tags, and in what it says as it goes: first, so all that is read of
     // its title after reads it. A file's name holds no `\`, which a replacement would read as its own.
@@ -62,23 +64,30 @@ internal fun DownloadChoices.toArguments(
     when (kind) {
         DownloadKind.VIDEO -> {
             val formatId = options.formatId
-            // The further sounds picked, each a track beside the first - the whole falling back to the one sound where the video
-            // lacks any of them.
-            val moreSounds = options.audioLanguages.joinToString("") { "+ba[language=$it]" }
-            if (moreSounds.isNotEmpty()) add("--audio-multistreams")
+            if (options.audioLanguages.isNotEmpty()) add("--audio-multistreams")
+            // [whole] with the further sounds picked, each a track after its first - with fewer where the video lacks the last of them.
+            fun withMoreSounds(whole: String) = options.audioLanguages.indices.reversed().joinToString("") { last ->
+                whole + options.audioLanguages.take(last + 1).joinToString("") { "+ba${inLanguage(it)}" } + "/"
+            }
             if (formatId != null) {
-                addAll(listOf("-f", if (moreSounds.isEmpty()) formatId else "($formatId)$moreSounds/$formatId"))
+                // A picture with no sound of its own is given the best there is - "ba+137/137" - first in the language picked.
+                val picked = audioLanguage?.takeIf { formatId.startsWith("ba+") }
+                    ?.let { "ba${inLanguage(it)}${formatId.removePrefix("ba").substringBefore('/')}/" }.orEmpty() + formatId
+                addAll(listOf("-f", withMoreSounds("($picked)") + picked))
             } else {
-                // The sound first: small, it is soon whole, so the picture plays with it as it downloads - see LiveDownloads. With a
+                // The sound first: small, it is soon whole, so the picture plays with it as it downloads - see LiveDownloads - and any
+                // further ones after both, so what plays is never two sounds and no picture. With a
                 // picture alone: one that may carry its own sound - a file whose codecs its site does not say, as Facebook's - is
                 // merged away into the sound alone. Without one, yt-dlp's own order: the best picture with the best sound, else
                 // the best whole file.
-                val firstSound = audioLanguage?.let { "ba[language=$it]" }
-                val sound = when {
-                    moreSounds.isNotEmpty() -> "${firstSound ?: "ba"}$moreSounds+bv/" + firstSound?.let { "$it+bv/" }.orEmpty()
-                    else -> firstSound?.let { "$it+bv/" }.orEmpty()
+                val language = audioLanguage?.let(::inLanguage).orEmpty()
+                val sound = "ba$language"
+                val inOwnLanguage = when {
+                    language.isEmpty() -> ""
+                    hasSoundsApart -> "$sound+bv/"
+                    else -> "b$language/"
                 }
-                addAll(listOf("-f", "${sound}ba+bv/bv*+ba/b", "-S", videoSorter(decodesAv1InHardware)))
+                addAll(listOf("-f", withMoreSounds("$sound+bv") + inOwnLanguage + "ba+bv/bv*+ba/b", "-S", videoSorter(decodesAv1InHardware)))
             }
             addAll(listOf("--merge-output-format", "mp4"))
             captionLanguages?.takeIf { DownloadExtra.CAPTIONS !in leftOut }?.let { languages ->
@@ -93,7 +102,7 @@ internal fun DownloadChoices.toArguments(
         }
 
         DownloadKind.AUDIO -> {
-            addAll(listOf("-f", options.formatId ?: inLanguage("ba", "ba/b"), "-x", "--audio-quality", "0"))
+            addAll(listOf("-f", options.formatId ?: (audioLanguage?.let { "${if (hasSoundsApart) "ba" else "b"}${inLanguage(it)}/" }.orEmpty() + "ba/b"), "-x", "--audio-quality", "0"))
             audioFormat.extension?.let { addAll(listOf("--audio-format", it)) }
             // A song's cover is cut square, as covers are; a video keeps its picture as wide as it is.
             if (DownloadExtra.COVER !in leftOut) addAll(listOf("--ppa", SQUARE_COVER))
@@ -140,23 +149,23 @@ private fun DownloaderPreferences.captionArguments(languages: String) = buildLis
     subtitleFormat.extension?.let { addAll(listOf("--convert-subs", it)) }
 }
 
-/**
- * [selector], its sound in [DownloadChoices.audioLanguage] where the video has its sound in it, else [otherwise] - which takes,
- * as yt-dlp ranks sounds by their `language_preference`, the one recorded.
- */
-private fun DownloadChoices.inLanguage(selector: String, otherwise: String): String =
-    audioLanguage?.let { "$selector[language=$it]/$otherwise" } ?: otherwise
+/** yt-dlp's filter for what is in [language] - quoted where a site names it in more than a code. */
+private fun inLanguage(language: String): String =
+    if (PlainLanguage.matches(language)) "[language=$language]" else "[language=\"${language.replace("\\", "\\\\").replace("\"", "\\\"")}\"]"
+
+private val PlainLanguage = Regex("""[\w.-]+""")
 
 /**
  * How yt-dlp ranks a video's formats - Seal's sorter: the codec its [VideoFormat] prefers, then no taller than the quality
- * chosen. Quality prefers AV1 only where the device decodes it in hardware, and VP9 otherwise.
+ * chosen. Quality prefers AV1 only where the device decodes it in hardware, and VP9 otherwise. Before any of it, the sound
+ * recorded: a dubbed one in a container liked better never stands in for it.
  */
 private fun DownloadChoices.videoSorter(decodesAv1InHardware: Boolean): String {
     val format = when (videoFormat) {
         VideoFormat.LEGACY -> "proto,vcodec:h264,ext"
         VideoFormat.QUALITY -> if (decodesAv1InHardware) "vcodec:av01" else "vcodec:vp9.2"
     }
-    return listOfNotNull(format, videoQuality.height?.let { "res:$it" }).joinToString(",")
+    return listOfNotNull("lang", format, videoQuality.height?.let { "res:$it" }).joinToString(",")
 }
 
 /**

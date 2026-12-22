@@ -192,6 +192,12 @@ class YtDlp @Inject constructor(
     ) {
         val target = source.infoJson?.let { listOf("--load-info-json", it.path) } ?: listOf(source.url)
         val read = source.infoJson?.let { JSONObject(it.readText()) }
+        // The sounds picked, as this very read names them: it may not be the one they were picked from, and another names them
+        // its own way, or lacks one - left out then, rather than the rest with it.
+        val info = read?.let(::mediaInfoOf)?.takeUnless { it.isPlaylist }
+        val sounds = if (info == null) choices else choices.copy(audioLanguage = info.audioLanguageFor(choices.audioLanguage))
+        val moreLanguages = info?.furtherAudioLanguagesFor(options.audioLanguages, sounds.audioLanguage) ?: options.audioLanguages
+        (options.audioLanguages.size - moreLanguages.size).takeIf { it > 0 }?.let { onEvent(DownloadEvent.Log("[sona] $it of the audio tracks picked are not in the video")) }
         val subtitlesAlone = choices.kind == DownloadKind.SUBTITLES
         val wantsCaptions = subtitlesAlone || (choices.kind == DownloadKind.VIDEO && choices.captions)
         // The captions Sona makes - transcribed from the speech, translated - are made first, and listed in the read yt-dlp is
@@ -219,7 +225,12 @@ class YtDlp @Inject constructor(
         var fetchedBytes = 0L
         suspend fun runOnce(languages: String?, target: List<String>, leftOut: Set<DownloadExtra>, onStep: (String) -> Unit) = withCookies(source.url, preferences) { cookies ->
             val arguments = buildList {
-                addAll(choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut))
+                addAll(
+                    sounds.toArguments(
+                        options.copy(audioLanguages = moreLanguages), preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut,
+                        hasSoundsApart = info?.hasSoundsApart != false || info.audioTracks.isEmpty(),
+                    ),
+                )
                 // The archive is of what was saved as sound or picture: captions alone are neither held back by it nor kept in it -
                 // and one asked for again anyway is downloaded, as it is recorded there already.
                 addAll(preferences.networkArguments(runtime, archives = choices.kind.isMedia && !options.downloadsAgain))

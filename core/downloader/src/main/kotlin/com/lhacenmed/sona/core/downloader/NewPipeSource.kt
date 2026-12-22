@@ -239,7 +239,9 @@ internal class NewPipeSource @Inject constructor() {
             (stream.bitrate.takeIf { it > 0 }?.div(1000.0) ?: stream.averageBitrate.takeIf { it > 0 }?.toDouble())?.let { put("abr", it) }
             // Marked as yt-dlp marks YouTube's: the sound recorded is what yt-dlp takes unless another is asked for, so a
             // dubbed one never stands in for it.
-            stream.audioLocale?.toLanguageTag()?.takeIf { it != "und" }?.let { language ->
+            // Named by its track's id, as yt-dlp names it: NewPipe's own locale calls both "zh-Hans" and "zh-Hant" "zh".
+            val named = stream.audioTrackId?.substringBefore('.')?.takeIf(String::isNotBlank) ?: stream.audioLocale?.toLanguageTag()
+            named?.takeIf { it != "und" }?.let { language ->
                 val isDescriptive = stream.audioTrackType == AudioTrackType.DESCRIPTIVE
                 put("language", if (isDescriptive) "$language-desc" else language)
                 put("language_preference", when (stream.audioTrackType) {

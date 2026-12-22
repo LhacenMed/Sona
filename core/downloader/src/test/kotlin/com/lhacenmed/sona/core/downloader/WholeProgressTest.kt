@@ -62,4 +62,16 @@ class WholeProgressTest {
         val whole = WholeProgress()
         assertEquals(0.25f, whole.progress(25, 100).fraction)
     }
+
+    @Test
+    fun `further sounds are part of the whole`() {
+        val whole = WholeProgress()
+        whole.read("${YtDlpLines.SIZE} 100 800 1000")
+        whole.of(part("a.f140.m4a"))
+        whole.progress(100, 100)
+        whole.of(part("a.f399.mp4"))
+        assertEquals(0.9f, whole.progress(800, 800).fraction)
+        whole.of(part("a.f140-3.m4a"))
+        assertEquals(1f, whole.progress(100, 100).fraction)
+    }
 }

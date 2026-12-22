@@ -496,12 +496,8 @@
     <string name="download_track_descriptive">Describe lo que se ve en pantalla</string>
     <string name="download_track_always_original">Usar siempre la original</string>
     <string name="download_track_remembered">Se recuerda para la próxima vez</string>
-    <string name="download_audio_more">Incluir también</string>
-    <plurals name="download_audio_more_count">
-        <item quantity="one">+%d pista</item>
-        <item quantity="many">+%d pistas</item>
-        <item quantity="other">+%d pistas</item>
-    </plurals>
+    <string name="download_audio_hint">Elige las que quieras. La primera que elijas suena primero.</string>
+    <string name="download_audio_plays_first">Suena primero</string>
     <string name="download_subtitles">Subtítulos</string>
     <string name="download_subtitles_hint">Elige las que quieras. Toca otra vez para quitarlas.</string>
     <string name="download_subtitles_made">Del autor</string>

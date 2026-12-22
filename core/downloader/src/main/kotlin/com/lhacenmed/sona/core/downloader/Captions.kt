@@ -13,7 +13,7 @@ private const val SPOKEN_SUFFIX = "-orig"
 private val LanguageCode = Regex("[a-z]{2,3}(-[a-z0-9]{2,8})*", RegexOption.IGNORE_CASE)
 
 /** The codes Android still gives some languages, and the ones sites give them now. */
-private val CurrentCodes = mapOf("iw" to "he", "in" to "id", "ji" to "yi")
+internal val CurrentCodes = mapOf("iw" to "he", "in" to "id", "ji" to "yi")
 
 /**
  * What yt-dlp is told to embed of a video's captions, as its `--sub-langs` - the one place which captions a video is

@@ -562,15 +562,8 @@
     <string name="download_track_descriptive">يصف ما يظهر على الشاشة</string>
     <string name="download_track_always_original">استخدام الأصلي دائمًا</string>
     <string name="download_track_remembered">سيُتذكَّر للمرة القادمة</string>
-    <string name="download_audio_more">تضمين أيضًا</string>
-    <plurals name="download_audio_more_count">
-        <item quantity="zero">+%d مسار</item>
-        <item quantity="one">+%d مسار</item>
-        <item quantity="two">+%d مسار</item>
-        <item quantity="few">+%d مسارات</item>
-        <item quantity="many">+%d مسارًا</item>
-        <item quantity="other">+%d مسار</item>
-    </plurals>
+    <string name="download_audio_hint">اختر ما تشاء. أول مسار تختاره يُشغَّل أولًا.</string>
+    <string name="download_audio_plays_first">يُشغَّل أولًا</string>
     <string name="download_subtitles">الترجمة</string>
     <string name="download_subtitles_hint">اختر ما تشاء. اضغط مجددًا للإزالة.</string>
     <string name="download_subtitles_made">من صانع المحتوى</string>

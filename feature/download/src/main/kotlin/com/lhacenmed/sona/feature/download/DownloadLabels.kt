@@ -116,15 +116,17 @@ internal val DownloadFailure.presentation: FailurePresentation
         )
     }
 
-internal val AudioTrackKind.labelRes: Int
+/** What a sound is, in a word - null where its site does not say. */
+internal val AudioTrackKind.labelRes: Int?
     get() = when (this) {
         AudioTrackKind.ORIGINAL -> R.string.download_track_original
         AudioTrackKind.DUBBED -> R.string.download_track_dubbed
+        AudioTrackKind.OTHER -> null
         AudioTrackKind.DESCRIPTIVE -> R.string.download_track_descriptive
     }
 
 /** What a sound is, told under its language in the audio track picker. */
-internal val AudioTrackKind.summaryRes: Int
+internal val AudioTrackKind.summaryRes: Int?
     get() = if (this == AudioTrackKind.ORIGINAL) R.string.download_track_original_summary else labelRes
 
 /**

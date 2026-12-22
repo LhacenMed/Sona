@@ -8,12 +8,14 @@ import com.lhacenmed.sona.core.model.VideoQuality
 
 /**
  * About how large this video downloads with [choices] - or as [picked], a format of its own - as its formats say: the picture
- * yt-dlp takes at the quality chosen, in the codec the format chosen prefers, with the sound it is downloaded with. Null where
+ * yt-dlp takes at the quality chosen, in the codec the format chosen prefers, with the sound it is downloaded with - and a
+ * video's further ones, [moreLanguages]. Null where
  * a format says no size, or the sound is converted into another.
  */
-fun MediaInfo.estimatedSizeBytes(choices: DownloadChoices, picked: MediaFormat? = null): Long? {
+fun MediaInfo.estimatedSizeBytes(choices: DownloadChoices, picked: MediaFormat? = null, moreLanguages: List<String> = emptyList()): Long? {
     val language = audioLanguageFor(choices.audioLanguage)
-    val sound = formats.filter { !it.hasVideo && it.hasAudio && (language == null || it.audioTrack?.language == language) }.maxByOrNull { it.bitrateKbps ?: 0 }
+    fun soundIn(language: String?) = formats.filter { !it.hasVideo && it.hasAudio && (language == null || it.audioTrack?.language == language) }.maxByOrNull { it.bitrateKbps ?: 0 }
+    val sound = soundIn(language)
     val picture = when {
         choices.kind == DownloadKind.SUBTITLES -> return null
         choices.kind == DownloadKind.FILE -> return formats.singleOrNull()?.sizeBytes
@@ -22,7 +24,9 @@ fun MediaInfo.estimatedSizeBytes(choices: DownloadChoices, picked: MediaFormat? 
         else -> pictureFor(choices) ?: return null
     }
     val pictureSize = picture.sizeBytes ?: return null
-    return if (picture.hasAudio || !picture.hasVideo) pictureSize else sound?.sizeBytes?.plus(pictureSize)
+    if (!picture.hasVideo) return pictureSize
+    val moreSize = if (choices.kind == DownloadKind.VIDEO) furtherAudioLanguagesFor(moreLanguages, language).sumOf { soundIn(it)?.sizeBytes ?: return null } else 0L
+    return if (picture.hasAudio) pictureSize + moreSize else sound?.sizeBytes?.plus(pictureSize + moreSize)
 }
 
 /** The qualities this video has a picture at, the best first - each as tall as the formats say, or near it. */

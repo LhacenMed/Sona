@@ -32,11 +32,11 @@ class YtDlpArgumentsTest {
     @Test
     fun `a video's format prefers H264 for sharing, or AV1 where decoded in hardware and VP9 otherwise for quality`() {
         val legacy = DownloadChoices(kind = DownloadKind.VIDEO, videoFormat = VideoFormat.LEGACY).arguments()
-        assertEquals("proto,vcodec:h264,ext,res:1080", legacy.valueOf("-S"))
+        assertEquals("lang,proto,vcodec:h264,ext,res:1080", legacy.valueOf("-S"))
 
         val quality = DownloadChoices(kind = DownloadKind.VIDEO, videoFormat = VideoFormat.QUALITY)
-        assertEquals("vcodec:vp9.2,res:1080", quality.arguments().valueOf("-S"))
-        assertEquals("vcodec:av01,res:1080", quality.arguments(decodesAv1InHardware = true).valueOf("-S"))
+        assertEquals("lang,vcodec:vp9.2,res:1080", quality.arguments().valueOf("-S"))
+        assertEquals("lang,vcodec:av01,res:1080", quality.arguments(decodesAv1InHardware = true).valueOf("-S"))
         assertEquals("ba+bv/bv*+ba/b", quality.arguments().valueOf("-f"))
     }
 
@@ -56,7 +56,7 @@ class YtDlpArgumentsTest {
     @Test
     fun `a video is kept at its quality, as mp4, with its captions and chapters`() {
         val arguments = DownloadChoices(kind = DownloadKind.VIDEO, videoQuality = VideoQuality.P720, captions = true).arguments("fr,en")
-        assertEquals("vcodec:vp9.2,res:720", arguments.valueOf("-S"))
+        assertEquals("lang,vcodec:vp9.2,res:720", arguments.valueOf("-S"))
         assertEquals("mp4", arguments.valueOf("--merge-output-format"))
         assertEquals("fr,en", arguments.valueOf("--sub-langs"))
         assertEquals("srt", arguments.valueOf("--convert-subs"))
@@ -75,14 +75,27 @@ class YtDlpArgumentsTest {
     }
 
     @Test
-    fun `further sounds are each a track of the video, which keeps its one sound where it lacks any`() {
+    fun `further sounds are each a track after the picture, as many as the video has`() {
         val more = DownloadOptions(audioLanguages = listOf("fr", "de"))
         val arguments = DownloadChoices(kind = DownloadKind.VIDEO, audioLanguage = "es").arguments(options = more)
-        assertEquals("ba[language=es]+ba[language=fr]+ba[language=de]+bv/ba[language=es]+bv/ba+bv/bv*+ba/b", arguments.valueOf("-f"))
+        assertEquals("ba[language=es]+bv+ba[language=fr]+ba[language=de]/ba[language=es]+bv+ba[language=fr]/ba[language=es]+bv/ba+bv/bv*+ba/b", arguments.valueOf("-f"))
         assertTrue("--audio-multistreams" in arguments)
-        assertEquals("ba+ba[language=fr]+ba[language=de]+bv/ba+bv/bv*+ba/b", DownloadChoices(kind = DownloadKind.VIDEO).arguments(options = more).valueOf("-f"))
-        assertEquals("(137+140)+ba[language=fr]+ba[language=de]/137+140", DownloadChoices(kind = DownloadKind.VIDEO).arguments(options = more.copy(formatId = "137+140")).valueOf("-f"))
+        assertEquals("ba+bv+ba[language=fr]+ba[language=de]/ba+bv+ba[language=fr]/ba+bv/bv*+ba/b", DownloadChoices(kind = DownloadKind.VIDEO).arguments(options = more).valueOf("-f"))
+        val exact = DownloadOptions(formatId = "ba+137/137", audioLanguages = listOf("fr"))
+        assertEquals("(ba+137/137)+ba[language=fr]/ba+137/137", DownloadChoices(kind = DownloadKind.VIDEO).arguments(options = exact).valueOf("-f"))
+        assertEquals(
+            "(ba[language=es]+137/ba+137/137)+ba[language=fr]/ba[language=es]+137/ba+137/137",
+            DownloadChoices(kind = DownloadKind.VIDEO, audioLanguage = "es").arguments(options = exact).valueOf("-f"),
+        )
         assertFalse("--audio-multistreams" in DownloadChoices(kind = DownloadKind.VIDEO).arguments())
+    }
+
+    @Test
+    fun `a sound with no format of its own is taken with its picture, and one named in words is quoted`() {
+        val spanish = DownloadChoices(kind = DownloadKind.VIDEO, audioLanguage = "es")
+        val whole = spanish.toArguments(DownloadOptions(), DownloaderPreferences(), null, decodesAv1InHardware = false, hasSoundsApart = false)
+        assertEquals("b[language=es]/ba+bv/bv*+ba/b", whole.valueOf("-f"))
+        assertEquals("ba[language=\"French (France)\"]/ba/b", DownloadChoices(kind = DownloadKind.AUDIO, audioLanguage = "French (France)").arguments().valueOf("-f"))
     }
 
     @Test
@@ -109,7 +122,7 @@ class YtDlpArgumentsTest {
     @Test
     fun `the best video has no limit, and no captions where none are chosen`() {
         val arguments = DownloadChoices(kind = DownloadKind.VIDEO, videoQuality = VideoQuality.BEST).arguments(captionLanguages = null)
-        assertEquals("vcodec:vp9.2", arguments.valueOf("-S"))
+        assertEquals("lang,vcodec:vp9.2", arguments.valueOf("-S"))
         assertFalse("--write-subs" in arguments)
     }
 

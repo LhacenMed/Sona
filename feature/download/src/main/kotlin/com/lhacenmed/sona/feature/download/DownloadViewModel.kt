@@ -498,13 +498,12 @@ class DownloadViewModel @Inject constructor(
     }
 
     /**
-     * The sound in [language] for this download - null for the one recorded. [alwaysOriginal] keeps the one recorded as what
-     * every download takes; else this language, where a video has it.
+     * The sound in [language] for this download - null for the one recorded - and a video's [further] ones, each a track beside
+     * it. [alwaysOriginal] keeps the one recorded as what every download takes; else this language, where a video has it.
      */
-    fun onAudioTrackChange(language: String?, alwaysOriginal: Boolean) {
+    fun onAudioTracksChange(language: String?, further: List<String>, alwaysOriginal: Boolean) {
         _sheetChoices.value = _sheetChoices.value.copy(audioLanguage = language)
-        // The first sound is no further one too.
-        _options.value = _options.value.copy(audioLanguages = _options.value.audioLanguages - setOfNotNull(language))
+        _options.value = _options.value.copy(audioLanguages = further)
         remember { it.copy(audioLanguage = if (alwaysOriginal) null else language) }
     }
 
@@ -540,12 +539,6 @@ class DownloadViewModel @Inject constructor(
 
     fun onPickFormat(format: MediaFormat?) {
         _pickedFormat.value = format
-    }
-
-    /** Adds the video's sound in [language] as a further track of the next download - or takes it off, added already. */
-    fun onMoreAudioToggle(language: String) {
-        val languages = _options.value.audioLanguages
-        _options.value = _options.value.copy(audioLanguages = if (language in languages) languages - language else languages + language)
     }
 
     /**

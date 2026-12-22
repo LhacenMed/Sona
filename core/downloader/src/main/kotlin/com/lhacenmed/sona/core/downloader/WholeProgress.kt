@@ -25,7 +25,8 @@ internal class WholeProgress(private val countsStreamsOnly: Boolean = true) {
         val sizes = line.substringAfter("${YtDlpLines.SIZE} ", "").takeIf { line.startsWith(YtDlpLines.SIZE) } ?: return
         val (sound, picture, whole) = sizes.split(' ').map { it.toDoubleOrNull()?.toLong() }.let { Triple(it.getOrNull(0), it.getOrNull(1), it.getOrNull(2)) }
         // Another of a playlist's videos begins, or the one download: counted from its start.
-        expectedBytes = (if (sound != null || picture != null) (sound ?: 0) + (picture ?: 0) else whole)?.takeIf { it > 0 }
+        // The whole counts any further sounds too, where yt-dlp could size it.
+        expectedBytes = maxOf((sound ?: 0) + (picture ?: 0), whole ?: 0).takeIf { it > 0 }
         finishedBytes = 0
         current = null
     }

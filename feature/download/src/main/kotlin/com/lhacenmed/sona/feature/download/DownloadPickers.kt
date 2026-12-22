@@ -20,9 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
@@ -47,8 +50,10 @@ import com.lhacenmed.sona.core.downloader.videoQualityFor
 import com.lhacenmed.sona.core.model.AudioFormat
 import com.lhacenmed.sona.core.model.DownloadChoices
 import com.lhacenmed.sona.core.model.DownloadKind
+import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.VideoQuality
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import java.text.Collator
 
 /** A picker's line under its title. */
 @Composable
@@ -81,6 +86,7 @@ private fun RadioRow(label: String, value: String?, selected: Boolean, shapes: L
 @Composable
 internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo?, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val options by viewModel.options.collectAsStateWithLifecycle()
     val choices by viewModel.sheetChoices.collectAsStateWithLifecycle()
     var forEveryDownload by remember { mutableStateOf(true) }
     var isPickingFormat by remember { mutableStateOf(false) }
@@ -106,7 +112,7 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo?, onDism
                         { shapes ->
                             RadioRow(
                                 label = stringResource(quality.labelRes),
-                                value = sizeOf(info?.estimatedSizeBytes(choices.copy(videoQuality = quality))),
+                                value = sizeOf(info?.estimatedSizeBytes(choices.copy(videoQuality = quality), moreLanguages = options.audioLanguages)),
                                 selected = quality == shown,
                                 shapes = shapes,
                                 onClick = { pick { it.copy(videoQuality = quality) } },
@@ -156,8 +162,9 @@ internal fun QualitySheet(viewModel: DownloadViewModel, info: MediaInfo?, onDism
 }
 
 /**
- * The videos's sounds - the one recorded first - one picked; a video's others, any added beside it as tracks of their own; and
- * whether every download keeps to the one recorded.
+ * The video's sounds - the one recorded first, then by their language - and whether every download keeps to the one recorded. A
+ * video keeps any of them, each a track of its own, the first picked the one it plays unless another is chosen; Done keeps the
+ * picks. A sound downloaded alone, or a video whose every sound has a picture of its own, is one.
  */
 @Composable
 internal fun AudioTrackSheet(viewModel: DownloadViewModel, info: MediaInfo, onDismiss: () -> Unit) {
@@ -165,45 +172,42 @@ internal fun AudioTrackSheet(viewModel: DownloadViewModel, info: MediaInfo, onDi
     val options by viewModel.options.collectAsStateWithLifecycle()
     val remembered by viewModel.choices.collectAsStateWithLifecycle()
     var alwaysOriginal by remember { mutableStateOf(remembered.audioLanguage == null) }
-    val tracks = info.audioTracks
-    val chosen = info.audioLanguageFor(choices.audioLanguage)
+    val takesSeveral = choices.kind == DownloadKind.VIDEO && info.hasSoundsApart
+    val first = info.audioLanguageFor(choices.audioLanguage)
+    var picked by remember { mutableStateOf(listOfNotNull(first) + info.furtherAudioLanguagesFor(options.audioLanguages, first).takeIf { takesSeveral }.orEmpty()) }
+    val byDefault = info.audioTracks.firstOrNull()
+    val names = info.audioTracks.associateWith { languageName(it.language) }
+    val tracks = remember(names) { names.keys.sortedWith(compareBy<AudioTrack> { it != byDefault }.thenBy(Collator.getInstance()) { names[it] }) }
+    fun keep() = viewModel.onAudioTracksChange(picked.first().takeUnless { it == byDefault?.language }, picked.drop(1), alwaysOriginal)
     SonaBottomSheet(title = stringResource(R.string.download_audio_track), onDismissRequest = onDismiss) {
-        PickerHint(pluralStringResource(R.plurals.download_audio_tracks, tracks.size, tracks.size))
+        PickerHint(if (takesSeveral) stringResource(R.string.download_audio_hint) else pluralStringResource(R.plurals.download_audio_tracks, tracks.size, tracks.size))
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             SonaRowGroup(
                 tracks.map<AudioTrack, SonaGroupRow> { track ->
                     { shapes ->
-                        RadioRow(
-                            label = languageName(track.language),
-                            value = stringResource(track.kind.summaryRes),
-                            selected = track.language == chosen,
-                            shapes = shapes,
-                            onClick = {
-                                viewModel.onAudioTrackChange(track.language.takeUnless { track.kind == AudioTrackKind.ORIGINAL }, alwaysOriginal)
-                                dismiss()
-                            },
-                        )
+                        val isPicked = track.language in picked
+                        val summary = track.kind.summaryRes?.let { stringResource(it) }
+                        if (takesSeveral) {
+                            val playsFirst = stringResource(R.string.download_audio_plays_first).takeIf { picked.size > 1 && track.language == picked.first() }
+                            PickRow(names.getValue(track), listOfNotNull(summary, playsFirst).joinToString(INFO_SEPARATOR).ifEmpty { null }, isPicked, shapes) {
+                                picked = if (isPicked) picked - track.language else picked + track.language
+                            }
+                        } else {
+                            RadioRow(
+                                label = names.getValue(track),
+                                value = summary,
+                                selected = isPicked,
+                                shapes = shapes,
+                                onClick = {
+                                    picked = listOf(track.language)
+                                    keep()
+                                    dismiss()
+                                },
+                            )
+                        }
                     }
                 },
             )
-            val others = tracks.filter { it.language != chosen }
-            if (choices.kind == DownloadKind.VIDEO && others.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.download_audio_more))
-                SonaRowGroup(
-                    others.map<AudioTrack, SonaGroupRow> { track ->
-                        { shapes ->
-                            val isAdded = track.language in options.audioLanguages
-                            SonaValueRow(
-                                label = languageName(track.language),
-                                shapes = shapes,
-                                value = stringResource(track.kind.summaryRes),
-                                trailing = if (isAdded) ({ Icon(SonaIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }) else null,
-                                onClick = { viewModel.onMoreAudioToggle(track.language) },
-                            )
-                        }
-                    },
-                )
-            }
             SonaRowGroup(
                 listOf(
                     { shapes ->
@@ -215,13 +219,45 @@ internal fun AudioTrackSheet(viewModel: DownloadViewModel, info: MediaInfo, onDi
                             value = stringResource(R.string.download_track_remembered),
                         ) {
                             alwaysOriginal = it
-                            viewModel.onAudioTrackChange(choices.audioLanguage, it)
+                            if (!takesSeveral) keep()
                         }
                     },
                 ),
                 modifier = Modifier.padding(top = 12.dp),
             )
+            if (takesSeveral) {
+                DoneButton(enabled = picked.isNotEmpty()) {
+                    keep()
+                    dismiss()
+                }
+            }
         }
+    }
+}
+
+/** One of several to pick any of, [isPicked] or not. */
+@Composable
+private fun PickRow(label: String, value: String?, isPicked: Boolean, shapes: ListItemShapes, onClick: () -> Unit) {
+    SonaValueRow(
+        label = label,
+        shapes = shapes,
+        value = value,
+        trailing = if (isPicked) ({ Icon(SonaIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }) else null,
+        modifier = Modifier.semantics { selected = isPicked },
+        onClick = onClick,
+    )
+}
+
+/** Keeps what was picked in a sheet of several picks. */
+@Composable
+private fun DoneButton(enabled: Boolean = true, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shapes = buttonPressShapes(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 16.dp),
+    ) {
+        Text(stringResource(DesignR.string.action_done))
     }
 }
 
@@ -244,13 +280,7 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
     val translationSource = groups.translationSource ?: TRANSCRIBED_CAPTIONS.takeIf { transcribers.isNotEmpty() }
     fun pickRow(code: String, label: String, value: String? = null): SonaGroupRow = { shapes ->
         val isPicked = code in picked
-        SonaValueRow(
-            label = label,
-            shapes = shapes,
-            value = value,
-            trailing = if (isPicked) ({ Icon(SonaIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }) else null,
-            onClick = { picked = if (isPicked) picked - code else picked + code },
-        )
+        PickRow(label, value, isPicked, shapes) { picked = if (isPicked) picked - code else picked + code }
     }
     SonaBottomSheet(title = stringResource(R.string.download_subtitles), onDismissRequest = onDismiss) {
         PickerHint(stringResource(R.string.download_subtitles_hint))
@@ -331,15 +361,9 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Button(
-                onClick = {
-                    viewModel.onSubtitlesChange(picked, asFile)
-                    dismiss()
-                },
-                shapes = buttonPressShapes(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 16.dp),
-            ) {
-                Text(stringResource(DesignR.string.action_done))
+            DoneButton {
+                viewModel.onSubtitlesChange(picked, asFile)
+                dismiss()
             }
         }
     }
@@ -360,10 +384,10 @@ internal fun SubtitlesSheet(viewModel: DownloadViewModel, info: MediaInfo, onDis
  * what it comes to, where that is known.
  */
 @Composable
-internal fun qualityValue(info: MediaInfo?, choices: DownloadChoices): String {
+internal fun qualityValue(info: MediaInfo?, choices: DownloadChoices, options: DownloadOptions): String {
     val context = LocalContext.current
     val quality = info?.videoQualityFor(choices) ?: choices.videoQuality
     val label = stringResource(if (choices.kind == DownloadKind.VIDEO) quality.labelRes else choices.audioFormat.labelRes)
-    val size = info?.estimatedSizeBytes(choices)?.let { Formatter.formatShortFileSize(context, it) }
+    val size = info?.estimatedSizeBytes(choices, moreLanguages = options.audioLanguages)?.let { Formatter.formatShortFileSize(context, it) }
     return listOfNotNull(label, size).joinToString(" · ")
 }

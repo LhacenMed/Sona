@@ -132,7 +132,7 @@ private fun MediaSheet(info: MediaInfo?, preview: LinkPreview?, viewModel: Downl
     var isNaming by remember { mutableStateOf(false) }
     // A link that serves a file is downloaded as that file: no kind to pick, nothing of a video's to choose - its name, its size.
     val kind = info?.kindFor(choices.kind) ?: choices.kind
-    val size = info?.estimatedSizeBytes(choices.copy(kind = kind), pickedFormat)?.let { Formatter.formatShortFileSize(context, it) }
+    val size = info?.estimatedSizeBytes(choices.copy(kind = kind), pickedFormat, options.audioLanguages)?.let { Formatter.formatShortFileSize(context, it) }
     SonaBottomSheet(
         onDismissRequest = viewModel::onDismissLink,
         header = {
@@ -152,7 +152,7 @@ private fun MediaSheet(info: MediaInfo?, preview: LinkPreview?, viewModel: Downl
                 SheetSwap(choices.kind to choices.savesAsSong, modifier = Modifier.padding(top = 16.dp)) { (shownKind, savesAsSong) ->
                     // Each as the kind it is shown for: the one fading out keeps its own look until it is gone.
                     val shown = choices.copy(kind = shownKind)
-                    val quality = qualityRow(info, shown) { picker = MediaPicker.QUALITY }
+                    val quality = qualityRow(info, shown, options) { picker = MediaPicker.QUALITY }
                     val track = audioTrackRow(info, shown, options) { picker = MediaPicker.AUDIO_TRACK }
                     val subtitles = subtitlesRow(info, shown, options, preferences) { picker = MediaPicker.SUBTITLES }
                     SonaRowGroup(
@@ -370,29 +370,29 @@ private fun songRow(info: MediaInfo?, song: VideoSong?, onClick: () -> Unit): So
 }
 
 /** The quality row: a video's picture, or a song's format, and what it comes to. */
-private fun qualityRow(info: MediaInfo?, choices: DownloadChoices, onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
+private fun qualityRow(info: MediaInfo?, choices: DownloadChoices, options: DownloadOptions, onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
     SonaValueRow(
         label = stringResource(R.string.download_row_quality),
         shapes = shapes,
         icon = if (choices.kind == DownloadKind.VIDEO) SonaIcons.HighQuality else SonaIcons.GraphicEq,
-        value = qualityValue(info, choices),
+        value = qualityValue(info, choices, options),
         onClick = onClick,
     )
 }
 
-/** The audio track row: the sound kept - the one recorded unless another is picked - offered where the video has more than one. */
+/** The audio track row: the sound kept - the one recorded unless another is picked - and a video's further ones, offered where the video has more than one. */
 private fun audioTrackRow(info: MediaInfo?, choices: DownloadChoices, options: DownloadOptions, onClick: () -> Unit): @Composable (ListItemShapes) -> Unit = { shapes ->
     val track = info?.audioLanguageFor(choices.audioLanguage)?.let { language -> info.audioTracks.firstOrNull { it.language == language } }
-    // Further sounds counted on the row of a video's - see AudioTrackSheet.
-    val more = choices.kind.takeIf { it == DownloadKind.VIDEO }?.let { options.audioLanguages.size } ?: 0
+    val more = if (choices.kind == DownloadKind.VIDEO) info?.furtherAudioLanguagesFor(options.audioLanguages, track?.language).orEmpty() else emptyList()
     SonaValueRow(
         label = stringResource(R.string.download_audio_track),
         shapes = shapes,
         icon = SonaIcons.RecordVoiceOver,
-        value = listOfNotNull(
-            track?.let { listOf(languageName(it.language), stringResource(it.kind.labelRes)).joinToString(INFO_SEPARATOR) } ?: stringResource(R.string.download_track_original),
-            more.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.download_audio_more_count, it, it) },
-        ).joinToString(INFO_SEPARATOR),
+        value = when {
+            track == null -> stringResource(R.string.download_track_original)
+            more.isEmpty() -> listOfNotNull(languageName(track.language), track.kind.labelRes?.let { stringResource(it) }).joinToString(INFO_SEPARATOR)
+            else -> (listOf(track.language) + more).map { languageName(it) }.joinToString(", ")
+        },
         enabled = track != null,
         onClick = onClick,
     )
@@ -519,7 +519,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
                     // Each of its songs is found by its own title and artist as it downloads, and tagged only where surely found.
                     saveAsRow(choices.savesAsSong, isMany = true) { savesAsSong -> viewModel.onSheetChoicesChange(forEveryDownload = true) { it.copy(savesAsSong = savesAsSong) } }
                         .takeIf { choices.kind == DownloadKind.AUDIO },
-                    qualityRow(info, choices) { picker = MediaPicker.QUALITY }.takeIf { choices.kind.isMedia },
+                    qualityRow(info, choices, options) { picker = MediaPicker.QUALITY }.takeIf { choices.kind.isMedia },
                     moreOptionsRow { picker = MediaPicker.MORE_OPTIONS },
                 ),
                 modifier = Modifier.padding(top = 16.dp),
