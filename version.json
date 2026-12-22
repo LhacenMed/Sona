@@ -1,6 +1,6 @@
 {
-  "versionCode": 112069000,
-  "versionName": "1.12.6",
-  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.6/sona-1.12.6-release-universal.apk",
-  "notes": "### Fixed\n\n- A video opened with Sona from another app stays in its floating window, and opens full screen with a double tap.\n- A video of your library opened from another app is kept in your history and resumes where you left it."
+  "versionCode": 112079000,
+  "versionName": "1.12.7",
+  "apkUrl": "https://github.com/LhacenMed/Sona/releases/download/v1.12.7/sona-1.12.7-release-universal.apk",
+  "notes": "### Fixed\n\n- Videos and songs that kept failing to download from YouTube now switch to another server, or read the link another way, and carry on.\n- Songs no longer lose their cover when YouTube refuses a download at first.\n- Downloads stopped as the connection goes show that they are waiting for it."
 }

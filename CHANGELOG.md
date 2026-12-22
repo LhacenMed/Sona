@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.7] - 2026-12-22
+
+### Fixed
+
+- Videos and songs that kept failing to download from YouTube now switch to another server, or read the link another way, and carry on.
+- Songs no longer lose their cover when YouTube refuses a download at first.
+- Downloads stopped as the connection goes show that they are waiting for it.
+
 ## [1.12.6] - 2026-12-20
 
 ### Fixed
