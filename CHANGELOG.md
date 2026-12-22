@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.8] - 2026-12-22
+
+### Added
+
+- Add, rename, move and delete a video's chapters, from More options › Chapters or by tapping the chapter under the title. They are saved in the video itself, so other apps show them too.
+- Chapters of videos from other apps show in the video player.
+- Dragging the seek bar near the start of a chapter ticks, and letting go there goes to it.
+- The headphones button on a floating video closes it and keeps its sound playing. The video is back as you return to Sona, and your music queue is kept.
+
+### Changed
+
+- Pick any of a video's audio tracks to download from one list. The first you pick plays first.
+- Play a video at any speed from 0.1x to 8x, and set the long press's speed as freely.
+
+### Fixed
+
+- An audio track the video turns out not to have no longer keeps the other ones picked from downloading.
+- A dubbed audio track is no longer downloaded in place of the original one.
+
 ## [1.12.7] - 2026-12-22
 
 ### Fixed
