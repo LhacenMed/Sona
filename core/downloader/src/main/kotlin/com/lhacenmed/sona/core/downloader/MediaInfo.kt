@@ -119,16 +119,21 @@ class Extraction(
     val isComplete: Boolean,
     /** When its stream addresses stop working - null where they do not say. */
     val expiresAt: Long?,
+    /** Whether yt-dlp read it, rather than one of the app's own readers - see [MediaResolver.readAgain]. */
+    val isYtDlps: Boolean,
 ) {
     fun isFresh(now: Long = System.currentTimeMillis()): Boolean = expiresAt == null || now < expiresAt
 }
+
+/** What yt-dlp alone writes into a read: which version of it made it. */
+private const val YT_DLP_MARK = "_version"
 
 /** [json], a reader's read of a link - [isComplete] where it holds all yt-dlp's own would: see [Extraction.isComplete]. */
 internal fun extractionOf(json: String, isComplete: Boolean): Extraction {
     val parsed = JSONObject(json)
     // Handed to yt-dlp as it is, a read's day has to be yt-dlp's own: one kept from before, or any reader's, is made so.
     val read = if (withYtDlpDay(parsed)) parsed.toString() else json
-    return Extraction(read, mediaInfoOf(parsed), isComplete, expiryOf(parsed))
+    return Extraction(read, mediaInfoOf(parsed), isComplete, expiryOf(parsed), isYtDlps = parsed.has(YT_DLP_MARK))
 }
 
 /**

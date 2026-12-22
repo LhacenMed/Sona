@@ -6,7 +6,6 @@ import android.webkit.WebSettings
 import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.model.DownloadChoices
-import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloaderPreferences
@@ -80,10 +79,6 @@ class DownloadStalledException : Exception("Nothing downloaded for ${STALL_MILLI
 /** How long a run may go writing nothing and fetching nothing before it is taken as stuck - and how often that is looked at. */
 private const val STALL_MILLIS = 120_000L
 private const val STALL_CHECK_MILLIS = 10_000L
-
-/** How many times a run cut off is tried again while online, the wait growing by [RETRY_DELAY_MILLIS] each time. */
-private const val CONNECTION_RETRIES = 3
-private const val RETRY_DELAY_MILLIS = 5_000L
 
 /** All [folder] holds, in bytes. */
 private fun sizeOf(folder: File): Long = folder.walkTopDown().filter(File::isFile).sumOf(File::length)
@@ -221,6 +216,7 @@ class YtDlp @Inject constructor(
         // Whether yt-dlp let a video go as downloaded before, by the archive - and whether it saved anything at all.
         var isInArchive = false
         var hasSaved = false
+        var fetchedBytes = 0L
         suspend fun runOnce(languages: String?, target: List<String>, leftOut: Set<DownloadExtra>, onStep: (String) -> Unit) = withCookies(source.url, preferences) { cookies ->
             val arguments = buildList {
                 addAll(choices.toArguments(options, preferences, languages, decodesAv1InHardware(choices.videoQuality.height), leftOut))
@@ -243,6 +239,7 @@ class YtDlp @Inject constructor(
                 progress.read(line)
                 parseLine(line)?.let(progress::of)?.let { event ->
                     if (event is DownloadEvent.Saved) hasSaved = true
+                    if (event is DownloadEvent.Progress) fetchedBytes = maxOf(fetchedBytes, event.downloadedBytes ?: 0)
                     onEvent(event)
                 }
                 logLineOf(line)?.let { onEvent(DownloadEvent.Log(it)) }
@@ -251,10 +248,9 @@ class YtDlp @Inject constructor(
             })
         }
         // Each extra yt-dlp fails at is left out and the run tried again - from what it fetched, so only what is left runs: the media
-        // saved without it rather than not at all. A run cut off - stalled, or its connection lost - is tried again while online.
+        // saved without it rather than not at all.
         val leftOut = mutableSetOf<DownloadExtra>()
-        var retries = 0
-        suspend fun runWith(languages: String?, target: List<String>) {
+        suspend fun runLeavingOut(languages: String?, target: List<String>) {
             while (true) {
                 // The step yt-dlp last named, which its failure is of.
                 var lastStep: String? = null
@@ -265,20 +261,19 @@ class YtDlp @Inject constructor(
                     if (e !is YtDlpException && e !is DownloadStalledException) throw e
                     // Captions alone have nothing to save without them.
                     val extra = if (subtitlesAlone) null else DownloadExtra.failedIn(lastStep, e.message.orEmpty())
-                    when {
-                        extra != null && extra !in leftOut -> {
-                            leftOut += extra
-                            onEvent(DownloadEvent.Log("[sona] Saving without its ${extra.name.lowercase().replace('_', ' ')}: yt-dlp failed at them"))
-                        }
-                        retries < CONNECTION_RETRIES && failureOf(e) == DownloadFailure.NO_NETWORK && networkMonitor.isOnline.value -> {
-                            retries++
-                            onEvent(DownloadEvent.Log("[sona] ${e.message?.lineSequence()?.first()} - trying again from where it stopped ($retries of $CONNECTION_RETRIES)"))
-                            delay((RETRY_DELAY_MILLIS * retries).milliseconds)
-                        }
-                        else -> throw e
-                    }
+                    if (extra == null || !leftOut.add(extra)) throw e
+                    onEvent(DownloadEvent.Log("[sona] Saving without its ${extra.name.lowercase().replace('_', ' ')}: yt-dlp failed at them"))
                 }
             }
+        }
+        suspend fun runWith(languages: String?, target: List<String>) = retryingConnection(
+            isOnline = { networkMonitor.isOnline.value },
+            fetchedBytes = { fetchedBytes },
+            onRetry = { onEvent(DownloadEvent.Log("[sona] $it")) },
+        ) {
+            // Looked at before each try: a server may stop answering, or a network be changed for one it does not answer on.
+            if (read != null && moveToAnswering(read, preferences) { onEvent(DownloadEvent.Log("[sona] $it")) }) source.infoJson.writeText(read.toString())
+            runLeavingOut(languages, target)
         }
         if (!subtitlesAlone || captionLanguages != null) runWith(captionLanguages, target)
         if (!subtitlesAlone) {

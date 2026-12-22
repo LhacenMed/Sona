@@ -26,6 +26,7 @@ private val FailureWords = listOf(
         "getaddrinfo", "Temporary failure in name resolution", "No address associated with hostname", "Name or service not known",
         "timed out", "Connection reset", "Connection aborted", "Software caused connection abort", "Broken pipe", "Network is unreachable",
         "No route to host", "Remote end closed connection", "IncompleteRead", "EOF occurred in violation of protocol", "unexpected end of stream",
+        "content too short",
     ),
 )
 
@@ -44,5 +45,15 @@ fun failureOf(error: Throwable): DownloadFailure = when (error) {
     }
 }
 
-/** Whether [error] is a read kept too long, rather than the link itself failing. */
-fun isStaleRead(error: Throwable): Boolean = StaleReadWords.any { error.message?.contains(it, ignoreCase = true) == true }
+/** What yt-dlp says where a site refuses its page, not a stream: the link's own failure, which another read of it meets too. */
+private const val PAGE_REFUSED = "Unable to download webpage"
+
+/**
+ * Whether [error] is of the read a download was handed - kept too long, or its streams refused - rather than of the link itself,
+ * the connection or the device, whose failures yt-dlp words the same: "unable to download video data: No space left".
+ */
+fun isStaleRead(error: Throwable): Boolean {
+    val message = error.message.orEmpty()
+    return StaleReadWords.any { message.contains(it, ignoreCase = true) } && !message.contains(PAGE_REFUSED, ignoreCase = true) &&
+        failureOf(error) !in setOf(DownloadFailure.NO_NETWORK, DownloadFailure.NO_SPACE)
+}

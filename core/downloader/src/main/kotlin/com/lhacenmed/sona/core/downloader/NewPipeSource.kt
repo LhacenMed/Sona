@@ -89,6 +89,9 @@ internal class NewPipeSource @Inject constructor() {
         YoutubeParsingHelper.getClientVersion()
     }
 
+    /** Has the next read introduce itself to YouTube as a new visitor, not as the one whose streams were refused. */
+    fun forgetVisitor() = network.forgetVisitor()
+
     /** [url] as yt-dlp's info JSON - null where it is not read in full here. */
     fun read(url: String): String? = runCatching {
         installed
@@ -292,6 +295,8 @@ private class YouTubeOnlyDownloader : Downloader() {
     private class Kept(val response: Response, val at: Long)
 
     private val visitorData = mutableMapOf<String, Kept>()
+
+    fun forgetVisitor() = synchronized(visitorData) { visitorData.clear() }
 
     /** The watch page's data being fetched for each video lately read, by its id. */
     private val nextAnswers = object : LinkedHashMap<String, CompletableFuture<String?>>() {

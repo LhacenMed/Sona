@@ -81,7 +81,7 @@ class MediaResolver @Inject internal constructor(
                     try {
                         cache.get(key) ?: read(key, preferences, headers).also { cache.put(key, it) }
                     } finally {
-                        synchronized(reading) { reading.remove(key) }
+                        synchronized(reading) { reading -= key }
                     }
                 }
             }
@@ -140,11 +140,21 @@ class MediaResolver @Inject internal constructor(
      * [url] read afresh, as it is downloaded - see [resolveForDownload]: nothing kept of an earlier read, and the app's own
      * readers tried again even where they missed it once - with [headers], as it was read first. What a video's details are read
      * again with: they change.
+     *
+     * In place of a [refused] read - one whose streams its site would not serve - it is read the other way first: a reader refused
+     * once is as likely refused again, however fresh its read. Refused as the app's own, it is yt-dlp's to read from here on;
+     * refused as yt-dlp's, the app's own.
      */
-    suspend fun readAgain(url: String, preferences: DownloaderPreferences, headers: Map<String, String> = emptyMap()): Extraction {
+    suspend fun readAgain(
+        url: String,
+        preferences: DownloaderPreferences,
+        headers: Map<String, String> = emptyMap(),
+        refused: Extraction? = null,
+    ): Extraction {
         val key = linkKeyOf(url)
         cache.remove(key)
-        synchronized(appMisses) { appMisses -= key }
+        if (refused != null) newPipe.forgetVisitor()
+        if (refused != null && !refused.isYtDlps && hasAppReader(key)) rememberMiss(key) else synchronized(appMisses) { appMisses -= key }
         return resolveForDownload(url, preferences, headers)
     }
 
@@ -154,33 +164,48 @@ class MediaResolver @Inject internal constructor(
      * through the proxy as yt-dlp would ask; and by yt-dlp for everything else.
      */
     private suspend fun read(url: String, preferences: DownloaderPreferences, headers: Map<String, String>): Extraction {
-        if (readsItself(preferences) && synchronized(appMisses) { url !in appMisses }) {
-            val appRead = when {
-                newPipe.accepts(url) -> readWithin(NEW_PIPE_BUDGET_MS) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) }
-                else -> SiteReaders.readerFor(url)?.let { reader ->
-                    // Its own requests, its own budget: one read's never spends another's.
-                    readWithin(SITE_BUDGET_MS) { reader.read(url, SiteHttp()) }?.let { extractionOf(it, isComplete = true) }
-                }
-            }
-            appRead?.let { return it }
-            if (newPipe.accepts(url) || SiteReaders.readerFor(url) != null) {
-                synchronized(appMisses) {
-                    appMisses += url
-                    if (appMisses.size > REMEMBERED_MISSES) appMisses.remove(appMisses.first())
-                }
-            }
+        val isAppsToRead = readsItself(preferences) && hasAppReader(url)
+        val isKnownMiss = synchronized(appMisses) { url in appMisses }
+        if (isAppsToRead && !isKnownMiss) {
+            readByApp(url, NEW_PIPE_BUDGET_MS)?.let { return it }
+            rememberMiss(url)
         }
-        if (!newPipe.accepts(url) && SiteReaders.readerFor(url) == null) {
+        if (!hasAppReader(url)) {
             readWithin(FILE_BUDGET_MS) { FileLinks.read(url, preferences.transferClient(fileClient), headers) }?.let { return extractionOf(it, isComplete = true) }
         }
         return try {
             extractionOf(ytDlp.infoJson(url, preferences, readingArguments.forLink(url) + headerArguments(headers)).toString(), isComplete = true)
-        } catch (e: YtDlpException) {
+        } catch (e: Exception) {
             // yt-dlp asks YouTube as its website's player does, which YouTube refuses whatever it takes for a bot - "Sign in to
             // confirm you're not a bot", signed in or not. NewPipe asks as YouTube's own apps do, which it lets by: given the
-            // time a slow first read takes, it reads what yt-dlp could not, so the download goes on from its read.
-            if (!readsItself(preferences) || !newPipe.accepts(url)) throw e
-            readWithin(NEW_PIPE_RETRY_BUDGET_MS) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) } ?: throw e
+            // time a slow first read takes, it reads what yt-dlp could not, so the download goes on from its read. A reader passed
+            // over just now is asked too: it may read what yt-dlp cannot, or is not here to.
+            val isAppsAfterAll = when (e) {
+                is YtDlpException -> isKnownMiss || newPipe.accepts(url)
+                is DownloaderMissingException -> isKnownMiss
+                else -> false
+            }
+            if (!isAppsToRead || !isAppsAfterAll) throw e
+            readByApp(url, NEW_PIPE_RETRY_BUDGET_MS) ?: throw e
+        }
+    }
+
+    /** Whether one of the app's own readers reads [url]'s site. */
+    private fun hasAppReader(url: String): Boolean = newPipe.accepts(url) || SiteReaders.readerFor(url) != null
+
+    /** [url] read by the app's own reader of its site, NewPipe given [newPipeBudgetMs] - null where it could not. */
+    private suspend fun readByApp(url: String, newPipeBudgetMs: Long): Extraction? = when {
+        newPipe.accepts(url) -> readWithin(newPipeBudgetMs) { newPipe.read(url) }?.let { extractionOf(it, isComplete = false) }
+        else -> SiteReaders.readerFor(url)?.let { reader ->
+            // Its own requests, its own budget: one read's never spends another's.
+            readWithin(SITE_BUDGET_MS) { reader.read(url, SiteHttp()) }?.let { extractionOf(it, isComplete = true) }
+        }
+    }
+
+    private fun rememberMiss(url: String) {
+        synchronized(appMisses) {
+            appMisses += url
+            if (appMisses.size > REMEMBERED_MISSES) appMisses.remove(appMisses.first())
         }
     }
 

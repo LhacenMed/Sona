@@ -126,7 +126,9 @@ class DirectTransfer @Inject constructor() {
         onEvent: (DownloadEvent) -> Unit,
     ) = withContext(Dispatchers.IO) {
         val client = preferences.transferClient(client)
-        val part = fetch(format, client, preferences.rateThrottler(), workspace, onEvent)
+        val url = checkNotNull(format.directUrl)
+        val answering = answeringUrls(listOf(url), preferences) { onEvent(DownloadEvent.Log("[sona] $it")) }[url] ?: url
+        val part = fetch(format.copy(directUrl = answering), client, preferences.rateThrottler(), workspace, onEvent)
         val total = part.length()
         outputDir.mkdirs()
         val base = fileName ?: info.title.toFileName()

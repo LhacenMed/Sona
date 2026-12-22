@@ -24,12 +24,14 @@ import com.lhacenmed.sona.core.downloader.MediaResolver
 import com.lhacenmed.sona.core.downloader.PlayerHotspots
 import com.lhacenmed.sona.core.downloader.SavedCovers
 import com.lhacenmed.sona.core.downloader.YtDlp
-import com.lhacenmed.sona.core.downloader.YtDlpException
 import com.lhacenmed.sona.core.downloader.failureOf
 import com.lhacenmed.sona.core.downloader.isStaleRead
+import com.lhacenmed.sona.core.downloader.repairingReads
+import com.lhacenmed.sona.core.downloader.retryingConnection
 import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
+import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.feature.download.work.DownloadNotifications
@@ -208,8 +210,12 @@ class DownloadRunner @Inject constructor(
                         queue.hold(download.id, running.downloadedBytes to running.totalBytes)
                         queue.heldOf(download.id)?.let { (done, total) -> workspaces.saveProgress(download.id, done, total) }
                     }
-                    // Stopped with the worker, it is taken up again the next time the queue runs - and restarted, at once.
-                    DownloadStop.RESTART, null -> dao.setStatus(download.id, DownloadStatus.QUEUED.name)
+                    // Stopped with the worker, it is taken up again the next time the queue runs - and restarted, at once. Android
+                    // stops the worker as its network goes, often before the download itself fails: it waits for it all the same.
+                    DownloadStop.RESTART, null -> dao.setStatus(
+                        download.id, DownloadStatus.QUEUED.name,
+                        failure = DownloadFailure.NO_NETWORK.name.takeIf { stop == null && !networkMonitor.isOnline.value },
+                    )
                 }
                 waitsForNetwork -> dao.setStatus(download.id, DownloadStatus.QUEUED.name, failure = DownloadFailure.NO_NETWORK.name)
                 else -> {
@@ -220,7 +226,12 @@ class DownloadRunner @Inject constructor(
             log.append(
                 when {
                     error == null -> "[sona] Done"
-                    error is CancellationException -> "[sona] Stopped"
+                    error is CancellationException -> when (stop) {
+                        DownloadStop.PAUSE -> "[sona] Paused"
+                        DownloadStop.CANCEL -> "[sona] Canceled"
+                        DownloadStop.RESTART -> "[sona] Stopped: starting again"
+                        null -> "[sona] Stopped by Android: carrying on once it lets downloads run, or the network is back"
+                    }
                     waitsForNetwork -> "[sona] Offline: carrying on once the connection is back"
                     else -> "ERROR: ${error.message}"
                 },
@@ -313,6 +324,10 @@ class DownloadRunner @Inject constructor(
             }
     }
 
+    /**
+     * Fetches [download] from [extraction], and from as many further reads of its link as it takes - see [repairingReads]. A
+     * playlist's videos are each read by yt-dlp as they are downloaded: another read of its list repairs none of them.
+     */
     private suspend fun transfer(
         download: Download,
         extraction: Extraction,
@@ -321,21 +336,53 @@ class DownloadRunner @Inject constructor(
         outputDir: File,
         onEvent: (DownloadEvent) -> Unit,
     ) {
-        val info = extraction.info
         // The saved commands added to its kind and for its link, as they stand when it starts, beside the one picked.
         val options = download.options.copy(commandArguments = dao.commandArgumentsFor(download.choices.kind, download.url, download.options.commandArguments))
+        var fetchedBytes = 0L
+        val counting = { event: DownloadEvent ->
+            if (event is DownloadEvent.Progress) fetchedBytes = maxOf(fetchedBytes, event.downloadedBytes ?: 0)
+            onEvent(event)
+        }
+        suspend fun fetch(read: Extraction) = fetchFrom(read, download, options, preferences, workspace, outputDir, { fetchedBytes }, counting)
+        if (extraction.info.isPlaylist) return fetch(extraction)
+        try {
+            repairingReads(
+                first = extraction,
+                fetchedBytes = { fetchedBytes },
+                readAgain = { refused, attempt ->
+                    onEvent(DownloadEvent.Log("[sona] The site refused what ${readerOf(refused)} read: reading the link again ($attempt)"))
+                    resolver.readAgain(download.url, preferences, download.options.requestHeaders, refused)
+                        .also { onEvent(DownloadEvent.Log("[sona] Read by ${readerOf(it)}: carrying on")) }
+                },
+                download = ::fetch,
+            )
+        } catch (e: Exception) {
+            // Tried again, it starts from a new read, not from the one refused last.
+            if (isStaleRead(e)) resolver.forget(download.url)
+            throw e
+        }
+    }
+
+    private fun readerOf(extraction: Extraction) = if (extraction.isYtDlps) "yt-dlp" else "the app"
+
+    /** Fetches [download] from [extraction]: straight from its site where its choices allow, else by yt-dlp. */
+    private suspend fun fetchFrom(
+        extraction: Extraction,
+        download: Download,
+        options: DownloadOptions,
+        preferences: DownloaderPreferences,
+        workspace: File,
+        outputDir: File,
+        fetchedBytes: () -> Long,
+        onEvent: (DownloadEvent) -> Unit,
+    ) {
+        val info = extraction.info
         directTransfer.formatFor(info, download.choices, options, preferences)?.let { format ->
-            try {
-                directTransfer.download(info, format, preferences, workspace, outputDir, options.fileName, onEvent)
-            } catch (e: IOException) {
-                if (!isStaleRead(e)) throw e
-                // As yt-dlp's below: its streams no longer served, the link is read again and the download carried on from it -
-                // from its last byte where the new link answers for the same file, from its start where not: see DirectTransfer.fetch.
-                val fresh = resolver.readAgain(download.url, preferences, download.options.requestHeaders).info
-                val again = directTransfer.formatFor(fresh, download.choices, options, preferences) ?: throw e
-                directTransfer.download(fresh, again, preferences, workspace, outputDir, options.fileName, onEvent)
-            }
-            return
+            return retryingConnection(
+                isOnline = { networkMonitor.isOnline.value },
+                fetchedBytes = fetchedBytes,
+                onRetry = { onEvent(DownloadEvent.Log("[sona] $it")) },
+            ) { directTransfer.download(info, format, preferences, workspace, outputDir, options.fileName, onEvent) }
         }
 
         // The read, still good, is handed over, so yt-dlp does not read the link again - and the captions to embed are chosen
@@ -349,15 +396,7 @@ class DownloadRunner @Inject constructor(
             null
         }
         try {
-            try {
-                ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
-            } catch (e: YtDlpException) {
-                if (infoFile == null || !isStaleRead(e)) throw e
-                // The read was the failure, not the link: its streams were no longer served. Read again - the way it was read, so
-                // a YouTube video is not left to yt-dlp's own read, which YouTube can refuse - it downloads.
-                infoFile.writeText(resolver.readAgain(download.url, preferences, download.options.requestHeaders).json)
-                ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
-            }
+            ytDlp.download(DownloadSource(download.url, infoFile), download.choices, options, preferences, workspace, outputDir, onEvent)
         } catch (_: DownloadedBeforeException) {
             // yt-dlp's archive keeps every video it ever saved, deleted since or not: the library, just looked through - see
             // download - holds no copy of it, so it is gone, and downloaded again. A playlist's videos are not looked for.

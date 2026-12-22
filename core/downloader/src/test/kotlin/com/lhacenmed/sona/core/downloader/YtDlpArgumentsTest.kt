@@ -255,6 +255,8 @@ class YtDlpArgumentsTest {
         assertEquals(DownloadExtra.CAPTIONS, DownloadExtra.failedIn("[download]", "Unable to download video subtitles for 'en': HTTP Error 429"))
         assertNull(DownloadExtra.failedIn("[download]", "fragment 3 not found, unable to continue"))
         assertNull(DownloadExtra.failedIn("[Merger]", "Postprocessing: Conversion failed!"))
+        // The cover is made just before the stream is asked for, which yt-dlp names no step for.
+        assertNull(DownloadExtra.failedIn("[ThumbnailsConvertor]", "unable to download video data: HTTP Error 403: Forbidden"))
     }
 
     @Test

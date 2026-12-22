@@ -31,9 +31,12 @@ internal enum class DownloadExtra(private val steps: List<String>, private val w
     ;
 
     companion object {
+        /** What yt-dlp says where the media itself failed: it names no step as it starts fetching, so the last one named is no part of it. */
+        private val MediaWords = listOf("unable to download video data", "content too short", "No space left")
+
         /** The extra a run failed at, by the [lastStep] it named before failing or its [errors] - null where the media itself failed. */
         fun failedIn(lastStep: String?, errors: String): DownloadExtra? =
-            entries.firstOrNull { lastStep in it.steps } ?: entries.firstOrNull { extra -> extra.words.any { errors.contains(it, ignoreCase = true) } }
+            entries.firstOrNull { lastStep in it.steps && MediaWords.none { word -> errors.contains(word, ignoreCase = true) } } ?: entries.firstOrNull { extra -> extra.words.any { errors.contains(it, ignoreCase = true) } }
     }
 }
 
@@ -192,6 +195,8 @@ internal fun downloadArguments(
             // A link to one video in a playlist is the video: a playlist's own link is still the playlist.
             "--no-playlist",
             "--concurrent-fragments", concurrentFragments.toString(),
+            // Few, as each asks the same server: past them the run is tried again, from another where there is one - see [retryingConnection].
+            "--retries", "3",
             "--no-mtime",
             // Everything it does written out, as Seal and YTDLnis show it - --print alone would quiet it.
             "--no-quiet",
