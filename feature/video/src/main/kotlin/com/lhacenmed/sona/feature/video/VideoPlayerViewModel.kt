@@ -23,6 +23,7 @@ import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.downloader.VideoCaptions
 import com.lhacenmed.sona.core.vault.VaultRepository
+import com.lhacenmed.sona.core.model.VideoChapter
 import com.lhacenmed.sona.feature.playback.MediaTrack
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.SonaEqualizer
@@ -236,6 +237,11 @@ class VideoPlayerViewModel @Inject constructor(
     /** Marks where the video is, or unmarks the bookmark it stands at - see [VideoPlayback.toggleBookmark]. */
     fun onToggleBookmark() {
         video?.toggleBookmark()
+    }
+
+    /** Makes [chapters] the video's, in its file too - see [VideoPlayback.setChapters]. */
+    fun onChaptersChange(chapters: List<VideoChapter>, onFinished: (saved: Boolean) -> Unit) {
+        video?.setChapters(chapters, onFinished) ?: onFinished(false)
     }
 
     /** Reads the video's counts again from its site - see [VideoPlayback.refreshStats]. */

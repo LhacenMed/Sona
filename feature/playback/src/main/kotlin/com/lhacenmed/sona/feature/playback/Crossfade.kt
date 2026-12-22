@@ -132,6 +132,7 @@ internal class Crossfade(
         )
         helper.volume = 0f
         helper.setMediaItem(player.getMediaItemAt(toIndex))
+        helper.playbackParameters = player.playbackParameters
         helper.prepare()
         helper.play()
         fade = started

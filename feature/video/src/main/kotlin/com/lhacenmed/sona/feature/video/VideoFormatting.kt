@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.lhacenmed.sona.core.model.PlaybackSpeed
 import com.lhacenmed.sona.core.datastore.VideoAspect
 import com.lhacenmed.sona.core.datastore.VideoOrientation
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -30,7 +31,7 @@ private const val MINUS = "\u2212"
 /** "1.5x" - a speed with no trailing zeros. */
 @Composable
 internal fun speedLabel(speed: Float): String =
-    stringResource(R.string.video_speed_value, speed.toBigDecimal().stripTrailingZeros().toPlainString())
+    stringResource(R.string.video_speed_value, PlaybackSpeed.format(speed))
 
 /**
  * What a track of a file is called: the name the file gives it or its language, how many channels it has where that

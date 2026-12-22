@@ -499,7 +499,7 @@
     <string name="video_long_press_speed_up_title">Mantener para acelerar</string>
     <string name="video_long_press_speed_up_summary">Reproducir más rápido mientras mantienes el vídeo</string>
     <string name="video_long_press_speed_title">Velocidad al mantener</string>
-    <string name="video_speed_format">%1$sx</string>
+    <string name="video_speed_format">%1$s\u00D7</string>
     <string name="video_long_press_vibration_title">Vibrar al acelerar</string>
     <string name="video_zoom_pan_title">Pellizcar para ampliar</string>
     <string name="video_zoom_pan_summary">Arrastra con dos dedos para moverte</string>

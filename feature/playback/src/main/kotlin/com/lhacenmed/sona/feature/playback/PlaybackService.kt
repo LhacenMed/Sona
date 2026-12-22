@@ -732,37 +732,8 @@ class PlaybackService : MediaSessionService() {
      * the player knows the shuffle order that decides what "next" is.
      */
     private fun enqueue(trackIds: LongArray, playNext: Boolean) {
-        val currentMediaId = exoPlayer.currentMediaItem?.mediaId
         val tracksById = libraryRepository.tracksById.value
-        val tracks = trackIds.distinct()
-            .mapNotNull { tracksById[it] }
-            .filter { it.id.toString() != currentMediaId }
-        if (tracks.isEmpty()) return
-
-        val movingMediaIds = tracks.mapTo(HashSet()) { it.id.toString() }
-        fun isMoving(index: Int) =
-            index != exoPlayer.currentMediaItemIndex && exoPlayer.getMediaItemAt(index).mediaId in movingMediaIds
-        // Last to first, in runs, so each removal leaves the indices still to visit untouched.
-        var index = exoPlayer.mediaItemCount - 1
-        while (index >= 0) {
-            if (!isMoving(index)) {
-                index--
-                continue
-            }
-            val runEndExclusive = index + 1
-            while (index >= 0 && isMoving(index)) index--
-            exoPlayer.removeMediaItems(index + 1, runEndExclusive)
-        }
-
-        val insertionIndex = if (playNext) {
-            exoPlayer.currentTimeline
-                .getNextWindowIndex(exoPlayer.currentMediaItemIndex, Player.REPEAT_MODE_OFF, exoPlayer.shuffleModeEnabled)
-                .takeUnless { it == C.INDEX_UNSET }
-                ?: exoPlayer.mediaItemCount
-        } else {
-            exoPlayer.mediaItemCount
-        }
-        exoPlayer.addMediaItems(insertionIndex, tracks.map { it.toMediaItem() })
+        exoPlayer.enqueue(trackIds.toList().mapNotNull { tracksById[it]?.toMediaItem() }, playNext)
     }
 
     private fun toggleRepeatMode() {
@@ -815,6 +786,12 @@ class PlaybackService : MediaSessionService() {
             }.collect { forwardingSettings = it }
         }
         serviceScope.launch { playbackSettings.skipsSilence.flow.collect { exoPlayer.skipSilenceEnabled = it } }
+        // A video heard here speaks the language its player was last set to.
+        serviceScope.launch {
+            videoSettings.audioLanguage.flow.collect { language ->
+                exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon().setPreferredAudioLanguage(language).build()
+            }
+        }
         serviceScope.launch { playbackSettings.bluetoothAutoplay.flow.collect { bluetoothAutoplayEnabled = it } }
         serviceScope.launch { playbackSettings.swapsSkipButtons.flow.collect { swapsSkipButtons = it } }
         serviceScope.launch {

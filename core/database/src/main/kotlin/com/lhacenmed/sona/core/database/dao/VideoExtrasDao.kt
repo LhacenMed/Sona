@@ -35,9 +35,16 @@ interface VideoExtrasDao {
         if (!holdsTrack(trackId)) return
         deleteHeatmap(trackId)
         heatmap?.let { upsertHeatmap(it) }
+        keepChapters(trackId, chapters)
+        upsertRead(VideoExtraReadEntity(trackId, signature))
+    }
+
+    /** Keeps [chapters] as those of the track [trackId], in place of what it had - nothing for one the library no longer holds. */
+    @Transaction
+    suspend fun keepChapters(trackId: Long, chapters: List<VideoChapterEntity>) {
+        if (!holdsTrack(trackId)) return
         deleteChapters(trackId)
         insertChapters(chapters)
-        upsertRead(VideoExtraReadEntity(trackId, signature))
     }
 
     @Query("SELECT EXISTS(SELECT 1 FROM tracks WHERE id = :trackId)")

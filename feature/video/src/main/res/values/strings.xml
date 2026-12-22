@@ -91,4 +91,27 @@
     <string name="video_volume">Volume</string>
     <string name="video_chapters">Chapters</string>
     <string name="video_chapter">Chapter %1$d · %2$s</string>
+    <string name="video_chapter_unnamed">Chapter %1$d</string>
+    <string name="video_chapter_add">Add chapter</string>
+    <string name="video_chapter_edit">Edit chapter</string>
+    <string name="video_chapter_start">Starts at</string>
+    <string name="video_chapter_start_now">Use current time</string>
+    <string name="video_chapter_start_taken">Another chapter starts here</string>
+    <string name="video_chapters_fixed">This video\'s chapters can\'t be changed</string>
+    <string name="video_chapters_failed">Couldn\'t save the chapters</string>
+    <string name="video_chapter_delete">Delete chapter</string>
+    <string name="video_chapters_delete_message">%1$s will be deleted. The video stays as it is.</string>
+    <string name="video_chapter_deleted">Chapter deleted</string>
+    <plurals name="video_chapters_delete">
+        <item quantity="one">Delete %1$d chapter</item>
+        <item quantity="other">Delete %1$d chapters</item>
+    </plurals>
+    <plurals name="video_chapters_deleted">
+        <item quantity="one">%1$d chapter deleted</item>
+        <item quantity="other">%1$d chapters deleted</item>
+    </plurals>
+    <plurals name="video_chapters_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
 </resources>

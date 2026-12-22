@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -123,4 +124,32 @@ internal fun Player.heldFileUris(): Set<String> {
     // The current item by itself, not by its index: an empty queue still reports index 0, with nothing there.
     val next = nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let(::getMediaItemAt)
     return listOfNotNull(currentMediaItem, next).mapNotNullTo(HashSet()) { it.localConfiguration?.uri?.toString() }
+}
+
+/**
+ * Adds [items] to the queue, right after the one playing with [playNext] and at its end otherwise, in the order given. One
+ * already queued moves there rather than playing twice; the one playing stays where it is. For a player whose shuffle order is a
+ * [QueueShuffleOrder], which has what is added play where it was put.
+ */
+internal fun Player.enqueue(items: List<MediaItem>, playNext: Boolean) {
+    val currentMediaId = currentMediaItem?.mediaId
+    val added = items.distinctBy { it.mediaId }.filter { it.mediaId != currentMediaId }
+    if (added.isEmpty()) return
+
+    val movingMediaIds = added.mapTo(HashSet()) { it.mediaId }
+    fun isMoving(index: Int) = index != currentMediaItemIndex && getMediaItemAt(index).mediaId in movingMediaIds
+    // Last to first, in runs, so each removal leaves the indices still to visit untouched.
+    var index = mediaItemCount - 1
+    while (index >= 0) {
+        if (!isMoving(index)) {
+            index--
+            continue
+        }
+        val runEndExclusive = index + 1
+        while (index >= 0 && isMoving(index)) index--
+        removeMediaItems(index + 1, runEndExclusive)
+    }
+
+    val nextIndex = if (playNext) currentTimeline.getNextWindowIndex(currentMediaItemIndex, Player.REPEAT_MODE_OFF, shuffleModeEnabled) else C.INDEX_UNSET
+    addMediaItems(nextIndex.takeUnless { it == C.INDEX_UNSET } ?: mediaItemCount, added)
 }

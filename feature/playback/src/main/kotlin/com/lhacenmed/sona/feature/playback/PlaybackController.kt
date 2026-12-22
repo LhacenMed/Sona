@@ -1,7 +1,9 @@
 package com.lhacenmed.sona.feature.playback
 
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -105,6 +107,21 @@ class PlaybackController @Inject constructor(
     /** The videos handed over to be listened to, by media id - for one the library does not hold to be watched again. */
     private var handedOverVideos: Map<String, Track> = emptyMap()
 
+    /**
+     * Whether the queue is a watched one, here only to be listened to - see [listenToWatchedVideo]: the music's own stays saved,
+     * never written over, and comes back once this one ends, is swiped away or is watched again.
+     */
+    private var isListeningToVideo = false
+
+    /** Whether the music had a queue as [isListeningToVideo] began - with none, none comes back. */
+    private var hasQueueToReturnTo = false
+
+    /** Whether the video listened to is watched again as the app is come back to - left by its floating window. */
+    private var watchesOnReturn = false
+
+    /** Whether the app has been left since, for [watchOnReturn] to answer. */
+    private var isReturnDue = false
+
     /** Whether the queue is known - see [PlaybackUiState.isReady]. */
     private var isQueueSettled = false
 
@@ -124,7 +141,10 @@ class PlaybackController @Inject constructor(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            sleepTimerHolder.onTrackEnd()
+            // Another queue started - a video handed over, say - is no track's end.
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) sleepTimerHolder.onTrackEnd()
+            // The speed is a video's, and there is no other to set here: the music queued after it plays as it is.
+            if (mediaItem?.isVideo == false) controller?.playAtSpeed(1f)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -135,6 +155,10 @@ class PlaybackController @Inject constructor(
         // queue on essentially every relevant player event - not on a timer.
         override fun onEvents(player: Player, events: Player.Events) {
             val mediaController = controller ?: return
+            if (isListeningToVideo && (mediaController.playbackState == Player.STATE_ENDED || mediaController.mediaItemCount == 0)) {
+                returnToSavedQueue(mediaController)
+                return
+            }
             if (events.containsAny(
                     Player.EVENT_POSITION_DISCONTINUITY,
                     Player.EVENT_MEDIA_ITEM_TRANSITION,
@@ -191,6 +215,7 @@ class PlaybackController @Inject constructor(
             isAppInForeground().collect { inForeground ->
                 isAppInFront = inForeground
                 if (inForeground) prepareRestoredQueue()
+                if (!inForeground) isReturnDue = isListeningToVideo && watchesOnReturn
             }
         }
 
@@ -279,7 +304,8 @@ class PlaybackController @Inject constructor(
     /**
      * Watches [queue] from [startIndex] in the video player, the music pausing where it is - at [startPositionMs], or else
      * where the music player is in it, playing it as audio, or else where it was left. Closed, the music player holding it
-     * goes on from where it was left: the two never disagree on where one video is.
+     * goes on from where it was left: the two never disagree on where one video is. A video only listened to there leaves it -
+     * see [isListeningToVideo].
      */
     private fun openVideos(
         queue: List<VideoQueueItem>,
@@ -291,10 +317,12 @@ class PlaybackController @Inject constructor(
         val mediaController = controller
         fun MediaController.holds(item: MediaItem) = currentMediaItem?.mediaId == item.mediaId
         val heardAtMs = queue.getOrNull(startIndex)?.let { start -> mediaController?.takeIf { it.holds(start.mediaItem) }?.currentPosition }
+        val speed = mediaController?.takeIf { heardAtMs != null }?.playbackParameters?.speed ?: 1f
         mediaController?.pause()
-        videoPlayback.open(queue, startIndex, shuffled, startPositionMs.takeIf { it > 0L } ?: heardAtMs ?: 0L, opening) { closedItem, closedAtMs ->
+        videoPlayback.open(queue, startIndex, shuffled, startPositionMs.takeIf { it > 0L } ?: heardAtMs ?: 0L, speed, opening) { closedItem, closedAtMs ->
             if (mediaController?.holds(closedItem) == true) mediaController.seekTo(closedAtMs)
         }
+        if (mediaController != null && isListeningToVideo) returnToSavedQueue(mediaController)
     }
 
     /**
@@ -348,21 +376,38 @@ class PlaybackController @Inject constructor(
     }
 
     /**
-     * Has what is being watched listened to from now on, from where it is - in the mini player, with the notification and
-     * in the background, as every queue listened to is - and closes the video player.
+     * Has what is being watched listened to from now on, from where it is and as fast - in the mini player, with the notification
+     * and in the background, as every queue listened to is - and closes the video player. The music's own queue waits - see
+     * [isListeningToVideo]. With [watchesOnReturn], the video is watched again as the app is next come back to.
      */
-    fun listenToWatchedVideo() {
+    fun listenToWatchedVideo(watchesOnReturn: Boolean = false) {
         val mediaController = controller ?: return
         val handOver = videoPlayback.handOver() ?: return
         persistQueueState(mediaController)
         handedOverVideos = handOver.queue.associate { it.mediaItem.mediaId to it.track }
         val items = handOver.queue.map { it.mediaItem }
         val current = items[handOver.index]
-        if (!current.isVaultItem) {
-            storedParent = current.playbackParent
-            scope.launch { playbackSettings.setPlaybackParent(current.playbackParent) }
+        current.localConfiguration?.uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }?.let { uri ->
+            // Another app's file, readable only while the window closing now is open: granted on to the app itself.
+            runCatching { context.grantUriPermission(context.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
-        startQueue(mediaController, items, handOver.index, handOver.positionMs, shuffled = null)
+        if (!isListeningToVideo) hasQueueToReturnTo = mediaController.mediaItemCount > 0
+        // In the order it plays already. Shuffle is the music's, and set back with its queue.
+        mediaController.shuffleModeEnabled = false
+        startItems(mediaController, items, handOver.index, handOver.positionMs, handOver.speed)
+        if (!current.isVaultItem) storedParent = current.playbackParent
+        isListeningToVideo = true
+        this.watchesOnReturn = watchesOnReturn
+    }
+
+    /**
+     * One of the app's own screens is back in front: the video its floating window left playing as audio is watched again, where
+     * the app was left since. Paused, it is not started by coming back - it waits in the mini player.
+     */
+    fun watchOnReturn() {
+        val isDue = isReturnDue && isListeningToVideo
+        isReturnDue = false
+        if (isDue && controller?.playWhenReady == true) watchCurrent()
     }
 
     /**
@@ -384,21 +429,44 @@ class PlaybackController @Inject constructor(
         startPositionMs: Long,
         shuffled: Boolean?,
     ) {
+        leaveListenedVideo(mediaController)
         val shuffle = shuffled ?: (shuffleSettings.keepShuffle.value && mediaController.shuffleModeEnabled)
         // Before the items, so the player builds the new shuffle order around startIndex.
         if (shuffle != mediaController.shuffleModeEnabled) setShuffleEnabled(shuffle)
         // A row tapped, rather than a list played or shuffled whole: its song was asked for.
         val items = if (shuffled == null) mediaItems.mapIndexed { index, item -> if (index == startIndex) item.asChosen() else item } else mediaItems
+        startItems(mediaController, items, startIndex, startPositionMs, speed = 1f)
+    }
+
+    private fun startItems(mediaController: MediaController, items: List<MediaItem>, startIndex: Int, startPositionMs: Long, speed: Float) {
+        mediaController.playAtSpeed(speed)
         mediaController.setMediaItems(items, startIndex, startPositionMs)
         mediaController.prepare()
         mediaController.play()
     }
 
-    /** Swaps whatever plays for the saved queue - the listened-to one, never written over by what replaced it - paused. */
+    /** Ends a video's stay in the music player, what is the music's - its collection, its shuffle - as it was. */
+    private fun leaveListenedVideo(mediaController: MediaController) {
+        if (!isListeningToVideo) return
+        isListeningToVideo = false
+        storedParent = playbackSettings.playbackParent.value
+        mediaController.shuffleModeEnabled = shuffleSettings.enabled.value
+    }
+
+    private fun MediaController.playAtSpeed(speed: Float) {
+        if (playbackParameters.speed != speed) setPlaybackSpeed(speed)
+    }
+
+    /** Swaps whatever plays for the saved queue - the music's, never written over by what replaced it - paused. */
     private fun returnToSavedQueue(mediaController: MediaController) {
+        val wasListeningToVideo = isListeningToVideo
+        leaveListenedVideo(mediaController)
         mediaController.stop()
         mediaController.clearMediaItems()
-        scope.launch { restoreSavedQueue(mediaController) }
+        mediaController.playAtSpeed(1f)
+        if (wasListeningToVideo && !hasQueueToReturnTo) return
+        // Set aside just now rather than as the app closed, it comes back whatever an opening starts with.
+        scope.launch { restoreSavedQueue(mediaController, evenIfNotKept = wasListeningToVideo) }
     }
 
     /** Where shuffling [tracks] whole starts - see [TasteShuffle]. */
@@ -578,7 +646,7 @@ class PlaybackController @Inject constructor(
 
     /**
      * Plays [tracks] right after the current track, in play order - moving any already queued rather
-     * than repeating them. Starts them instead when nothing is queued.
+     * than repeating them. Starts them instead when nothing is queued. Videos join those being watched - see [enqueue].
      */
     fun playNext(tracks: List<Track>) {
         enqueue(tracks, PlaybackSessionCommands.playNextCommand, TasteSignal.QUEUED_NEXT)
@@ -586,18 +654,40 @@ class PlaybackController @Inject constructor(
 
     /**
      * Plays [tracks] after everything else queued - moving any already queued rather than repeating
-     * them. Starts them instead when nothing is queued.
+     * them. Starts them instead when nothing is queued. Videos join those being watched - see [enqueue].
      */
     fun addToQueue(tracks: List<Track>) {
         enqueue(tracks, PlaybackSessionCommands.addToQueueCommand, TasteSignal.QUEUED_LAST)
     }
 
+    /**
+     * Adds [tracks] to what is on: videos to the ones being watched, unless music plays over them, and everything else to the
+     * music player's queue, where a video among songs is heard - so neither is ever closed by adding to the other.
+     */
     private fun enqueue(tracks: List<Track>, command: SessionCommand, signal: TasteSignal) {
         val mediaController = controller ?: return
         tasteSignals.record(signal, tracks)
-        if (mediaController.mediaItemCount == 0) {
-            playTracks(tracks, startIndex = 0)
+        val watched = videoPlayback.state.value
+        val isWatching = watched.current != null
+        if (isWatching && !watched.isPrivate && Util.shouldShowPlayButton(mediaController) && tracks.all(Track::isVideo)) {
+            videoPlayback.enqueue(tracks.map { VideoQueueItem(it, it.toMediaItem()) }, playNext = command == PlaybackSessionCommands.playNextCommand)
             return
+        }
+        if (mediaController.mediaItemCount == 0) {
+            if (isWatching) {
+                // Queued under the video being watched, they wait for it.
+                mediaController.setMediaItems(tracks.map { it.toMediaItem() })
+                mediaController.prepare()
+            } else {
+                playTracks(tracks, startIndex = 0)
+            }
+            return
+        }
+        // Added to, the video listened to is the start of a queue the user is making: the music's from now on, and kept as it is.
+        if (isListeningToVideo) {
+            isListeningToVideo = false
+            scope.launch { playbackSettings.setPlaybackParent(storedParent) }
+            setShuffleEnabled(mediaController.shuffleModeEnabled)
         }
         val args = Bundle().apply {
             putLongArray(PlaybackSessionCommands.EXTRA_TRACK_IDS, tracks.map(Track::id).toLongArray())
@@ -605,9 +695,16 @@ class PlaybackController @Inject constructor(
         mediaController.sendCustomCommand(command, args)
     }
 
-    /** Stops playback and drops the queue, the saved copy included, so nothing comes back on the next launch. */
+    /**
+     * Stops playback and drops the queue, the saved copy included, so nothing comes back on the next launch - or, a video only
+     * listened to, drops that alone, the music's queue coming back.
+     */
     fun stopAndClearQueue() {
         val mediaController = controller ?: return
+        if (isListeningToVideo) {
+            returnToSavedQueue(mediaController)
+            return
+        }
         mediaController.stop()
         mediaController.clearMediaItems()
         scope.launch { playbackSettings.setPlaybackParent(null) }
@@ -701,6 +798,7 @@ class PlaybackController @Inject constructor(
     // Ported from Fossify's AudioHelper.resetQueue: a full delete-and-reinsert of the queue table
     // on every save, keeping it trivially consistent with the player's current timeline.
     private fun persistQueueState(mediaController: MediaController): Job? {
+        if (isListeningToVideo) return null
         val currentItem = mediaController.currentMediaItem ?: return null
         val currentId = currentItem.mediaId.toLongOrNull() ?: return null
         val timeline = mediaController.currentTimeline
@@ -735,7 +833,8 @@ class PlaybackController @Inject constructor(
     internal suspend fun keepForUpdate(): Boolean = withContext(Dispatchers.Main.immediate) {
         val mediaController = controller ?: return@withContext false
         persistQueueState(mediaController)?.join()
-        !Util.shouldShowPlayButton(mediaController)
+        // What is saved is the music, not the video listened to: nothing to play on by itself.
+        !isListeningToVideo && !Util.shouldShowPlayButton(mediaController)
     }
 
     // Ported from Fossify's Player.maybePreparePlayer: restore is triggered by the first
@@ -752,9 +851,9 @@ class PlaybackController @Inject constructor(
         }
     }
 
-    private suspend fun restoreSavedQueue(mediaController: MediaController) {
+    private suspend fun restoreSavedQueue(mediaController: MediaController, evenIfNotKept: Boolean = false) {
         // Turned off, every opening starts with an empty queue.
-        if (!playbackSettings.restoresQueue.value) return
+        if (!evenIfNotKept && !playbackSettings.restoresQueue.value) return
         val savedQueue = loadSavedQueue(queueItemDao, repository, storedParent) ?: return
         // Something started while it was being read is what the user asked for since.
         if (mediaController.mediaItemCount > 0) return

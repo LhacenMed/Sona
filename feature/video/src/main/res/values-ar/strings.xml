@@ -99,4 +99,39 @@
     <string name="video_volume">مستوى الصوت</string>
     <string name="video_chapters">الفصول</string>
     <string name="video_chapter">الفصل %1$d · %2$s</string>
+    <string name="video_chapter_unnamed">الفصل %1$d</string>
+    <string name="video_chapter_add">إضافة فصل</string>
+    <string name="video_chapter_edit">تعديل الفصل</string>
+    <string name="video_chapter_start">يبدأ عند</string>
+    <string name="video_chapter_start_now">استخدام الوقت الحالي</string>
+    <string name="video_chapter_start_taken">يبدأ فصل آخر هنا</string>
+    <string name="video_chapters_fixed">لا يمكن تغيير فصول هذا الفيديو</string>
+    <string name="video_chapters_failed">تعذّر حفظ الفصول</string>
+    <string name="video_chapter_delete">حذف الفصل</string>
+    <string name="video_chapters_delete_message">سيتم حذف %1$s. يبقى الفيديو كما هو.</string>
+    <string name="video_chapter_deleted">تم حذف الفصل</string>
+    <plurals name="video_chapters_delete">
+        <item quantity="zero">حذف %1$d فصل</item>
+        <item quantity="one">حذف فصل واحد</item>
+        <item quantity="two">حذف فصلين</item>
+        <item quantity="few">حذف %1$d فصول</item>
+        <item quantity="many">حذف %1$d فصلًا</item>
+        <item quantity="other">حذف %1$d فصل</item>
+    </plurals>
+    <plurals name="video_chapters_deleted">
+        <item quantity="zero">تم حذف %1$d فصل</item>
+        <item quantity="one">تم حذف فصل واحد</item>
+        <item quantity="two">تم حذف فصلين</item>
+        <item quantity="few">تم حذف %1$d فصول</item>
+        <item quantity="many">تم حذف %1$d فصلًا</item>
+        <item quantity="other">تم حذف %1$d فصل</item>
+    </plurals>
+    <plurals name="video_chapters_count">
+        <item quantity="zero">%1$d فصل</item>
+        <item quantity="one">فصل واحد</item>
+        <item quantity="two">فصلين</item>
+        <item quantity="few">%1$d فصول</item>
+        <item quantity="many">%1$d فصلًا</item>
+        <item quantity="other">%1$d فصل</item>
+    </plurals>
 </resources>

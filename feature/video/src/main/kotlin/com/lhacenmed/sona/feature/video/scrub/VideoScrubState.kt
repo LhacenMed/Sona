@@ -21,8 +21,8 @@ private const val SNAP_HOLD_MS = 3_000L
 /**
  * A scrub through the video - by the seek bar's thumb or by a swipe across the picture, one and the same to everything
  * that shows it. The video plays on meanwhile - see `VideoPlayback.setScrubbing`: only letting go moves it, and letting
- * go where the scrub began - or snapped to where the video is - leaves it be. Snapped to a bookmark instead,
- * letting go goes to it exactly.
+ * go where the scrub began - or snapped to where the video is - leaves it be. Let go by a stop instead - a chapter's start,
+ * a bookmark - it goes to it exactly.
  * A scrub is through one video: should another take its place under the finger, it is called off - see [cancel].
  *
  * Each read of [targetMs] where it is drawn or laid out follows the finger without composing anything for it.
@@ -32,7 +32,7 @@ internal class VideoScrubState(
     private val onSeek: (Long) -> Unit,
     private val onSnapped: () -> Unit,
     private val now: () -> Long = SystemClock::uptimeMillis,
-    /** Where letting go snapped to a bookmark goes: there exactly, rather than near it as [onSeek] may. */
+    /** Where letting go by a stop goes: there exactly, rather than near it as [onSeek] may. */
     private val onSeekExactly: (Long) -> Unit = onSeek,
 ) {
     var isActive by mutableStateOf(false)
@@ -71,13 +71,13 @@ internal class VideoScrubState(
     /** When the thumb snapped where it stands snapped. */
     private var snappedAtMs = 0L
 
-    /** The bookmark the thumb stands snapped to - null where it stands at none. */
-    var snappedBookmarkMs by mutableStateOf<Long?>(null)
+    /** The stop - a chapter's start, or a bookmark - letting go now goes to: null where the thumb is by none. */
+    var nearStopMs: Long? = null
         private set
 
-    /** The bookmarks the thumb may snap to the next time it comes near: those it has been far enough from since it last did. */
-    private val armedBookmarks = HashSet<Long>()
-    private var hasArmedBookmarks = false
+    /** The stops that may take the thumb the next time it comes near: those it has been far enough from since it last did. */
+    private val armedStops = HashSet<Long>()
+    private var hasArmedStops = false
 
     /** Where the thumb was taken last - what a swipe passed over since is read from. */
     private var lastPositionMs = 0L
@@ -89,9 +89,9 @@ internal class VideoScrubState(
         settlingMs = null
         canSnap = false
         isSnapped = false
-        snappedBookmarkMs = null
-        armedBookmarks.clear()
-        hasArmedBookmarks = false
+        nearStopMs = null
+        armedStops.clear()
+        hasArmedStops = false
         lastPositionMs = fromMs
         isActive = true
     }
@@ -108,47 +108,57 @@ internal class VideoScrubState(
      * right over it, within [releaseRadiusMs] - however fast it comes, and stays there. It lets go pulled out past
      * [releaseRadiusMs], to snap again as it comes back; or once held there [SNAP_HOLD_MS]: the thumb is being aimed there, so it
      * moves freely past it - until it has gone further than [releaseRadiusMs] from it, when it snaps again as it comes back,
-     * held as afresh. Each of [bookmarksMs] holds the thumb just the same - where the video is first, should both be in reach.
+     * held as afresh.
+     *
+     * Each of [stopsMs] is come by, left and come back to just the same - where the video is first, should both be in reach, or
+     * once the thumb is nearer to it - but never holds the thumb, which stays under the finger: it is felt, and only letting go
+     * there goes to it, however long it rested. Stops close together reach less far, so half of what lies between any two is
+     * always free to stop in.
      */
-    fun dragTo(positionMs: Long, playingMs: Long, snapRadiusMs: Long, releaseRadiusMs: Long, bookmarksMs: List<Long> = emptyList()) {
+    fun dragTo(positionMs: Long, playingMs: Long, snapRadiusMs: Long, releaseRadiusMs: Long, stopsMs: List<Long> = emptyList()) {
         if (!isActive) return
         val nowMs = now()
         val distanceMs = abs(positionMs - playingMs)
         val lastMs = lastPositionMs
         lastPositionMs = positionMs
         // A fast swipe can leap past one between two touches, never landing within the snap radius.
-        fun isReached(atMs: Long) = abs(positionMs - atMs) <= snapRadiusMs ||
-            ((lastMs < atMs) != (positionMs < atMs) && abs(positionMs - atMs) <= releaseRadiusMs)
-        // Those away from where the scrub began are in reach at once: a tap on one lands on it.
-        if (!hasArmedBookmarks) {
-            hasArmedBookmarks = true
-            bookmarksMs.filterTo(armedBookmarks) { abs(it - originMs) > releaseRadiusMs }
+        fun isReached(atMs: Long, reach: Float = 1f) = abs(positionMs - atMs) <= snapRadiusMs * reach ||
+            ((lastMs < atMs) != (positionMs < atMs) && abs(positionMs - atMs) <= releaseRadiusMs * reach)
+        // A stop's share of the radii.
+        fun reachOf(stopMs: Long): Float {
+            val gapMs = stopsMs.minOfOrNull { if (it == stopMs) Long.MAX_VALUE else abs(it - stopMs) } ?: Long.MAX_VALUE
+            return (gapMs / 4f / releaseRadiusMs.coerceAtLeast(1L)).coerceAtMost(1f)
         }
-        val heldAtMs = if (isSnapped) playingMs else snappedBookmarkMs
-        if (heldAtMs != null) {
-            // Let go either way, it is armed again only once it has left: see canSnap and armedBookmarks below.
-            if (nowMs - snappedAtMs >= SNAP_HOLD_MS || abs(positionMs - heldAtMs) > releaseRadiusMs) {
-                isSnapped = false
-                snappedBookmarkMs = null
-            }
+        fun isLeft(stopMs: Long) = abs(positionMs - stopMs) > releaseRadiusMs * reachOf(stopMs)
+        // Those away from where the scrub began are in reach at once: a tap on one lands on it.
+        if (!hasArmedStops) {
+            hasArmedStops = true
+            stopsMs.filterTo(armedStops) { abs(it - originMs) > releaseRadiusMs * reachOf(it) }
+        }
+        val stopMs = nearStopMs?.takeUnless { canSnap && isReached(playingMs) && distanceMs < abs(positionMs - it) }
+        nearStopMs = stopMs
+        if (isSnapped) {
+            // Let go either way, it is armed again only once it has left: see canSnap below.
+            if (nowMs - snappedAtMs >= SNAP_HOLD_MS || distanceMs > releaseRadiusMs) isSnapped = false
+        } else if (stopMs != null) {
+            if (isLeft(stopMs)) nearStopMs = null
         } else if (canSnap && isReached(playingMs)) {
             canSnap = false
             isSnapped = true
             snappedAtMs = nowMs
             onSnapped()
         } else {
-            armedBookmarks.filter(::isReached).minByOrNull { abs(positionMs - it) }?.let { bookmark ->
-                armedBookmarks -= bookmark
-                snappedBookmarkMs = bookmark
-                snappedAtMs = nowMs
+            armedStops.filter { isReached(it, reachOf(it)) }.minByOrNull { abs(positionMs - it) }?.let { stop ->
+                armedStops -= stop
+                nearStopMs = stop
                 onSnapped()
             }
         }
         if (distanceMs > releaseRadiusMs) canSnap = true
-        bookmarksMs.forEach {
-            if (abs(positionMs - it) > releaseRadiusMs && it != snappedBookmarkMs) armedBookmarks += it
+        stopsMs.forEach {
+            if (isLeft(it) && it != nearStopMs) armedStops += it
         }
-        targetMs = if (isSnapped) playingMs else snappedBookmarkMs ?: positionMs
+        targetMs = if (isSnapped) playingMs else positionMs
     }
 
     /** Lets go, the video going where the scrub reached - or left where it was, back where it began. */
@@ -157,13 +167,14 @@ internal class VideoScrubState(
         if (!isActive) return
         isActive = false
         val isReleasedToCancel = isSnapped
-        val bookmark = snappedBookmarkMs
+        val stop = nearStopMs
         isSnapped = false
-        snappedBookmarkMs = null
-        if (isReleasedToCancel || targetMs == originMs) return
-        settlingMs = targetMs
+        nearStopMs = null
+        val goesToMs = stop ?: targetMs
+        if (isReleasedToCancel || goesToMs == originMs) return
+        settlingMs = goesToMs
         settlingUntilMs = now() + SETTLE_TIMEOUT_MS
-        if (bookmark != null) onSeekExactly(bookmark) else onSeek(targetMs)
+        if (stop != null) onSeekExactly(stop) else onSeek(targetMs)
     }
 
     /**
@@ -174,7 +185,7 @@ internal class VideoScrubState(
         if (isActive) isCancelled = true
         isActive = false
         isSnapped = false
-        snappedBookmarkMs = null
+        nearStopMs = null
         settlingMs = null
     }
 

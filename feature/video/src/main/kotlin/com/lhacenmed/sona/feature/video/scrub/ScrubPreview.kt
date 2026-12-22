@@ -48,6 +48,7 @@ import com.lhacenmed.sona.feature.video.VideoPlayerType
 import com.lhacenmed.sona.core.model.VideoChapter
 import com.lhacenmed.sona.core.model.indexAt
 import com.lhacenmed.sona.feature.video.controls.chapterStartsOf
+import com.lhacenmed.sona.feature.video.panel.chapters.chapterName
 import com.lhacenmed.sona.feature.video.controls.drawSeekLine
 import com.lhacenmed.sona.feature.video.controls.fractionOf
 import com.lhacenmed.sona.feature.video.formatSeekDelta
@@ -135,7 +136,7 @@ private fun PreviewPicture(scrub: VideoScrubState, frames: ScrubFrames, size: Dp
     )
 }
 
-/** The time a scrub has reached, and the title of the chapter it is in. */
+/** The time a scrub has reached, and what the chapter it is in is called. */
 @Composable
 private fun PreviewTimes(scrub: VideoScrubState, chapters: List<VideoChapter>) {
     Row(
@@ -144,14 +145,15 @@ private fun PreviewTimes(scrub: VideoScrubState, chapters: List<VideoChapter>) {
         modifier = Modifier.widthIn(max = VideoPlayerTokens.PreviewLabelMaxWidth),
     ) {
         PlayerText(formatPlaybackTime(scrub.targetMs), VideoPlayerType.PreviewTime)
-        chapterTitleAt(chapters, scrub.targetMs)?.let { title ->
-            PlayerText(title, VideoPlayerType.PreviewChapter, color = VideoPlayerTokens.SecondaryContent)
+        chapterNameAt(chapters, scrub.targetMs)?.let { name ->
+            PlayerText(name, VideoPlayerType.PreviewChapter, color = VideoPlayerTokens.SecondaryContent)
         }
     }
 }
 
-/** The title of the chapter [positionMs] is in - null for a video without chapters. */
-private fun chapterTitleAt(chapters: List<VideoChapter>, positionMs: Long): String? = chapters.indexAt(positionMs)?.let { chapters[it].title }
+/** What the chapter [positionMs] is in is called - null for a video without chapters. */
+@Composable
+private fun chapterNameAt(chapters: List<VideoChapter>, positionMs: Long): String? = chapters.indexAt(positionMs)?.let { chapterName(chapters, it) }
 
 /**
  * A scrub by a swipe with the controls away, which it leaves away: a pill beneath where the top bar would be saying where the
@@ -182,7 +184,7 @@ internal fun ScrubPill(scrub: VideoScrubState, isVisible: Boolean, durationMs: L
                 Spacer(Modifier.weight(1f))
                 PlayerText(formatSeekDelta(scrub.targetMs - scrub.originMs), VideoPlayerType.SeekAmount)
             }
-            chapterTitleAt(chapters, scrub.targetMs)?.let { PlayerText(it, VideoPlayerType.Pill) }
+            chapterNameAt(chapters, scrub.targetMs)?.let { PlayerText(it, VideoPlayerType.Pill) }
             val chapterStarts = remember(chapters, durationMs) { chapterStartsOf(chapters, durationMs) }
             val playedColor = VideoPlayerTokens.Accent
             Canvas(Modifier.fillMaxWidth().height(VideoPlayerTokens.SeekTrackHeight)) {

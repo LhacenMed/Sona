@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.video
 
+import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.player.playerAccentColors
 import com.lhacenmed.sona.core.designsystem.theme.isDark
 import com.lhacenmed.sona.core.designsystem.theme.colorScheme
@@ -20,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -78,7 +80,7 @@ fun Context.openVideoPlayer(request: VideoScreenRequest, sharedUri: Uri? = null)
 /**
  * The video player's own window: full screen, turned as the player says, and drawn dark whatever the app's
  * theme - in the app's own colours and font. Or floating: the picture alone, in a window over everything, play
- * and pause on it - asked for from the player, gone into as the player is left while a video plays, or opened in
+ * and pause on it, and what leaves its sound alone playing - asked for from the player, gone into as the player is left while a video plays, or opened in
  * straight away for a video looked at without leaving what is on screen.
  *
  * Its own activity rather than one of the app's pushed screens, which carry the music player over them: here the
@@ -165,7 +167,12 @@ class VideoPlayerActivity : SonaActivity() {
                 fastScrollTouchArea = fastScrollTouchArea,
             ) {
                 // No Surface stands behind the player, and a button's ripple takes its colour from here: black otherwise.
-                CompositionLocalProvider(LocalContentColor provides VideoPlayerTokens.ContentColor, LocalVideoAccentColors provides accentColors) {
+                CompositionLocalProvider(
+                    LocalContentColor provides VideoPlayerTokens.ContentColor,
+                    LocalVideoAccentColors provides accentColors,
+                    // Nothing of the app's stands over this window's foot: its lists end where they end.
+                    LocalBottomContentPadding provides 0.dp,
+                ) {
                     VideoPlayerScreen(
                         viewModel = viewModel,
                         onClose = ::finish,

@@ -279,11 +279,8 @@ class VideoSettings @Inject constructor(
         /** The seek lengths a double tap may be set to, in seconds. */
         val DoubleTapSeekSecondsChoices = listOf(5, 10, 15, 20, 30)
 
-        /** The speeds a long press may be set to play at. */
-        val LongPressSpeedChoices = listOf(1.5f, 2f, 2.5f, 3f)
-
         private const val DOUBLE_TAP_SEEK_SECONDS_DEFAULT = 10
-        private const val LONG_PRESS_SPEED_DEFAULT = 2f
+        const val LONG_PRESS_SPEED_DEFAULT = 2f
     }
 }
 

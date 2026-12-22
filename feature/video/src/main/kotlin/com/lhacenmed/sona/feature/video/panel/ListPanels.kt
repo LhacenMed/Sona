@@ -29,7 +29,6 @@ import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
-import com.lhacenmed.sona.core.model.VideoChapter
 import com.lhacenmed.sona.core.model.VideoStats
 import com.lhacenmed.sona.core.model.siteNameOf
 import java.text.DateFormat
@@ -42,24 +41,6 @@ import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 import com.lhacenmed.sona.feature.video.controls.VideoAction
 import com.lhacenmed.sona.feature.video.controls.VideoBarButton
-import com.lhacenmed.sona.feature.video.speedLabel
-
-/** The speeds the speed button offers. */
-private val PlaybackSpeeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
-
-/** How fast the video plays. Picking one closes it. */
-@Composable
-internal fun ColumnScope.SpeedPanel(selected: Float, onSelect: (Float) -> Unit, onClose: () -> Unit) {
-    PanelHeader(stringResource(R.string.video_speed), onClose)
-    Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-        PlaybackSpeeds.forEach { speed ->
-            PanelChoiceRow(speedLabel(speed), speed == selected, {
-                onSelect(speed)
-                onClose()
-            })
-        }
-    }
-}
 
 /**
  * The queue, each video playing when tapped - opened at the one playing now, as the library's own rows, on a lazy list
@@ -110,23 +91,6 @@ internal fun ColumnScope.QueuePanel(
                 // The panel paints its own ground; a row painting another would seam against it.
                 containerColor = Color.Transparent,
             )
-        }
-    }
-}
-
-/** The video's chapters, each with where it starts, the one playing chosen - picking one goes to it, and closes it. */
-@Composable
-internal fun ColumnScope.ChaptersPanel(chapters: List<VideoChapter>, currentIndex: Int?, onSelect: (VideoChapter) -> Unit, onClose: () -> Unit) {
-    PanelHeader(stringResource(R.string.video_chapters), onClose)
-    LazyColumn(
-        state = rememberLazyListState(initialFirstVisibleItemIndex = ((currentIndex ?: 0) - 1).coerceAtLeast(0)),
-        modifier = Modifier.weight(1f, fill = false),
-    ) {
-        itemsIndexed(chapters) { index, chapter ->
-            PanelChoiceRow("${formatPlaybackTime(chapter.startMs)}  ${chapter.title}", index == currentIndex, {
-                onSelect(chapter)
-                onClose()
-            })
         }
     }
 }

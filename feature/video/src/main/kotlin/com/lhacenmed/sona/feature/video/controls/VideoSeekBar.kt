@@ -42,11 +42,12 @@ import com.lhacenmed.sona.core.designsystem.component.LeftToRight
 /**
  * Material's slider, for its dragging, touch target and accessibility, drawn as the player's design draws it: a line cut at
  * each of the video's [chapters], and an upright thumb the line is cleared around. The line is filled as far as the video has
- * played; under a scrub the thumb swells and moves alone - the video playing on where it was, the line filled to the thumb in
+ * played; under a scrub the thumb swells - at once, as YouTube's does - and moves alone - the video playing on where it was, the line filled to the thumb in
  * white - every chapter thickens, the one the thumb is over the most, and the video's Most replayed graph - its
  * [replayHeights] - rises over the line, where it has one. Brought back to where the video is, the thumb snaps to it and
  * shrinks back, following the video, until pulled away or moved on after a rest - see [VideoScrubState.dragTo]. Each of the
- * video's [bookmarksMs] is a dot along the line, which holds the thumb the same way - letting go there goes to it.
+ * video's [bookmarksMs] is a dot along the line. The thumb is felt to come by one, as by each chapter's start, and goes on under
+ * the finger: only letting go there goes to it.
  *
  * Everything that moves is read as it is drawn, so a scrub draws this again and composes nothing beyond the slider's own value.
  */
@@ -66,17 +67,13 @@ internal fun VideoSeekBar(
     LeftToRight {
         val shownMs = scrub.shownPositionMs(position.positionMs)
         val chapterStarts = remember(chapters, durationMs) { chapterStartsOf(chapters, durationMs) }
+        val stopsMs = remember(chapterStarts, bookmarksMs) { (chapters.drop(1).map { it.startMs }.filter { it in 1L until durationMs } + bookmarksMs).distinct() }
         val interactionSource = remember { MutableInteractionSource() }
         val density = LocalDensity.current
         val scrubProgress = animateFloatAsState(
             targetValue = if (scrub.isActive) 1f else 0f,
             animationSpec = tween(VideoPlayerTokens.SEEK_MOTION_MS),
             label = "scrubProgress",
-        )
-        val snapProgress = animateFloatAsState(
-            targetValue = if (scrub.isSnapped) 1f else 0f,
-            animationSpec = tween(VideoPlayerTokens.SEEK_MOTION_MS),
-            label = "snapProgress",
         )
         val heatmapReveal = animateFloatAsState(
             targetValue = if (scrub.isActive && replayHeights != null) 1f else 0f,
@@ -94,7 +91,7 @@ internal fun VideoSeekBar(
                     playingMs = position.positionMs,
                     snapRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapRadius.toPx() } * msPerPx).toLong(),
                     releaseRadiusMs = (with(density) { VideoPlayerTokens.ScrubSnapReleaseRadius.toPx() } * msPerPx).toLong(),
-                    bookmarksMs = bookmarksMs,
+                    stopsMs = stopsMs,
                 )
             },
             onValueChangeFinished = scrub::end,
@@ -103,7 +100,7 @@ internal fun VideoSeekBar(
             thumb = {
                 val accent = VideoPlayerTokens.Accent
                 Canvas(Modifier.size(VideoPlayerTokens.ScrubThumbSize)) {
-                    val thumb = thumbSizeOf(scrubProgress.value, snapProgress.value).toSize()
+                    val thumb = thumbSizeOf(scrub).toSize()
                     drawRoundRect(
                         color = accent,
                         topLeft = Offset((size.width - thumb.width) / 2f, (size.height - thumb.height) / 2f),
@@ -124,7 +121,7 @@ internal fun VideoSeekBar(
                     val thumb = sliderState.coercedValueAsFraction
                     // Where the video is, playing on under a scrub - not where the thumb has been taken.
                     val playedMs = if (scrub.isActive) position.positionMs else shownMs
-                    val raisedChapter = chapters.indexAt((thumb * durationMs).toLong()) ?: 0
+                    val raisedChapter = chapters.indexAt(shownMs) ?: 0
                     val chapterHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubTrackHeight, progress).toPx()
                     val raisedHeight = lerp(VideoPlayerTokens.SeekTrackHeight, VideoPlayerTokens.ScrubChapterHeight, progress).toPx()
                     drawSeekLine(
@@ -133,7 +130,7 @@ internal fun VideoSeekBar(
                         downloaded = downloadedFraction,
                         scrubbed = thumb.takeIf { scrub.isActive },
                         thumb = thumb,
-                        thumbWidth = thumbSizeOf(progress, snapProgress.value).width.toPx(),
+                        thumbWidth = thumbSizeOf(scrub).width.toPx(),
                         heightOf = { chapter -> if (chapter == raisedChapter) raisedHeight else chapterHeight },
                         playedColor = playedColor,
                     )
@@ -141,7 +138,7 @@ internal fun VideoSeekBar(
                         drawBookmarks(
                             bookmarks = bookmarksMs.map { fractionOf(it, durationMs) },
                             thumb = thumb,
-                            clearance = thumbSizeOf(progress, snapProgress.value).width.toPx() / 2f + VideoPlayerTokens.ThumbClearance.toPx(),
+                            clearance = thumbSizeOf(scrub).width.toPx() / 2f + VideoPlayerTokens.ThumbClearance.toPx(),
                             diameter = lerp(VideoPlayerTokens.BookmarkSize, VideoPlayerTokens.ScrubBookmarkSize, progress).toPx(),
                         )
                     }
@@ -204,9 +201,9 @@ internal fun VideoTimes(
     PlayerTimes(scrub.shownPositionMs(position.positionMs), durationMs, showsTotalDuration, onToggle, VideoPlayerTokens.ContentColor, modifier)
 }
 
-/** The thumb, swollen as far as a scrub has [scrubbed] in - and back as far as it has [snapped] to where the video is. */
-private fun thumbSizeOf(scrubbed: Float, snapped: Float): DpSize =
-    lerp(lerp(VideoPlayerTokens.ThumbSize, VideoPlayerTokens.ScrubThumbSize, scrubbed), VideoPlayerTokens.ThumbSize, snapped)
+/** The thumb: swollen under a [scrub], but for where it stands snapped to where the video is. */
+private fun thumbSizeOf(scrub: VideoScrubState): DpSize =
+    if (scrub.isActive && !scrub.isSnapped) VideoPlayerTokens.ScrubThumbSize else VideoPlayerTokens.ThumbSize
 
 internal fun fractionOf(positionMs: Long, durationMs: Long): Float =
     if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -52,6 +53,8 @@ private val NumberWidth = 64.dp
  * A whole number to pick within [range] - the app's stepper: a − button, the number, a + button. A tap steps it by one; held,
  * a button keeps stepping, faster the longer it is held, and stops at the end of [range], where its button turns off. Each step
  * ticks. To a screen reader it is one adjustable control, named [label], which swipes up and down step.
+ *
+ * A number of finer steps than one is counted in those steps, and written as [formatValue] has it - in no less than [numberWidth].
  */
 @Composable
 fun SonaNumberStepper(
@@ -60,6 +63,8 @@ fun SonaNumberStepper(
     range: IntRange,
     label: String,
     modifier: Modifier = Modifier,
+    numberWidth: Dp = NumberWidth,
+    formatValue: (Int) -> String = Int::toString,
 ) {
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
@@ -71,7 +76,7 @@ fun SonaNumberStepper(
     Row(
         modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = label
-            stateDescription = value.toString()
+            stateDescription = formatValue(value)
             progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), range.last - range.first - 1)
             setProgress { target ->
                 change(target.toInt().coerceIn(range))
@@ -83,11 +88,11 @@ fun SonaNumberStepper(
     ) {
         StepButton(SonaIcons.Remove, stringResource(R.string.stepper_decrease), enabled = value > range.first) { step(-1) }
         Text(
-            text = value.toString(),
+            text = formatValue(value),
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.widthIn(min = NumberWidth).clearAndSetSemantics { },
+            modifier = Modifier.widthIn(min = numberWidth).clearAndSetSemantics { },
         )
         StepButton(SonaIcons.Add, stringResource(R.string.stepper_increase), enabled = value < range.last) { step(1) }
     }

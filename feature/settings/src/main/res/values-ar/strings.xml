@@ -511,7 +511,7 @@
     <string name="video_long_press_speed_up_title">الضغط المطوّل للتسريع</string>
     <string name="video_long_press_speed_up_summary">تشغيل أسرع أثناء الضغط على الفيديو</string>
     <string name="video_long_press_speed_title">السرعة أثناء الضغط</string>
-    <string name="video_speed_format">%1$sx</string>
+    <string name="video_speed_format">%1$s\u00D7</string>
     <string name="video_long_press_vibration_title">الاهتزاز عند التسريع</string>
     <string name="video_zoom_pan_title">القرص للتكبير</string>
     <string name="video_zoom_pan_summary">السحب بإصبعين للتنقل</string>

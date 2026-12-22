@@ -66,10 +66,14 @@ import com.lhacenmed.sona.feature.video.controls.VideoBarButton
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 
 /** The panels the player opens over itself. */
-internal enum class VideoPanel(val width: Dp) {
+internal enum class VideoPanel(
+    val width: Dp,
+    /** Whether it stands as tall as the screen in landscape - a list - rather than only as tall as what it holds. */
+    val fillsHeight: Boolean = true,
+) {
     TRACKS(VideoPlayerTokens.TracksPanelWidth),
     QUEUE(VideoPlayerTokens.ListPanelWidth),
-    SPEED(VideoPlayerTokens.ListPanelWidth),
+    SPEED(VideoPlayerTokens.ListPanelWidth, fillsHeight = false),
     MORE(VideoPlayerTokens.ListPanelWidth),
     CHAPTERS(VideoPlayerTokens.ListPanelWidth),
     ABOUT(VideoPlayerTokens.ListPanelWidth),
@@ -98,7 +102,7 @@ internal fun BoxScope.PlayerPanelHost(
         exit = fadeOut(tween(fadeMs)) + if (isLandscape) slideOutHorizontally(tween(fadeMs)) { it / 6 * endSign } else slideOutVertically(tween(fadeMs)) { it / 6 },
         modifier = Modifier.align(if (isLandscape) Alignment.CenterEnd else Alignment.BottomCenter),
     ) {
-        last[0]?.let { shown -> PanelFrame(shown.width, isLandscape) { content(shown) } }
+        last[0]?.let { shown -> PanelFrame(shown, isLandscape) { content(shown) } }
     }
 }
 
@@ -108,7 +112,7 @@ internal fun BoxScope.PlayerPanelHost(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PanelFrame(width: Dp, isLandscape: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun PanelFrame(panel: VideoPanel, isLandscape: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(VideoPlayerTokens.PanelCornerRadius)
     val insets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -127,7 +131,13 @@ private fun PanelFrame(width: Dp, isLandscape: Boolean, content: @Composable Col
             modifier = Modifier
                 .windowInsetsPadding(insets)
                 .padding(VideoPlayerTokens.PanelMargin)
-                .then(if (isLandscape) Modifier.width(width).fillMaxHeight() else Modifier.fillMaxWidth().heightIn(max = windowHeight * 0.8f))
+                .then(
+                    when {
+                        !isLandscape -> Modifier.fillMaxWidth().heightIn(max = windowHeight * 0.8f)
+                        panel.fillsHeight -> Modifier.width(panel.width).fillMaxHeight()
+                        else -> Modifier.width(panel.width)
+                    },
+                )
                 .shadow(24.dp, shape)
                 .clip(shape)
                 .background(VideoPlayerTokens.PanelColor)

@@ -528,8 +528,8 @@
     <string name="video_long_press_speed_up_title">Hold to speed up</string>
     <string name="video_long_press_speed_up_summary">Play faster while you hold the video</string>
     <string name="video_long_press_speed_title">Speed while held</string>
-    <!-- A playback speed, as in "2x". -->
-    <string name="video_speed_format">%1$sx</string>
+    <!-- A playback speed, as in "2\u00D7". -->
+    <string name="video_speed_format">%1$s\u00D7</string>
     <string name="video_long_press_vibration_title">Vibrate when speeding up</string>
     <string name="video_zoom_pan_title">Pinch to zoom</string>
     <string name="video_zoom_pan_summary">Drag with two fingers to move around</string>

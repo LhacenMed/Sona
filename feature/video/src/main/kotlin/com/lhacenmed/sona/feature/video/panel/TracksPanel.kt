@@ -49,6 +49,7 @@ import com.lhacenmed.sona.feature.video.displayName
 import com.lhacenmed.sona.feature.video.formatDelay
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleSource
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleUiState
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /**
@@ -82,8 +83,12 @@ internal fun ColumnScope.TracksPanel(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
             PanelSectionTitle(stringResource(R.string.video_tracks_audio))
+            // A file names a sound's language and no more: two of one - Chinese, simplified and traditional - are numbered.
+            val names = audioTracks.mapIndexed { index, track -> track.displayName(index) }
             audioTracks.forEachIndexed { index, track ->
-                PanelChoiceRow(track.displayName(index), track.isSelected, { onSelectAudio(track) })
+                val name = names[index]
+                val label = if (names.count { it == name } > 1) "$name (${names.take(index + 1).count { it == name }})" else name
+                PanelChoiceRow(label, track.isSelected, { onSelectAudio(track) })
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
@@ -253,10 +258,10 @@ private fun PanelSegmentButton(
             if (!isPressed || !isEnabled) return@LaunchedEffect
             steppedByPress[0] = true
             latestStep()
-            delay(VideoPlayerTokens.SYNC_REPEAT_DELAY_MS)
+            delay(VideoPlayerTokens.SYNC_REPEAT_DELAY_MS.milliseconds)
             while (true) {
                 latestStep()
-                delay(VideoPlayerTokens.SYNC_REPEAT_MS)
+                delay(VideoPlayerTokens.SYNC_REPEAT_MS.milliseconds)
             }
         }
     }

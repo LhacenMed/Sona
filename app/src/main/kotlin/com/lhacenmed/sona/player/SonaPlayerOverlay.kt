@@ -17,6 +17,7 @@ import com.lhacenmed.sona.feature.library.PlayingList
 import com.lhacenmed.sona.feature.library.options.OptionsSheet
 import com.lhacenmed.sona.feature.library.options.OptionsTarget
 import com.lhacenmed.sona.feature.library.playingListOf
+import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.VideoPlayback
 import com.lhacenmed.sona.feature.player.BottomSheetPlayerHost
@@ -40,6 +41,7 @@ import javax.inject.Inject
  */
 class SonaPlayerOverlay @Inject constructor(
     private val videoPlayback: VideoPlayback,
+    private val playbackController: PlaybackController,
 ) : PlayerOverlay {
 
     @Composable
@@ -49,6 +51,7 @@ class SonaPlayerOverlay @Inject constructor(
         val lifecycleOwner = LocalLifecycleOwner.current
         LaunchedEffect(lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                playbackController.watchOnReturn()
                 videoPlayback.openings.collect(context::openVideoPlayer)
             }
         }

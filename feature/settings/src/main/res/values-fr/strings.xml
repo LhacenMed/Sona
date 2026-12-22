@@ -499,7 +499,7 @@
     <string name="video_long_press_speed_up_title">Maintenir pour accélérer</string>
     <string name="video_long_press_speed_up_summary">Lire plus vite en maintenant la vidéo</string>
     <string name="video_long_press_speed_title">Vitesse en maintenant</string>
-    <string name="video_speed_format">%1$sx</string>
+    <string name="video_speed_format">%1$s\u00D7</string>
     <string name="video_long_press_vibration_title">Vibrer en accélérant</string>
     <string name="video_zoom_pan_title">Pincer pour zoomer</string>
     <string name="video_zoom_pan_summary">Glissez à deux doigts pour vous déplacer</string>

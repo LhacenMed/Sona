@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.model.ContinueWatchingChoice
+import com.lhacenmed.sona.core.model.PlaybackSpeed
 import com.lhacenmed.sona.core.datastore.SubtitleBackdrop
 import com.lhacenmed.sona.core.datastore.SubtitleFont
 import com.lhacenmed.sona.core.datastore.SubtitlePosition
@@ -21,6 +22,7 @@ import com.lhacenmed.sona.feature.settings.appearance.pickCustomFont
 import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSliderItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
 
 /**
@@ -187,11 +189,14 @@ internal fun VideoGestureRows() {
         icon = SonaIcons.Speed,
     )
     FoldingColumn(visible = longPressSpeedUp) {
-        SettingsChoiceItem(
+        // On the player's own scale - see PlaybackSpeed - from normal speed up.
+        SettingsSliderItem(
             title = stringResource(R.string.video_long_press_speed_title),
-            options = VideoSettings.LongPressSpeedChoices.map { speedFormat.format(it.toBigDecimal().stripTrailingZeros().toPlainString()) },
-            selectedIndex = VideoSettings.LongPressSpeedChoices.indexOf(longPressSpeed).coerceAtLeast(0),
-            onSelect = { viewModel.setLongPressSpeed(VideoSettings.LongPressSpeedChoices[it]) },
+            value = PlaybackSpeed.positionOf(longPressSpeed),
+            onValueChangeFinished = { viewModel.setLongPressSpeed(PlaybackSpeed.at(it)) },
+            valueRange = PlaybackSpeed.positionOf(PlaybackSpeed.NORMAL)..1f,
+            formatValue = { speedFormat.format(PlaybackSpeed.format(PlaybackSpeed.at(it))) },
+            defaultValue = PlaybackSpeed.positionOf(VideoSettings.LONG_PRESS_SPEED_DEFAULT),
             icon = SonaIcons.Speed,
         )
         SettingsSwitchItem(

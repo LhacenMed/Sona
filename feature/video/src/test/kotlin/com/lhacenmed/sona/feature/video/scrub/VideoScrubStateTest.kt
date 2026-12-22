@@ -13,10 +13,10 @@ class VideoScrubStateTest {
     private val soughtExactly = mutableListOf<Long>()
     private val scrub = VideoScrubState(onSeek = { sought += it }, onSnapped = { snaps++ }, now = { nowMs }, onSeekExactly = { soughtExactly += it })
 
-    /** Drags to [positionMs] [afterMs] after the last move, the video at [playingMs], with the video marked at [bookmarksMs]. */
-    private fun drag(positionMs: Long, playingMs: Long = 1_000L, afterMs: Long = 10L, bookmarksMs: List<Long> = emptyList()) {
+    /** Drags to [positionMs] [afterMs] after the last move, the video at [playingMs], with [stopsMs] to stop at. */
+    private fun drag(positionMs: Long, playingMs: Long = 1_000L, afterMs: Long = 10L, stopsMs: List<Long> = emptyList()) {
         nowMs += afterMs
-        scrub.dragTo(positionMs, playingMs, snapRadiusMs = 100L, releaseRadiusMs = 200L, bookmarksMs = bookmarksMs)
+        scrub.dragTo(positionMs, playingMs, snapRadiusMs = 100L, releaseRadiusMs = 200L, stopsMs = stopsMs)
     }
 
     @Test
@@ -108,20 +108,17 @@ class VideoScrubStateTest {
     }
 
     @Test
-    fun `held at a bookmark three seconds, it moves freely past it until it leaves and comes back`() {
-        val bookmarks = listOf(5_000L)
+    fun `however long it rests by a chapter's start, letting go goes to it`() {
+        val chapters = listOf(5_000L)
         scrub.begin(fromMs = 1_000L)
-        drag(4_000L, bookmarksMs = bookmarks)
-        drag(4_990L, bookmarksMs = bookmarks)
-        drag(5_010L, afterMs = 3_000L, bookmarksMs = bookmarks)
-        assertEquals(null, scrub.snappedBookmarkMs)
-        drag(4_950L, bookmarksMs = bookmarks)
-        assertEquals(null, scrub.snappedBookmarkMs)
+        drag(4_000L, stopsMs = chapters)
+        drag(4_990L, stopsMs = chapters)
+        drag(5_010L, afterMs = 9_000L, stopsMs = chapters)
+        assertEquals(5_010L, scrub.targetMs)
+        assertEquals(1, snaps)
 
-        drag(5_400L, bookmarksMs = bookmarks)
-        drag(5_000L, bookmarksMs = bookmarks)
-        assertEquals(5_000L, scrub.snappedBookmarkMs)
-        assertEquals(2, snaps)
+        scrub.end()
+        assertEquals(listOf(5_000L), soughtExactly)
     }
 
     @Test
@@ -276,34 +273,38 @@ class VideoScrubStateTest {
     }
 
     @Test
-    fun `brought near a bookmark, it snaps there, and letting go goes to it exactly`() {
+    fun `brought near a bookmark, it stays under the finger, and letting go goes to it exactly`() {
         val bookmarks = listOf(5_000L)
         scrub.begin(fromMs = 1_000L)
-        drag(4_000L, bookmarksMs = bookmarks)
-        drag(4_950L, bookmarksMs = bookmarks)
+        drag(4_000L, stopsMs = bookmarks)
+        drag(4_950L, stopsMs = bookmarks)
 
-        assertEquals(5_000L, scrub.snappedBookmarkMs)
+        assertEquals(5_000L, scrub.nearStopMs)
         assertFalse(scrub.isSnapped)
-        assertEquals(5_000L, scrub.targetMs)
+        assertEquals(4_950L, scrub.targetMs)
+        assertEquals(1, snaps)
+        drag(4_970L, stopsMs = bookmarks)
+        assertEquals(4_970L, scrub.targetMs)
         assertEquals(1, snaps)
 
         scrub.end()
+        assertEquals(5_000L, scrub.shownPositionMs(playerMs = 1_000L))
         assertEquals(listOf(5_000L), soughtExactly)
         assertEquals(emptyList<Long>(), sought)
     }
 
     @Test
-    fun `a tap straight onto a bookmark lands on it, and a swipe leaping over one snaps to it too`() {
+    fun `a tap by a bookmark lands on it, and a swipe leaping over one comes by it too`() {
         val bookmarks = listOf(5_000L, 9_000L)
         scrub.begin(fromMs = 1_000L)
-        drag(5_040L, bookmarksMs = bookmarks)
-        assertEquals(5_000L, scrub.snappedBookmarkMs)
+        drag(5_040L, stopsMs = bookmarks)
+        assertEquals(5_000L, scrub.nearStopMs)
 
-        drag(7_000L, bookmarksMs = bookmarks)
-        assertEquals(null, scrub.snappedBookmarkMs)
-        drag(8_000L, bookmarksMs = bookmarks)
-        drag(9_150L, bookmarksMs = bookmarks)
-        assertEquals(9_000L, scrub.snappedBookmarkMs)
+        drag(7_000L, stopsMs = bookmarks)
+        assertEquals(null, scrub.nearStopMs)
+        drag(8_000L, stopsMs = bookmarks)
+        drag(9_150L, stopsMs = bookmarks)
+        assertEquals(9_000L, scrub.nearStopMs)
         assertEquals(2, snaps)
     }
 
@@ -311,14 +312,14 @@ class VideoScrubStateTest {
     fun `pulled off a bookmark, it moves freely until it has left it and come back`() {
         val bookmarks = listOf(5_000L)
         scrub.begin(fromMs = 1_000L)
-        drag(4_000L, bookmarksMs = bookmarks)
-        drag(4_990L, bookmarksMs = bookmarks)
-        drag(5_300L, bookmarksMs = bookmarks)
-        assertEquals(null, scrub.snappedBookmarkMs)
+        drag(4_000L, stopsMs = bookmarks)
+        drag(4_990L, stopsMs = bookmarks)
+        drag(5_300L, stopsMs = bookmarks)
+        assertEquals(null, scrub.nearStopMs)
         assertEquals(5_300L, scrub.targetMs)
 
-        drag(5_050L, bookmarksMs = bookmarks)
-        assertEquals(5_000L, scrub.snappedBookmarkMs)
+        drag(5_050L, stopsMs = bookmarks)
+        assertEquals(5_000L, scrub.nearStopMs)
         assertEquals(2, snaps)
     }
 
@@ -326,10 +327,43 @@ class VideoScrubStateTest {
     fun `where the video is and a bookmark both in reach, it snaps to where the video is`() {
         val bookmarks = listOf(1_050L)
         scrub.begin(fromMs = 1_000L)
-        drag(2_000L, bookmarksMs = bookmarks)
-        drag(1_020L, bookmarksMs = bookmarks)
+        drag(2_000L, stopsMs = bookmarks)
+        drag(1_020L, stopsMs = bookmarks)
 
         assertTrue(scrub.isSnapped)
-        assertEquals(null, scrub.snappedBookmarkMs)
+        assertEquals(null, scrub.nearStopMs)
+    }
+
+    @Test
+    fun `by a chapter's start, it snaps to where the video is once nearer to that`() {
+        val chapters = listOf(1_900L)
+        scrub.begin(fromMs = 2_000L)
+        drag(1_000L, playingMs = 2_000L, stopsMs = chapters)
+        drag(1_850L, playingMs = 2_000L, stopsMs = chapters)
+        assertEquals(1_900L, scrub.nearStopMs)
+
+        drag(1_940L, playingMs = 2_000L, stopsMs = chapters)
+        assertEquals(1_900L, scrub.nearStopMs)
+        drag(1_960L, playingMs = 2_000L, stopsMs = chapters)
+        assertTrue(scrub.isSnapped)
+        assertEquals(2, snaps)
+
+        scrub.end()
+        assertEquals(emptyList<Long>(), sought + soughtExactly)
+    }
+
+    @Test
+    fun `short chapters leave the thumb free between their starts`() {
+        val chapters = listOf(5_000L, 5_200L, 5_400L)
+        scrub.begin(fromMs = 1_000L)
+        drag(4_000L, stopsMs = chapters)
+        drag(4_990L, stopsMs = chapters)
+        assertEquals(5_000L, scrub.nearStopMs)
+
+        drag(5_100L, stopsMs = chapters)
+        assertEquals(null, scrub.nearStopMs)
+        assertEquals(5_100L, scrub.targetMs)
+        drag(5_190L, stopsMs = chapters)
+        assertEquals(5_200L, scrub.nearStopMs)
     }
 }

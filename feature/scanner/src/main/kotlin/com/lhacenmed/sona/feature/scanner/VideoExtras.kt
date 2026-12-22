@@ -8,10 +8,10 @@ import java.io.File
 import javax.inject.Inject
 
 /** Bumped whenever how a video's extras are read changes, so every video is read again. */
-private const val READ_VERSION = 1
+private const val READ_VERSION = 2
 
 /**
- * Reads into the library what each video's file carries of its site - see [EmbeddedExtras] - its Most replayed graph and its
+ * Reads into the library what each video's file carries - see [EmbeddedExtras] - its site's Most replayed graph and its
  * chapters, which the player shows. The file is where they are kept; this is their index, for the player to find them at
  * once: each file read once, and again only once it changes. Run once the library is saved, as what is kept is kept by the
  * track each video is saved as.

@@ -22,10 +22,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
+import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.OnlineHeatmapDao
 import com.lhacenmed.sona.core.database.dao.VideoBookmarkDao
 import com.lhacenmed.sona.core.database.dao.VideoChapterDao
+import com.lhacenmed.sona.core.database.dao.VideoExtrasDao
+import com.lhacenmed.sona.core.database.entity.VideoChapterEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.ImageSettings
@@ -35,6 +38,7 @@ import com.lhacenmed.sona.core.downloader.DownloadedExtras
 import com.lhacenmed.sona.core.downloader.EmbeddedExtras
 import com.lhacenmed.sona.core.downloader.LiveDownloads
 import com.lhacenmed.sona.core.downloader.MediaResolver
+import com.lhacenmed.sona.core.downloader.chapters.EmbeddedChapters
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.ReplayHeatmap
 import com.lhacenmed.sona.core.model.Track
@@ -60,6 +64,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -70,6 +75,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -105,8 +112,8 @@ data class VideoScreenRequest(val opening: Long, val isFloating: Boolean)
 /** One video to watch, as the player takes it. */
 internal class VideoQueueItem(val track: Track, val mediaItem: MediaItem)
 
-/** A queue passed on to the music player, to be listened to from where it was watched. */
-internal class VideoHandOver(val queue: List<VideoQueueItem>, val index: Int, val positionMs: Long)
+/** A queue passed on to the music player, in the order it plays, to be listened to from where it was watched - as fast. */
+internal class VideoHandOver(val queue: List<VideoQueueItem>, val index: Int, val positionMs: Long, val speed: Float)
 
 /**
  * What is being watched. Holds no position, which moves on its own - see [VideoPlayback.currentPositionMs].
@@ -148,8 +155,10 @@ data class VideoPlaybackState(
     /** The file's own audio and subtitle tracks the device can play. */
     val audioTracks: List<MediaTrack> = emptyList(),
     val subtitleTracks: List<MediaTrack> = emptyList(),
-    /** [current]'s chapters, as its site marks them - none for one downloaded without, or not downloaded at all. */
+    /** [current]'s chapters, as its file holds them, in order. */
     val chapters: List<VideoChapter> = emptyList(),
+    /** Whether they can be changed: its file is whole on the device, and of a format that has room for them. */
+    val canEditChapters: Boolean = false,
     /**
      * What [current]'s site counted of it as it was downloaded, or last read again - see [VideoPlayback.refreshStats]: null for
      * one downloaded without, or not downloaded at all.
@@ -198,6 +207,7 @@ class VideoPlayback @Inject constructor(
     private val replayHeatmaps: ReplayHeatmaps,
     private val onlineHeatmaps: OnlineHeatmapDao,
     private val videoChapters: VideoChapterDao,
+    private val videoExtras: VideoExtrasDao,
     videoBookmarkDao: VideoBookmarkDao,
     private val downloads: DownloadDao,
     private val resolver: MediaResolver,
@@ -219,7 +229,7 @@ class VideoPlayback @Inject constructor(
 
     /** The video playing, by its id in its space - what its heatmaps and chapters are kept by. */
     private val watchedVideo: Flow<VideoKey?> = _state
-        .map { state -> state.current?.let { VideoKey(if (state.isPrivate) PlaybackSpace.Private else PlaybackSpace.Library, it.id) } }
+        .map { it.watchedKey }
         .distinctUntilChanged()
 
     /** The watched video's [VideoPlaybackState.replayHeights], as they are kept and as they grow. */
@@ -239,15 +249,24 @@ class VideoPlayback @Inject constructor(
         .flatMapLatest { id -> if (id == null) flowOf(null) else liveDownloads.downloads.map { it[id]?.downloadedFraction } }
         .distinctUntilChanged()
 
+    /** The watched video's chapters as they were last changed here, shown at once: before its file holds them. See [setChapters]. */
+    private val editedChapters = MutableStateFlow<Pair<VideoKey, List<VideoChapter>>?>(null)
+
+    /** Held while chapters are written, so changes made one after another reach the file in the order they were made. */
+    private val chapterWrites = Mutex()
+
     /** The watched video's [VideoPlaybackState.chapters], as they are kept. */
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     private val watchedChapters: Flow<List<VideoChapter>> = watchedVideo
         .flatMapLatest { video ->
-            when (video?.space) {
+            // Come back to, it is read as it is kept again.
+            if (editedChapters.value?.first != video) editedChapters.value = null
+            val kept = when (video?.space) {
                 null -> flowOf(emptyList())
                 PlaybackSpace.Library -> videoChapters.observe(video.id).map { rows -> rows.map { it.toDomain() } }
                 else -> fileExtrasOf(video).map { it?.chapters.orEmpty() }
             }
+            combine(kept, editedChapters) { keptChapters, edited -> edited?.takeIf { it.first == video }?.second ?: keptChapters }
         }
 
     /**
@@ -334,7 +353,6 @@ class VideoPlayback @Inject constructor(
     /** The number of the latest opening - see [VideoPlaybackState.opening]. */
     private var lastOpening = 0L
 
-    private var queue: List<VideoQueueItem> = emptyList()
     private var tracksByMediaId: Map<String, Track> = emptyMap()
     private var queueVideos: List<QueueVideo> = emptyList()
 
@@ -421,6 +439,12 @@ class VideoPlayback @Inject constructor(
             }
         }
         scope.launch {
+            _state.map { it.current?.path }.distinctUntilChanged().collectLatest { path ->
+                val canEdit = path != null && withContext(Dispatchers.IO) { EmbeddedChapters.canWrite(File(path)) }
+                _state.update { it.copy(canEditChapters = canEdit) }
+            }
+        }
+        scope.launch {
             watchedStats.collect { (stats, link) -> _state.update { it.copy(stats = stats, sourceUrl = link, isRefreshingStats = false) } }
         }
         scope.launch { watchedBookmarks.collect { bookmarks -> _state.update { it.copy(bookmarksMs = bookmarks) } } }
@@ -444,7 +468,7 @@ class VideoPlayback @Inject constructor(
 
     /**
      * Starts [queue] from [startIndex], in place of anything being watched, at [startPositionMs] - where it was left, while
-     * that is 0. [onClosed] is told where the video was left, should it end by being closed rather than replaced.
+     * that is 0 - at [speed]. [onClosed] is told where the video was left, should it end by being closed rather than replaced.
      *
      * [shuffled] is a Play's or a Shuffle's, kept as the videos' shuffle from now on - or, while null, as a row tapped,
      * the videos' shuffle as it stands.
@@ -456,6 +480,7 @@ class VideoPlayback @Inject constructor(
         startIndex: Int,
         shuffled: Boolean? = null,
         startPositionMs: Long = 0L,
+        speed: Float = 1f,
         opening: VideoPlayerOpening = VideoPlayerOpening.FULL_SCREEN,
         onClosed: ((MediaItem, Long) -> Unit)? = null,
     ) {
@@ -469,7 +494,6 @@ class VideoPlayback @Inject constructor(
         stopAwaitingPicture()
         isAwaitingPicture = true
         pictureMediaId = null
-        this.queue = queue
         this.onClosed = onClosed
         tracksByMediaId = queue.associate { it.mediaItem.mediaId to it.track }
         _subtitleCues.value = emptyList()
@@ -483,7 +507,7 @@ class VideoPlayback @Inject constructor(
         surfaceView = null
         player.clearVideoSurface()
         player.playWhenReady = false
-        player.setPlaybackSpeed(1f)
+        player.setPlaybackSpeed(speed)
         player.volume = if (videoSettings.muted.value) 0f else 1f
         applyRepeatMode()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
@@ -521,10 +545,20 @@ class VideoPlayback @Inject constructor(
     internal fun handOver(): VideoHandOver? {
         if (!isOpen) return null
         val current = player.currentMediaItem ?: return null
-        val index = queue.indexOfFirst { it.mediaItem.mediaId == current.mediaId }.coerceAtLeast(0)
-        val handOver = VideoHandOver(queue, index, player.currentPosition)
+        val video = tracksByMediaId[current.mediaId] ?: return null
+        // A video of no library is in no queue: it is all there is.
+        val queue = queueVideos.map { VideoQueueItem(it.video, player.getMediaItemAt(it.entry.mediaItemIndex)) }.ifEmpty { listOf(VideoQueueItem(video, current)) }
+        val index = queueVideos.indexOfFirst { it.entry.mediaItemIndex == player.currentMediaItemIndex }.coerceAtLeast(0)
+        val handOver = VideoHandOver(queue, index, player.currentPosition, player.playbackParameters.speed)
         shutDown()
         return handOver
+    }
+
+    /** Adds [videos] to those being watched - see [Player.enqueue]. */
+    internal fun enqueue(videos: List<VideoQueueItem>, playNext: Boolean) {
+        if (!isOpen) return
+        tracksByMediaId = tracksByMediaId + videos.associate { it.mediaItem.mediaId to it.track }
+        player.enqueue(videos.map { it.mediaItem }, playNext)
     }
 
     /** Closes what is being watched where it is of the Private Folder, so nothing of it plays once that is locked. */
@@ -662,7 +696,10 @@ class VideoPlayback @Inject constructor(
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        if (isOpen) player.setPlaybackSpeed(speed)
+        if (!isOpen) return
+        player.setPlaybackSpeed(speed)
+        // Said at once rather than as the player reports it, so a control held steps on from the speed it just set.
+        _state.update { it.copy(playbackSpeed = speed) }
     }
 
     fun setMuted(isMuted: Boolean) {
@@ -743,7 +780,6 @@ class VideoPlayback @Inject constructor(
         scrubPreview.clear()
         mediaSession?.release()
         mediaSession = null
-        queue = emptyList()
         tracksByMediaId = emptyMap()
         queueVideos = emptyList()
         trackFiles.hold(FILES_HOLDER, emptySet())
@@ -766,6 +802,35 @@ class VideoPlayback @Inject constructor(
         }
         val store = bookmarkStores.getValue(video.space)
         scope.launch(Dispatchers.IO) { if (marked != null) store.remove(video.id, marked) else store.add(video.id, positionMs) }
+    }
+
+    /**
+     * Makes [chapters] the watched video's: shown at once, and written into its file, which is where they are kept - as it
+     * plays, since what plays is never touched: see [EmbeddedChapters] - then into the library's index of it. [onFinished] is
+     * told whether they were; those that were not are taken back.
+     */
+    fun setChapters(chapters: List<VideoChapter>, onFinished: (saved: Boolean) -> Unit) {
+        val state = _state.value
+        val key = state.watchedKey ?: return onFinished(false)
+        val path = state.current?.path ?: return onFinished(false)
+        val before = editedChapters.value
+        val edit = key to chapters
+        editedChapters.value = edit
+        scope.launch {
+            val saved = chapterWrites.withLock {
+                runSuspendCatching {
+                    withContext(Dispatchers.IO) {
+                        EmbeddedChapters.write(File(path), chapters)
+                        if (key.space == PlaybackSpace.Library) {
+                            videoExtras.keepChapters(key.id, chapters.map { VideoChapterEntity(key.id, it.startMs, it.title) })
+                        }
+                    }
+                }.onFailure { Log.w(CHAPTERS_LOG_TAG, "Couldn't write the chapters of $path", it) }.isSuccess
+            }
+            // One made since has all of this one in it, and says for itself whether it was saved.
+            if (!saved && editedChapters.value === edit) editedChapters.value = before
+            onFinished(saved)
+        }
     }
 
     /**
@@ -877,6 +942,7 @@ class VideoPlayback @Inject constructor(
             .setHandleAudioBecomingNoisy(true)
             .build()
             .also { player ->
+                player.setShuffleOrder(QueueShuffleOrder { count -> (0 until count).shuffled() })
                 player.addListener(listener)
                 player.addAnalyticsListener(firstFrameListener)
                 // On the player itself, so a video counts and is remembered exactly as one heard in the music player does.
@@ -928,6 +994,13 @@ sealed interface StatsRefresh {
     /** Not read, for [reason] as its site or reader said it - null where it said nothing. */
     data class Failed(val reason: String?) : StatsRefresh
 }
+
+/** The video playing, by its id in its space. */
+private val VideoPlaybackState.watchedKey: VideoKey?
+    get() = current?.let { VideoKey(if (isPrivate) PlaybackSpace.Private else PlaybackSpace.Library, it.id) }
+
+/** What a video's chapters failing to be written is logged under. */
+private const val CHAPTERS_LOG_TAG = "VideoChapters"
 
 /** What a video's details failing to be read again is logged under. */
 private const val STATS_LOG_TAG = "VideoStats"

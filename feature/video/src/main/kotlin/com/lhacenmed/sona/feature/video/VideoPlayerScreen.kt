@@ -47,8 +47,11 @@ import androidx.compose.ui.Modifier
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.TranslateDialog
 import com.lhacenmed.sona.core.designsystem.component.pressable
+import com.lhacenmed.sona.feature.video.panel.chapters.ChapterDialogs
+import com.lhacenmed.sona.feature.video.panel.chapters.ChapterRequest
+import com.lhacenmed.sona.feature.video.panel.chapters.ChaptersPanel
+import com.lhacenmed.sona.feature.video.panel.chapters.chapterName
 import com.lhacenmed.sona.feature.video.panel.AboutPanel
-import com.lhacenmed.sona.feature.video.panel.ChaptersPanel
 import com.lhacenmed.sona.core.model.indexAt
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -122,6 +125,7 @@ import com.lhacenmed.sona.feature.video.subtitle.SubtitleSource
 import com.lhacenmed.sona.feature.video.surface.VideoFrame
 import com.lhacenmed.sona.feature.video.surface.VideoSurface
 import com.lhacenmed.sona.feature.video.surface.VideoZoomState
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -187,6 +191,8 @@ internal fun VideoPlayerScreen(
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
     // Which language to add subtitles in is being asked - see TranslateDialog.
     var isAddingLanguage by remember { mutableStateOf(false) }
+    // What is asked of this video's chapters - another's are not the ones it was asked of. See ChapterDialogs.
+    var chapterRequest by remember(current?.id) { mutableStateOf<ChapterRequest?>(null) }
     val drag = remember { DragProgress() }
     // Held for the screenshot button and the scrubbing preview, which read the frame straight off it.
     val surface = remember { arrayOfNulls<SurfaceView>(1) }
@@ -265,7 +271,7 @@ internal fun VideoPlayerScreen(
 
     val position = rememberVideoPosition(viewModel::currentPositionMs, isFollowing = !session.isLocked && !isFloating, isPlaying = playback.isPlaying)
     val isLoaderShown by produceState(false, playback.isBuffering) {
-        if (playback.isBuffering) delay(VideoPlayerTokens.LOADER_DELAY_MS)
+        if (playback.isBuffering) delay(VideoPlayerTokens.LOADER_DELAY_MS.milliseconds)
         value = playback.isBuffering
     }
 
@@ -452,6 +458,17 @@ internal fun VideoPlayerScreen(
             )
         }
 
+        chapterRequest?.let { request ->
+            ChapterDialogs(
+                request = request,
+                chapters = chapters,
+                durationMs = playback.durationMs,
+                currentPositionMs = viewModel::currentPositionMs,
+                onChange = viewModel::onChaptersChange,
+                onDismiss = { chapterRequest = null },
+            )
+        }
+
         LaunchedEffect(panel) { if (panel == VideoPanel.TRACKS) viewModel.onSoundDelayShown() }
         PlayerPanelHost(panel, isLandscape) { shown ->
             val close = { panel = null }
@@ -492,12 +509,14 @@ internal fun VideoPlayerScreen(
                 VideoPanel.CHAPTERS -> ChaptersPanel(
                     chapters = chapters,
                     currentIndex = chapters.indexAt(viewModel.currentPositionMs()),
+                    canEdit = playback.canEditChapters,
                     onSelect = { viewModel.onSeek(it.startMs) },
+                    onRequest = { chapterRequest = it },
                     onClose = close,
                 )
 
                 VideoPanel.MORE -> MorePanel(
-                    actions = moreActions(playback, viewModel, screenshot, onOpenEqualizer, onEditInfo) { panel = VideoPanel.ABOUT },
+                    actions = moreActions(playback, viewModel, screenshot, onOpenEqualizer, onEditInfo) { panel = it },
                     onClose = close,
                 )
 
@@ -583,7 +602,9 @@ private fun PlayerControls(
                 topBar = {
                     VideoTopBar(
                         title = title,
-                        chapter = chapterIndex?.let { stringResource(R.string.video_chapter, it + 1, chapters[it].title) },
+                        chapter = chapterIndex?.let { index ->
+                            if (chapters[index].title.isBlank()) chapterName(chapters, index) else stringResource(R.string.video_chapter, index + 1, chapters[index].title)
+                        },
                         onOpenChapters = { onOpenPanel(VideoPanel.CHAPTERS) },
                         onBack = onClose,
                         actions = topActions,
@@ -650,7 +671,7 @@ private fun LockedControls(onUnlock: () -> Unit, onHint: () -> Unit) {
     }
 }
 
-/** What has no place of its own on the screen: silencing a video, shaping its sound, taking a frame. */
+/** What has no place of its own on the screen: silencing a video, shaping its sound, taking a frame, its chapters. */
 @Composable
 private fun moreActions(
     playback: VideoPlaybackState,
@@ -658,7 +679,7 @@ private fun moreActions(
     onScreenshot: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onEditInfo: (trackId: Long) -> Unit,
-    onOpenAbout: () -> Unit,
+    onOpenPanel: (VideoPanel) -> Unit,
 ): List<VideoAction> = listOfNotNull(
     VideoAction(
         icon = if (playback.isMuted) SonaIcons.Muted else SonaIcons.Volume,
@@ -674,8 +695,10 @@ private fun moreActions(
     playback.current?.takeUnless { playback.isPrivate }?.let { video ->
         VideoAction(SonaIcons.EditNote, stringResource(R.string.video_edit_info), onClick = { onEditInfo(video.id) })
     },
+    // For a video without any too: they are made from there.
+    VideoAction(SonaIcons.FormatListNumbered, stringResource(R.string.video_chapters), { onOpenPanel(VideoPanel.CHAPTERS) }),
     // What its site counted of it, for a video downloaded with any - or from a page they can be read from.
-    VideoAction(SonaIcons.Info, stringResource(R.string.video_about), onOpenAbout).takeIf { playback.hasAbout },
+    VideoAction(SonaIcons.Info, stringResource(R.string.video_about), { onOpenPanel(VideoPanel.ABOUT) }).takeIf { playback.hasAbout },
 )
 
 /**

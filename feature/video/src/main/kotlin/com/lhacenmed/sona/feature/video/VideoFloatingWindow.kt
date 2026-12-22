@@ -11,7 +11,9 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
+import androidx.annotation.DrawableRes
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.VideoPlayback
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -26,8 +28,9 @@ private val TallestFloatingWindow = Rational(100, 239)
 private val DefaultFloatingWindow = Rational(16, 9)
 
 /**
- * The player's floating window, as the picture and the playback stand: shaped as the picture, with play and
- * pause on it - and, while [canFloat], gone into by itself as the user leaves the player for the rest of the app.
+ * The player's floating window, as the picture and the playback stand: shaped as the picture, with what closes it to be
+ * listened to, and play and pause, on it - and, while [canFloat], gone into by itself as the user leaves the player for the rest
+ * of the app.
  */
 internal data class FloatingWindow(val videoWidth: Int, val videoHeight: Int, val isPlaying: Boolean, val canFloat: Boolean)
 
@@ -38,7 +41,7 @@ internal fun Context.floatingWindowParams(window: FloatingWindow?): PictureInPic
     PictureInPictureParams.Builder()
         .setAspectRatio(window?.aspectRatio ?: DefaultFloatingWindow)
         .apply {
-            window?.let { setActions(listOf(playPauseAction(it.isPlaying))) }
+            window?.let { setActions(listOf(playAsAudioAction(), playPauseAction(it.isPlaying))) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 setAutoEnterEnabled(window?.canFloat == true)
                 setSeamlessResizeEnabled(true)
@@ -59,18 +62,31 @@ private val FloatingWindow.aspectRatio: Rational
 
 private fun Context.playPauseAction(isPlaying: Boolean): RemoteAction {
     val label = getString(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play)
-    return RemoteAction(
-        Icon.createWithResource(this, if (isPlaying) CommonR.drawable.icon_pause else CommonR.drawable.icon_play),
-        label,
-        label,
-        PendingIntent.getBroadcast(this, 0, Intent(this, VideoFloatingWindowReceiver::class.java), PendingIntent.FLAG_IMMUTABLE),
-    )
+    return windowAction(if (isPlaying) CommonR.drawable.icon_pause else CommonR.drawable.icon_play, label, ACTION_PLAY_PAUSE)
 }
 
-/** Play and pause, pressed on the floating window. */
+private fun Context.playAsAudioAction(): RemoteAction =
+    windowAction(CommonR.drawable.icon_play_as_audio, getString(R.string.video_play_as_audio), ACTION_PLAY_AS_AUDIO)
+
+private fun Context.windowAction(@DrawableRes icon: Int, label: String, action: String) = RemoteAction(
+    Icon.createWithResource(this, icon),
+    label,
+    label,
+    PendingIntent.getBroadcast(this, 0, Intent(this, VideoFloatingWindowReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE),
+)
+
+private const val ACTION_PLAY_PAUSE = "PLAY_PAUSE"
+private const val ACTION_PLAY_AS_AUDIO = "PLAY_AS_AUDIO"
+
+/** What is pressed on the floating window. */
 class VideoFloatingWindowReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        EntryPointAccessors.fromApplication(context, VideoFloatingWindowEntryPoint::class.java).videoPlayback().togglePlayPause()
+        val entryPoint = EntryPointAccessors.fromApplication(context, VideoFloatingWindowEntryPoint::class.java)
+        when (intent.action) {
+            ACTION_PLAY_PAUSE -> entryPoint.videoPlayback().togglePlayPause()
+            // Closes the window with it, as whatever ends the video does - see VideoPlayerActivity.
+            ACTION_PLAY_AS_AUDIO -> entryPoint.playbackController().listenToWatchedVideo(watchesOnReturn = true)
+        }
     }
 }
 
@@ -78,4 +94,5 @@ class VideoFloatingWindowReceiver : BroadcastReceiver() {
 @InstallIn(SingletonComponent::class)
 internal interface VideoFloatingWindowEntryPoint {
     fun videoPlayback(): VideoPlayback
+    fun playbackController(): PlaybackController
 }
