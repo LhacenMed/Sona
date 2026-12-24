@@ -2,6 +2,7 @@
 <resources>
     <string name="tag_field_title">Título</string>
     <string name="tag_field_artist">Artista</string>
+    <string name="tag_field_channel">Canal</string>
     <string name="tag_field_album">Álbum</string>
     <string name="tag_field_album_artist">Artista del álbum</string>
     <string name="tag_field_genre">Género</string>

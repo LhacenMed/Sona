@@ -24,5 +24,5 @@ val PlaybackParent.quickPlaySourceKind: QuickPlaySourceKind?
         is PlaybackParent.Album -> QuickPlaySourceKind.ALBUM
         is PlaybackParent.Genre -> QuickPlaySourceKind.GENRE
         is PlaybackParent.Folder -> QuickPlaySourceKind.FOLDER
-        PlaybackParent.Videos, PlaybackParent.RecentlyPlayed, PlaybackParent.MostPlayed -> null
+        is PlaybackParent.Channel, PlaybackParent.Videos, PlaybackParent.RecentlyPlayed, PlaybackParent.MostPlayed -> null
     }

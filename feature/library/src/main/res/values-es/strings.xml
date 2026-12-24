@@ -60,6 +60,7 @@
     <string name="options_type_video">Video</string>
     <string name="options_type_album">Álbum</string>
     <string name="options_type_artist">Artista</string>
+    <string name="options_type_channel">Canal</string>
     <string name="options_type_genre">Género</string>
     <string name="options_type_playlist">Lista de reproducción</string>
     <string name="options_type_folder">Carpeta</string>
@@ -200,10 +201,19 @@
     <string name="most_played_empty">Aún no se ha reproducido nada hasta el final.</string>
     <string name="options_mark_watched">Marcar como visto</string>
     <string name="options_mark_unwatched">Marcar como no visto</string>
+    <string name="watch_filter_action">Filtrar vídeos</string>
+    <string name="watch_filter_all">Todos</string>
+    <string name="watch_filter_unwatched">Sin ver</string>
+    <string name="watch_filter_watched">Vistos</string>
+    <string name="watch_filter_no_unwatched">No hay vídeos sin ver</string>
+    <string name="watch_filter_no_watched">No hay vídeos vistos</string>
+    <string name="watch_filter_empty_message">Elige Todos para ver todos los vídeos.</string>
     <string name="playlists_show_grid">Mostrar en cuadrícula</string>
     <string name="playlists_show_list">Mostrar en lista</string>
     <string name="most_played_choose">Elegir qué cuenta</string>
     <string name="most_played_counted_title">Lo que cuenta en Tu top</string>
+    <string name="counts_videos_in_most_played_title">Vídeos en Lo más tuyo</string>
+    <string name="counts_videos_in_most_played_summary">Incluir los vídeos más vistos junto a las canciones</string>
     <string name="continue_watching_title">Seguir viendo</string>
     <string name="continue_watching_message">Sigue en %1$s o empieza desde el principio.</string>
     <string name="continue_watching_from_start">Desde el principio</string>
@@ -237,6 +247,7 @@
     <string name="library_no_videos_found">No se encontraron videos</string>
     <string name="album_empty">Este álbum no tiene canciones.</string>
     <string name="artist_empty">Este artista no tiene canciones.</string>
+    <string name="channel_empty">Este canal no tiene vídeos.</string>
     <string name="genre_empty">Este género no tiene canciones.</string>
     <string name="folder_empty_tracks">Esta carpeta no tiene canciones.</string>
     <string name="folder_empty_videos">Esta carpeta no tiene videos.</string>
@@ -253,6 +264,8 @@
     <string name="sort_all_albums">Todos los álbumes</string>
     <string name="sort_this_artist">Este artista</string>
     <string name="sort_all_artists">Todos los artistas</string>
+    <string name="sort_this_channel">Este canal</string>
+    <string name="sort_all_channels">Todos los canales</string>
     <string name="sort_this_genre">Este género</string>
     <string name="sort_all_genres">Todos los géneros</string>
     <string name="sort_this_folder">Esta carpeta</string>
@@ -298,7 +311,6 @@
     <string name="edit_playlist_in_playlist">En esta lista de reproducción</string>
     <string name="edit_playlist_all_tracks">Todas las canciones</string>
     <string name="library_downloads">Descargas</string>
-    <string name="stats_not_counted">No contados</string>
     <string name="stats_paused_title">El historial de escucha está en pausa</string>
     <string name="stats_paused_summary">Las nuevas escuchas no se guardan.</string>
     <string name="stats_resume">Reanudar</string>

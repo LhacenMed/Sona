@@ -22,6 +22,8 @@ import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
  * shapes is what keeps every icon in the app pressing the same way, rather than leaving each call
  * site to remember.
  *
+ * Held, it says its name, [contentDescription], in a tooltip - see [tooltip].
+ *
  * Size is deliberately not set. Material's small icon button is already a 40dp container around a
  * 24dp icon inside a 48dp touch target, which is the sizing this is modelled on.
  *
@@ -47,7 +49,7 @@ fun SonaIconButton(
     IconButton(
         onClick = onClick,
         shapes = iconButtonPressShapes(edge),
-        modifier = modifier,
+        modifier = modifier.tooltip(contentDescription),
         enabled = enabled,
         colors = colors,
         interactionSource = interactionSource,

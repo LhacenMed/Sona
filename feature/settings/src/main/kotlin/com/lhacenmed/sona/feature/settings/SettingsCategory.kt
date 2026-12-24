@@ -1,13 +1,14 @@
 package com.lhacenmed.sona.feature.settings
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.download.settings.DownloadsSettingsScreen
+import com.lhacenmed.sona.feature.library.stats.ListeningStatsScreen
 import com.lhacenmed.sona.feature.settings.about.AboutScreen
 import com.lhacenmed.sona.feature.settings.appearance.AppearanceScreen
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
-import com.lhacenmed.sona.feature.settings.screen.HistorySettingsScreen
 import com.lhacenmed.sona.feature.settings.screen.LibrarySettingsScreen
 import com.lhacenmed.sona.feature.settings.screen.PlaybackScreen
 import com.lhacenmed.sona.feature.settings.screen.PrivacyScreen
@@ -33,6 +34,8 @@ enum class SettingsCategory(
     val summaryRes: Int,
     val icon: ImageVector,
     val screen: Screen,
+    // Its name: its screen's, shown in its bar - given here for a screen that draws a bar of its own.
+    val titleRes: Int = checkNotNull(screen.titleRes),
 ) {
     Appearance(SettingsGroup.General, R.string.appearance_summary, SonaIcons.Palette, AppearanceScreen),
     Playback(SettingsGroup.General, R.string.playback_summary, SonaIcons.PlayCircle, PlaybackScreen),
@@ -42,11 +45,12 @@ enum class SettingsCategory(
         SonaIcons.LibraryMusic,
         LibrarySettingsScreen,
     ),
-    History(
+    ListeningStats(
         SettingsGroup.General,
-        R.string.history_settings_summary,
-        SonaIcons.History,
-        HistorySettingsScreen,
+        R.string.listening_stats_summary,
+        SonaIcons.ShowChart,
+        ListeningStatsScreen,
+        DesignR.string.listening_stats_title,
     ),
 
     // The downloads' own settings, as their screen's bar opens them too, and named as that screen is.
@@ -61,6 +65,3 @@ enum class SettingsCategory(
     Updates(SettingsGroup.App, R.string.updates_summary, SonaIcons.SystemUpdate, UpdatesScreen),
     About(SettingsGroup.App, R.string.about_summary, SonaIcons.Info, AboutScreen),
 }
-
-/** The category's name: its screen's - every category's screen has a title, shown in its bar. */
-val SettingsCategory.titleRes: Int get() = checkNotNull(screen.titleRes) { "$name opens a screen without a title" }

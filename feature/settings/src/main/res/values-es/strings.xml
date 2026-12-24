@@ -17,6 +17,8 @@
     <string name="permission_storage_purpose">Lee tu música y tus videos para crear la biblioteca, y los edita, mueve y elimina</string>
     <string name="permission_notifications_title">Notificaciones</string>
     <string name="permission_notifications_purpose">Muestra las descargas, las copias de seguridad y las actualizaciones en curso</string>
+    <string name="permission_display_over_apps_title">Ventanas flotantes sobre otras apps</string>
+    <string name="permission_display_over_apps_purpose">Sigue reproduciendo un vídeo en una ventana pequeña al salir de Sona</string>
     <string name="permission_app_installs_title">Instalar actualizaciones</string>
     <string name="permission_app_installs_purpose">Instala actualizaciones de Sona, por sí sola donde Android lo permite</string>
     <string name="backup_title">Copia de seguridad y restauración</string>
@@ -190,10 +192,6 @@
     <string name="quick_play_source_album">Álbum</string>
     <string name="quick_play_source_genre">Género</string>
     <string name="quick_play_source_folder">Carpeta</string>
-    <string name="uncounted_collections_title">Lo que cuenta en Tu top</string>
-    <string name="uncounted_collections_summary">Elige de qué colecciones cuentan las reproducciones</string>
-    <string name="counts_videos_in_most_played_title">Vídeos en Lo más tuyo</string>
-    <string name="counts_videos_in_most_played_summary">Incluir los vídeos más vistos junto a las canciones</string>
     <string name="persisted_playback_notification_title">Mantener en notificaciones</string>
     <string name="persisted_playback_notification_summary">Lista para sonar desde los auriculares tras cerrar Sona</string>
     <string name="persistent_queue_title">Restaurar la cola</string>
@@ -280,7 +278,6 @@
     <string name="play_from_shown_list">Reproducir entre las encontradas</string>
     <string name="play_from_details_title">En un álbum o artista</string>
     <string name="play_from_shown_item">Reproducir ese álbum o artista</string>
-    <string name="behavior_history_section">Historial</string>
     <string name="pause_listen_history_summary">Deja de registrar lo que se reproduce</string>
     <string name="clear_listen_history_summary">Olvida todo lo reproducido hasta ahora</string>
     <string name="behavior_privacy_section">Capturas de pantalla</string>
@@ -513,8 +510,6 @@
     <string name="settings_private_folder">Carpeta privada</string>
     <string name="library_settings_title">Biblioteca</string>
     <string name="library_settings_summary">Carpetas, etiquetas y orden</string>
-    <string name="history_settings_title">Historial</string>
-    <string name="history_settings_summary">Estadísticas e historial</string>
     <string name="privacy_title">Privacidad</string>
     <string name="privacy_summary">Capturas y permisos</string>
     <string name="playback_playing_section">Reproducción</string>

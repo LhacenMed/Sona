@@ -10,8 +10,13 @@
     <string name="widget_preview_subtitle">Pon música</string>
     <string name="widget_preview_time">0:00</string>
     <string name="widget_mini_player_description">La canción en reproducción, con reproducir y saltar, en una sola fila</string>
+    <string name="widget_lyrics_description">El verso que suena y el siguiente</string>
     <string name="app_settings">Ajustes</string>
     <string name="track_popup_failed">No se puede reproducir este archivo</string>
     <string name="storage_access_title">Permitir el acceso a tus archivos</string>
     <string name="storage_access_message">Sona lo necesita para crear tu biblioteca y editar, mover o eliminar archivos cuando se lo pidas.</string>
+    <string name="thanks_title">Gracias por usar Sona</string>
+    <string name="thanks_message">Sona se acaba de actualizar y esperamos que lo disfrutes.</string>
+    <string name="thanks_star">Es gratis, sin anuncios y hecho por amor a la música. Si te alegra un poco los días, una estrella en GitHub alegraría los nuestros.</string>
+    <string name="thanks_feedback">¿Algo no funciona o tienes una idea? Cuéntanoslo, nos encantará leerte.</string>
 </resources>

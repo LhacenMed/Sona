@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -32,6 +33,10 @@ internal class VideoZoomState {
 
     /** Where the picture ends on the screen, as far as a letterbox goes: subtitles stand beneath it in portrait. */
     var frameBottomPx by mutableFloatStateOf(0f)
+        private set
+
+    /** The part of the picture's frame on the screen: what is left of the player as it floats. */
+    var shownFrame by mutableStateOf(Rect.Zero)
         private set
 
     // The frame and the screen as last laid out - plain fields, so learning them never lays the frame out again.
@@ -64,6 +69,9 @@ internal class VideoZoomState {
         this.frame = frame
         this.screen = screen
         frameBottomPx = (screen.height + frame.height) / 2f
+        val left = (screen.width - frame.width) / 2f + offset.x
+        val top = (screen.height - frame.height) / 2f + offset.y
+        shownFrame = Rect(left, top, left + frame.width, top + frame.height).intersect(Rect(Offset.Zero, screen))
     }
 }
 

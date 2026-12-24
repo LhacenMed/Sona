@@ -3,6 +3,8 @@
     <string name="update_new_available">Nouvelle mise à jour disponible</string>
     <string name="update_notes_unavailable">Aucune note de version</string>
     <string name="update_action">Mettre à jour</string>
+    <string name="update_star">Mettre une étoile sur GitHub</string>
+    <string name="update_star_summary">Aidez plus de personnes à découvrir Sona</string>
     <string name="update_variant">Variante</string>
     <string name="update_variant_recommended">Recommandée</string>
     <string name="update_variant_unsupported">Non prise en charge</string>

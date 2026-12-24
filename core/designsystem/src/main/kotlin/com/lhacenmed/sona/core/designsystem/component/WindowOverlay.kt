@@ -14,45 +14,57 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.currentCompositionLocalContext
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import com.lhacenmed.sona.core.designsystem.component.tip.HoldTips
-import com.lhacenmed.sona.core.designsystem.component.tip.TipLayer
 
 private typealias OverlayContent = @Composable BoxScope.() -> Unit
 
-private val LocalWindowOverlays = staticCompositionLocalOf<SnapshotStateList<State<OverlayContent>>> {
-    error("No WindowOverlayHost provided")
+/**
+ * What a screen lays over the whole window with [WindowOverlay]: held for the screen by the window, which draws it with
+ * [WindowOverlayLayer] - over the player, which lies over every screen.
+ */
+@Stable
+class WindowOverlays {
+    internal val contents = mutableStateListOf<State<OverlayContent>>()
+
+    /** What the screen is composed with, so what it lays here looks, navigates and lives as the screen itself does. */
+    internal var locals: CompositionLocalContext? by mutableStateOf(null)
 }
 
-/**
- * The top of an activity's window: whatever a screen lays there with [WindowOverlay] is drawn over
- * [content] - the player laid over every screen included - so it can cover the whole app.
- *
- * Every activity's root wraps its content in one, inside its theme and navigator, so what is laid here
- * looks and navigates as the screen that laid it does.
- */
+private val LocalWindowOverlays = staticCompositionLocalOf<WindowOverlays> {
+    error("No WindowOverlays provided")
+}
+
+/** The screen [content], what it lays over the window kept in [overlays]. */
 @Composable
-fun WindowOverlayHost(content: @Composable () -> Unit) {
-    val overlays = remember { mutableStateListOf<State<OverlayContent>>() }
-    Box(modifier = Modifier.fillMaxSize(), propagateMinConstraints = true) {
-        CompositionLocalProvider(LocalWindowOverlays provides overlays, content = content)
+fun ProvideWindowOverlays(overlays: WindowOverlays, content: @Composable () -> Unit) {
+    overlays.locals = currentCompositionLocalContext
+    CompositionLocalProvider(LocalWindowOverlays provides overlays, content = content)
+}
+
+/** Everything the screen of [overlays] lays over the window. */
+@Composable
+fun WindowOverlayLayer(overlays: WindowOverlays) {
+    CompositionLocalProvider(overlays.locals ?: return) {
         Box(modifier = Modifier.fillMaxSize()) {
-            overlays.forEach { overlay -> key(overlay) { overlay.value(this) } }
+            overlays.contents.forEach { overlay -> key(overlay) { overlay.value(this) } }
         }
-        // Over everything the window lays down, so a tip can light any of it.
-        TipLayer()
     }
 }
 
@@ -60,7 +72,7 @@ fun WindowOverlayHost(content: @Composable () -> Unit) {
  * Lays [content] over the whole window, above everything the window shows, for as long as this is
  * composed - laid out against the window rather than where it is called from.
  *
- * It is composed at the host, apart from the caller: it sees the host's composition locals, not the
+ * It is composed by the window, apart from the caller: it sees the screen's composition locals, not the
  * caller's, and [content] is not run again just because the caller recomposed - Compose keeps one object
  * for a composable lambda and skips running it again when nothing it is given changed. So [content] reads
  * whatever changes from state, held by something it captures, rather than capturing the values
@@ -71,8 +83,8 @@ fun WindowOverlay(content: @Composable BoxScope.() -> Unit) {
     val overlays = LocalWindowOverlays.current
     val latestContent = rememberUpdatedState(content)
     DisposableEffect(overlays, latestContent) {
-        overlays += latestContent
-        onDispose { overlays -= latestContent }
+        overlays.contents += latestContent
+        onDispose { overlays.contents -= latestContent }
     }
 }
 

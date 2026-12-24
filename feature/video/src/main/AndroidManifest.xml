@@ -1,21 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
-        <!--
-            Turning the device, folding it, resizing its window or floating it never recreates the player: it
-            lays itself out again in place, so the picture carries on without a pause or a blank frame.
-        -->
-        <activity
-            android:name=".VideoPlayerActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection"
-            android:exported="false"
-            android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.Sona.Video" />
+    <!-- A video floating over other apps as Sona is left - see VideoPopup. Granted by the user on a page of Android's own. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-        <!-- Play and pause, from the player's floating window. -->
-        <receiver
-            android:name=".VideoFloatingWindowReceiver"
-            android:exported="false" />
+    <application>
+        <!-- Runs while a video floats over other apps. -->
+        <service
+            android:name=".popup.VideoPopupService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 
 </manifest>

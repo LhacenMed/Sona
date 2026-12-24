@@ -37,7 +37,7 @@
     <string name="onboarding_restored_settings">Ajustes, tema y secciones de la biblioteca</string>
     <string name="onboarding_restored_history">Historial de reproducción</string>
     <string name="onboarding_restored_keep_backing_up">Seguir guardando copias aquí</string>
-    <string name="onboarding_restored_keep_backing_up_summary">Cada semana con Wi‑Fi; la primera, dentro de una semana.</string>
+    <string name="onboarding_restored_keep_backing_up_summary">Cada semana con Wi-Fi; la primera, dentro de una semana.</string>
     <string name="onboarding_restored_back_up_to_drive">Guardar copias en Google Drive</string>
     <string name="onboarding_restored_back_up_to_drive_summary">Para que tu próximo teléfono esté a un toque.</string>
     <string name="onboarding_restored_connect">Conectar</string>
@@ -135,6 +135,8 @@
     <string name="onboarding_access_media_summary">Para encontrar lo que hay en este teléfono.</string>
     <string name="onboarding_access_notifications">Notificaciones</string>
     <string name="onboarding_access_notifications_summary">Reproducción y descargas.</string>
+    <string name="onboarding_access_popups">Ventanas flotantes</string>
+    <string name="onboarding_access_popups_summary">Para que un vídeo siga reproduciéndose al salir de Sona.</string>
     <string name="onboarding_access_installs">Instalar actualizaciones</string>
     <string name="onboarding_access_installs_summary">Para que Sona pueda actualizarse sola.</string>
     <string name="onboarding_folders_title">Carpetas multimedia</string>
@@ -199,7 +201,7 @@
     <string name="onboarding_accent_color">Color de acento</string>
     <string name="onboarding_updates_title">Actualizaciones automáticas</string>
     <string name="onboarding_updates_message">Sona puede mantenerse al día sola. Así funciona.</string>
-    <string name="onboarding_updates_download">Las versiones nuevas se descargan en segundo plano, con Wi‑Fi.</string>
+    <string name="onboarding_updates_download">Las versiones nuevas se descargan en segundo plano, con Wi-Fi.</string>
     <string name="onboarding_updates_install">Se instalan solas cuando Sona está cerrada y no se está descargando nada.</string>
     <string name="onboarding_updates_off">Puedes desactivarlo cuando quieras en Ajustes.</string>
     <string name="onboarding_updates_channel">Canal</string>

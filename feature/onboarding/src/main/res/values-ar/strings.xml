@@ -38,7 +38,7 @@
     <string name="onboarding_restored_settings">الإعدادات والمظهر وأقسام المكتبة</string>
     <string name="onboarding_restored_history">سجل التشغيل</string>
     <string name="onboarding_restored_keep_backing_up">مواصلة النسخ الاحتياطي هنا</string>
-    <string name="onboarding_restored_keep_backing_up_summary">كل أسبوع عبر Wi‑Fi، وأول نسخة بعد أسبوع من الآن.</string>
+    <string name="onboarding_restored_keep_backing_up_summary">كل أسبوع عبر Wi-Fi، وأول نسخة بعد أسبوع من الآن.</string>
     <string name="onboarding_restored_back_up_to_drive">النسخ الاحتياطي إلى Google Drive</string>
     <string name="onboarding_restored_back_up_to_drive_summary">ليكون هاتفك القادم على بُعد ضغطة واحدة.</string>
     <string name="onboarding_restored_connect">ربط</string>
@@ -166,6 +166,8 @@
     <string name="onboarding_access_media_summary">لإيجاد ما على هذا الهاتف.</string>
     <string name="onboarding_access_notifications">الإشعارات</string>
     <string name="onboarding_access_notifications_summary">التشغيل والتنزيلات.</string>
+    <string name="onboarding_access_popups">النوافذ العائمة</string>
+    <string name="onboarding_access_popups_summary">ليستمر تشغيل الفيديو عند مغادرة Sona.</string>
     <string name="onboarding_access_installs">تثبيت التحديثات</string>
     <string name="onboarding_access_installs_summary">ليتمكن Sona من تحديث نفسه.</string>
     <string name="onboarding_folders_title">مجلدات الوسائط</string>
@@ -242,7 +244,7 @@
     <string name="onboarding_accent_color">اللون المميز</string>
     <string name="onboarding_updates_title">التحديثات التلقائية</string>
     <string name="onboarding_updates_message">يمكن لـ Sona أن يُبقي نفسه محدّثًا. إليك كيف يعمل ذلك.</string>
-    <string name="onboarding_updates_download">تُنزَّل الإصدارات الجديدة في الخلفية عبر Wi‑Fi.</string>
+    <string name="onboarding_updates_download">تُنزَّل الإصدارات الجديدة في الخلفية عبر Wi-Fi.</string>
     <string name="onboarding_updates_install">تُثبَّت تلقائيًا بعد إغلاق Sona وعندما لا يجري أي تنزيل.</string>
     <string name="onboarding_updates_off">يمكنك إيقاف ذلك في أي وقت من الإعدادات.</string>
     <string name="onboarding_updates_channel">القناة</string>

@@ -3,6 +3,7 @@
     <!-- A tag, as the editor names it - see TagField -->
     <string name="tag_field_title">Title</string>
     <string name="tag_field_artist">Artist</string>
+    <string name="tag_field_channel">Channel</string>
     <string name="tag_field_album">Album</string>
     <string name="tag_field_album_artist">Album artist</string>
     <string name="tag_field_genre">Genre</string>

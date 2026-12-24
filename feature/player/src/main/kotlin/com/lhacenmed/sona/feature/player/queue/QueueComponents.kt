@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +51,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.favoriteLabel
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
@@ -57,6 +60,7 @@ import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.playback.labelRes
 import com.lhacenmed.sona.feature.player.BottomSheetState
 import com.lhacenmed.sona.feature.player.R
@@ -95,7 +99,7 @@ internal fun CurrentSongHeader(
             modifier
                 .fillMaxWidth()
                 .background(backgroundColor)
-                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .bottomSheetDraggable(sheetState),
     ) {
         Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding).padding(top = 20.dp)) {
@@ -141,7 +145,7 @@ internal fun CurrentSongHeader(
                         color = onBackgroundColor,
                     )
                     Text(
-                        text = track?.artist.orEmpty(),
+                        text = track?.byline.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -150,15 +154,16 @@ internal fun CurrentSongHeader(
                 }
 
                 if (onToggleFavorite != null) {
+                    val favoriteLabel = favoriteLabel(isFavorite)
                     IconButton(
                         onClick = onToggleFavorite,
                         shapes = iconButtonPressShapes(),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(44.dp).tooltip(favoriteLabel),
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = if (isFavorite) MaterialTheme.colorScheme.primary else onBackgroundColor,
                         ),
                     ) {
-                        FavoriteGlyph(isFavorite, favoriteLabel(isFavorite), Modifier.size(26.dp))
+                        FavoriteGlyph(isFavorite, favoriteLabel, Modifier.size(26.dp))
                     }
                 }
             }
@@ -211,6 +216,7 @@ internal fun SleepTimerDialog(
         title = stringResource(R.string.player_sleep_timer),
         icon = SonaIcons.Bedtime,
         onReset = { sleepTimerValue = DEFAULT_SLEEP_TIMER_MINUTES },
+        canReset = sleepTimerValue != DEFAULT_SLEEP_TIMER_MINUTES,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = okLabel, onClick = { onConfirm(sleepTimerValue.roundToInt()) })

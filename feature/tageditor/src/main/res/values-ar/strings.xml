@@ -2,6 +2,7 @@
 <resources>
     <string name="tag_field_title">العنوان</string>
     <string name="tag_field_artist">الفنان</string>
+    <string name="tag_field_channel">قناة</string>
     <string name="tag_field_album">الألبوم</string>
     <string name="tag_field_album_artist">فنان الألبوم</string>
     <string name="tag_field_genre">النوع</string>

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 
 /**
  * How high the player laid over the screen reaches up from the window's bottom - what floats over the
@@ -17,6 +18,10 @@ import androidx.compose.ui.unit.dp
 class PlayerSheetHeight(private val current: () -> Dp, private val collapsed: Dp) {
     val value: Dp
         get() = current()
+
+    /** How high it reaches at rest: as [value], but never past the mini player, however far the player is raised. */
+    val restingValue: Dp
+        get() = min(current(), collapsed)
 
     /**
      * Whether the player is raised above its mini player - being dragged up, expanding, or open - which

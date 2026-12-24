@@ -359,6 +359,12 @@ class LibraryRepository @Inject constructor(
             .arrangedFor(LibrarySortSpecs.genreTracks, genreId.toString()) { ListEntry(it.toDomain()) }
             .asTrackContent()
 
+    /** The videos of the channel [name] on this device - see [com.lhacenmed.sona.core.model.channel]. */
+    fun channelVideos(name: String): Flow<LibraryContent<Track>> =
+        trackDao.observeByChannel(name)
+            .arrangedFor(LibrarySortSpecs.channelVideos, name) { ListEntry(it.toDomain()) }
+            .asTrackContent()
+
     /**
      * The folders [folderPaths] stand for as listed: each one - and, while folders are [FolderView.GROUPED], every
      * folder holding files inside it, which it is listed with.
@@ -630,6 +636,7 @@ class LibraryRepository @Inject constructor(
         is PlaybackParent.Genre -> genreTracks(parent.genreId)
         is PlaybackParent.Playlist -> playlistTracks(parent.playlistId)
         is PlaybackParent.Folder -> folderTracks(parent.folderPath, parent.isVideo)
+        is PlaybackParent.Channel -> channelVideos(parent.name)
         PlaybackParent.RecentlyPlayed -> recentlyPlayedTracks()
         PlaybackParent.MostPlayed -> mostPlayedTracks()
         PlaybackParent.Videos -> videos
@@ -646,6 +653,7 @@ class LibraryRepository @Inject constructor(
         is PlaybackParent.Playlist -> playlists.readyItems().map { all -> all.find { it.id == parent.playlistId }?.name }
         is PlaybackParent.Folder -> (if (parent.isVideo) videoFolders else folders).readyItems()
             .map { all -> all.find { it.path == parent.folderPath }?.name }
+        is PlaybackParent.Channel -> flowOf(parent.name)
         PlaybackParent.Videos, PlaybackParent.RecentlyPlayed, PlaybackParent.MostPlayed -> flowOf(null)
     }.distinctUntilChanged()
 

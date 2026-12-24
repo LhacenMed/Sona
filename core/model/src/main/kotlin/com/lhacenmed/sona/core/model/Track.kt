@@ -36,3 +36,12 @@ data class Track(
     /** The file's size - 0 where it is not known. */
     val sizeBytes: Long = 0L,
 )
+
+/**
+ * Whose a video is: the channel it came from, as its file names it - in the same tag as a song's artist, which is what every
+ * downloader writes it to. Null for a song, and for a video of no channel, as one the camera took.
+ */
+val Track.channel: String? get() = artist.takeIf { isVideo && it.isNotBlank() && it != UnknownNames.ARTIST }
+
+/** The line under the track's title: a song's artist, a video's channel - or, for one of none, the folder it is in. */
+val Track.byline: String get() = if (isVideo) channel ?: album else artist

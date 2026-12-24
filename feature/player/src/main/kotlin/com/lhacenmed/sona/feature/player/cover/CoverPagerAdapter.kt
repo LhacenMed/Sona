@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.carousel.MaskableFrameLayout
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
+import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.player.QueueTrack
 
 /**
@@ -69,17 +70,18 @@ internal class CoverViewHolder private constructor(
     private val cornerRadius: Dp,
 ) : RecyclerView.ViewHolder(page) {
 
-    private var coverArtUri by mutableStateOf<String?>(null)
+    private var track by mutableStateOf<Track?>(null)
 
     init {
         page.addView(
             ComposeView(page.context).apply {
                 setContent {
                     SonaCoverImage(
-                        coverArtUri = coverArtUri,
+                        coverArtUri = track?.coverArtUri,
                         contentDescription = null,
                         cornerRadius = cornerRadius,
                         modifier = Modifier.fillMaxSize(),
+                        isVideo = track?.isVideo == true,
                     )
                 }
             },
@@ -88,7 +90,7 @@ internal class CoverViewHolder private constructor(
     }
 
     fun bind(item: QueueTrack) {
-        coverArtUri = item.track.coverArtUri
+        track = item.track
     }
 
     /**

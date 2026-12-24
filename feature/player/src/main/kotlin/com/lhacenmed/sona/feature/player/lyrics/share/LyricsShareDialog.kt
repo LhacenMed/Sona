@@ -109,6 +109,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -134,7 +135,10 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.ProvideTooltips
 import com.lhacenmed.sona.core.designsystem.component.SonaSlider
+import com.lhacenmed.sona.core.designsystem.component.screen.HideWithScreen
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.Track
@@ -278,23 +282,26 @@ internal fun LyricsShareImageDialog(
                 decorFitsSystemWindows = false,
             ),
     ) {
-        LyricsShareStudio(
-            payload = payload,
-            coverUrl = coverUrl,
-            options = options,
-            onOptionsChange = { options = it },
-            availableStyles = availableStyles,
-            selectedGlassStyle = selectedGlassStyle,
-            onStyleSelect = { selectedGlassStyle = it },
-            selectedPane = selectedPane,
-            onPaneSelect = { selectedPane = it },
-            isSharing = isSharing,
-            exportError = exportError,
-            isExpandedLayout = isExpandedLayout,
-            onShare = handleShare,
-            onDismiss = onDismissRequest,
-            exportLayer = exportLayer,
-        )
+        HideWithScreen()
+        ProvideTooltips {
+            LyricsShareStudio(
+                payload = payload,
+                coverUrl = coverUrl,
+                options = options,
+                onOptionsChange = { options = it },
+                availableStyles = availableStyles,
+                selectedGlassStyle = selectedGlassStyle,
+                onStyleSelect = { selectedGlassStyle = it },
+                selectedPane = selectedPane,
+                onPaneSelect = { selectedPane = it },
+                isSharing = isSharing,
+                exportError = exportError,
+                isExpandedLayout = isExpandedLayout,
+                onShare = handleShare,
+                onDismiss = onDismissRequest,
+                exportLayer = exportLayer,
+            )
+        }
     }
 }
 
@@ -526,14 +533,16 @@ private fun LyricsShareTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        val closeLabel = stringResource(DesignR.string.fab_menu_close)
         FilledTonalIconButton(
             onClick = onDismiss,
             enabled = !isSharing,
             shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.tooltip(closeLabel),
         ) {
             Icon(
                 imageVector = SonaIcons.Close,
-                contentDescription = stringResource(DesignR.string.fab_menu_close),
+                contentDescription = closeLabel,
             )
         }
         Column(
@@ -803,6 +812,7 @@ private fun LyricsShareOptionsDock(
 ) {
     val motion = MaterialTheme.motionScheme
     val animationsDisabled = !SonaEffects.shouldAnimate
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dockShape = RoundedCornerShape(32.dp)
     val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val rimBrush =
@@ -862,7 +872,8 @@ private fun LyricsShareOptionsDock(
                         if (animationsDisabled) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            val forward = targetState.ordinal > initialState.ordinal
+                            // The next pane comes in from the end: the left, in a right-to-left language.
+                            val forward = (targetState.ordinal > initialState.ordinal) != isRtl
                             (
                                 slideInHorizontally(motion.defaultSpatialSpec()) { width ->
                                     if (forward) width / 3 else -width / 3

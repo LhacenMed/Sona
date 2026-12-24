@@ -28,7 +28,9 @@ import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.TopBarSearch
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
+import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.selectAllAction
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
 import com.lhacenmed.sona.core.designsystem.component.toTopBarSelection
 import com.lhacenmed.sona.core.designsystem.component.topBarBackground
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -95,6 +97,7 @@ data object CountedCollectionsScreen : Screen {
         val folders by viewModel.folders.collectAsStateWithLifecycle()
         val playlists by viewModel.playlists.collectAsStateWithLifecycle()
         val uncountedParents by viewModel.uncountedParents.collectAsStateWithLifecycle()
+        val countsVideos by viewModel.countsVideos.collectAsStateWithLifecycle()
         val selection = rememberSelectionState()
         var searchQuery by remember { mutableStateOf<String?>(null) }
         val pagerState = rememberPagerState(pageCount = { CollectionTab.entries.size })
@@ -140,6 +143,16 @@ data object CountedCollectionsScreen : Screen {
                         onMoreOptions = null,
                     ),
                 )
+                // The videos as a whole, over the collections one by one - out of the way while those are searched or picked.
+                FoldingColumn(visible = searchQuery == null && !selection.isActive) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.counts_videos_in_most_played_title),
+                        summary = stringResource(R.string.counts_videos_in_most_played_summary),
+                        checked = countsVideos,
+                        onCheckedChange = viewModel::setCountsVideos,
+                        icon = SonaIcons.VideoLibrary,
+                    )
+                }
                 SonaTabRow(
                     tabTitles = CollectionTab.entries.map { stringResource(it.labelRes) },
                     selectedPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },

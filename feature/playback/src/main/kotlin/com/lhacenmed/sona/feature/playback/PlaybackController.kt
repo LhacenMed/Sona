@@ -45,9 +45,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -127,6 +130,10 @@ class PlaybackController @Inject constructor(
 
     private val _playbackState = MutableStateFlow(PlaybackUiState())
     val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
+
+    /** Whether anything is on, playing or paused - a song, or a video being watched - for what is added to play after. */
+    val hasPlayback: StateFlow<Boolean> = combine(playbackState, videoPlayback.state) { music, video -> music.currentTrackId != null || video.current != null }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     // Owned here, process-wide, so a timer set from one screen keeps running whichever screen is open.
     private val sleepTimerHolder = SleepTimer(scope) {
@@ -661,18 +668,19 @@ class PlaybackController @Inject constructor(
     }
 
     /**
-     * Adds [tracks] to what is on: videos to the ones being watched, unless music plays over them, and everything else to the
-     * music player's queue, where a video among songs is heard - so neither is ever closed by adding to the other.
+     * Adds [added] to what is on, playing or paused alike: videos to the ones being watched, while any are, and everything else to
+     * the music player's queue, where a video among songs is heard - so neither is ever closed by adding to the other.
      */
-    private fun enqueue(tracks: List<Track>, command: SessionCommand, signal: TasteSignal) {
+    private fun enqueue(added: List<Track>, command: SessionCommand, signal: TasteSignal) {
         val mediaController = controller ?: return
-        tasteSignals.record(signal, tracks)
+        tasteSignals.record(signal, added)
         val watched = videoPlayback.state.value
         val isWatching = watched.current != null
-        if (isWatching && !watched.isPrivate && Util.shouldShowPlayButton(mediaController) && tracks.all(Track::isVideo)) {
-            videoPlayback.enqueue(tracks.map { VideoQueueItem(it, it.toMediaItem()) }, playNext = command == PlaybackSessionCommands.playNextCommand)
-            return
+        val (videos, tracks) = added.partition { it.isVideo && isWatching && !watched.isPrivate }
+        if (videos.isNotEmpty()) {
+            videoPlayback.enqueue(videos.map { VideoQueueItem(it, it.toMediaItem()) }, playNext = command == PlaybackSessionCommands.playNextCommand)
         }
+        if (tracks.isEmpty()) return
         if (mediaController.mediaItemCount == 0) {
             if (isWatching) {
                 // Queued under the video being watched, they wait for it.

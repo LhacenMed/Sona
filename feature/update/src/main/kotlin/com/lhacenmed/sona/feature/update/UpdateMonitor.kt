@@ -13,6 +13,7 @@ import com.lhacenmed.sona.feature.update.notification.UpdateNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -40,7 +41,7 @@ import kotlinx.coroutines.sync.withLock
  *    a timeout, a refusal - is asked again after [RetryDelaysMillis], and at once when the connection comes
  *    back, the channel changes or the app returns to the foreground.
  *
- * Whatever it finds lands in [UpdateRegistry], which every activity's prompt follows - see
+ * Whatever it finds lands in [UpdateRegistry], which the app's prompt follows - see
  * [UpdateGate][com.lhacenmed.sona.feature.update.ui.UpdateGate].
  *
  * It is also where the settings meet the work done while the app is closed - see [UpdateWork]: the background
@@ -122,7 +123,7 @@ class UpdateMonitor @Inject constructor(
      * again in the meantime calls it off, until the next time it can.
      */
     private suspend fun installStaged() {
-        delay(LEAVE_GRACE_MILLIS)
+        delay(LEAVE_GRACE_MILLIS.milliseconds)
         val staged = (UpdateRegistry.stateOf() as? UpdateState.Downloaded)?.staged ?: return
         if (updateSettings.autoUpdate.value) AutoUpdater.install(context, staged)
     }
@@ -138,7 +139,7 @@ class UpdateMonitor @Inject constructor(
             } else {
                 RetryDelaysMillis[failures.coerceAtMost(RetryDelaysMillis.lastIndex)].also { failures++ }
             }
-            delay(wait)
+            delay(wait.milliseconds)
         }
     }
 

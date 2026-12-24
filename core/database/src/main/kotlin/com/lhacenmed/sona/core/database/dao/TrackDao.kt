@@ -54,6 +54,10 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE genreIds LIKE '%,' || :genreId || ',%'")
     fun observeByGenre(genreId: Long): Flow<List<TrackEntity>>
 
+    /** The videos of [channel], whatever the case its files name it in. */
+    @Query("SELECT * FROM tracks WHERE isVideo = 1 AND artist = :channel COLLATE NOCASE")
+    fun observeByChannel(channel: String): Flow<List<TrackEntity>>
+
     @Query("SELECT * FROM tracks WHERE folderPath = :folderPath AND isVideo = :isVideo")
     fun observeByFolder(folderPath: String, isVideo: Boolean): Flow<List<TrackEntity>>
 

@@ -34,6 +34,7 @@ private fun SortableList.scopeLabels(): SortScopeLabels? = when (this) {
     SortableList.GENRE_TRACKS -> SortScopeLabels(R.string.sort_this_genre, R.string.sort_all_genres)
     SortableList.FOLDER_TRACKS -> SortScopeLabels(R.string.sort_this_folder, R.string.sort_all_folders)
     SortableList.PLAYLIST_TRACKS -> SortScopeLabels(R.string.sort_this_playlist, R.string.sort_all_playlists)
+    SortableList.CHANNEL_VIDEOS -> SortScopeLabels(R.string.sort_this_channel, R.string.sort_all_channels)
     SortableList.TRACKS,
     SortableList.ALBUMS,
     SortableList.ARTISTS,

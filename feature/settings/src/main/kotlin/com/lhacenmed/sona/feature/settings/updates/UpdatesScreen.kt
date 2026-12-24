@@ -28,6 +28,8 @@ import com.lhacenmed.sona.core.datastore.UpdateChannel
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsLeadingIcon
+import com.lhacenmed.sona.core.designsystem.component.settings.SettingsLinkItem
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -42,6 +44,8 @@ import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigatio
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
+import com.lhacenmed.sona.feature.update.R as UpdateR
+import com.lhacenmed.sona.feature.update.github.GitHub
 import com.lhacenmed.sona.feature.update.github.Release
 import com.lhacenmed.sona.feature.update.ui.NewUpdateSheet
 import com.lhacenmed.sona.feature.update.ui.UpdateDownloadDialog
@@ -195,6 +199,12 @@ data object UpdatesScreen : Screen {
                     icon = SonaIcons.Code,
                     summary = stringResource(R.string.updates_commits_summary),
                     onClick = { navigator.go(CommitsScreen) },
+                )
+                SettingsLinkItem(
+                    title = stringResource(UpdateR.string.update_star),
+                    summary = stringResource(UpdateR.string.update_star_summary),
+                    url = GitHub.REPOSITORY_URL,
+                    leadingContent = { SettingsLeadingIcon(rememberVectorPainter(SonaIcons.Star)) },
                 )
             }
         }

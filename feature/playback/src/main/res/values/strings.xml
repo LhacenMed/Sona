@@ -4,9 +4,9 @@
     <string name="playback_action_shuffle_on">Shuffle on</string>
     <string name="playback_action_shuffle_off">Shuffle off</string>
     <string name="playback_action_repeat_off">Repeat mode off</string>
-    <string name="playback_action_repeat_one">Repeat current song</string>
+    <string name="playback_action_repeat_one">Repeat this one</string>
     <string name="playback_action_repeat_all">Repeat queue</string>
-    <string name="playback_action_repeat_one_stop">Stop after current song</string>
+    <string name="playback_action_repeat_one_stop">Stop after this one</string>
     <!-- A Private Folder file, as the notification and the lock screen show it - see VaultMediaItemMapping -->
     <string name="vault_display_title">Private Folder</string>
 </resources>

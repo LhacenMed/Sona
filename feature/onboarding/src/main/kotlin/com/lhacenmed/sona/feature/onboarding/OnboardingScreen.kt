@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -67,6 +66,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -100,6 +100,8 @@ import com.lhacenmed.sona.core.designsystem.motion.FADE_OUT_MILLIS
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.feature.backup.hasRestoreAccess
 import com.lhacenmed.sona.feature.backup.work.BackupFailure
+import com.lhacenmed.sona.feature.update.R as UpdateR
+import com.lhacenmed.sona.feature.update.github.GitHub
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -338,11 +340,9 @@ private fun OnboardingBar(
                     animationSpec = tween(420, easing = EmphasizedDecelerate),
                     label = "progressSegment",
                 )
-                val color by animateColorAsState(
-                    targetValue = if (index <= current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    animationSpec = tween(300),
-                    label = "progressSegmentColor",
-                )
+                // How far along is animated, not the colour: the theme's own change moves that - see `SchemeMotion`.
+                val reached by animateFloatAsState(if (index <= current) 1f else 0f, tween(300), label = "progressSegmentColor")
+                val color = lerp(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.primary, reached)
                 // Each segment a way to its step: the bar's whole height pressed, the line thickening while held.
                 val interactionSource = remember { MutableInteractionSource() }
                 val isPressed by interactionSource.collectIsPressedAsState()
@@ -426,7 +426,7 @@ private class StepAction(val label: String, val onClick: () -> Unit, val isEnabl
 
 /**
  * How a step's buttons stand at its foot: the main one alone, the other alone, the two side by side, or - on the first
- * step - the main one above the other.
+ * page and the last - the main one above the other.
  */
 private enum class ActionsArrangement { PRIMARY, SECONDARY, SIDE_BY_SIDE, STACKED }
 
@@ -440,6 +440,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
     val restore by viewModel.restore.collectAsStateWithLifecycle()
     val connectDrive = rememberDriveConnection(viewModel)
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     var primary: StepAction? = null
     var secondary: StepAction? = null
     when (step) {
@@ -479,13 +480,18 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
                 }
             }
         }
-        OnboardingStep.DONE -> primary = StepAction(stringResource(R.string.onboarding_open_library), onOpenLibrary)
+        OnboardingStep.DONE -> {
+            primary = StepAction(stringResource(R.string.onboarding_open_library), onOpenLibrary)
+            secondary = StepAction(stringResource(UpdateR.string.update_star), { runCatching { uriHandler.openUri(GitHub.REPOSITORY_URL) } })
+        }
         else -> primary = StepAction(stringResource(DesignR.string.action_continue), viewModel::next)
     }
+    // The first page and the last, where the other button is no answer to the main one.
+    val isStacked = step == OnboardingStep.WELCOME || step == OnboardingStep.DONE
     val arrangement = when {
         primary == null -> ActionsArrangement.SECONDARY
         secondary == null -> ActionsArrangement.PRIMARY
-        step == OnboardingStep.WELCOME -> ActionsArrangement.STACKED
+        isStacked -> ActionsArrangement.STACKED
         else -> ActionsArrangement.SIDE_BY_SIDE
     }
     // A button going keeps what it last said as it fades.
@@ -496,7 +502,7 @@ private fun OnboardingActions(step: OnboardingStep, viewModel: OnboardingViewMod
     ActionsLayout(
         arrangement = arrangement,
         primary = { isShown -> last[0]?.let { PrimaryButton(it, isShown) } },
-        secondary = { isShown -> last[1]?.let { SecondaryButton(it, isShown, isOutlined = step != OnboardingStep.WELCOME) } },
+        secondary = { isShown -> last[1]?.let { SecondaryButton(it, isShown, isOutlined = !isStacked) } },
         modifier = modifier,
     )
 }
@@ -612,19 +618,16 @@ private fun PrimaryButton(action: StepAction, isShown: Boolean) {
 }
 
 /**
- * The way on that is not the step's main one: outlined, in the text's colour - or, beneath the first step's main one, a
+ * The way on that is not the step's main one: outlined, in the text's colour - or, beneath the first and last page's main one, a
  * plain text button in the accent's; its outline and colour turning from one to the other.
  */
 @Composable
 private fun SecondaryButton(action: StepAction, isShown: Boolean, isOutlined: Boolean) {
     val alpha = shownAlpha(isShown)
     val outline = (ButtonDefaults.outlinedButtonBorder(enabled = true).brush as? SolidColor)?.value ?: MaterialTheme.colorScheme.outlineVariant
-    val border by animateColorAsState(if (isOutlined) outline else outline.copy(alpha = 0f), tween(ACTIONS_MILLIS), label = "actionOutline")
-    val content by animateColorAsState(
-        if (isOutlined) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-        tween(ACTIONS_MILLIS),
-        label = "actionContent",
-    )
+    val outlined by animateFloatAsState(if (isOutlined) 1f else 0f, tween(ACTIONS_MILLIS), label = "actionOutline")
+    val border = outline.copy(alpha = outline.alpha * outlined)
+    val content = lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface, outlined)
     OutlinedButton(
         onClick = { if (isShown) action.onClick() },
         enabled = action.isEnabled,

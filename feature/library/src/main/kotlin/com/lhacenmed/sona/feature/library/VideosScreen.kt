@@ -35,6 +35,7 @@ fun VideosScreen(
     val videoSections by viewModel.videoSections.collectAsStateWithLifecycle()
     val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()
     val watchedVideoIds = viewModel.watchedVideoIds.collectAsStateWithLifecycle()
+    val watchFilter by viewModel.watchFilter.collectAsStateWithLifecycle()
     var optionsTarget by remember { mutableStateOf<OptionsTarget.ForTrack?>(null) }
 
     LibraryList(
@@ -42,8 +43,8 @@ fun VideosScreen(
         selection = selection,
         hasPermission = hasPermission,
         isScanning = isScanning,
-        emptyTitle = stringResource(R.string.library_no_videos_found),
-        emptyMessage = searchEmptyMessage(searchQuery),
+        emptyTitle = stringResource(watchFilter.emptyTitleRes),
+        emptyMessage = if (watchFilter == WatchFilter.ALL) searchEmptyMessage(searchQuery) else stringResource(R.string.watch_filter_empty_message),
         key = { it.id },
         sectionOf = videoSections,
         isCurrent = { playback.marks(it) },

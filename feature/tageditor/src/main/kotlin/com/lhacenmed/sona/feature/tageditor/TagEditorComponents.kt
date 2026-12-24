@@ -2,6 +2,8 @@
 
 package com.lhacenmed.sona.feature.tageditor
 
+import androidx.compose.ui.unit.DpSize
+import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -27,7 +29,6 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -57,7 +58,6 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.LocalCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
-import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.feature.tageditor.R
 import com.lhacenmed.sona.feature.tageditor.lookup.CatalogueMatch
 import com.lhacenmed.sona.feature.tageditor.lyrics.FoundLyrics
@@ -73,7 +73,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 /** The best match's card keeps this height whatever it holds, so nothing under it moves as the lookup ends. */
 private val MatchCardMinHeight = 112.dp
 private val MatchCoverSize = 88.dp
-private val CoverChoiceSize = 112.dp
+private val CoverChoiceSize = DpSize(112.dp, 112.dp)
+
+/** A video's: its thumbnail's own shape, as much of it to see. */
+private val VideoCoverChoiceSize = DpSize(160.dp, 90.dp)
 private val SelectedRingWidth = 3.dp
 
 /** How much of a set of lyrics its card shows - enough to tell one from another. */
@@ -206,12 +209,11 @@ internal fun BestMatchCard(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    IconButton(shapes = iconButtonPressShapes(), onClick = { isExpanded = !isExpanded }) {
-                        Icon(
-                            imageVector = if (isExpanded) SonaIcons.ExpandLess else SonaIcons.ExpandMore,
-                            contentDescription = stringResource(if (isExpanded) R.string.tag_editor_hide_tags else R.string.tag_editor_show_tags),
-                        )
-                    }
+                    SonaIconButton(
+                        onClick = { isExpanded = !isExpanded },
+                        icon = if (isExpanded) SonaIcons.ExpandLess else SonaIcons.ExpandMore,
+                        contentDescription = stringResource(if (isExpanded) R.string.tag_editor_hide_tags else R.string.tag_editor_show_tags),
+                    )
                 }
                 if (isExpanded) MatchFields(best.tags)
             }
@@ -233,7 +235,7 @@ internal fun BestMatchCard(
 
 /** Every field, to be changed by hand - AutomaTag's "metadata fields". */
 @Composable
-internal fun TagFields(tags: TrackTags, onChange: (TagField, String) -> Unit, fields: List<TagField> = TagField.entries) {
+internal fun TagFields(tags: TrackTags, onChange: (TagField, String) -> Unit, fields: List<TagField> = TagField.entries, isVideo: Boolean = false) {
     Column(
         modifier = Modifier.padding(horizontal = ContentPadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -241,7 +243,8 @@ internal fun TagFields(tags: TrackTags, onChange: (TagField, String) -> Unit, fi
         fields.forEach { field ->
             OutlinedTextField(
                 state = rememberSyncedTextFieldState(tags[field]) { onChange(field, it) },
-                label = { Text(field.label) },
+                // The tag a song names its artist in holds a video's channel: called what it is.
+                label = { Text(if (isVideo && field == TagField.ARTIST) stringResource(R.string.tag_field_channel) else field.label) },
                 lineLimits = if (field.isMultiline) TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10) else TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(
                     capitalization = when {
@@ -261,7 +264,7 @@ internal fun TagFields(tags: TrackTags, onChange: (TagField, String) -> Unit, fi
 /**
  * The covers the track can take - AutomaTag's "cover images": a picture from the gallery, always first, so
  * there is one to choose whatever the lookup found; then the file's own, a picture already picked, and every
- * match's. The one it will be saved with is ringed.
+ * match's. The one it will be saved with is ringed. An [isVideo]'s are wide, as its thumbnail is.
  */
 @Composable
 internal fun CoverChoices(
@@ -271,35 +274,37 @@ internal fun CoverChoices(
     selected: CoverChoice,
     onPickFromGallery: () -> Unit,
     onSelect: (CoverChoice) -> Unit,
+    isVideo: Boolean = false,
 ) {
+    val size = if (isVideo) VideoCoverChoiceSize else CoverChoiceSize
     LazyRow(
         contentPadding = PaddingValues(horizontal = ContentPadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(SonaComponentStyle.ItemSpacing),
     ) {
-        item(key = "gallery") { GalleryTile(onClick = onPickFromGallery) }
+        item(key = "gallery") { GalleryTile(size, onClick = onPickFromGallery) }
         item(key = "own") {
-            CoverChoice(uri = ownCoverUri, label = stringResource(R.string.tag_editor_cover_current), isSelected = selected == CoverChoice.Own) { onSelect(CoverChoice.Own) }
+            CoverChoice(size, uri = ownCoverUri, label = stringResource(R.string.tag_editor_cover_current), isSelected = selected == CoverChoice.Own) { onSelect(CoverChoice.Own) }
         }
         if (deviceCoverUri != null) {
             item(key = "device") {
                 val choice = CoverChoice.Device(deviceCoverUri)
-                CoverChoice(uri = deviceCoverUri, label = stringResource(R.string.tag_editor_cover_gallery), isSelected = selected == choice) { onSelect(choice) }
+                CoverChoice(size, uri = deviceCoverUri, label = stringResource(R.string.tag_editor_cover_gallery), isSelected = selected == choice) { onSelect(choice) }
             }
         }
         items(matchCovers, key = { it.coverUrl }) { match ->
             val choice = CoverChoice.Web(match.coverUrl)
-            CoverChoice(uri = match.thumbnailUrl, label = match.catalogue, isSelected = selected == choice) { onSelect(choice) }
+            CoverChoice(size, uri = match.thumbnailUrl, label = match.catalogue, isSelected = selected == choice) { onSelect(choice) }
         }
     }
 }
 
 @Composable
-private fun GalleryTile(onClick: () -> Unit) {
+private fun GalleryTile(size: DpSize, onClick: () -> Unit) {
     val shape = LocalCoverStyle.current.shape(CoverArtDefaults.ListCornerRadius)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(
             modifier = Modifier
-                .size(CoverChoiceSize)
+                .size(size)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(onClick = onClick),
@@ -320,7 +325,7 @@ private fun GalleryTile(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CoverChoice(uri: String?, label: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun CoverChoice(size: DpSize, uri: String?, label: String, isSelected: Boolean, onClick: () -> Unit) {
     val shape = LocalCoverStyle.current.shape(CoverArtDefaults.ListCornerRadius)
     val ring = if (isSelected) Modifier.border(SelectedRingWidth, MaterialTheme.colorScheme.primary, shape) else Modifier
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -329,7 +334,7 @@ private fun CoverChoice(uri: String?, label: String, isSelected: Boolean, onClic
             contentDescription = label,
             cornerRadius = CoverArtDefaults.ListCornerRadius,
             modifier = Modifier
-                .size(CoverChoiceSize)
+                .size(size)
                 .then(ring)
                 .clickable(onClick = onClick),
         )

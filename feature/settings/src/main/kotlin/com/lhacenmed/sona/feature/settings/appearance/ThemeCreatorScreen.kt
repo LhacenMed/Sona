@@ -198,7 +198,13 @@ data object ThemeCreatorScreen : Screen {
                 title = stringResource(R.string.theme_creator_title),
                 onNavigateBack = navigator::back,
                 actions = listOf(
-                    TopBarAction(label = stringResource(DesignR.string.dialog_reset), icon = SonaIcons.RestartAlt) {
+                    TopBarAction(
+                        label = stringResource(DesignR.string.dialog_reset),
+                        icon = SonaIcons.RestartAlt,
+                        enabled = ThemePalettes.Default.seeds.let {
+                            primary != it.primary || secondary != it.secondary || tertiary != it.tertiary || neutral != it.neutral || themeNameState.text.isNotEmpty()
+                        },
+                    ) {
                         val default = ThemePalettes.Default.seeds
                         primary = default.primary
                         secondary = default.secondary

@@ -17,6 +17,8 @@
     <string name="permission_storage_purpose">قراءة موسيقاك وفيديوهاتك لبناء المكتبة، وتعديلها ونقلها وحذفها</string>
     <string name="permission_notifications_title">الإشعارات</string>
     <string name="permission_notifications_purpose">عرض التنزيلات والنسخ الاحتياطية والتحديثات أثناء تشغيلها</string>
+    <string name="permission_display_over_apps_title">نوافذ عائمة فوق التطبيقات الأخرى</string>
+    <string name="permission_display_over_apps_purpose">متابعة تشغيل الفيديو في نافذة صغيرة عند مغادرة Sona</string>
     <string name="permission_app_installs_title">تثبيت التحديثات</string>
     <string name="permission_app_installs_purpose">تثبيت تحديثات Sona تلقائيًا حيث يسمح Android بذلك</string>
     <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
@@ -190,10 +192,6 @@
     <string name="quick_play_source_album">ألبوم</string>
     <string name="quick_play_source_genre">نوع</string>
     <string name="quick_play_source_folder">مجلد</string>
-    <string name="uncounted_collections_title">المحتسبة في «الأفضل لديك»</string>
-    <string name="uncounted_collections_summary">اختيار المجموعات التي يُحتسب تشغيلها</string>
-    <string name="counts_videos_in_most_played_title">الفيديوهات في الأكثر تشغيلًا لديك</string>
-    <string name="counts_videos_in_most_played_summary">إدراج الفيديوهات الأكثر تشغيلًا بجانب الأغاني</string>
     <string name="persisted_playback_notification_title">الإبقاء في الإشعارات</string>
     <string name="persisted_playback_notification_summary">جاهز للتشغيل من السماعات بعد إغلاق Sona</string>
     <string name="persistent_queue_title">استعادة قائمة الانتظار</string>
@@ -280,7 +278,6 @@
     <string name="play_from_shown_list">التشغيل ضمن الأغاني الموجودة</string>
     <string name="play_from_details_title">في ألبوم أو فنان</string>
     <string name="play_from_shown_item">تشغيل ذلك الألبوم أو الفنان</string>
-    <string name="behavior_history_section">السجل</string>
     <string name="pause_listen_history_summary">التوقف عن تسجيل ما يُشغَّل</string>
     <string name="clear_listen_history_summary">نسيان كل ما شُغّل حتى الآن</string>
     <string name="behavior_privacy_section">لقطات الشاشة</string>
@@ -525,8 +522,6 @@
     <string name="settings_private_folder">المجلد الخاص</string>
     <string name="library_settings_title">المكتبة</string>
     <string name="library_settings_summary">المجلدات والوسوم والترتيب</string>
-    <string name="history_settings_title">السجل</string>
-    <string name="history_settings_summary">إحصاءات الاستماع والسجل</string>
     <string name="privacy_title">الخصوصية</string>
     <string name="privacy_summary">لقطات الشاشة والأذونات</string>
     <string name="playback_playing_section">التشغيل</string>

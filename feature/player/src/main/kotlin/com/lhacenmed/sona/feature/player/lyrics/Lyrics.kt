@@ -6,6 +6,7 @@
 
 package com.lhacenmed.sona.feature.player.lyrics
 
+import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenCovered
 import com.lhacenmed.sona.feature.playback.Playhead
 import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.feature.player.title
@@ -103,6 +104,7 @@ import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsAnchor
 import com.mocharealm.accompanist.lyrics.ui.composable.list.LyricsScrollChain
 import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -153,7 +155,7 @@ internal fun rememberLyricsContent(timeline: LyricsTimeline): LyricsContent {
         if (entries.isEmpty()) {
             flowOf(emptyList())
         } else {
-            combine(entries.map { it.romanizedTextFlow }) { it.toList() }.debounce(ROMANIZATION_SETTLE_MS)
+            combine(entries.map { it.romanizedTextFlow }) { it.toList() }.debounce(ROMANIZATION_SETTLE_MS.milliseconds)
         }
     }.collectAsStateWithLifecycle(initialValue = entries.map { it.romanizedTextFlow.value })
     val baseLayoutDirection = LocalLayoutDirection.current
@@ -253,10 +255,13 @@ internal fun Lyrics(
     }
 
     val activity = context as? Activity
-    DisposableEffect(isShown) {
-        if (isShown) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    // Not from under another screen: the window is that one's too.
+    val isCovered by LocalScreenCovered.current
+    val keepsScreenOn = isShown && !isCovered
+    DisposableEffect(keepsScreenOn) {
+        if (keepsScreenOn) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            if (isShown) activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (keepsScreenOn) activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 

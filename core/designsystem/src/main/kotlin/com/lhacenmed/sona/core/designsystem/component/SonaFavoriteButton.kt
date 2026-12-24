@@ -26,15 +26,16 @@ class FavoriteToggle(
  */
 @Composable
 fun SonaFavoriteButton(favorite: FavoriteToggle, modifier: Modifier = Modifier) {
+    val label = favoriteLabel(favorite.isFavorite)
     IconButton(
         onClick = favorite.onToggle,
         shapes = iconButtonPressShapes(),
-        modifier = modifier,
+        modifier = modifier.tooltip(label),
         colors = IconButtonDefaults.iconButtonColors(
             contentColor = if (favorite.isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         ),
     ) {
-        FavoriteGlyph(favorite.isFavorite, favoriteLabel(favorite.isFavorite), Modifier.size(24.dp))
+        FavoriteGlyph(favorite.isFavorite, label, Modifier.size(24.dp))
     }
 }
 

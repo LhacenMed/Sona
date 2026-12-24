@@ -30,6 +30,7 @@ import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDi
 import com.lhacenmed.sona.feature.update.github.GitHub
 import com.lhacenmed.sona.feature.update.installedBuild
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.feature.update.ui.StarOnGitHubButton
 
 /** A page of the project's on the web, as About links to it. */
 private class ProjectLink(val labelRes: Int, val url: String, val icon: @Composable () -> Painter)
@@ -77,6 +78,7 @@ data object AboutScreen : Screen {
                     stringResource(if (installedBuild.isDebug) R.string.about_build_debug else R.string.about_build_release),
                     installedBuild.variant?.label,
                 ).joinToString(" · "),
+                action = { StarOnGitHubButton() },
             )
 
             SettingsSection(stringResource(R.string.about_project)) {

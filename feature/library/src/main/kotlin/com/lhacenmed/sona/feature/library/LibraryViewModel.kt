@@ -171,8 +171,17 @@ class LibraryViewModel @Inject constructor(
         repository.genres.narrowedBySearch { listOf(it.name) }
     /** The Folders tab: the folders of music, then those of videos, each kind a section of its own. */
     val folders: StateFlow<LibraryContent<Folder>> = repository.allFolders.narrowedBySearch { listOf(it.name) }
+
+    private val _watchFilter = MutableStateFlow(WatchFilter.ALL)
+
+    /** Which of its videos the Videos tab shows. */
+    val watchFilter: StateFlow<WatchFilter> = _watchFilter.asStateFlow()
+
     val videos: StateFlow<LibraryContent<Track>> =
-        repository.videos.narrowedBySearch { listOf(it.title, it.artist, it.album) }
+        repository.videos.narrowedBySearch { listOf(it.title, it.artist, it.album) }.let { searched ->
+            combine(searched, _watchFilter, repository.watchedVideoIds) { content, filter, watched -> content.filteredBy(filter, watched) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), searched.value)
+        }
 
     /** Where each video was left - see [LibraryRepository.resumePositionsMs]. */
     val resumePositionsMs: StateFlow<Map<Long, Long>> = repository.resumePositionsMs
@@ -333,9 +342,14 @@ class LibraryViewModel @Inject constructor(
         play(track, playedListOf(track, tracks.value), parent = null)
     }
 
-    /** Starts playback of the whole Videos tab, beginning at [video] - searched or not: see [tabTracksOf]. */
+    /** Starts playback of the whole Videos tab, beginning at [video] - searched or not: see [tabTracksOf] - or of those a filter shows. */
     fun onVideoClick(video: Track) {
-        play(video, playedListOf(video, videos.value), PlaybackParent.Videos)
+        val list = if (_watchFilter.value == WatchFilter.ALL) playedListOf(video, videos.value) else videos.value.itemsOrEmpty
+        play(video, list, PlaybackParent.Videos)
+    }
+
+    fun onWatchFilter(filter: WatchFilter) {
+        _watchFilter.value = filter
     }
 
     /** What [track] plays among: its whole tab, or - searched, where the user asked for it - only the [shown] songs found. */

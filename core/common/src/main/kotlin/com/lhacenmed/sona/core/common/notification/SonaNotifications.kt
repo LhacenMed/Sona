@@ -137,12 +137,11 @@ class SonaNotificationAction(val label: String, @DrawableRes val iconRes: Int, v
 private const val PROGRESS_MAX = 100
 
 /**
- * Promotes this service to the foreground, showing [notification] as [id] - a data-sync service, the
- * type every one of Sona's is. `startForegroundService()` requires this within seconds of every start.
+ * Promotes this service to the foreground, showing [notification] as [id] - of [type], data sync for all but what plays. `startForegroundService()` requires this within seconds of every start.
  */
-fun Service.startForegroundCompat(id: Int, notification: Notification) {
+fun Service.startForegroundCompat(id: Int, notification: Notification, type: Int = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        startForeground(id, notification, type)
     } else {
         startForeground(id, notification)
     }

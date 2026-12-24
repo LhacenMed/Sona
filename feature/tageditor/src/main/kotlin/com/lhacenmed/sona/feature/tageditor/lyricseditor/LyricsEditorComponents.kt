@@ -2,7 +2,9 @@
 
 package com.lhacenmed.sona.feature.tageditor.lyricseditor
 
+import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.listRowMarks
+import com.lhacenmed.sona.core.designsystem.component.ListRowCornerRadius
 import com.lhacenmed.sona.core.designsystem.component.listRowBounds
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -43,6 +45,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,8 +70,10 @@ import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.selectableRow
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaOptionRow
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
+import com.lhacenmed.sona.core.designsystem.theme.roundedRadius
 import com.lhacenmed.sona.feature.tageditor.LyricsResultCard
 import com.lhacenmed.sona.feature.tageditor.LyricsSearchStatus
 import com.lhacenmed.sona.feature.tageditor.R
@@ -122,6 +127,7 @@ internal fun LyricsLineRow(
     // which a list delays to tell a tap from a scroll. Null for a press that came another way, a key's.
     var stampPressedAtUptimeMs by remember { mutableStateOf<Long?>(null) }
     val editedColor = MaterialTheme.colorScheme.primary
+    val cornerRadius = roundedRadius(ListRowCornerRadius)
     Surface(
         color = if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         modifier = Modifier.listRowBounds(),
@@ -134,10 +140,16 @@ internal fun LyricsLineRow(
                 // Drawn rather than laid out, so a line keeps its shape as it is marked.
                 .drawBehind {
                     if (!isEdited) return@drawBehind
-                    // On the line's start edge, the side its padding leaves room on.
+                    // On the line's start edge, the side its padding leaves room on, between its corners, which would cut it.
                     val width = EditedMarkWidth.toPx()
                     val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                    drawRect(editedColor, topLeft = Offset(x, 0f), size = Size(width, size.height))
+                    val corner = cornerRadius.toPx()
+                    drawRoundRect(
+                        color = editedColor,
+                        topLeft = Offset(x, corner),
+                        size = Size(width, size.height - 2 * corner),
+                        cornerRadius = CornerRadius(minOf(corner, width / 2)),
+                    )
                 }
                 .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -153,6 +165,7 @@ internal fun LyricsLineRow(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 LineActionsMenu(actions)
+                val stampLabel = stringResource(R.string.lyrics_editor_time_to_now)
                 IconButton(
                     shapes = iconButtonPressShapes(),
                     onClick = {
@@ -160,13 +173,13 @@ internal fun LyricsLineRow(
                         stampPressedAtUptimeMs = null
                     },
                     enabled = canStamp,
-                    modifier = Modifier.pointerInput(Unit) {
+                    modifier = Modifier.tooltip(stampLabel).pointerInput(Unit) {
                         awaitEachGesture {
                             stampPressedAtUptimeMs = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).uptimeMillis
                         }
                     },
                 ) {
-                    Icon(SonaIcons.Schedule, contentDescription = stringResource(R.string.lyrics_editor_time_to_now))
+                    Icon(SonaIcons.Schedule, contentDescription = stampLabel)
                 }
             }
         }
@@ -178,9 +191,7 @@ internal fun LyricsLineRow(
 private fun LineActionsMenu(actions: List<TopBarAction>) {
     var isExpanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(shapes = iconButtonPressShapes(), onClick = { isExpanded = true }) {
-            Icon(SonaIcons.Add, contentDescription = stringResource(R.string.lyrics_editor_line_actions))
-        }
+        SonaIconButton(onClick = { isExpanded = true }, icon = SonaIcons.Add, contentDescription = stringResource(R.string.lyrics_editor_line_actions))
         DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             actions.forEach { action ->
                 DropdownMenuItem(
@@ -212,16 +223,18 @@ private fun TimeControls(timeMs: Long, onSetTime: (Long) -> Unit) {
 @Composable
 private fun TimePartControl(part: LyricsTimePart, timeMs: Long, onSetTime: (Long) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(shapes = iconButtonPressShapes(), onClick = { onSetTime(timeMs + part.stepMs) }) {
-            Icon(SonaIcons.KeyboardArrowUp, contentDescription = stringResource(R.string.lyrics_editor_later), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val laterLabel = stringResource(R.string.lyrics_editor_later)
+        IconButton(shapes = iconButtonPressShapes(), onClick = { onSetTime(timeMs + part.stepMs) }, modifier = Modifier.tooltip(laterLabel)) {
+            Icon(SonaIcons.KeyboardArrowUp, contentDescription = laterLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TimePartField(
             text = part.of(timeMs),
             digits = part.digits,
             onDone = { value -> onSetTime(part.withValue(timeMs, value)) },
         )
-        IconButton(shapes = iconButtonPressShapes(), onClick = { onSetTime(timeMs - part.stepMs) }) {
-            Icon(SonaIcons.KeyboardArrowDown, contentDescription = stringResource(R.string.lyrics_editor_earlier), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val earlierLabel = stringResource(R.string.lyrics_editor_earlier)
+        IconButton(shapes = iconButtonPressShapes(), onClick = { onSetTime(timeMs - part.stepMs) }, modifier = Modifier.tooltip(earlierLabel)) {
+            Icon(SonaIcons.KeyboardArrowDown, contentDescription = earlierLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

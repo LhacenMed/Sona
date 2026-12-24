@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
@@ -94,10 +96,14 @@ data object PrivateFolderScreen : Screen {
         val entryScreen = vault.entryScreen()
         val isOpen = entryScreen == PrivateFolderScreen
 
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(entryScreen) {
             if (entryScreen != null && !isOpen) {
-                navigator.go(entryScreen)
-                navigator.close()
+                // On top again: only then does it open another.
+                lifecycle.withResumed {
+                    navigator.go(entryScreen)
+                    navigator.close()
+                }
             }
         }
 

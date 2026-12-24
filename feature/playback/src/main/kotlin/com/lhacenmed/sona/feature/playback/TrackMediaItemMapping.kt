@@ -7,6 +7,7 @@ import androidx.media3.common.MediaMetadata
 import com.lhacenmed.sona.core.data.contentUri
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.core.model.playbackParentOf
 import com.lhacenmed.sona.core.model.toStorageKey
 
@@ -27,7 +28,7 @@ private const val CHOSEN_EXTRA = "sona.chosen"
 internal fun Track.toMediaItem(parent: PlaybackParent? = null): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(title)
-        .setArtist(artist)
+        .setArtist(byline)
         .setAlbumTitle(album)
         .setDurationMs(durationMs)
         .setMediaType(if (isVideo) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)

@@ -1,5 +1,7 @@
 package com.lhacenmed.sona.feature.player.lyrics
 
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import com.lhacenmed.sona.feature.player.BottomSheetPlayer
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
@@ -179,6 +181,7 @@ internal fun LyricsSheet(
             )
             Spacer(Modifier.height(PlayerSectionGap))
             DefaultTransportControls(
+                track = track,
                 playback = playback,
                 isLoading = isLoading,
                 colors = colors,
@@ -211,7 +214,7 @@ internal fun LyricsSheet(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                         .padding(bottom = LyricsSheetFootMargin),
             ) {
                 LyricsHeader(

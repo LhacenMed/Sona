@@ -2,11 +2,8 @@ package com.lhacenmed.sona.feature.settings.screen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lhacenmed.sona.core.common.coroutines.launchOperation
-import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.EffectSettings
 import com.lhacenmed.sona.core.datastore.LibrarySettings
-import com.lhacenmed.sona.core.datastore.PlaybackSettings
 import com.lhacenmed.sona.core.datastore.TipSettings
 import com.lhacenmed.sona.core.model.FastScrollTouchArea
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,13 +13,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The stored settings the [BehaviorScreen] rows are connected to. */
+/** The stored settings of how the app behaves, which rows on several of the settings screens are connected to. */
 @HiltViewModel
 class BehaviorSettingsViewModel @Inject constructor(
     private val librarySettings: LibrarySettings,
     private val effectSettings: EffectSettings,
-    private val playbackSettings: PlaybackSettings,
-    private val repository: LibraryRepository,
     private val tipSettings: TipSettings,
 ) : ViewModel() {
 
@@ -31,17 +26,6 @@ class BehaviorSettingsViewModel @Inject constructor(
 
     fun setBlockScreenshots(enabled: Boolean) {
         viewModelScope.launch { effectSettings.setBlockScreenshots(enabled) }
-    }
-
-    val pausesListenHistory: StateFlow<Boolean> = playbackSettings.pausesListenHistory.flow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), playbackSettings.pausesListenHistory.value)
-
-    fun setPausesListenHistory(enabled: Boolean) {
-        viewModelScope.launch { playbackSettings.setPausesListenHistory(enabled) }
-    }
-
-    fun clearListenHistory(onFinished: (succeeded: Boolean) -> Unit) {
-        viewModelScope.launchOperation(onFinished) { repository.clearListenHistory() }
     }
 
     val hapticsEnabled: StateFlow<Boolean> = effectSettings.hapticsEnabled.flow

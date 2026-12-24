@@ -47,7 +47,8 @@ internal suspend fun Context.captureVideoFrame(
     positionMs: Long,
 ): Bitmap? = surface?.copyFrame(width, height) ?: decodeFrame(uri, positionMs)
 
-private suspend fun SurfaceView.copyFrame(width: Int, height: Int): Bitmap? {
+/** The frame showing on this surface now, at [width] by [height]; null where it cannot be copied. */
+internal suspend fun SurfaceView.copyFrame(width: Int, height: Int): Bitmap? {
     if (width <= 0 || height <= 0) return null
     return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).takeIf { copyFrameInto(it) }
 }

@@ -21,4 +21,5 @@ internal enum class WidgetKind(
 ) {
     NOW_PLAYING(NowPlayingWidgetProvider::class.java, R.layout.widget_now_playing, hasTimeline = true, coverCornerFraction = 0.07f),
     MINI_PLAYER(MiniPlayerWidgetProvider::class.java, R.layout.widget_mini_player, hasTimeline = false, coverCornerFraction = 0.5f),
+    LYRICS(LyricsWidgetProvider::class.java, R.layout.widget_lyrics, hasTimeline = false, coverCornerFraction = 0.2f),
 }

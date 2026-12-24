@@ -91,6 +91,8 @@ fun NewUpdateSheet(
             ) {
                 Text(text = stringResource(R.string.update_action))
             }
+            Spacer(Modifier.height(4.dp))
+            StarOnGitHubButton(Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
         }
     }

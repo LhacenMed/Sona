@@ -7,10 +7,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenCovered
 
 /**
  * What the screens beneath the mini player ask of it - see [ShowMiniPlayerSeekBar]. The player provides one for the
- * screen it lays itself over, and reads it where it draws the mini player.
+ * screens it lies over, and reads it where it draws the mini player.
  */
 @Stable
 class MiniPlayerSeekBarRequests {
@@ -40,6 +41,8 @@ val LocalMiniPlayerSeekBarRequests = staticCompositionLocalOf<MiniPlayerSeekBarR
 fun ShowMiniPlayerSeekBar(action: TopBarAction) {
     val requests = LocalMiniPlayerSeekBarRequests.current ?: return
     val latestAction = rememberUpdatedState(action)
+    // One mini player stands over every screen: only the one on top has it show its own.
+    if (LocalScreenCovered.current.value) return
     DisposableEffect(requests, latestAction) {
         requests.request(latestAction)
         onDispose { requests.release(latestAction) }

@@ -17,6 +17,8 @@
     <string name="permission_storage_purpose">Lire votre musique et vos vidéos pour créer la bibliothèque, et les modifier, les déplacer et les supprimer</string>
     <string name="permission_notifications_title">Notifications</string>
     <string name="permission_notifications_purpose">Afficher les téléchargements, les sauvegardes et les mises à jour en cours</string>
+    <string name="permission_display_over_apps_title">Fenêtres flottantes sur les autres applis</string>
+    <string name="permission_display_over_apps_purpose">Continuer une vidéo dans une petite fenêtre en quittant Sona</string>
     <string name="permission_app_installs_title">Installer les mises à jour</string>
     <string name="permission_app_installs_purpose">Installer les mises à jour de Sona, seule quand Android le permet</string>
     <string name="backup_title">Sauvegarde et restauration</string>
@@ -190,10 +192,6 @@
     <string name="quick_play_source_album">Album</string>
     <string name="quick_play_source_genre">Genre</string>
     <string name="quick_play_source_folder">Dossier</string>
-    <string name="uncounted_collections_title">Ce qui compte dans Votre top</string>
-    <string name="uncounted_collections_summary">Choisissez les collections dont les lectures comptent</string>
-    <string name="counts_videos_in_most_played_title">Vidéos dans Votre top</string>
-    <string name="counts_videos_in_most_played_summary">Lister les vidéos les plus vues avec les chansons</string>
     <string name="persisted_playback_notification_title">Garder dans les notifications</string>
     <string name="persisted_playback_notification_summary">Prête à jouer depuis le casque après la fermeture de Sona</string>
     <string name="persistent_queue_title">Restaurer la file</string>
@@ -280,7 +278,6 @@
     <string name="play_from_shown_list">Lire parmi les chansons trouvées</string>
     <string name="play_from_details_title">Dans un album ou un artiste</string>
     <string name="play_from_shown_item">Lire cet album ou cet artiste</string>
-    <string name="behavior_history_section">Historique</string>
     <string name="pause_listen_history_summary">Cesse d’enregistrer ce qui est lu</string>
     <string name="clear_listen_history_summary">Oublie tout ce qui a été lu jusqu’ici</string>
     <string name="behavior_privacy_section">Captures d’écran</string>
@@ -513,8 +510,6 @@
     <string name="settings_private_folder">Dossier privé</string>
     <string name="library_settings_title">Bibliothèque</string>
     <string name="library_settings_summary">Dossiers, tags et tri</string>
-    <string name="history_settings_title">Historique</string>
-    <string name="history_settings_summary">Statistiques et historique</string>
     <string name="privacy_title">Confidentialité</string>
     <string name="privacy_summary">Captures et autorisations</string>
     <string name="playback_playing_section">Lecture</string>

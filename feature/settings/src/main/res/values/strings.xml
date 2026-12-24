@@ -20,6 +20,8 @@
     <string name="permission_storage_purpose">Read your music and videos to build the library, and edit, move and delete them</string>
     <string name="permission_notifications_title">Notifications</string>
     <string name="permission_notifications_purpose">Show downloads, backups and updates as they run</string>
+    <string name="permission_display_over_apps_title">Pop-ups over other apps</string>
+    <string name="permission_display_over_apps_purpose">Keep a video playing in a small window when you leave Sona</string>
     <string name="permission_app_installs_title">Install updates</string>
     <string name="permission_app_installs_purpose">Install updates of Sona, by itself where Android allows it</string>
     <string name="backup_title">Backup &amp; restore</string>
@@ -201,10 +203,6 @@
     <string name="quick_play_source_album">Album</string>
     <string name="quick_play_source_genre">Genre</string>
     <string name="quick_play_source_folder">Folder</string>
-    <string name="uncounted_collections_title">Counted in Your top</string>
-    <string name="uncounted_collections_summary">Choose which collections\' plays count</string>
-    <string name="counts_videos_in_most_played_title">Videos in Your top</string>
-    <string name="counts_videos_in_most_played_summary">List most-played videos beside songs</string>
     <string name="persisted_playback_notification_title">Keep in notifications</string>
     <string name="persisted_playback_notification_summary">Ready to play from headphones after Sona closes</string>
     <string name="persistent_queue_title">Restore queue</string>
@@ -297,7 +295,6 @@
     <string name="play_from_shown_list">Play among the songs found</string>
     <string name="play_from_details_title">In an album or artist</string>
     <string name="play_from_shown_item">Play that album or artist</string>
-    <string name="behavior_history_section">History</string>
     <string name="pause_listen_history_summary">Stop recording what has been played</string>
     <string name="clear_listen_history_summary">Forget everything played so far</string>
     <string name="behavior_privacy_section">Screenshots</string>
@@ -544,8 +541,6 @@
     <string name="settings_private_folder">Private Folder</string>
     <string name="library_settings_title">Library</string>
     <string name="library_settings_summary">Folders, tags and sorting</string>
-    <string name="history_settings_title">History</string>
-    <string name="history_settings_summary">Listening stats and history</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_summary">Screenshots and permissions</string>
     <string name="playback_playing_section">Playing</string>

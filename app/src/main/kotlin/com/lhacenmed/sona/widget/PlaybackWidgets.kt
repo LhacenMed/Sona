@@ -36,18 +36,23 @@ import com.lhacenmed.sona.core.designsystem.theme.colorScheme
 import com.lhacenmed.sona.core.designsystem.theme.isDark
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.playback.labelRes
+import com.lhacenmed.sona.feature.player.R as PlayerR
 import com.lhacenmed.sona.feature.player.controls.INACTIVE_TOGGLE_ALPHA
 import com.lhacenmed.sona.feature.playback.transportIconRes
+import com.lhacenmed.sona.feature.player.lyrics.LyricsLines
+import com.lhacenmed.sona.feature.player.lyrics.PlayingLyrics
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -55,8 +60,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,7 +81,7 @@ private const val MAX_TIMELINE_LEVEL = 10_000
 /**
  * The home screen's widgets, kept in step with playback - Auxio's `WidgetComponent` with its `WidgetProvider`'s
  * layouts: "Now Playing", the playing track's cover, title and artist, its timeline and the player's controls, and
- * the one-row "Mini player" - see [WidgetKind] - all in the app's own colours.
+ * the one-row "Mini player", and the "Lyrics", the line being sung and the next - see [WidgetKind] - all in the app's own colours.
  *
  * Drawn from what the app itself shows: the playback state every screen reads, the library's tracks and
  * favorites, whether covers are shown, and the app's theme - its mode and colours, the playing cover's while the
@@ -94,6 +102,7 @@ class PlaybackWidgets @Inject constructor(
     private val repository: LibraryRepository,
     private val imageSettings: ImageSettings,
     private val appTheme: AppTheme,
+    private val playingLyrics: PlayingLyrics,
 ) {
     private val widgetManager = AppWidgetManager.getInstance(context)
     private val components = WidgetKind.entries.associateWith { ComponentName(context, it.provider) }
@@ -107,6 +116,9 @@ class PlaybackWidgets @Inject constructor(
 
     /** The last cover drawn, kept so a press of play does not load it again. */
     private var artwork: Artwork? = null
+
+    /** Where the playing song's lyrics are, as last read - null with no song, or none of it to show. */
+    private var lyricsLines: LyricsLines? = null
 
     /** Whether any of the widgets is on the home screen at all. */
     val isPlaced: Boolean
@@ -132,6 +144,12 @@ class PlaybackWidgets @Inject constructor(
         )
         scope.launch { widgetContent().collectLatest(::drawWidget) }
         scope.launch { timeline().collect(::drawTimeline) }
+        scope.launch {
+            lyrics().collect { (lines, isScreenOn) ->
+                lyricsLines = lines
+                if (isScreenOn) drawLyrics()
+            }
+        }
     }
 
     /**
@@ -197,6 +215,24 @@ class PlaybackWidgets @Inject constructor(
         .distinctUntilChanged()
 
     /**
+     * Where the playing song's lyrics are, and whether the screen is on to show them, so they are drawn as it comes on. Read
+     * only while a widget shows them: a song's file is opened for its lyrics.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun lyrics(): Flow<Pair<LyricsLines?, Boolean>> = combine(
+        playbackController.playbackState.map { it.libraryTrackId }.distinctUntilChanged(),
+        repository.loadedTracksById,
+        redraws,
+    ) { trackId, tracksById, _ -> trackId?.let { tracksById?.get(it) }?.takeIf { widgetManager.getAppWidgetIds(components.getValue(WidgetKind.LYRICS)).isNotEmpty() } }
+        .distinctUntilChanged()
+        .flatMapLatest { track ->
+            if (track == null) flowOf(null to true) else playbackController.playbackState.map { it.positionMs }.distinctUntilChanged().let { position ->
+                combine(playingLyrics.linesOf(track, position), position) { lines, _ -> lines to powerManager.isInteractive }
+            }
+        }
+        .distinctUntilChanged()
+
+    /**
      * The timeline [playback] is at, once it and [tracksById] are known - its length the track's, as the player
      * shows it, so a track put back is not shown 0:00 long until the player has read it.
      */
@@ -216,9 +252,17 @@ class PlaybackWidgets @Inject constructor(
             val views = RemoteViews(context.packageName, kind.layoutRes).apply {
                 bindContent(kind, content, artwork)
                 if (kind.hasTimeline && timeline != null) bindTimeline(timeline)
+                if (kind == WidgetKind.LYRICS) bindLyrics(content.track != null)
             }
             widgetManager.updateAppWidget(component, views)
         }
+    }
+
+    private fun drawLyrics() {
+        val ids = widgetManager.getAppWidgetIds(components.getValue(WidgetKind.LYRICS))
+        if (ids.isEmpty()) return
+        val hasTrack = playbackController.playbackState.value.libraryTrackId != null
+        widgetManager.partiallyUpdateAppWidget(ids, RemoteViews(context.packageName, WidgetKind.LYRICS.layoutRes).apply { bindLyrics(hasTrack) })
     }
 
     private fun drawTimeline(timeline: Timeline) {
@@ -267,9 +311,11 @@ class PlaybackWidgets @Inject constructor(
             else -> context.getString(R.string.widget_nothing_playing)
         }
         setTextViewText(R.id.widget_title, title)
-        setTextViewText(R.id.widget_artist, track?.artist.orEmpty())
+        setTextViewText(R.id.widget_artist, track?.byline.orEmpty())
         setTextColor(R.id.widget_title, colors.title)
         setTextColor(R.id.widget_artist, colors.subtitle)
+        setTextColor(R.id.widget_lyrics_line, colors.title)
+        setTextColor(R.id.widget_lyrics_next, colors.subtitle)
         setTextColor(R.id.widget_elapsed, colors.subtitle)
         setTextColor(R.id.widget_duration, colors.subtitle)
 
@@ -312,6 +358,13 @@ class PlaybackWidgets @Inject constructor(
         val entry = if (content.opensNowPlaying) AppEntry.NOW_PLAYING else AppEntry.AS_LEFT
         setOnClickPendingIntent(android.R.id.background, entry.pendingIntent(context))
         for (action in WidgetAction.entries) setOnClickPendingIntent(action.viewId, action.pendingIntent(context))
+    }
+
+    /** The line being sung and the next - or, for a song with none, that it has none. */
+    private fun RemoteViews.bindLyrics(hasTrack: Boolean) {
+        val lines = lyricsLines?.takeIf { hasTrack }
+        setTextViewText(R.id.widget_lyrics_line, if (lines != null && lines.current == null) context.getString(PlayerR.string.player_lyrics_not_found) else lines?.current.orEmpty())
+        setTextViewText(R.id.widget_lyrics_next, lines?.next.orEmpty())
     }
 
     private fun RemoteViews.bindTimeline(timeline: Timeline) {

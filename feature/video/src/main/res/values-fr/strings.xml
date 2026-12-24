@@ -54,6 +54,11 @@
     <string name="video_screenshot_saved">Capture enregistrée dans Pictures/Sona</string>
     <string name="video_screenshot_failed">Impossible de faire une capture</string>
     <string name="video_floating_window">Fenêtre flottante</string>
+    <string name="video_popup_permission_title">Autoriser les fenêtres flottantes</string>
+    <string name="video_popup_permission_message">Les vidéos peuvent continuer dans une petite fenêtre quand vous quittez Sona. Sur l’écran suivant, choisissez Sona et autorisez l’affichage par-dessus les autres applis.</string>
+    <string name="video_popup_playing">Vidéo dans une fenêtre flottante</string>
+    <string name="video_full_screen">Plein écran</string>
+    <string name="video_controls">Commandes de la vidéo</string>
     <string name="video_play_as_audio">Lire en audio</string>
     <string name="video_resumed_from">Repris à</string>
     <string name="video_start_over">Recommencer</string>

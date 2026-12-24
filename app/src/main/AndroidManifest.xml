@@ -16,6 +16,7 @@
     <application
         android:name=".SonaApplication"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"
@@ -37,7 +38,8 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -129,6 +131,20 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_mini_player_info" />
+        </receiver>
+
+        <!-- The "Lyrics" widget, the line being sung and the next - see PlaybackWidgets. -->
+        <receiver
+            android:name=".widget.LyricsWidgetProvider"
+            android:exported="false"
+            android:label="@string/player_lyrics">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lyrics_info" />
         </receiver>
 
     </application>

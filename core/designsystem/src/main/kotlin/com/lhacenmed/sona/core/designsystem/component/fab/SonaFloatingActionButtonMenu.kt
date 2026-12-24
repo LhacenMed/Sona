@@ -6,11 +6,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButtonMenuScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +42,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -65,6 +75,11 @@ private val ExpandedCornerRadius = 28.dp
 
 /** The room Material's menu keeps to the end of and below its button - given back, so the button sits on the keylines. */
 private val MenuInset = 16.dp
+
+/** Material's sizes for the menu: its items, the gap between two, and the gap to its button. */
+private val MenuItemHeight = 56.dp
+private val MenuItemSpacing = 4.dp
+private val MenuButtonSpacing = 8.dp
 
 /** How much of the app the scrim dims while the menu is open: Material's modal scrim. */
 private const val SCRIM_OPACITY = 0.32f
@@ -155,7 +170,8 @@ fun SonaFloatingActionButtonMenu(content: () -> FloatingActionButtonMenuContent?
 
 /**
  * [button] as the stack draws it - as its [content] is now - standing at [anchor]: shown while the screen has
- * it [FloatingActionButtonMenuContent.visible] and the stack [isShown].
+ * it [FloatingActionButtonMenuContent.visible] and the stack [isShown]. Its menu opens above it - or, in a window too short for
+ * that above [standingHeight], where the button stands, beside it: every choice in sight, and none under the button.
  */
 @Composable
 internal fun PrimaryButtonMenu(
@@ -163,6 +179,7 @@ internal fun PrimaryButtonMenu(
     content: FloatingActionButtonMenuContent,
     isShown: Boolean,
     anchor: Modifier,
+    standingHeight: () -> Dp,
 ) {
     val latestContent by rememberUpdatedState(content)
     val isVisible = content.visible && isShown
@@ -197,37 +214,34 @@ internal fun PrimaryButtonMenu(
     val expanded = button.expanded
 
     MenuScrim(expanded = expanded, closeLabel = closeLabel, onClose = { button.expanded = false })
-    FloatingActionButtonMenu(
-        expanded = expanded,
-        modifier = anchor.offset(x = MenuInset, y = MenuInset),
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                // Checking it is a tap on the closed button, which is its own action rather than the menu.
-                onCheckedChange = { checked ->
-                    if (checked) latestContent.onClick() else button.expanded = false
-                },
-                modifier = Modifier
-                    .semantics { if (!expanded) onLongClick(label = openLabel) { openMenu(); true } }
-                    .then(content.tip?.let { Modifier.tipAnchor(it, available = isVisible && !expanded) } ?: Modifier)
-                    .animateFloatingActionButton(visible = isVisible, alignment = Alignment.Center)
-                    .then(if (expanded) Modifier else Modifier.longPress(openMenu, interactionSource)),
-                contentAlignment = Alignment.TopEnd,
-                containerSize = ToggleFloatingActionButtonDefaults.containerSize(PrimaryButtonSize),
-                containerCornerRadius = cornerRadius,
-            ) {
-                val isClose = checkedProgress > 0.5f
-                Icon(
-                    imageVector = if (isClose) SonaIcons.Close else content.icon,
-                    contentDescription = if (isClose) closeLabel else content.contentDescription,
-                    modifier = Modifier.animateIcon(
-                        checkedProgress = { checkedProgress },
-                        size = ToggleFloatingActionButtonDefaults.iconSizeMedium(),
-                    ),
-                )
-            }
-        },
-    ) {
+    val toggle: @Composable () -> Unit = {
+        ToggleFloatingActionButton(
+            checked = expanded,
+            // Checking it is a tap on the closed button, which is its own action rather than the menu.
+            onCheckedChange = { checked ->
+                if (checked) latestContent.onClick() else button.expanded = false
+            },
+            modifier = Modifier
+                .semantics { if (!expanded) onLongClick(label = openLabel) { openMenu(); true } }
+                .then(content.tip?.let { Modifier.tipAnchor(it, available = isVisible && !expanded) } ?: Modifier)
+                .animateFloatingActionButton(visible = isVisible, alignment = Alignment.Center)
+                .then(if (expanded) Modifier else Modifier.longPress(openMenu, interactionSource)),
+            contentAlignment = Alignment.TopEnd,
+            containerSize = ToggleFloatingActionButtonDefaults.containerSize(PrimaryButtonSize),
+            containerCornerRadius = cornerRadius,
+        ) {
+            val isClose = checkedProgress > 0.5f
+            Icon(
+                imageVector = if (isClose) SonaIcons.Close else content.icon,
+                contentDescription = if (isClose) closeLabel else content.contentDescription,
+                modifier = Modifier.animateIcon(
+                    checkedProgress = { checkedProgress },
+                    size = ToggleFloatingActionButtonDefaults.iconSizeMedium(),
+                ),
+            )
+        }
+    }
+    val items: @Composable FloatingActionButtonMenuScope.() -> Unit = {
         content.choices.forEach { choice ->
             FloatingActionButtonMenuItem(
                 onClick = {
@@ -243,6 +257,39 @@ internal fun PrimaryButtonMenu(
                     MaterialTheme.colorScheme.primaryContainer
                 },
             )
+        }
+    }
+
+    val density = LocalDensity.current
+    val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val top = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
+    val latestStandingHeight by rememberUpdatedState(standingHeight)
+    val menuHeight = PrimaryButtonSize + MenuButtonSpacing + (MenuItemHeight + MenuItemSpacing) * content.choices.size
+    val fitsAbove by remember(menuHeight, windowHeight, top) { derivedStateOf { menuHeight <= windowHeight - top - latestStandingHeight() } }
+    if (fitsAbove) {
+        FloatingActionButtonMenu(expanded = expanded, button = toggle, modifier = anchor.offset(x = MenuInset, y = MenuInset), content = items)
+    } else {
+        FloatingActionButtonMenu(expanded = expanded, button = {}, modifier = Modifier.besideButton { latestStandingHeight() }, content = items)
+        Box(anchor) { toggle() }
+    }
+}
+
+/**
+ * Beside the open button: its foot level with where the button stands - [standingHeight] - or lower where it needs the height,
+ * and scrolling only once it is taller than all the window has clear of its bars.
+ */
+@Composable
+private fun Modifier.besideButton(standingHeight: () -> Dp): Modifier {
+    val insets = WindowInsets.safeDrawing
+    return windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).layout { measurable, constraints ->
+        val top = insets.getTop(this) + MenuButtonSpacing.roundToPx()
+        val bottom = insets.getBottom(this) + MenuButtonSpacing.roundToPx()
+        val menu = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = (constraints.maxHeight - top - bottom).coerceAtLeast(0)))
+        // The menu keeps an inset of its own at its end.
+        val end = (SonaComponentStyle.ContentHorizontalPadding + ExpandedCornerRadius * 2 + MenuButtonSpacing - MenuInset).roundToPx()
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val y = (constraints.maxHeight - standingHeight().roundToPx() - menu.height).coerceAtLeast(top)
+            menu.placeRelative(constraints.maxWidth - menu.width - end, y)
         }
     }
 }

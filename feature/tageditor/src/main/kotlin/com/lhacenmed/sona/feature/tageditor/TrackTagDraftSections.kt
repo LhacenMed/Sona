@@ -29,12 +29,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverImage
+import com.lhacenmed.sona.core.designsystem.component.SonaHeaderCover
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
 import com.lhacenmed.sona.core.designsystem.component.section.ColumnSection
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.tageditor.R
 import com.lhacenmed.sona.feature.tageditor.tags.CoverChoice
 import com.lhacenmed.sona.feature.tageditor.tags.TagField
@@ -61,14 +61,9 @@ internal fun ColumnScope.TrackTagDraftSections(
     }
 
     // The track as it will be saved: the cover chosen, and the names as they stand.
-    SonaCoverImage(
-        coverArtUri = cover.uriOr(track.coverArtUri),
-        contentDescription = null,
-        cornerRadius = CoverArtDefaults.DetailHeaderCornerRadius,
-        modifier = Modifier.padding(16.dp).size(CoverArtDefaults.DetailHeaderSize),
-    )
+    SonaHeaderCover(coverArtUri = cover.uriOr(track.coverArtUri), isVideo = track.isVideo, modifier = Modifier.padding(16.dp))
     HeaderText(tags[TagField.TITLE].ifBlank { track.title }, MaterialTheme.typography.titleLargeEmphasized)
-    HeaderText(tags[TagField.ARTIST].ifBlank { track.artist }, MaterialTheme.typography.bodyLarge)
+    HeaderText(tags[TagField.ARTIST].ifBlank { track.byline }, MaterialTheme.typography.bodyLarge)
     if (track.isVideo) {
         VideoDraftSections(draft, onPickFromGallery = { galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
         return
@@ -169,7 +164,7 @@ private fun ColumnScope.VideoDraftSections(draft: TrackTagDraft, onPickFromGalle
     Spacer(modifier = Modifier.height(8.dp))
     HorizontalDivider()
     ColumnSection(title = stringResource(R.string.tag_editor_tags)) {
-        TagFields(tags = draft.tags, onChange = draft::setField, fields = VideoFields)
+        TagFields(tags = draft.tags, onChange = draft::setField, fields = VideoFields, isVideo = true)
     }
 
     HorizontalDivider()
@@ -181,6 +176,7 @@ private fun ColumnScope.VideoDraftSections(draft: TrackTagDraft, onPickFromGalle
             selected = draft.cover,
             onPickFromGallery = onPickFromGallery,
             onSelect = draft::chooseCover,
+            isVideo = true,
         )
     }
 

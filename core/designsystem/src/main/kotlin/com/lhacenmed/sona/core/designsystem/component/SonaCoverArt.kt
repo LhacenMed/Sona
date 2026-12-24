@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,12 +61,16 @@ import com.lhacenmed.sona.core.designsystem.theme.CoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.LocalCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import coil3.size.Size as DecodeSize
+import com.lhacenmed.sona.core.model.Track
 
 /** The look every cover shares - Auxio's cover dimensions. */
 object CoverArtDefaults {
 
     /** The size a track's cover takes in a list row: Auxio's `size_touchable_small`. */
     val ListSize = 48.dp
+
+    /** The shape of a video's cover, wherever its own is not known. */
+    const val VIDEO_ASPECT_RATIO = 16f / 9f
 
     /** The size a video's cover takes in a list row: 16:9, as tall as a collection's cover nearly is. */
     val VideoListSize = DpSize(96.dp, 54.dp)
@@ -187,12 +193,14 @@ fun SonaCoverImage(
     contentDescription: String?,
     cornerRadius: Dp,
     modifier: Modifier = Modifier,
+    isVideo: Boolean = false,
 ) {
-    val style = LocalCoverStyle.current
+    // A video's is shown whole within the cover's place, whatever a song's are cut to.
+    val style = LocalCoverStyle.current.let { if (isVideo) it.copy(isForcedSquare = false) else it }
     Box(
         modifier = modifier
             .clip(style.shape(cornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .then(if (isVideo) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)),
         contentAlignment = Alignment.Center,
     ) {
         CoverPicture(
@@ -200,6 +208,74 @@ fun SonaCoverImage(
             contentDescription = contentDescription,
             cornerRadius = cornerRadius,
             style = style,
+        )
+    }
+}
+
+/**
+ * The cover a screen is about, as large as a detail screen's, in the picture's own shape: a video's thumbnail lies wide, or
+ * stands where the video does, with nothing cut off it and no ground beside it. Until it has loaded it is a [isVideo]'s usual
+ * shape, or a song's square - which a song's stays with force-square covers.
+ */
+@Composable
+fun SonaHeaderCover(coverArtUri: String?, isVideo: Boolean, modifier: Modifier = Modifier) {
+    val style = LocalCoverStyle.current
+    // Kept as another picture is chosen, so the header goes from one shape to the next with none between.
+    var pictureRatio by remember(isVideo) { mutableFloatStateOf(if (isVideo) CoverArtDefaults.VIDEO_ASPECT_RATIO else 1f) }
+    Box(
+        modifier = modifier
+            .heightIn(max = CoverArtDefaults.DetailHeaderSize)
+            .aspectRatio(if (style.isForcedSquare && !isVideo) 1f else pictureRatio)
+            .clip(style.shape(CoverArtDefaults.DetailHeaderCornerRadius))
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        CoverPicture(
+            request = rememberCoverRequest(coverArtUri, style),
+            contentDescription = null,
+            cornerRadius = CoverArtDefaults.DetailHeaderCornerRadius,
+            style = style,
+            onAspectRatio = { ratio -> pictureRatio = ratio.coerceIn(1 / HEADER_MAX_ASPECT_RATIO, HEADER_MAX_ASPECT_RATIO) },
+        )
+    }
+}
+
+/** How long or tall a header's picture may be before it is cut: past any video's or cover's, short of a sliver. */
+private const val HEADER_MAX_ASPECT_RATIO = 2.4f
+
+/**
+ * [track]'s cover as what it is: a song's square, a video's wide with its length - see [SonaVideoCover]. As tall as a list's,
+ * or as [height] asks.
+ */
+@Composable
+fun SonaTrackCover(
+    track: Track,
+    modifier: Modifier = Modifier,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+    isSelected: Boolean = false,
+    height: Dp? = null,
+) {
+    if (track.isVideo) {
+        SonaVideoCover(
+            coverArtUri = track.coverArtUri,
+            durationMs = track.durationMs,
+            watchedFraction = { 0f },
+            modifier = modifier,
+            isCurrent = isCurrent,
+            isPlaying = isPlaying,
+            isSelected = isSelected,
+            size = height?.let { DpSize(it * CoverArtDefaults.VIDEO_ASPECT_RATIO, it) } ?: CoverArtDefaults.VideoListSize,
+        )
+    } else {
+        SonaCoverArt(
+            coverArtUri = track.coverArtUri,
+            contentDescription = null,
+            modifier = modifier,
+            isCurrent = isCurrent,
+            isPlaying = isPlaying,
+            isSelected = isSelected,
+            size = height ?: CoverArtDefaults.ListSize,
         )
     }
 }
@@ -255,10 +331,11 @@ fun SonaVideoCover(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     isSelected: Boolean = false,
+    size: DpSize = CoverArtDefaults.VideoListSize,
 ) {
     val style = LocalCoverStyle.current
     ListCoverFrame(
-        size = CoverArtDefaults.VideoListSize,
+        size = size,
         shape = style.shape(CoverArtDefaults.ListCornerRadius),
         isCurrent = isCurrent,
         isPlaying = isPlaying,
@@ -295,7 +372,7 @@ fun SonaVideoCover(
                     val fraction = watchedFraction().coerceIn(0f, 1f)
                     if (fraction > 0f) {
                         drawRect(Color.Black.copy(alpha = VIDEO_OVERLAY_SCRIM_ALPHA))
-                        drawRect(watchedColor, size = Size(size.width * fraction, size.height))
+                        drawRect(watchedColor, size = Size(this.size.width * fraction, this.size.height))
                     }
                 },
         )
@@ -599,6 +676,7 @@ private fun CoverPicture(
     isCircular: Boolean = false,
     glyph: ImageVector = SonaIcons.CoverPlaceholder,
     glyphSize: Dp? = null,
+    onAspectRatio: (Float) -> Unit = {},
 ) {
     var isImageLoaded by remember(request) { mutableStateOf(false) }
     if (!isImageLoaded) {
@@ -620,6 +698,7 @@ private fun CoverPicture(
             onSuccess = { success ->
                 val intrinsicSize = success.painter.intrinsicSize
                 imageAspectRatio = intrinsicSize.width / intrinsicSize.height
+                if (imageAspectRatio.isFinite()) onAspectRatio(imageAspectRatio)
                 isImageLoaded = true
             },
             modifier = modifier

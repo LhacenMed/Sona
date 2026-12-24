@@ -8,6 +8,7 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -44,9 +46,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.roundToIntRect
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.dialog.TranslateDialog
 import com.lhacenmed.sona.core.designsystem.component.pressable
+import com.lhacenmed.sona.core.designsystem.theme.roundedRadius
+import com.lhacenmed.sona.core.model.channel
+import com.lhacenmed.sona.feature.video.capture.copyFrame
 import com.lhacenmed.sona.feature.video.panel.chapters.ChapterDialogs
 import com.lhacenmed.sona.feature.video.panel.chapters.ChapterRequest
 import com.lhacenmed.sona.feature.video.panel.chapters.ChaptersPanel
@@ -125,9 +143,16 @@ import com.lhacenmed.sona.feature.video.subtitle.SubtitleSource
 import com.lhacenmed.sona.feature.video.surface.VideoFrame
 import com.lhacenmed.sona.feature.video.surface.VideoSurface
 import com.lhacenmed.sona.feature.video.surface.VideoZoomState
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** What of the player is shown, rounded as it is on the screen. */
+private class PlacedShape(private val placed: Placed) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(placed.clip, CornerRadius(placed.corner / placed.scale.coerceAtLeast(0.01f))))
+}
 
 /** The level the drag under way has reached - kept across its reports and recompositions. */
 private class DragProgress {
@@ -142,20 +167,24 @@ private class DragProgress {
  * subtitles are each followed by state read only where they are drawn or laid out. This composes again only as
  * playback itself changes - a new video, play or pause - or a control comes or goes.
  *
- * Locking the controls swaps them for the way to unlock alone. [isFloating], in its floating window, it is the picture
- * and its subtitles alone - the window has controls of its own. [onFloat], where the device has floating windows, puts
- * it in one.
+ * Locking the controls swaps them for the way to unlock alone. It stands as [window] says: full; floating over the screens,
+ * the same picture drawn small with controls of its own - see [FloatingVideo]. [onFloat], where it can, has it float.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VideoPlayerScreen(
     viewModel: VideoPlayerViewModel,
+    window: VideoPlayerWindow,
     onClose: () -> Unit,
-    isFloating: Boolean,
     onFloat: (() -> Unit)?,
     onOpenEqualizer: () -> Unit,
     onEditInfo: (trackId: Long) -> Unit,
+    /** Opens the screen of a channel's videos; null where there is none of the app's screens to open. */
+    onGoToChannel: ((name: String) -> Unit)?,
 ) {
+    val placement = window.placement
+    // Small over the screens: the picture and its subtitles are all there is of the player.
+    val isFloating = window.isFloating
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
@@ -170,6 +199,8 @@ internal fun VideoPlayerScreen(
     val chapters = playback.chapters
     val downloadedFraction = playback.downloadedFraction
     val current = playback.current
+    // Not a Private Folder video's: its channel's screen lists the library's.
+    val openChannel = current?.channel?.takeUnless { playback.isPrivate }?.let { name -> onGoToChannel?.let { go -> { go(name) } } }
     val windowSize = LocalWindowInfo.current.containerSize
     val isLandscape = windowSize.width > windowSize.height
 
@@ -224,13 +255,8 @@ internal fun VideoPlayerScreen(
         }
     }
 
-    // Nothing left to watch - the Private Folder locked, music started - or a newer screen showing it leaves nothing to show.
-    val isShowing by viewModel.isShowing.collectAsStateWithLifecycle()
-    LaunchedEffect(isShowing) {
-        if (!isShowing) onClose()
-    }
-    // A new video, or a new fitting, starts unzoomed.
-    LaunchedEffect(current?.id, session.aspect) { zoom.reset() }
+    // A new video, or a new fitting, starts unzoomed - and one floating shows all of its picture.
+    LaunchedEffect(current?.id, session.aspect, isFloating) { zoom.reset() }
 
     // The picture's size as last known for this video - a plain holder, kept through a moment of not knowing it,
     // as when the surface comes back from the background, so the frame never falls back to filling the screen.
@@ -239,6 +265,18 @@ internal fun VideoPlayerScreen(
         pictureSize[0] = playback.videoWidth
         pictureSize[1] = playback.videoHeight
     }
+    // Floating, the player is no larger than its picture: told by the library before the player knows it, or taken as a video's
+    // usual shape, so it hardly ever changes shape once it is there.
+    SideEffect {
+        // Out over other apps, it is placed there.
+        if (window.isOut) return@SideEffect
+        val isKnown = pictureSize[0] > 0
+        val ratio = current?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height } ?: CoverArtDefaults.VIDEO_ASPECT_RATIO
+        placement.picture = { if (isKnown) zoom.shownFrame else placement.fitted(ratio) }
+        placement.captureFrame = { size -> surface[0]?.copyFrame(size.width.roundToInt(), size.height.roundToInt())?.asImageBitmap() }
+    }
+    // Back from over other apps, the picture is drawn here again.
+    LaunchedEffect(window.isOut) { if (!window.isOut) surface[0]?.let(viewModel::onSurfaceAvailable) }
     // Shown only once this video's first frame is drawn at its own size - never a frame of another shape first.
     val isPictureShown = playback.hasPicture && pictureSize[0] > 0
 
@@ -252,9 +290,11 @@ internal fun VideoPlayerScreen(
     val isResumePromptUp = isResumePromptDue && playback.hasPicture && panel == null && !session.isLocked && !isFloating
 
     VideoWindowEffects(
+        isWindowsOwn = window.ownsWindow,
         orientation = session.orientation,
-        keepScreenOn = playback.isPlaying,
-        showSystemBars = controls.isVisible && !session.isLocked,
+        areControlsShown = controls.isVisible,
+        isLocked = session.isLocked,
+        brightness = brightness,
     )
     controls.HideAfterTimeout(
         when {
@@ -264,8 +304,8 @@ internal fun VideoPlayerScreen(
         },
     )
     // Locked, back does nothing but show the way to unlock, so the player is not left by accident either.
-    BackHandler(enabled = session.isLocked) { controls.show() }
-    BackHandler(enabled = panel != null) { panel = null }
+    BackHandler(enabled = session.isLocked && !isFloating) { controls.show() }
+    BackHandler(enabled = panel != null && !isFloating) { panel = null }
     // A panel has no room in the floating window: it is closed as the player floats.
     LaunchedEffect(isFloating) { if (isFloating) panel = null }
 
@@ -307,50 +347,76 @@ internal fun VideoPlayerScreen(
         ),
     )
 
+    val floatingCorner = with(LocalDensity.current) { roundedRadius(FloatingVideoCornerRadius).toPx() }
+    val subtitleAlpha by animateFloatAsState(if (scrub.isActive) 0f else 1f, tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS), label = "subtitles")
+    val subtitleLayer: @Composable () -> Unit = {
+        SubtitleLayer(
+            source = subtitles.source,
+            timeline = subtitles.timeline,
+            offsetMs = subtitles.offsetMs,
+            playerCues = viewModel.subtitleCues,
+            currentPositionMs = viewModel::currentPositionMs,
+            style = subtitleStyle,
+            isFloating = isFloating,
+            areControlsUp = areControlsUp,
+            isResumePromptUp = isResumePromptUp,
+            openPanelWidth = panel?.width?.takeIf { isLandscape },
+            pictureBottomPx = { zoom.frameBottomPx },
+            // Out of the way of the scrub's frame under a scrub.
+            modifier = Modifier.graphicsLayer { alpha = subtitleAlpha },
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(if (playback.isPlaying) Modifier.keepScreenOn() else Modifier)
+            .graphicsLayer {
+                if (placement.isFull) return@graphicsLayer
+                val placed = placement.placed(this, floatingCorner)
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = placed.scale
+                scaleY = placed.scale
+                translationX = placed.offset.x - placed.clip.left * placed.scale
+                translationY = placed.offset.y - placed.clip.top * placed.scale
+                alpha = placed.alpha
+                shape = PlacedShape(placed)
+                clip = true
+            }
             .background(Color.Black)
-            .then(if (isFloating) Modifier else Modifier.videoGestures(gestureActions, WindowInsets.systemGestures.union(videoSafeArea).only(WindowInsetsSides.Vertical))),
+            .then(if (isFloating) Modifier else Modifier.videoGestures(gestureActions, WindowInsets.systemGestures.union(videoSafeArea.only(WindowInsetsSides.Vertical)))),
     ) {
-        VideoFrame(
-            aspect = session.aspect,
-            videoWidth = pictureSize[0],
-            videoHeight = pictureSize[1],
-            zoom = zoom,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            VideoSurface(
-                onAvailable = { view ->
-                    surface[0] = view
-                    viewModel.onSurfaceAvailable(view)
-                },
-                onGone = { view ->
-                    surface[0] = null
-                    viewModel.onSurfaceGone(view)
-                },
-            )
+        // Its layer shows through whatever fades over it, so the floating video leaves as its last frame alone.
+        if (!(window.isLeaving && window.isFloating)) {
+            VideoFrame(
+                aspect = session.aspect,
+                videoWidth = pictureSize[0],
+                videoHeight = pictureSize[1],
+                zoom = zoom,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                VideoSurface(
+                    onAvailable = { view ->
+                        surface[0] = view
+                        viewModel.onSurfaceAvailable(view)
+                    },
+                    onGone = { view ->
+                        surface[0] = null
+                        viewModel.onSurfaceGone(view)
+                    },
+                )
+            }
         }
-        val subtitleAlpha by animateFloatAsState(if (scrub.isActive) 0f else 1f, tween(VideoPlayerTokens.SCRUB_CHROME_FADE_MS), label = "subtitles")
+        placement.lastFrame?.let { frame ->
+            Canvas(Modifier.fillMaxSize()) {
+                val picture = placement.picture().roundToIntRect()
+                drawImage(frame, dstOffset = picture.topLeft, dstSize = picture.size)
+            }
+        }
         if (panel != null) Box(Modifier.fillMaxSize().background(VideoPlayerTokens.PanelDim))
         if (!isPictureShown) {
             Box(Modifier.fillMaxSize().background(Color.Black))
-        } else {
-            SubtitleLayer(
-                source = subtitles.source,
-                timeline = subtitles.timeline,
-                offsetMs = subtitles.offsetMs,
-                playerCues = viewModel.subtitleCues,
-                currentPositionMs = viewModel::currentPositionMs,
-                style = subtitleStyle,
-                isFloating = isFloating,
-                areControlsUp = areControlsUp,
-                isResumePromptUp = isResumePromptUp,
-                openPanelWidth = panel?.width?.takeIf { isLandscape },
-                pictureBottomPx = { zoom.frameBottomPx },
-                // Out of the way of the scrub's frame under a scrub.
-                modifier = Modifier.graphicsLayer { alpha = subtitleAlpha },
-            )
+        } else if (!window.isFloating) {
+            subtitleLayer()
         }
 
         // Floating, the picture is all there is.
@@ -499,6 +565,8 @@ internal fun VideoPlayerScreen(
                     isShuffled = playback.isShuffled,
                     repeatMode = playback.repeatMode,
                     onPlay = viewModel::onPlayQueueItem,
+                    onPlayNext = viewModel::onPlayQueueItemNext,
+                    onRemove = viewModel::onRemoveQueueItem,
                     onToggleShuffle = viewModel::onToggleShuffle,
                     onCycleRepeatMode = viewModel::onCycleRepeatMode,
                     onClose = close,
@@ -516,7 +584,7 @@ internal fun VideoPlayerScreen(
                 )
 
                 VideoPanel.MORE -> MorePanel(
-                    actions = moreActions(playback, viewModel, screenshot, onOpenEqualizer, onEditInfo) { panel = it },
+                    actions = moreActions(playback, viewModel, screenshot, onOpenEqualizer, onEditInfo, openChannel) { panel = it },
                     onClose = close,
                 )
 
@@ -534,6 +602,24 @@ internal fun VideoPlayerScreen(
                 }
             }
         }
+    }
+
+    if (window.isFloating && placement.isFloatingStill) {
+        FloatingVideo(
+            placement = placement,
+            isPlaying = playback.isPlaying,
+            onTogglePlayPause = viewModel::onTogglePlayPause,
+            onListen = { viewModel.onPlayAsAudio() },
+            onSkipNext = viewModel::onSkipNext.takeIf { playback.canSkipNext },
+            onExpand = window::expand,
+            // Its last frame taken first, for it to leave as: closed, the player lets go of the picture there and then.
+            onClose = {
+                scope.launch {
+                    placement.lastFrame = placement.captureFrame(placement.floating().size)
+                    onClose()
+                }
+            },
+        ) { if (isPictureShown) subtitleLayer() }
     }
 }
 
@@ -679,8 +765,11 @@ private fun moreActions(
     onScreenshot: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onEditInfo: (trackId: Long) -> Unit,
+    onOpenChannel: (() -> Unit)?,
     onOpenPanel: (VideoPanel) -> Unit,
 ): List<VideoAction> = listOfNotNull(
+    // Named and drawn as a video's options have it: a screen of the app's, never its page on the web.
+    onOpenChannel?.let { VideoAction(SonaIcons.GoToArtist, stringResource(DesignR.string.options_channel_details), it) },
     VideoAction(
         icon = if (playback.isMuted) SonaIcons.Muted else SonaIcons.Volume,
         label = stringResource(if (playback.isMuted) R.string.video_unmute else R.string.video_mute),

@@ -19,6 +19,7 @@ fun playingListOf(parent: PlaybackParent?): PlayingList = when (parent) {
     is PlaybackParent.Artist -> PlayingList.OnScreen(ArtistDetailScreen(parent.artistId))
     is PlaybackParent.Genre -> PlayingList.OnScreen(GenreDetailScreen(parent.genreId))
     is PlaybackParent.Playlist -> PlayingList.OnScreen(PlaylistDetailScreen(parent.playlistId))
+    is PlaybackParent.Channel -> PlayingList.OnScreen(ChannelDetailScreen(parent.name))
     is PlaybackParent.Folder -> PlayingList.OnScreen(FolderDetailScreen(parent.folderPath, parent.isVideo))
     PlaybackParent.RecentlyPlayed -> PlayingList.OnScreen(RecentlyPlayedScreen)
     PlaybackParent.MostPlayed -> PlayingList.OnScreen(MostPlayedScreen)

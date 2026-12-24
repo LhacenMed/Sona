@@ -27,7 +27,7 @@ internal sealed interface PlayingFrom {
     data class BuiltIn(val list: BuiltInList) : PlayingFrom
 }
 
-internal enum class CollectionKind { ALBUM, ARTIST, GENRE, PLAYLIST, FOLDER }
+internal enum class CollectionKind { ALBUM, ARTIST, GENRE, PLAYLIST, FOLDER, CHANNEL }
 
 /**
  * [parent] named from the library as it stands, or null while the collection it names is not in the
@@ -51,6 +51,7 @@ internal fun playingFromOf(
         is PlaybackParent.Genre -> genres.firstOrNull { it.id == parent.genreId }?.name?.named(CollectionKind.GENRE)
         is PlaybackParent.Playlist -> parent.builtInList?.let(PlayingFrom::BuiltIn) ?:
             playlists.firstOrNull { it.id == parent.playlistId }?.name?.named(CollectionKind.PLAYLIST)
+        is PlaybackParent.Channel -> parent.name.named(CollectionKind.CHANNEL)
         is PlaybackParent.Folder ->
             folders.firstOrNull { it.path == parent.folderPath }?.name?.named(CollectionKind.FOLDER)
     }
@@ -83,5 +84,6 @@ private fun CollectionKind.label(): String =
             CollectionKind.GENRE -> R.string.player_collection_kind_genre
             CollectionKind.PLAYLIST -> R.string.player_collection_kind_playlist
             CollectionKind.FOLDER -> R.string.player_collection_kind_folder
+            CollectionKind.CHANNEL -> R.string.player_collection_kind_channel
         },
     )

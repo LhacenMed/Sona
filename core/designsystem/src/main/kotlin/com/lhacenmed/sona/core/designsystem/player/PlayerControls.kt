@@ -36,12 +36,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButtonGroup
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
@@ -50,6 +52,7 @@ import com.lhacenmed.sona.core.designsystem.theme.iconTogglePressShapes
 import com.lhacenmed.sona.core.designsystem.theme.togglePressShapes
 import com.lhacenmed.sona.core.model.RepeatCount
 import com.lhacenmed.sona.core.model.RepeatMode
+import kotlin.math.floor
 
 /**
  * The measures every player's controls are built from - the music player's, its lyrics sheet's and the video player's -
@@ -85,12 +88,14 @@ object PlayerControls {
 
     /**
      * The transport's gap across [width]: its controls - with [hasCorners], shuffle and repeat at its ends too - as far
-     * apart as the room allows, up to [TransportGap].
+     * apart as the room allows, up to [TransportGap]. Worked out in whole pixels of [density], as the row is laid out: a
+     * single one too many, and the group would fold its last button away into a menu.
      */
-    fun transportGap(width: Dp, hasCorners: Boolean): Dp {
-        val corners = if (hasCorners) BarButtonSize * 2 else 0.dp
+    fun transportGap(width: Dp, hasCorners: Boolean, density: Density): Dp = with(density) {
+        val corners = if (hasCorners) BarButtonSize.roundToPx() * 2 else 0
         val gaps = if (hasCorners) 4 else 2
-        return ((width - corners - SkipButtonSize * 2 - PlayButtonSize) / gaps).coerceIn(0.dp, TransportGap)
+        val room = floor(width.toPx()).toInt() - corners - SkipButtonSize.roundToPx() * 2 - PlayButtonSize.roundToPx()
+        (room / gaps).toDp().coerceIn(0.dp, TransportGap)
     }
 }
 
@@ -175,7 +180,7 @@ fun PlayerBarButton(
         onClick = onClick,
         color = color,
         enabled = enabled,
-        modifier = modifier.size(PlayerControls.BarButtonSize),
+        modifier = modifier.size(PlayerControls.BarButtonSize).tooltip(contentDescription),
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(PlayerControls.BarIconSize))
     }
@@ -194,7 +199,8 @@ fun PlayerButtonGroup(modifier: Modifier = Modifier, spacing: Dp = SonaComponent
 /**
  * A control in a [PlayerButtonGroup]: [icon] in [color], [checked] as [PlayerBarButton] is. [onClick] is null for a
  * control that cannot act right now. [modifier] is applied beneath the group's width animation; [edge] is the side of
- * its container it stands against, if any - see [ContainerEdge]. [glyph] draws the icon, for one that moves.
+ * its container it stands against, if any - see [ContainerEdge]. [hasHold]: held, it does
+ * something of its own, given in [modifier], rather than saying its name. [glyph] draws the icon, for one that moves.
  */
 fun ButtonGroupScope.playerButton(
     icon: ImageVector,
@@ -207,6 +213,7 @@ fun ButtonGroupScope.playerButton(
     containerColor: Color = Color.Transparent,
     edge: ContainerEdge? = null,
     modifier: Modifier = Modifier,
+    hasHold: Boolean = false,
     glyph: @Composable (Modifier) -> Unit = { Icon(imageVector = icon, contentDescription = label, modifier = it) },
 ) = customItem(
     buttonGroupContent = {
@@ -220,7 +227,7 @@ fun ButtonGroupScope.playerButton(
             edge = edge,
             interactionSource = interactionSource,
             // The group's width comes first, and this gives way to it: all a press has to grow into.
-            modifier = Modifier.animateWidth(interactionSource).then(modifier).size(size),
+            modifier = Modifier.animateWidth(interactionSource).then(modifier).size(size).tooltip(label.takeUnless { hasHold }),
         ) {
             glyph(Modifier.size(iconSize))
         }
@@ -255,6 +262,7 @@ fun ButtonGroupScope.playerTextButton(text: String, label: String, color: Color,
                     .animateWidth(interactionSource)
                     .heightIn(min = PlayerControls.BarButtonSize, max = PlayerControls.BarButtonSize)
                     .widthIn(min = PlayerControls.BarButtonSize)
+                    .tooltip(label)
                     .semantics { contentDescription = label },
             ) {
                 Text(text = text, style = playerControlLabelStyle(), maxLines = 1)

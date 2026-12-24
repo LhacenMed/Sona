@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.component.sheet.label
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
 import com.lhacenmed.sona.core.designsystem.motion.FADE_OUT_MILLIS
@@ -53,7 +56,8 @@ private val HeaderTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fo
 
 /**
  * The head of the list on screen, under the tabs: how much it holds - [countLabel], blank while it is read - and how it is
- * sorted, a chip opening its sort. While the library is read for the first time - [isFirstScan] - the expressive loading
+ * sorted, a chip opening its sort - and before it, where the list has a [watchFilter], one opening that, which names it while it
+ * narrows the list. While the library is read for the first time - [isFirstScan] - the expressive loading
  * indicator stands before the count, which climbs as the list fills. It scrolls away with the list - see
  * `collapsingHeaderTail`.
  */
@@ -64,6 +68,8 @@ internal fun LibraryListHeader(
     isFirstScan: Boolean,
     onSort: () -> Unit,
     modifier: Modifier = Modifier,
+    watchFilter: WatchFilter? = null,
+    onFilter: () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -87,7 +93,29 @@ internal fun LibraryListHeader(
             }
             Text(text = countLabel.orEmpty(), style = HeaderTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (watchFilter != null) WatchFilterChip(watchFilter, onFilter)
         SortChip(sort, onSort)
+    }
+}
+
+/** The filter's glyph alone while every video is shown; on its own ground, and named, while it narrows them. */
+@Composable
+private fun WatchFilterChip(filter: WatchFilter, onFilter: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isOn = filter != WatchFilter.ALL
+    val label = stringResource(R.string.watch_filter_action)
+    FilledTonalButton(
+        onClick = onFilter,
+        shapes = buttonPressShapes(),
+        modifier = Modifier.padding(end = SonaComponentStyle.ItemSpacing).height(SortChipHeight).defaultMinSize(minWidth = 1.dp).tooltip(label),
+        contentPadding = PaddingValues(start = 10.dp, end = if (isOn) 12.dp else 10.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (isOn) colors.secondaryContainer else colors.surfaceContainerHigh,
+            contentColor = if (isOn) colors.onSecondaryContainer else colors.onSurface,
+        ),
+    ) {
+        Icon(imageVector = SonaIcons.FilterList, contentDescription = label, modifier = Modifier.size(18.dp))
+        if (isOn) Text(text = stringResource(filter.labelRes), style = HeaderTextStyle, modifier = Modifier.padding(start = 4.dp))
     }
 }
 

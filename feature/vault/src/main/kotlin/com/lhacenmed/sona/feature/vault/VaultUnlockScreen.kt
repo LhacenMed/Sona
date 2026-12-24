@@ -14,13 +14,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.core.vault.VaultAccessResult
 import com.lhacenmed.sona.core.vault.VaultState
 import com.lhacenmed.sona.feature.vault.R
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** Opening the locked Private Folder: its PIN, or - forgotten - its security question and a new PIN. */
@@ -44,7 +47,8 @@ internal data object VaultUnlockScreen : Screen {
                 viewModel.unlockWithBiometrics(onUnlocked = open)
             }.takeIf { current.unlocksWithBiometrics }
             // Asked for as the screen opens, the PIN beneath it for whoever would rather type.
-            LaunchedEffect(Unit) { checkBiometrics?.invoke() }
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(Unit) { lifecycle.withResumed { checkBiometrics?.invoke() } }
             PinEntry(
                 title = stringResource(R.string.vault_enter_pin),
                 vault = current,
@@ -126,7 +130,7 @@ private fun rememberSecondsUntil(epochMs: Long): Long {
     LaunchedEffect(epochMs) {
         while (now < epochMs) {
             // Wakes as the shown second turns over, not on a fixed tick that drifts from it.
-            delay((epochMs - now - 1) % 1_000L + 1)
+            delay(((epochMs - now - 1) % 1_000L + 1).milliseconds)
             now = System.currentTimeMillis()
         }
     }

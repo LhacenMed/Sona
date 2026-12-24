@@ -3,6 +3,12 @@ package com.lhacenmed.sona.feature.settings.screen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.lhacenmed.sona.core.common.permission.AppPermission
+import com.lhacenmed.sona.core.designsystem.component.permission.rememberPermissionRequest
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -126,6 +132,14 @@ internal fun VideoPlaybackRows() {
     val resume by viewModel.resume.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
     val autoPopup by viewModel.autoPopup.collectAsStateWithLifecycle()
+    // On, but not allowed by Android, it does nothing: shown off, and asked for as it is turned on.
+    val context = LocalContext.current
+    var canPopUp by remember { mutableStateOf(AppPermission.DISPLAY_OVER_APPS.isGranted(context)) }
+    LifecycleResumeEffect(Unit) {
+        canPopUp = AppPermission.DISPLAY_OVER_APPS.isGranted(context)
+        onPauseOrDispose {}
+    }
+    val requestPopUps = rememberPermissionRequest(AppPermission.DISPLAY_OVER_APPS) { canPopUp = it }
 
     SettingsSwitchItem(
         title = stringResource(R.string.video_resume_title),
@@ -149,8 +163,11 @@ internal fun VideoPlaybackRows() {
     SettingsSwitchItem(
         title = stringResource(R.string.video_auto_popup_title),
         summary = stringResource(R.string.video_auto_popup_summary),
-        checked = autoPopup,
-        onCheckedChange = viewModel::setAutoPopup,
+        checked = autoPopup && canPopUp,
+        onCheckedChange = { isOn ->
+            viewModel.setAutoPopup(isOn)
+            if (isOn) requestPopUps()
+        },
         icon = SonaIcons.PictureInPicture,
     )
 }

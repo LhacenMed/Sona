@@ -13,8 +13,18 @@ import androidx.compose.foundation.verticalScroll
 import android.icu.text.CompactDecimalFormat
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,7 +33,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
+import com.lhacenmed.sona.core.designsystem.component.swipe.LocalSwipeActions
+import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeAction
+import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionTone
+import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActions
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaybackModeButtons
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
@@ -41,11 +54,14 @@ import com.lhacenmed.sona.feature.video.R
 import com.lhacenmed.sona.feature.video.VideoPlayerTokens
 import com.lhacenmed.sona.feature.video.controls.VideoAction
 import com.lhacenmed.sona.feature.video.controls.VideoBarButton
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * The queue, each video playing when tapped - opened at the one playing now, as the library's own rows, on a lazy list
  * as it can run long - under how it plays: shuffled or not, and how it repeats, the videos' own, as the music's queue
- * shows the music's.
+ * shows the music's. A row swiped plays next, or leaves the queue - with a moment to undo it - as the music's do; the one
+ * playing does neither.
  */
 @Composable
 internal fun ColumnScope.QueuePanel(
@@ -55,6 +71,8 @@ internal fun ColumnScope.QueuePanel(
     isShuffled: Boolean,
     repeatMode: RepeatMode,
     onPlay: (QueueVideo) -> Unit,
+    onPlayNext: (QueueVideo) -> Unit,
+    onRemove: (QueueVideo) -> (() -> Unit)?,
     onToggleShuffle: () -> Unit,
     onCycleRepeatMode: () -> Unit,
     onClose: () -> Unit,
@@ -70,28 +88,58 @@ internal fun ColumnScope.QueuePanel(
         contentColor = VideoPlayerTokens.ContentColor,
         modifier = Modifier.padding(end = 6.dp, bottom = 4.dp),
     )
-    LazyColumn(
-        // The row before the current one shows above it, so it is plain where in the queue it sits.
-        state = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0)),
-        modifier = Modifier.weight(1f, fill = false),
-    ) {
-        itemsIndexed(queue, key = { _, item -> item.entry.key }) { index, item ->
-            SonaTrackRow(
-                track = item.video,
-                isCurrent = { index == currentIndex },
-                isPlaying = { isPlaying },
-                selection = null,
-                selectionKey = null,
-                onClick = {
-                    onPlay(item)
-                    onClose()
-                },
-                onOpenOptions = null,
-                subtitle = formatPlaybackTime(item.video.durationMs),
-                // The panel paints its own ground; a row painting another would seam against it.
-                containerColor = Color.Transparent,
-            )
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val undoHost = remember { SnackbarHostState() }
+    var undoJob by remember { mutableStateOf<Job?>(null) }
+    val removeWithUndo: (QueueVideo) -> Unit = { item ->
+        onRemove(item)?.let { putBack ->
+            undoJob?.cancel()
+            undoJob = scope.launch {
+                val result = undoHost.showSnackbar(
+                    message = context.getString(DesignR.string.player_removed_song_from_queue, item.video.title),
+                    actionLabel = context.getString(DesignR.string.action_undo),
+                    duration = SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed) putBack()
+            }
         }
+    }
+    Box(modifier = Modifier.weight(1f, fill = false)) {
+        LazyColumn(
+            // The row before the current one shows above it, so it is plain where in the queue it sits.
+            state = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0)),
+        ) {
+            itemsIndexed(queue, key = { _, item -> item.entry.key }) { index, item ->
+                val isCurrent = index == currentIndex
+                val latestItem by rememberUpdatedState(item)
+                val swipeActions = remember(isCurrent) {
+                    SwipeActions(
+                        startToEnd = SwipeAction(SonaIcons.PlayNext, SwipeActionTone.Primary) { onPlayNext(latestItem) },
+                        endToStart = SwipeAction(SonaIcons.Delete, SwipeActionTone.Danger) { removeWithUndo(latestItem) },
+                    ).takeUnless { isCurrent }
+                }
+                CompositionLocalProvider(LocalSwipeActions provides swipeActions) {
+                    SonaTrackRow(
+                        track = item.video,
+                        isCurrent = { isCurrent },
+                        isPlaying = { isPlaying },
+                        selection = null,
+                        selectionKey = null,
+                        onClick = {
+                            onPlay(item)
+                            onClose()
+                        },
+                        onOpenOptions = null,
+                        // The panel paints its own ground; a row painting another would seam against it.
+                        containerColor = Color.Transparent,
+                        // Only the neighbours of a row that leaves move, sliding to close the gap.
+                        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    )
+                }
+            }
+        }
+        SnackbarHost(undoHost, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 

@@ -11,6 +11,7 @@ import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
 import com.lhacenmed.sona.core.model.PlaybackParent
+import com.lhacenmed.sona.core.model.channel
 import com.lhacenmed.sona.core.model.playbackParent
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.Track
@@ -25,6 +26,7 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.ALBUM_DETAILS
 import com.lhacenmed.sona.feature.library.options.OptionsAction.ARTIST_DETAILS
 import com.lhacenmed.sona.feature.library.options.OptionsAction.ARTIST_PICTURE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.AUTO_TAG
+import com.lhacenmed.sona.feature.library.options.OptionsAction.CHANNEL_DETAILS
 import com.lhacenmed.sona.feature.library.options.OptionsAction.DELETE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.DELETE_FROM_DEVICE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.EDIT
@@ -135,23 +137,6 @@ private val PlaylistActions =
 private val FolderActions = CollectionPlay +
     listOf(PLAYLIST_ADD, MARK_WATCHED, BROWSE_FOLDER, EXCLUDE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
 
-/**
- * Whether playing [this] whole starts a video, where the row alone says: a video, a video folder, a playlist of videos alone.
- * Albums, artists and genres are music's. Null for a playlist of both - its order, and what of it was watched, say - see
- * [OptionsActionsViewModel.startsWithVideo].
- */
-internal val OptionsTarget.startsWithVideo: Boolean?
-    get() = when (this) {
-        is OptionsTarget.ForTrack -> track.isVideo
-        is OptionsTarget.ForFolder -> folder.isVideo
-        is OptionsTarget.ForAlbum, is OptionsTarget.ForArtist, is OptionsTarget.ForGenre, is OptionsTarget.ForSelection -> false
-        is OptionsTarget.ForPlaylist -> when (playlist.videoCount) {
-            0 -> false
-            playlist.trackCount -> true
-            else -> null
-        }
-    }
-
 /** What [this] plays as - null for a selection, which Auxio plays from no collection at all. */
 internal val OptionsTarget.playbackParent: PlaybackParent?
     get() = when (this) {
@@ -215,11 +200,11 @@ internal val OptionsTarget.userPlaylists: List<Playlist>
     }.filterNot { it.isBuiltIn }
 
 private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this) {
-    // A video is on no album and credited to no artist of the library's, and its taste is not learned, so it has no In
+    // A video is on no album, and its artist is the channel it came from; its taste is not learned, so it has no In
     // shuffle. Where it was opened from is not offered again.
     is OptionsTarget.ForTrack -> listOf(PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD) +
         if (track.isVideo) {
-            listOf(MARK_WATCHED)
+            listOfNotNull(CHANNEL_DETAILS.takeIf { track.channel != null && context != TrackOptionsContext.FROM_CHANNEL }, MARK_WATCHED)
         } else {
             listOfNotNull(
                 ALBUM_DETAILS.takeIf { context != TrackOptionsContext.FROM_ALBUM },

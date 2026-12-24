@@ -11,6 +11,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
@@ -117,6 +118,31 @@ internal fun Player.queueEntries(): List<QueueEntry> {
         mediaItemIndex = timeline.getNextWindowIndex(mediaItemIndex, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
     }
     return queue
+}
+
+/** The queue's indices in the order it plays - the shuffle order while shuffling. */
+internal fun Player.playOrder(): MutableList<Int> {
+    val timeline = currentTimeline
+    val order = ArrayList<Int>(timeline.windowCount)
+    var index = timeline.getFirstWindowIndex(shuffleModeEnabled)
+    while (index != C.INDEX_UNSET) {
+        order += index
+        index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
+    }
+    return order
+}
+
+/**
+ * Puts [item] back exactly where it was taken from: at [mediaItemIndex] in the player's own order and, shuffled, at
+ * [playPosition] in the order the queue plays - where adding it alone would file it beside whichever item now follows its
+ * index. [deal] is how the player's queue is shuffled - see [QueueShuffleOrder].
+ *
+ * Shuffled, the order is armed with that place before the item is added, so the queue changes once, with the item
+ * already where it belongs - arming it changes nothing that plays.
+ */
+internal fun ExoPlayer.restoreQueueItem(item: MediaItem, mediaItemIndex: Int, playPosition: Int, deal: (count: Int) -> List<Int>) {
+    if (shuffleModeEnabled) setShuffleOrder(QueueShuffleOrder.insertingAt(playOrder().toIntArray(), playPosition, deal))
+    addMediaItem(mediaItemIndex.coerceIn(0, mediaItemCount), item)
 }
 
 /** The files this player holds a track of: the one playing, and the next, which it opens ahead of time - the only ones it reads. */

@@ -26,11 +26,14 @@ import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.byline
+import com.lhacenmed.sona.core.model.channel
 import com.lhacenmed.sona.core.navigation.AppNavigator
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.feature.library.AlbumDetailScreen
 import com.lhacenmed.sona.feature.library.ArtistDetailScreen
 import com.lhacenmed.sona.feature.explorer.FolderExplorerScreen
+import com.lhacenmed.sona.feature.library.ChannelDetailScreen
 import com.lhacenmed.sona.feature.library.M3U_MIME_TYPE
 import com.lhacenmed.sona.feature.library.M3U_PICKER_MIME_TYPES
 import com.lhacenmed.sona.feature.library.PlaylistNameDialog
@@ -110,6 +113,7 @@ internal class OptionsActions(
                 val artists = artistIds.mapNotNull(viewModel.artistsById.value::get)
                 if (artists.size > 1) followUp = FollowUp.ChooseArtist(target, artists) else navigator.go(ArtistDetailScreen(artistIds.first()))
             }
+            OptionsAction.CHANNEL_DETAILS -> (target as OptionsTarget.ForTrack).track.channel?.let { navigator.go(ChannelDetailScreen(it)) }
             OptionsAction.ALBUM_DETAILS -> navigator.go(AlbumDetailScreen(albumIdOf(target)))
             OptionsAction.SONG_PROPERTIES -> followUp = FollowUp.Properties(target as OptionsTarget.ForTrack)
             OptionsAction.EDIT_TAGS -> navigator.go(TagEditorScreen((target as OptionsTarget.ForTrack).track.id))
@@ -397,7 +401,7 @@ private fun Context.shareTrack(track: Track) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         if (track.isManuallyScanned) {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "${track.title} - ${track.artist}")
+            putExtra(Intent.EXTRA_TEXT, "${track.title} - ${track.byline}")
         } else {
             type = shareTypeOf(listOf(track))
             putExtra(Intent.EXTRA_STREAM, track.contentUri)

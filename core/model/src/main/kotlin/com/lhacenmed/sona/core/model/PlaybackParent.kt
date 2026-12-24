@@ -23,6 +23,9 @@ sealed interface PlaybackParent {
     /** A folder's music, or - where [isVideo] - its videos, as the Videos tab lists them. */
     data class Folder(val folderPath: String, val isVideo: Boolean) : PlaybackParent
 
+    /** The videos of the channel [name] - see [channel]. */
+    data class Channel(val name: String) : PlaybackParent
+
     /** Every video, as the Videos tab lists them. */
     data object Videos : PlaybackParent
 
@@ -38,6 +41,7 @@ fun PlaybackParent.toStorageKey(): String = when (this) {
     is PlaybackParent.Genre -> "genre:$genreId"
     is PlaybackParent.Playlist -> "playlist:$playlistId"
     is PlaybackParent.Folder -> if (isVideo) "videoFolder:$folderPath" else "folder:$folderPath"
+    is PlaybackParent.Channel -> "channel:$name"
     PlaybackParent.Videos -> "videos"
     PlaybackParent.RecentlyPlayed -> "recentlyPlayed"
     PlaybackParent.MostPlayed -> "mostPlayed"
@@ -63,6 +67,7 @@ fun playbackParentOf(storageKey: String): PlaybackParent? {
         "playlist" -> value.toLongOrNull()?.let(PlaybackParent::Playlist)
         "folder" -> value.takeIf { it.isNotEmpty() }?.let { PlaybackParent.Folder(it, isVideo = false) }
         "videoFolder" -> value.takeIf { it.isNotEmpty() }?.let { PlaybackParent.Folder(it, isVideo = true) }
+        "channel" -> value.takeIf { it.isNotEmpty() }?.let(PlaybackParent::Channel)
         "videos" -> PlaybackParent.Videos
         "recentlyPlayed" -> PlaybackParent.RecentlyPlayed
         "mostPlayed" -> PlaybackParent.MostPlayed

@@ -4,6 +4,8 @@
     <string name="update_new_available">New update available</string>
     <string name="update_notes_unavailable">No release notes available</string>
     <string name="update_action">Update</string>
+    <string name="update_star">Star on GitHub</string>
+    <string name="update_star_summary">Help more people find Sona</string>
     <string name="update_variant">Variant</string>
     <string name="update_variant_recommended">Recommended</string>
     <string name="update_variant_unsupported">Not supported</string>

@@ -128,6 +128,8 @@ class OutsideTrackPlayer(context: Context) {
         }
     }
 
+    fun pause() = player.pause()
+
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
     fun release() = player.release()

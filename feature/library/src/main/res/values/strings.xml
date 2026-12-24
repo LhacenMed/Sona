@@ -57,6 +57,7 @@
     <string name="options_type_video">Video</string>
     <string name="options_type_album">Album</string>
     <string name="options_type_artist">Artist</string>
+    <string name="options_type_channel">Channel</string>
     <string name="options_type_genre">Genre</string>
     <string name="options_type_playlist">Playlist</string>
     <string name="options_type_folder">Folder</string>
@@ -191,10 +192,19 @@
     <string name="most_played_empty">Nothing has been played right through yet.</string>
     <string name="options_mark_watched">Mark as watched</string>
     <string name="options_mark_unwatched">Mark as unwatched</string>
+    <string name="watch_filter_action">Filter videos</string>
+    <string name="watch_filter_all">All</string>
+    <string name="watch_filter_unwatched">Unwatched</string>
+    <string name="watch_filter_watched">Watched</string>
+    <string name="watch_filter_no_unwatched">No unwatched videos</string>
+    <string name="watch_filter_no_watched">No watched videos</string>
+    <string name="watch_filter_empty_message">Choose All to see every video.</string>
     <string name="playlists_show_grid">Show as grid</string>
     <string name="playlists_show_list">Show as list</string>
     <string name="most_played_choose">Choose what counts</string>
     <string name="most_played_counted_title">Counted in Your top</string>
+    <string name="counts_videos_in_most_played_title">Videos in Your top</string>
+    <string name="counts_videos_in_most_played_summary">List most-played videos beside songs</string>
     <string name="continue_watching_title">Continue watching</string>
     <string name="continue_watching_message">Pick up at %1$s, or play from the start.</string>
     <string name="continue_watching_from_start">From the start</string>
@@ -229,6 +239,7 @@
     <string name="library_no_videos_found">No videos found</string>
     <string name="album_empty">This album has no songs.</string>
     <string name="artist_empty">This artist has no songs.</string>
+    <string name="channel_empty">This channel has no videos.</string>
     <string name="genre_empty">This genre has no songs.</string>
     <string name="folder_empty_tracks">This folder has no songs.</string>
     <string name="folder_empty_videos">This folder has no videos.</string>
@@ -246,6 +257,8 @@
     <string name="sort_all_albums">All albums</string>
     <string name="sort_this_artist">This artist</string>
     <string name="sort_all_artists">All artists</string>
+    <string name="sort_this_channel">This channel</string>
+    <string name="sort_all_channels">All channels</string>
     <string name="sort_this_genre">This genre</string>
     <string name="sort_all_genres">All genres</string>
     <string name="sort_this_folder">This folder</string>
@@ -293,7 +306,6 @@
     <string name="edit_playlist_all_tracks">All songs</string>
     <!-- The library's button to the downloads screen. -->
     <string name="library_downloads">Downloads</string>
-    <string name="stats_not_counted">Not counted</string>
     <string name="stats_paused_title">Listening history is paused</string>
     <string name="stats_paused_summary">New listens aren’t saved.</string>
     <string name="stats_resume">Resume</string>

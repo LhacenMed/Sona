@@ -147,8 +147,8 @@ data object ListeningStatsScreen : Screen {
                     } else {
                         TopBarAction(stringResource(DesignR.string.pause_listen_history_title), SonaIcons.PauseCircle, staysInMenu = true) { viewModel.setPaused(true) }
                     },
-                    TopBarAction(stringResource(R.string.stats_not_counted), SonaIcons.Tune, staysInMenu = true) { navigator.go(CountedCollectionsScreen) },
-                    TopBarAction(stringResource(DesignR.string.clear_listen_history_title), SonaIcons.Delete, staysInMenu = true) { isClearing = true },
+                    TopBarAction(stringResource(R.string.most_played_counted_title), SonaIcons.Tune, staysInMenu = true) { navigator.go(CountedCollectionsScreen) },
+                    TopBarAction(stringResource(DesignR.string.clear_listen_history_title), SonaIcons.DeleteSweep, staysInMenu = true) { isClearing = true },
                 ),
             )
             val scrollState = rememberScrollState()

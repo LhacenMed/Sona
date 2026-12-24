@@ -619,25 +619,15 @@ class PlaybackService : MediaSessionService() {
             exoPlayer.moveMediaItem(fromPosition, toPosition)
             return
         }
-        val order = playOrder()
+        val order = exoPlayer.playOrder()
         order.add(toPosition, order.removeAt(fromPosition))
         exoPlayer.setShuffleOrder(QueueShuffleOrder.of(order.toIntArray(), ::dealShuffle))
     }
 
-    /**
-     * Puts the track [trackId] names back exactly where it was taken from: at [mediaItemIndex] in the
-     * player's own order and, shuffled, at [playPosition] in the order the queue plays - where adding it
-     * alone would file it beside whichever track now follows its index.
-     *
-     * Shuffled, the order is armed with that place before the track is added, so the queue changes once,
-     * with the track already where it belongs - arming it changes nothing that plays.
-     */
+    /** Puts the track [trackId] names back where it was taken from - see [ExoPlayer.restoreQueueItem]. */
     private fun restoreQueueItem(trackId: Long, mediaItemIndex: Int, playPosition: Int) {
         val track = libraryRepository.tracksById.value[trackId] ?: return
-        if (exoPlayer.shuffleModeEnabled) {
-            exoPlayer.setShuffleOrder(QueueShuffleOrder.insertingAt(playOrder().toIntArray(), playPosition, ::dealShuffle))
-        }
-        exoPlayer.addMediaItem(mediaItemIndex.coerceIn(0, exoPlayer.mediaItemCount), track.toMediaItem())
+        exoPlayer.restoreQueueItem(track.toMediaItem(), mediaItemIndex, playPosition, ::dealShuffle)
     }
 
     private fun removeQueueItem(mediaItemIndex: Int) {
@@ -704,23 +694,10 @@ class PlaybackService : MediaSessionService() {
         if (moved.isEmpty()) return
         val currentIndex = exoPlayer.currentMediaItemIndex
         val currentPosition = exoPlayer.currentPosition
-        val shuffleOrder = if (exoPlayer.shuffleModeEnabled) playOrder() else null
+        val shuffleOrder = if (exoPlayer.shuffleModeEnabled) exoPlayer.playOrder() else null
         moved.forEach { exoPlayer.replaceMediaItem(it, refreshed[it]) }
         shuffleOrder?.let { exoPlayer.setShuffleOrder(QueueShuffleOrder.of(it.toIntArray(), ::dealShuffle)) }
         if (currentIndex in moved) exoPlayer.seekTo(currentIndex, currentPosition)
-    }
-
-    /** The queue's indices in the order it plays - the shuffle order while shuffling. */
-    private fun playOrder(): MutableList<Int> {
-        val timeline = exoPlayer.currentTimeline
-        val shuffled = exoPlayer.shuffleModeEnabled
-        val order = ArrayList<Int>(timeline.windowCount)
-        var index = timeline.getFirstWindowIndex(shuffled)
-        while (index != C.INDEX_UNSET) {
-            order += index
-            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffled)
-        }
-        return order
     }
 
     /**

@@ -29,6 +29,9 @@ enum class AppPermission {
     /** Showing a download's or an update's progress. The player's own controls need no permission. */
     NOTIFICATIONS,
 
+    /** Floating a video over other apps as Sona is left. */
+    DISPLAY_OVER_APPS,
+
     /** Installing a downloaded update. */
     APP_INSTALLS,
     ;
@@ -47,11 +50,12 @@ enum class AppPermission {
             // Writing to storage is granted with reading it, so the one dialog gives both.
             STORAGE -> Manifest.permission.WRITE_EXTERNAL_STORAGE.takeIf { Build.VERSION.SDK_INT < Build.VERSION_CODES.R }
             NOTIFICATIONS -> Manifest.permission.POST_NOTIFICATIONS
-            APP_INSTALLS -> null
+            DISPLAY_OVER_APPS, APP_INSTALLS -> null
         }
 
     fun isGranted(context: Context): Boolean = when {
         this == STORAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
+        this == DISPLAY_OVER_APPS -> Settings.canDrawOverlays(context)
         this == APP_INSTALLS -> context.packageManager.canRequestPackageInstalls()
         else -> context.checkSelfPermission(checkNotNull(runtimePermission)) == PackageManager.PERMISSION_GRANTED
     }
@@ -65,6 +69,7 @@ enum class AppPermission {
         return when {
             this == STORAGE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
                 Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, packageUri)
+            this == DISPLAY_OVER_APPS -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri)
             this == APP_INSTALLS -> Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, packageUri)
             else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
         }

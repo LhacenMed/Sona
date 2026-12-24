@@ -23,6 +23,7 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.channel
 import com.lhacenmed.sona.feature.library.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -52,8 +53,12 @@ internal fun TrackPropertiesDialog(track: Track, onDismiss: () -> Unit) {
         buttons = { actionButton(label = okLabel, onClick = onDismiss) },
     ) {
         PropertyRow(stringResource(R.string.properties_name), track.title)
-        PropertyRow(stringResource(R.string.properties_album), track.album)
-        PropertyRow(stringResource(R.string.properties_artist), track.artist)
+        if (track.isVideo) {
+            track.channel?.let { PropertyRow(stringResource(R.string.options_type_channel), it) }
+        } else {
+            PropertyRow(stringResource(R.string.properties_album), track.album)
+            PropertyRow(stringResource(R.string.properties_artist), track.artist)
+        }
         track.genre?.let { PropertyRow(stringResource(R.string.properties_genre), it) }
         track.year?.let { PropertyRow(stringResource(R.string.properties_date), it.toString()) }
         track.trackNumber?.let { PropertyRow(stringResource(R.string.properties_track), it.toString()) }

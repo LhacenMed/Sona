@@ -58,6 +58,7 @@ import com.lhacenmed.sona.core.datastore.PlayerStyleSettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.player.PlayerElapsedTime
 import com.lhacenmed.sona.core.designsystem.player.PlayerEndTime
@@ -244,6 +245,7 @@ private fun PopupContent(
                     )
                 }
             }
+            val playLabel = stringResource(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play)
             FilledIconButton(
                 onClick = onTogglePlayPause,
                 shapes = iconButtonPressShapes(),
@@ -252,11 +254,11 @@ private fun PopupContent(
                     containerColor = Color.White.copy(alpha = 0.18f),
                     contentColor = Color.White,
                 ),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(56.dp).tooltip(playLabel),
             ) {
                 Icon(
                     imageVector = if (isPlaying) SonaIcons.Pause else SonaIcons.Play,
-                    contentDescription = stringResource(if (isPlaying) DesignR.string.action_pause else DesignR.string.action_play),
+                    contentDescription = playLabel,
                     modifier = Modifier.size(28.dp),
                 )
             }

@@ -3,6 +3,8 @@
     <string name="update_new_available">يتوفر تحديث جديد</string>
     <string name="update_notes_unavailable">لا تتوفر ملاحظات الإصدار</string>
     <string name="update_action">تحديث</string>
+    <string name="update_star">امنح Sona نجمة على GitHub</string>
+    <string name="update_star_summary">ساعد المزيد من الناس على اكتشاف Sona</string>
     <string name="update_variant">النسخة</string>
     <string name="update_variant_recommended">مستحسنة</string>
     <string name="update_variant_unsupported">غير مدعومة</string>

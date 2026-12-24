@@ -54,6 +54,11 @@
     <string name="video_screenshot_saved">Captura guardada en Pictures/Sona</string>
     <string name="video_screenshot_failed">No se pudo hacer la captura</string>
     <string name="video_floating_window">Ventana flotante</string>
+    <string name="video_popup_permission_title">Permitir ventanas flotantes</string>
+    <string name="video_popup_permission_message">Los vídeos pueden seguir en una ventana pequeña al salir de Sona. En la pantalla siguiente, elige Sona y permite que se muestre sobre otras apps.</string>
+    <string name="video_popup_playing">Vídeo en una ventana flotante</string>
+    <string name="video_full_screen">Pantalla completa</string>
+    <string name="video_controls">Controles del vídeo</string>
     <string name="video_play_as_audio">Reproducir como audio</string>
     <string name="video_resumed_from">Reanudado desde</string>
     <string name="video_start_over">Empezar de nuevo</string>

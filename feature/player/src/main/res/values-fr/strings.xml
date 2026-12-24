@@ -18,13 +18,14 @@
     <string name="player_playing_from_videos">Vidéos</string>
     <string name="player_collection_kind_album">Album</string>
     <string name="player_collection_kind_artist">Artiste</string>
+    <string name="player_collection_kind_channel">Chaîne</string>
     <string name="player_collection_kind_genre">Genre</string>
     <string name="player_collection_kind_playlist">Playlist</string>
     <string name="player_collection_kind_folder">Dossier</string>
     <string name="player_queue">File d’attente</string>
     <string name="player_lyrics">Paroles</string>
     <string name="player_sleep_timer">Minuteur de veille</string>
-    <string name="player_end_of_song">Fin de la chanson</string>
+    <string name="player_end_of_song">À la fin de la lecture en cours</string>
     <plurals name="player_minute">
         <item quantity="one">1 minute</item>
         <item quantity="many">%d minutes</item>
@@ -32,7 +33,7 @@
     </plurals>
     <string name="player_shuffle_on">Aléatoire activé</string>
     <string name="player_repeat">Répéter</string>
-    <string name="player_repeat_times_title">Répéter cette chanson</string>
+    <string name="player_repeat_times_title">Répéter la lecture en cours</string>
     <string name="player_repeat_times_field">Fois</string>
     <plurals name="player_repeat_times_more">
         <item quantity="one">fois, celle-ci comprise</item>
@@ -41,7 +42,7 @@
     </plurals>
     <string name="player_repeat_count_end_title">Après la dernière fois</string>
     <string name="player_repeat_count_end_pause">Pause</string>
-    <string name="player_repeat_count_end_pause_summary">Arrêter à la fin de la chanson</string>
+    <string name="player_repeat_count_end_pause_summary">Arrêter à la fin</string>
     <string name="player_repeat_count_end_play_on">Continuer la lecture</string>
     <string name="player_repeat_count_end_play_on_summary">Poursuivre selon le mode de répétition</string>
     <plurals name="player_repeat_times_set">
@@ -51,9 +52,10 @@
     </plurals>
     <string name="player_previous">Précédent</string>
     <string name="player_next">Suivant</string>
-    <string name="player_removed_song_from_queue">« %s » retiré de la file d’attente</string>
     <string name="player_copied_title">Titre copié</string>
     <string name="player_copied_artist">Artiste copié</string>
+    <string name="player_copied_channel">Chaîne copiée</string>
+    <string name="player_watch_video">Regarder la vidéo</string>
     <string name="player_lyrics_not_found">Paroles introuvables</string>
     <string name="player_lyrics_finding">Recherche des paroles</string>
     <string name="player_lyrics_finding_body">Elles s’afficheront ici dès qu’elles seront trouvées</string>

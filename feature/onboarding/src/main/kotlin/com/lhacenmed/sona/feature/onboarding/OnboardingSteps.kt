@@ -11,6 +11,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.runtime.Stable
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.downloader.RuntimeState
 import android.text.format.DateUtils
@@ -1563,6 +1564,7 @@ private fun permissionRow(permission: AppPermission): SonaGroupRow = { shapes ->
         AppPermission.STORAGE -> Triple(R.string.onboarding_access_media, R.string.onboarding_access_media_summary, SonaIcons.LibraryMusic)
         AppPermission.NOTIFICATIONS ->
             Triple(R.string.onboarding_access_notifications, R.string.onboarding_access_notifications_summary, SonaIcons.Notifications)
+        AppPermission.DISPLAY_OVER_APPS -> Triple(R.string.onboarding_access_popups, R.string.onboarding_access_popups_summary, SonaIcons.PictureInPicture)
         AppPermission.APP_INSTALLS -> Triple(R.string.onboarding_access_installs, R.string.onboarding_access_installs_summary, SonaIcons.InstallMobile)
     }
     val allowedLabel = stringResource(R.string.onboarding_allowed)
@@ -1849,7 +1851,7 @@ private fun DownloaderButton(state: RuntimeState, enabled: Boolean, onClick: () 
             onClick = onClick,
             enabled = enabled && state != RuntimeState.Installed,
             shapes = iconButtonPressShapes(),
-            modifier = Modifier.size(36.dp).semantics { contentDescription = label },
+            modifier = Modifier.size(36.dp).semantics { contentDescription = label }.tooltip(label),
         ) {
             Crossfade(
                 targetState = when (state) {

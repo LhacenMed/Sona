@@ -16,11 +16,11 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Who a settings screen is about, over its first section - About's app, with its [mark] over its [title]
- * and a line of [details] under it. The mark fills a square [HeaderMarkSize] across. Centred and bare, an identity rather than a [SettingsHero]'s card of
+ * and a line of [details] under it, then its [action] if it has one. The mark fills a square [HeaderMarkSize] across. Centred and bare, an identity rather than a [SettingsHero]'s card of
  * state and actions, and no taller than it needs to be, so it heads the rows rather than competing with them.
  */
 @Composable
-fun SettingsHeader(mark: @Composable () -> Unit, title: String, details: String) {
+fun SettingsHeader(mark: @Composable () -> Unit, title: String, details: String, action: (@Composable () -> Unit)? = null) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -34,6 +34,7 @@ fun SettingsHeader(mark: @Composable () -> Unit, title: String, details: String)
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        action?.invoke()
     }
 }
 

@@ -1,7 +1,12 @@
 package com.lhacenmed.sona.feature.library
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.res.pluralStringResource
 import com.lhacenmed.sona.core.data.itemsOrNull
 import androidx.compose.animation.core.Animatable
@@ -99,7 +104,7 @@ import kotlinx.coroutines.launch
  * [onChooseQuickPlaySource] opens where the quick play button's source is chosen, which the shell knows.
  *
  * [playingTab] opens the library on that tab - while it is shown - at its playing row once the tab is in, the full
- * player over it - see [IntentNavigator.arriveAt][com.lhacenmed.sona.core.navigation.IntentNavigator.arriveAt].
+ * player over it - see [ScreenStack.arriveAt][com.lhacenmed.sona.core.navigation.stack.ScreenStack.arriveAt].
  * [tabRequest] slides it to its tab, while that is shown, as a tap on the tab does.
  */
 @Composable
@@ -119,6 +124,7 @@ fun LibraryPagerScreen(
     // Not paused with the activity, as the rest is: it is changed from another screen - the settings - and is
     // then already there for the first frame back, rather than arriving just after it.
     val quickPlay by viewModel.quickPlay.collectAsState()
+    val watchFilter by viewModel.watchFilter.collectAsStateWithLifecycle()
     val showsDownloadsButton by viewModel.showsDownloadsButton.collectAsState()
     val hasTracks by viewModel.hasTracks.collectAsStateWithLifecycle()
     val isFirstScan by viewModel.isFirstScan.collectAsStateWithLifecycle()
@@ -155,6 +161,11 @@ fun LibraryPagerScreen(
         // The tab whose sort sheet is open. Held as the tab rather than a flag, so the sheet keeps
         // sorting the tab it was opened over.
         var sortingTab by remember { mutableStateOf<LibraryTab?>(null) }
+
+        var isFilteringVideos by remember { mutableStateOf(false) }
+        if (isFilteringVideos) {
+            WatchFilterDialog(selected = watchFilter, onSelect = viewModel::onWatchFilter, onDismiss = { isFilteringVideos = false })
+        }
 
         // The selected folders waiting on the user to confirm excluding them.
         var excludingFolders by remember { mutableStateOf<List<String>?>(null) }
@@ -253,11 +264,17 @@ fun LibraryPagerScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surface),
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                // Clear of a cutout at the window's side as a whole, so the bar, the tabs and the rows start on one line.
+                Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                     // The bar, the shortcuts, the tabs and the list's header are one section, lifting as one: as far as the
                     // shortcuts have collapsed over the list, frame by frame, and once the list on screen leaves its top.
                     val lift = rememberTopBarLift(progress = { shortcutsHeader.fraction })
-                    Column(modifier = Modifier.liftedTopBarBackground(lift)) {
+                    Column(
+                        modifier = Modifier
+                            .liftedTopBarBackground(lift)
+                            // Dragged anywhere on it - its bar, its tabs, between them - it scrolls as the list under it does.
+                            .collapsingHeaderDrag(shortcutsHeader, list = { listStates[visibleTabs[pagerState.currentPage]] }),
+                    ) {
                         SonaTopAppBar(
                             drawsBackground = false,
                             // The app's own label, so the bar reads exactly what the launcher does - "Sona Debug"
@@ -311,10 +328,6 @@ fun LibraryPagerScreen(
                             lift = lift,
                             modifier = Modifier
                                 .collapsingHeader(shortcutsHeader)
-                                .collapsingHeaderDrag(
-                                    shortcutsHeader,
-                                    list = { listStates[visibleTabs[pagerState.currentPage]] },
-                                )
                                 .padding(
                                     start = SonaComponentStyle.ContentHorizontalPadding,
                                     end = SonaComponentStyle.ContentHorizontalPadding,
@@ -366,6 +379,8 @@ fun LibraryPagerScreen(
                             sort = viewModel.sort(headerTab),
                             isFirstScan = isFirstScan,
                             onSort = { sortingTab = headerTab },
+                            watchFilter = watchFilter.takeIf { headerTab == LibraryTab.VIDEOS },
+                            onFilter = { isFilteringVideos = true },
                             modifier = Modifier
                                 .collapsingHeaderTail(shortcutsHeader)
                                 .launchEntrance(LaunchOrder.TOOLS, rise = LaunchRise),

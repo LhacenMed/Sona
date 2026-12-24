@@ -237,6 +237,9 @@ class PlayerViewModel @AssistedInject constructor(
         playbackController.togglePlayPause()
     }
 
+    /** Goes back to watching the video listened to here, from where it is. */
+    fun onWatchVideo() = playbackController.watchCurrent()
+
     fun onSkipNext() {
         playbackController.skipToNext()
     }

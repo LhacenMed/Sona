@@ -4,11 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,14 +67,19 @@ fun SonaSettingsRow(
     titleMaxLines: Int = Int.MAX_VALUE,
     summaryMaxLines: Int = Int.MAX_VALUE,
 ) {
+    val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface else settingsDisabledColor()
+    val restColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else settingsDisabledColor()
     ListItem(
-        content = { Text(title, style = settingsTitleStyle(), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
-        supportingContent = summary?.let { { Text(it, style = settingsSummaryStyle(), maxLines = summaryMaxLines, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = leading,
-        trailingContent = trailing?.let { content ->
-            { Box(modifier = Modifier.widthIn(min = SettingsTrailingWidth), contentAlignment = Alignment.Center) { content() } }
+        content = inColor(titleColor) { Text(title, style = settingsTitleStyle(), maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
+        supportingContent = summary?.let {
+            inColor(restColor) { Text(it, style = settingsSummaryStyle(), maxLines = summaryMaxLines, overflow = TextOverflow.Ellipsis) }
         },
-        colors = settingsRowColors(enabled),
+        leadingContent = leading?.let { inColor(restColor, it) },
+        trailingContent = trailing?.let { content ->
+            inColor(restColor) { Box(modifier = Modifier.widthIn(min = SettingsTrailingWidth), contentAlignment = Alignment.Center) { content() } }
+        },
+        // On whatever it lies on, with no ground of its own.
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = if (onClick == null) modifier else modifier.listRowClip().clickable(enabled = enabled, onClick = onClick),
     )
 }
@@ -87,14 +93,7 @@ fun SonaSettingsValue(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodyMedium)
 }
 
-@Composable
-private fun settingsRowColors(enabled: Boolean): ListItemColors {
-    if (enabled) return ListItemDefaults.colors()
-    val disabledColor = settingsDisabledColor()
-    return ListItemDefaults.colors(
-        headlineColor = disabledColor,
-        supportingColor = disabledColor,
-        leadingIconColor = disabledColor,
-        trailingIconColor = disabledColor,
-    )
+/** [content] in the theme's own [color], as it is this frame: Material's row moves the one it hands on by itself, behind the page. */
+private fun inColor(color: Color, content: @Composable () -> Unit): @Composable () -> Unit = {
+    CompositionLocalProvider(LocalContentColor provides color, content = content)
 }

@@ -46,7 +46,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -83,6 +82,7 @@ import com.lhacenmed.sona.core.datastore.EqualizerSelection
 import com.lhacenmed.sona.core.datastore.EqualizerSound
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
+import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaSlider
 import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 import com.lhacenmed.sona.core.designsystem.component.actionButton
@@ -92,7 +92,6 @@ import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
-import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.navigation.Screen
 import kotlin.math.roundToInt
 
@@ -381,7 +380,7 @@ private fun AdvancedControls(
             title = stringResource(R.string.eq_bands),
             subtitle = stringResource(R.string.eq_bands_description),
             action = {
-                TextButton(onClick = viewModel::resetBands, enabled = enabled, shapes = buttonPressShapes()) {
+                TextButton(onClick = viewModel::resetBands, enabled = enabled && sound.bandLevelsMb.any { it != 0 }, shapes = buttonPressShapes()) {
                     Text(text = stringResource(DesignR.string.dialog_reset))
                 }
             },
@@ -702,12 +701,8 @@ private fun ProfileRow(
         },
         trailingContent = {
             Row {
-                IconButton(shapes = iconButtonPressShapes(), onClick = { onExport(profile) }) {
-                    Icon(imageVector = SonaIcons.Share, contentDescription = stringResource(R.string.eq_export))
-                }
-                IconButton(shapes = iconButtonPressShapes(), onClick = { onDelete(profile) }) {
-                    Icon(imageVector = SonaIcons.Delete, contentDescription = stringResource(DesignR.string.action_delete))
-                }
+                SonaIconButton(onClick = { onExport(profile) }, icon = SonaIcons.Share, contentDescription = stringResource(R.string.eq_export))
+                SonaIconButton(onClick = { onDelete(profile) }, icon = SonaIcons.Delete, contentDescription = stringResource(DesignR.string.action_delete))
             }
         },
         supportingContent = { Text(text = stringResource(R.string.eq_custom_profile)) },

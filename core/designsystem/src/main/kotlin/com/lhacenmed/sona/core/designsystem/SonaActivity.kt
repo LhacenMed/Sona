@@ -3,6 +3,7 @@ package com.lhacenmed.sona.core.designsystem
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
@@ -12,19 +13,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.lhacenmed.sona.core.designsystem.component.tip.LocalTipGuide
-import com.lhacenmed.sona.core.designsystem.component.tip.TipGuide
-import com.lhacenmed.sona.core.designsystem.component.tip.tipTouches
 import com.lhacenmed.sona.core.designsystem.effect.ApplyRefreshRate
 import com.lhacenmed.sona.core.designsystem.effect.ProvideSonaHaptics
 import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
@@ -46,7 +42,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 const val MAX_FIRST_FRAME_HOLD_MILLIS = 1_200L
 
 /**
- * The activity every Sona screen is hosted in.
+ * What every activity of Sona is: the app's own, holding all its screens, the player and the video over them - see
+ * `ScreenStackHost` - and those that open over another app.
  *
  * It knows when it starts another activity, which is what a popup menu needs to close the way a native
  * one does: left in place for the new activity to slide in over, rather than animated away on a main
@@ -72,8 +69,8 @@ abstract class SonaActivity : AppCompatActivity() {
 
     private var hasStartedActivity = false
 
-    /** Whether this window shows the Private Folder, and is kept out of screenshots and previews whatever the user set. */
-    protected var showsPrivateContent by mutableStateOf(false)
+    /** Whether this window shows the Private Folder, and is kept out of screenshots and previews whatever the user set: read as state. */
+    protected open val showsPrivateContent: Boolean get() = false
 
     // Android clears a language picked for the app without working out the direction again: the system's Arabic comes
     // back laid out left to right until the process restarts. So the direction is always the language's own, in the
@@ -95,6 +92,7 @@ abstract class SonaActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         super.onCreate(savedInstanceState)
+        findViewById<View>(android.R.id.content).keepSystemBarInsets()
         window.decorView.compositionContext =
             window.decorView.createLifecycleAwareWindowRecomposer(SonaEffects.motionDurationScale, lifecycle)
     }
@@ -107,15 +105,11 @@ abstract class SonaActivity : AppCompatActivity() {
             SideEffect {
                 if (isSecure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
-            // The window's tips - see TipCoach - told of every touch, so one never shows in the middle of something.
-            val tipGuide = remember { TipGuide() }
             ProvideSonaHaptics {
                 ProvideRubberBandOverscroll {
-                    CompositionLocalProvider(LocalTipGuide provides tipGuide) {
-                        // Passing the window's constraints on as they are, so the content is laid out as if
-                        // it were the root.
-                        Box(modifier = Modifier.tipTouches(tipGuide).holdClaimedFingers(), propagateMinConstraints = true) { content() }
-                    }
+                    // Passing the window's constraints on as they are, so the content is laid out as if
+                    // it were the root.
+                    Box(modifier = Modifier.holdClaimedFingers(), propagateMinConstraints = true) { content() }
                 }
             }
         }
@@ -161,6 +155,28 @@ abstract class SonaActivity : AppCompatActivity() {
         hasStartedActivity = true
         super.startActivityForResult(intent, requestCode, options)
     }
+}
+
+/**
+ * Has everything in this view laid out as if the system bars were always there. Only the full-screen video hides them, over
+ * screens that stand beneath it: told of it, they would jump under the bars and back as it opens and closes. What means to
+ * reach under the bars reads them as they are there, hidden or not, all the same. Before Android 11 the insets cannot be
+ * changed one by one.
+ */
+private fun View.keepSystemBarInsets() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+    fun WindowInsetsCompat.steady(): WindowInsetsCompat = WindowInsetsCompat.Builder(this).apply {
+        for (bar in intArrayOf(WindowInsetsCompat.Type.statusBars(), WindowInsetsCompat.Type.navigationBars())) {
+            setInsets(bar, getInsetsIgnoringVisibility(bar))
+        }
+    }.build()
+    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets -> insets.steady() }
+    ViewCompat.setWindowInsetsAnimationCallback(
+        this,
+        object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            override fun onProgress(insets: WindowInsetsCompat, runningAnimations: List<WindowInsetsAnimationCompat>) = insets.steady()
+        },
+    )
 }
 
 /** The display's fastest mode, asked of this window's root view while [SonaEffects] forces it. */

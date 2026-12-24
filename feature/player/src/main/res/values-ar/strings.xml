@@ -25,13 +25,14 @@
     <string name="player_playing_from_videos">الفيديوهات</string>
     <string name="player_collection_kind_album">ألبوم</string>
     <string name="player_collection_kind_artist">فنان</string>
+    <string name="player_collection_kind_channel">قناة</string>
     <string name="player_collection_kind_genre">نوع</string>
     <string name="player_collection_kind_playlist">قائمة تشغيل</string>
     <string name="player_collection_kind_folder">مجلد</string>
     <string name="player_queue">قائمة الانتظار</string>
     <string name="player_lyrics">الكلمات</string>
     <string name="player_sleep_timer">مؤقت النوم</string>
-    <string name="player_end_of_song">نهاية الأغنية</string>
+    <string name="player_end_of_song">عند انتهاء ما يُشغَّل الآن</string>
     <plurals name="player_minute">
         <item quantity="zero">0 دقيقة</item>
         <item quantity="one">دقيقة واحدة</item>
@@ -42,7 +43,7 @@
     </plurals>
     <string name="player_shuffle_on">الترتيب العشوائي مفعّل</string>
     <string name="player_repeat">تكرار</string>
-    <string name="player_repeat_times_title">تكرار هذه الأغنية</string>
+    <string name="player_repeat_times_title">تكرار ما يُشغَّل الآن</string>
     <string name="player_repeat_times_field">عدد المرات</string>
     <plurals name="player_repeat_times_more">
         <item quantity="zero">مرة، هذه منها</item>
@@ -54,7 +55,7 @@
     </plurals>
     <string name="player_repeat_count_end_title">بعد المرة الأخيرة</string>
     <string name="player_repeat_count_end_pause">إيقاف مؤقت</string>
-    <string name="player_repeat_count_end_pause_summary">التوقف عند نهاية الأغنية</string>
+    <string name="player_repeat_count_end_pause_summary">التوقف عند انتهائه</string>
     <string name="player_repeat_count_end_play_on">متابعة التشغيل</string>
     <string name="player_repeat_count_end_play_on_summary">المتابعة كما يقتضي وضع التكرار</string>
     <plurals name="player_repeat_times_set">
@@ -67,9 +68,10 @@
     </plurals>
     <string name="player_previous">السابق</string>
     <string name="player_next">التالي</string>
-    <string name="player_removed_song_from_queue">تمت إزالة «%s» من قائمة الانتظار</string>
     <string name="player_copied_title">تم نسخ العنوان</string>
     <string name="player_copied_artist">تم نسخ اسم الفنان</string>
+    <string name="player_copied_channel">تم نسخ القناة</string>
+    <string name="player_watch_video">مشاهدة الفيديو</string>
     <string name="player_lyrics_not_found">لم يُعثر على الكلمات</string>
     <string name="player_lyrics_finding">جارٍ البحث عن الكلمات</string>
     <string name="player_lyrics_finding_body">ستظهر هنا فور العثور عليها</string>

@@ -1,8 +1,8 @@
 package com.lhacenmed.sona
 
-import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.graphics.PixelFormat
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
@@ -10,13 +10,15 @@ import android.view.Choreographer
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -24,10 +26,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import com.lhacenmed.sona.core.common.entry.AppEntry
+import com.lhacenmed.sona.core.common.network.NetworkBanner
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.data.LibraryRepository
@@ -37,18 +41,24 @@ import com.lhacenmed.sona.core.designsystem.MAX_FIRST_FRAME_HOLD_MILLIS
 import com.lhacenmed.sona.core.designsystem.SonaActivity
 import com.lhacenmed.sona.core.designsystem.component.LaunchEntrance
 import com.lhacenmed.sona.core.designsystem.component.LaunchEntranceHost
+import com.lhacenmed.sona.core.designsystem.component.LocalPlayerSheetHeight
 import com.lhacenmed.sona.core.designsystem.component.NetworkStatusHost
+import com.lhacenmed.sona.core.designsystem.component.PlayerSheetHeight
+import com.lhacenmed.sona.core.designsystem.component.tip.WindowTips
 import com.lhacenmed.sona.core.designsystem.theme.AppCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.AppFastScrollTouchArea
 import com.lhacenmed.sona.core.designsystem.theme.AppTheme
 import com.lhacenmed.sona.core.designsystem.theme.SonaTheme
 import com.lhacenmed.sona.core.model.ThemeMode
-import com.lhacenmed.sona.core.navigation.AppPrompts
-import com.lhacenmed.sona.core.navigation.IntentNavigator
 import com.lhacenmed.sona.core.navigation.LocalNavigator
-import com.lhacenmed.sona.core.navigation.PlayerOverlay
+import com.lhacenmed.sona.core.navigation.stack.CoverableLayer
+import com.lhacenmed.sona.core.navigation.stack.Layer
+import com.lhacenmed.sona.core.navigation.stack.ScreenStack
+import com.lhacenmed.sona.core.navigation.stack.ScreenStackHost
+import com.lhacenmed.sona.core.navigation.stack.rememberTopNavigator
 import com.lhacenmed.sona.feature.download.DownloadScreen
 import com.lhacenmed.sona.feature.download.linkIn
+import com.lhacenmed.sona.feature.library.ChannelDetailScreen
 import com.lhacenmed.sona.feature.library.LibraryTabRequest
 import com.lhacenmed.sona.feature.library.PlayingList
 import com.lhacenmed.sona.feature.library.playingListOf
@@ -59,6 +69,10 @@ import com.lhacenmed.sona.feature.settings.StorageSetting
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
 import com.lhacenmed.sona.feature.settings.updates.UpdatesScreen
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
+import com.lhacenmed.sona.feature.video.VideoPlayerLayer
+import com.lhacenmed.sona.feature.video.VideoPlayerWindow
+import com.lhacenmed.sona.player.SonaPlayer
+import com.lhacenmed.sona.prompts.SonaAppPrompts
 import com.lhacenmed.sona.prompts.StorageAccessPrompt
 import com.lhacenmed.sona.shortcut.QuickPlayShortcut
 import dagger.hilt.android.AndroidEntryPoint
@@ -78,16 +92,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 @AndroidEntryPoint
 class MainActivity : SonaActivity() {
 
-    companion object {
-        private const val EXTRA_LIBRARY_TAB = "com.lhacenmed.sona.extra.LIBRARY_TAB"
-
-        /** What takes the app back to the library - closing every screen over it - and on to [tab]. */
-        fun libraryTabIntent(context: Context, tab: LibraryTab): Intent =
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_LIBRARY_TAB, tab.name)
-    }
-
     @Inject
     lateinit var mediaScanner: MediaScanner
 
@@ -104,10 +108,7 @@ class MainActivity : SonaActivity() {
     lateinit var appFastScrollTouchArea: AppFastScrollTouchArea
 
     @Inject
-    lateinit var playerOverlay: PlayerOverlay
-
-    @Inject
-    lateinit var appPrompts: AppPrompts
+    lateinit var appPrompts: SonaAppPrompts
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
@@ -118,10 +119,21 @@ class MainActivity : SonaActivity() {
     @Inject
     lateinit var onboardingSettings: OnboardingSettings
 
+    /** The screens open over the library. */
+    private val screens: ScreenStack by viewModels()
+
+    /** The video player over them. */
+    private val video: VideoPlayerWindow by viewModels()
+
+    /** How high the player reaches up over the screens, for the floating video to stand clear of it. */
+    private var playerHeight by mutableStateOf<PlayerSheetHeight?>(null)
+
+    override val showsPrivateContent: Boolean get() = screens.isPrivate || video.isPrivate
+
     /** The library's tab a tap on the player from outside the app opened it on - see [arriveAtPlaying]. */
     private var playingTab by mutableStateOf<LibraryTab?>(null)
 
-    /** The library's tab last asked for from within the app - see [libraryTabIntent]. */
+    /** The library's tab last asked for from the player - see [openLibraryTab]. */
     private var tabRequest by mutableStateOf<LibraryTabRequest?>(null)
 
     private val launchPermissionsLauncher =
@@ -150,6 +162,9 @@ class MainActivity : SonaActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // As the window becomes with the first video shown in it, the picture lying behind it: from the start, so it is not
+        // made again, black for a moment, just then.
+        window.setFormat(PixelFormat.TRANSLUCENT)
 
         // Only as the activity is first created: one recreated after a rotation or a process death
         // still carries the intent it was opened with, and must not go there a second time.
@@ -324,61 +339,87 @@ class MainActivity : SonaActivity() {
                 coverStyle = coverStyle,
                 fastScrollTouchArea = fastScrollTouchArea,
             ) {
-                // The library is no screen of its own, so every screen is one it can go to.
-                val navigator = remember { IntentNavigator(this, currentScreen = null) }
-                CompositionLocalProvider(LocalNavigator provides navigator) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        // The library - built beneath the setup from the moment it starts to end, so it is ready by the time
-                        // the setup's shape, as the mark, flies to it, and nothing is left to build as it does.
-                        if (!isOnboarding || isLibraryUnderSetup) {
-                            LaunchEntranceHost(entrance) {
-                                NetworkStatusHost(networkBanner) {
-                                    AppShell(playerOverlay = playerOverlay, playingTab = playingTab, tabRequest = tabRequest)
-                                    // Nothing asks anything while the setup is still on screen above.
-                                    if (!isOnboarding) {
-                                        appPrompts.Content()
-                                        StorageAccessPrompt()
-                                    }
+                CoverableLayer(isCovered = video.coversScreens, isHidden = { video.hidesScreens }, back = video.back) {
+                    CompositionLocalProvider(LocalNavigator provides rememberTopNavigator(screens)) {
+                        AppUnderVideo(networkBanner)
+                    }
+                }
+                VideoPlayerLayer(
+                    window = video,
+                    stack = screens,
+                    themeConfig = themeConfig,
+                    isOverOtherApp = false,
+                    floor = { playerHeight?.restingValue ?: 0.dp },
+                    onGoToChannel = { navigator, name -> navigator.go(ChannelDetailScreen(name)) },
+                )
+            }
+        }
+    }
+
+    /** The library, the screens over it, the player over them all and what is asked over that - and the first-launch setup. */
+    @Composable
+    private fun AppUnderVideo(networkBanner: NetworkBanner) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // The library - built beneath the setup from the moment it starts to end, so it is ready by the time
+            // the setup's shape, as the mark, flies to it, and nothing is left to build as it does.
+            if (!isOnboarding || isLibraryUnderSetup) {
+                LaunchEntranceHost(entrance) {
+                    NetworkStatusHost(networkBanner) {
+                        WindowTips(coach = { if (!isOnboarding) appPrompts.Tips() }) {
+                            SonaPlayer(screens, onOpenLibraryTab = ::openLibraryTab) { layer ->
+                                val height = LocalPlayerSheetHeight.current
+                                SideEffect { playerHeight = height }
+                                ScreenStackHost(screens, modifier = layer.screens, player = layer.player, playerOpen = layer.open) {
+                                    AppShell(playingTab = playingTab, tabRequest = tabRequest)
                                 }
                             }
                         }
-                        if (isOnboarding) {
-                            // Once handed over, kept - unseen, and touched through to nothing - until the library has arrived,
-                            // so taking it apart costs none of the entrance's frames.
-                            Box(modifier = if (isSetupHandedOver) Modifier.fillMaxSize().graphicsLayer { alpha = 0f }.blockingTouches() else Modifier) {
-                                LaunchEntranceHost(setupEntrance) {
-                                    OnboardingScreen(
-                                        onEndInSight = {
-                                            if (!isLibraryUnderSetup) {
-                                                entrance = LaunchEntrance.fromSetup()
-                                                isLibraryUnderSetup = true
-                                            }
-                                        },
-                                        onFinished = { markBounds, cookieColor, noteColor ->
-                                            val libraryEntrance = entrance
-                                            libraryEntrance?.holdAt(markBounds, cookieColor, noteColor)
-                                            libraryEntrance?.fly()
-                                            isSetupHandedOver = true
-                                            lifecycleScope.launch {
-                                                libraryEntrance?.awaitSettled()
-                                                isOnboarding = false
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                        // Nothing asks anything while the setup is still on screen above.
+                        if (!isOnboarding) {
+                            appPrompts.Content()
+                            StorageAccessPrompt()
                         }
+                    }
+                }
+            }
+            if (isOnboarding) {
+                // Once handed over, kept - unseen, and touched through to nothing - until the library has arrived,
+                // so taking it apart costs none of the entrance's frames.
+                Box(modifier = if (isSetupHandedOver) Modifier.fillMaxSize().graphicsLayer { alpha = 0f }.blockingTouches() else Modifier) {
+                    LaunchEntranceHost(setupEntrance) {
+                        OnboardingScreen(
+                            onEndInSight = {
+                                if (!isLibraryUnderSetup) {
+                                    entrance = LaunchEntrance.fromSetup()
+                                    isLibraryUnderSetup = true
+                                }
+                            },
+                            onFinished = { markBounds, cookieColor, noteColor ->
+                                val libraryEntrance = entrance
+                                libraryEntrance?.holdAt(markBounds, cookieColor, noteColor)
+                                libraryEntrance?.fly()
+                                isSetupHandedOver = true
+                                lifecycleScope.launch {
+                                    libraryEntrance?.awaitSettled()
+                                    isOnboarding = false
+                                }
+                            },
+                        )
                     }
                 }
             }
         }
     }
 
-    /** A notification, tapped while the app is already open - or a tab of the library asked for from within it. */
+    /** A notification, tapped while the app is already open. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_LIBRARY_TAB)?.let { tab -> tabRequest = LibraryTabRequest(LibraryTab.valueOf(tab)) }
         arriveAtScreenOf(intent, AppEntry.of(intent))
+    }
+
+    private fun openLibraryTab(tab: LibraryTab) {
+        screens.closeAll()
+        tabRequest = LibraryTabRequest(tab)
     }
 
     /**
@@ -391,8 +432,11 @@ class MainActivity : SonaActivity() {
         val playback = playbackController.playbackState.first { it.isReady }
         if (!playback.opensNowPlaying) return@launch
         when (val list = playingListOf(playback.parent)) {
-            is PlayingList.OnScreen -> IntentNavigator(this@MainActivity, currentScreen = null).arriveAt(list.screen, atPlaying = true)
-            is PlayingList.OnTab -> playingTab = list.tab
+            is PlayingList.OnScreen -> screens.arriveAt(list.screen, atPlaying = true)
+            is PlayingList.OnTab -> {
+                playingTab = list.tab
+                screens.call(Layer.PLAYER)
+            }
         }
     }
 
@@ -407,7 +451,7 @@ class MainActivity : SonaActivity() {
             AppEntry.DOWNLOADS -> DownloadScreen(sharedLink, AppEntry.itemOf(intent))
             AppEntry.NOW_PLAYING, AppEntry.AS_LEFT, null -> return
         }
-        IntentNavigator(this, currentScreen = null).arriveAt(screen)
+        screens.arriveAt(screen)
     }
 }
 

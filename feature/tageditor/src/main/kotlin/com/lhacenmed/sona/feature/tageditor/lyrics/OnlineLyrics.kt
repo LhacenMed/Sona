@@ -2,10 +2,13 @@ package com.lhacenmed.sona.feature.tageditor.lyrics
 
 import com.lhacenmed.sona.core.data.lyrics.LyricsUtils
 import com.lhacenmed.sona.feature.tageditor.net.attempt
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 
@@ -63,19 +66,27 @@ internal object OnlineLyrics {
 
     /** Every set of lyrics any source has for [query], each once, as it is found; the flow ends when all have answered. */
     fun search(query: LyricsQuery): Flow<FoundLyrics> = channelFlow {
-        sources.forEach { source ->
-            launch(Dispatchers.IO) {
-                attempt { source.fetchAll(query) }.orEmpty()
-                    .mapNotNull { found ->
-                        // Lyrics found are words to show: a source's timing with none is nothing found.
-                        LyricsText.of(found.text)?.takeIf { LyricsUtils.hasMeaningfulLyricsContent(it.text) }
-                            ?.let { FoundLyrics(it, source.name, found.durationMs) }
+        val wellSpaced = ConcurrentLinkedQueue<String>()
+        val runTogether = ConcurrentLinkedQueue<Pair<LyricsSource, SourceLyrics>>()
+        coroutineScope {
+            sources.forEach { source ->
+                launch(Dispatchers.IO) {
+                    val (unspaced, spaced) = attempt { source.fetchAll(query) }.orEmpty().partition { LyricsUtils.isRunTogether(it.text) }
+                    unspaced.forEach { runTogether += source to it }
+                    spaced.mapNotNull { foundIn(source, it) }.distinctBy { it.lyrics.text }.forEach {
+                        wellSpaced += it.lyrics.text
+                        send(it)
                     }
-                    .distinctBy { it.lyrics.text }
-                    .forEach { send(it) }
+                }
             }
         }
-    }
+        // Sent with their words run together, they are given the spaces every other source has them with - so they are last.
+        runTogether.forEach { (source, found) -> foundIn(source, found, wellSpaced.toList())?.let { send(it) } }
+    }.flowOn(Dispatchers.IO)
+
+    /** Lyrics found are words to show: a source's timing with none is nothing found. */
+    private fun foundIn(source: LyricsSource, found: SourceLyrics, references: List<String> = emptyList()): FoundLyrics? =
+        LyricsText.of(found.text, references)?.takeIf { LyricsUtils.hasMeaningfulLyricsContent(it.text) }?.let { FoundLyrics(it, source.name, found.durationMs) }
 
     /**
      * The lyrics to give a track [trackDurationMs] long unasked, once every source has answered for [query]: the

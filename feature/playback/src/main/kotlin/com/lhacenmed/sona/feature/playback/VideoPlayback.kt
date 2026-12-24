@@ -2,8 +2,10 @@ package com.lhacenmed.sona.feature.playback
 
 import android.content.Context
 import android.util.Log
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.TextureView
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -359,8 +361,8 @@ class VideoPlayback @Inject constructor(
     /** What to tell of where the video was left, as it closes. */
     private var onClosed: ((MediaItem, Long) -> Unit)? = null
 
-    /** The surface showing the picture. */
-    private var surfaceView: SurfaceView? = null
+    /** What shows the picture: a [SurfaceView], or a [TextureView]. */
+    private var pictureView: View? = null
 
     /** Whether it has yet to start playing, once its first frame is on the screen's surface. */
     private var isAwaitingPicture = false
@@ -416,7 +418,7 @@ class VideoPlayback @Inject constructor(
             // Reported a moment late, it may be of a video closed since.
             if (!isOpen || eventTime.timeline.isEmpty) return
             // A frame on the stand-in the player draws to until the screen's surface arrives, which nobody sees.
-            if (surfaceView?.holder?.surface?.isValid != true) return
+            if (!pictureView.isReady) return
             pictureMediaId = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem.mediaId
             if (isAwaitingPicture) startPlaying()
             if (mediaSession == null) {
@@ -504,7 +506,7 @@ class VideoPlayback @Inject constructor(
         playsAfterScrub = false
         replayHeatmapRecorder.isScrubbing = false
         // The last screen's surface, kept until now for its last frame to stand as it leaves: this video waits for its own.
-        surfaceView = null
+        pictureView = null
         player.clearVideoSurface()
         player.playWhenReady = false
         player.setPlaybackSpeed(speed)
@@ -583,10 +585,17 @@ class VideoPlayback @Inject constructor(
     }
 
     /** Shows the picture on [view], and starts the video if that is what it was waiting for. */
-    fun attachSurface(view: SurfaceView) {
-        if (!isOpen) return
-        surfaceView = view
-        player.setVideoSurfaceView(view)
+    fun attachSurface(view: View) {
+        if (!isOpen || pictureView === view) return
+        pictureView = view
+        when (view) {
+            is SurfaceView -> {
+                player.setVideoSurfaceView(view)
+                view.holder.addCallback(pictureRedraw)
+                if (view.isReady) redrawPaused()
+            }
+            is TextureView -> player.setVideoTextureView(view)
+        }
         if (isAwaitingPicture) {
             pictureWait = scope.launch {
                 delay(PICTURE_WAIT_MS.milliseconds)
@@ -594,6 +603,25 @@ class VideoPlayback @Inject constructor(
             }
         }
     }
+
+    /**
+     * Has a paused video draw its picture on a surface it has just been given: left to itself, the player shows nothing there until
+     * played. Going a millisecond back does it - to where it is already, the player does not go.
+     */
+    private fun redrawPaused() {
+        if (isOpen && pictureMediaId != null && !player.isPlaying) player.seekTo((player.currentPosition - 1).coerceAtLeast(1))
+    }
+
+    private val pictureRedraw = object : SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: SurfaceHolder) = redrawPaused()
+
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+
+        override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+    }
+
+    private val View?.isReady: Boolean
+        get() = (this as? SurfaceView)?.holder?.surface?.isValid ?: (this as? TextureView)?.isAvailable ?: false
 
     private fun startPlaying() {
         stopAwaitingPicture()
@@ -607,10 +635,16 @@ class VideoPlayback @Inject constructor(
     }
 
     /** Lets go of [view], should it still be the one showing the picture - never another screen's that came since. */
-    fun detachSurface(view: SurfaceView) {
-        if (surfaceView !== view) return
-        surfaceView = null
-        player.clearVideoSurfaceView(view)
+    fun detachSurface(view: View) {
+        if (pictureView !== view) return
+        pictureView = null
+        when (view) {
+            is SurfaceView -> {
+                view.holder.removeCallback(pictureRedraw)
+                player.clearVideoSurfaceView(view)
+            }
+            is TextureView -> player.clearVideoTextureView(view)
+        }
     }
 
     /** Pauses or plays by what the button shows - plays again from the start once ended, and tries again once failed. */
@@ -693,6 +727,26 @@ class VideoPlayback @Inject constructor(
         if (!isOpen) return
         player.seekToDefaultPosition(mediaItemIndex)
         player.play()
+    }
+
+    /** Plays [item] right after the video playing, moved there rather than repeated. */
+    fun playQueueItemNext(item: QueueVideo) {
+        if (isOpen) player.enqueue(listOf(player.getMediaItemAt(item.entry.mediaItemIndex)), playNext = true)
+    }
+
+    /**
+     * Takes [item] out of the queue, and returns what puts it back exactly where it was, shuffled or not. Never the one
+     * playing, which is left by going on from it.
+     */
+    fun removeQueueItem(item: QueueVideo): (() -> Unit)? {
+        val index = item.entry.mediaItemIndex
+        if (!isOpen || index == player.currentMediaItemIndex || index !in 0 until player.mediaItemCount) return null
+        val mediaItem = player.getMediaItemAt(index)
+        val playPosition = player.playOrder().indexOf(index)
+        val opening = lastOpening
+        player.removeMediaItem(index)
+        // Another video opened since has a queue of its own.
+        return { if (isOpen && lastOpening == opening) player.restoreQueueItem(mediaItem, index, playPosition, ::dealShuffle) }
     }
 
     fun setPlaybackSpeed(speed: Float) {
@@ -920,6 +974,8 @@ class VideoPlayback @Inject constructor(
         }
     }
 
+    private fun dealShuffle(count: Int): List<Int> = (0 until count).shuffled()
+
     private fun buildPlayer(): ExoPlayer {
         // Every file is on the device, read far faster than it plays: a moment of it is all there is to wait for, or to hold.
         val loadControl = DefaultLoadControl.Builder()
@@ -942,7 +998,7 @@ class VideoPlayback @Inject constructor(
             .setHandleAudioBecomingNoisy(true)
             .build()
             .also { player ->
-                player.setShuffleOrder(QueueShuffleOrder { count -> (0 until count).shuffled() })
+                player.setShuffleOrder(QueueShuffleOrder(::dealShuffle))
                 player.addListener(listener)
                 player.addAnalyticsListener(firstFrameListener)
                 // On the player itself, so a video counts and is remembered exactly as one heard in the music player does.

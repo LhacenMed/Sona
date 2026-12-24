@@ -96,7 +96,7 @@ internal fun BottomSheet(
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Box(
             modifier =
-                modifier
+                Modifier
                     .fillMaxSize()
                     .offset {
                         val y =
@@ -104,7 +104,11 @@ internal fun BottomSheet(
                                 .roundToPx()
                                 .coerceAtLeast(0)
                         IntOffset(x = 0, y = y)
-                    }.clip(
+                    }
+                    // Where the sheet is, not over the whole window: taking the focus there, it would hide the screen it
+                    // stands over from a screen reader.
+                    .then(modifier)
+                    .clip(
                         RoundedCornerShape(
                             topStart = if (!state.isExpanded) restingCornerRadius else 0.dp,
                             topEnd = if (!state.isExpanded) restingCornerRadius else 0.dp,
@@ -379,7 +383,7 @@ internal const val DISMISSED_ANCHOR = 0
 /**
  * A sheet state that starts at [initialAnchor].
  *
- * The first placement snaps rather than animates: every activity builds its own sheet, and one sliding
+ * The first placement snaps rather than animates: every screen builds its own sheet, and one sliding
  * up each time a screen opens would read as the player arriving, when it was already there. Later bound
  * changes - a rotation, a taller peek - still animate, as ArchiveTune's do.
  */

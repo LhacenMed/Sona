@@ -2,6 +2,9 @@
 
 package com.lhacenmed.sona.feature.player.lyrics
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import androidx.compose.ui.graphics.luminance
@@ -9,7 +12,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.BorderStroke
 import com.lhacenmed.sona.feature.player.title
 import androidx.compose.runtime.getValue
@@ -59,6 +61,8 @@ internal fun FindLyricsButtons(
     val requestFileChange = rememberFileChangeRequest(onGranted = { lyricsViewModel.findLyrics(track) })
     val searchWeb = LocalLyricsWebSearch.current
     val webQuery = stringResource(R.string.player_lyrics_web_query, track.lyricsSearchName())
+    val webLabel = stringResource(R.string.player_lyrics_search_web)
+    val searchLabel = stringResource(R.string.player_lyrics_search)
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SonaComponentStyle.ItemSpacing * 2)) {
         if (searchWeb != null) {
             OutlinedIconButton(
@@ -66,9 +70,9 @@ internal fun FindLyricsButtons(
                 shapes = iconButtonPressShapes(),
                 border = BorderStroke(1.dp, textColor.copy(alpha = 0.4f)),
                 colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = textColor),
-                modifier = Modifier.size(FindLyricsButtonSize),
+                modifier = Modifier.size(FindLyricsButtonSize).tooltip(webLabel),
             ) {
-                Icon(SonaIcons.Language, contentDescription = stringResource(R.string.player_lyrics_search_web))
+                Icon(SonaIcons.Language, contentDescription = webLabel)
             }
         }
         FilledIconButton(
@@ -79,9 +83,9 @@ internal fun FindLyricsButtons(
                     containerColor = textColor,
                     contentColor = if (textColor.luminance() > 0.5f) Color.Black else Color.White,
                 ),
-            modifier = Modifier.size(FindLyricsButtonSize),
+            modifier = Modifier.size(FindLyricsButtonSize).tooltip(searchLabel),
         ) {
-            Icon(SonaIcons.Search, contentDescription = stringResource(R.string.player_lyrics_search))
+            Icon(SonaIcons.Search, contentDescription = searchLabel)
         }
     }
 }
@@ -135,32 +139,21 @@ internal fun LyricsNotFound(
                     textAlign = TextAlign.Center,
                 )
             } else {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            SonaIcons.Lyrics,
-                            contentDescription = null,
-                            tint = textColor.copy(alpha = 0.12f),
-                            modifier = Modifier.size(NoLyricsIconSize),
-                        )
-                        Text(
-                            text = stringResource(R.string.player_lyrics_not_found),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = textColor.copy(alpha = 0.6f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 24.dp),
-                        )
-                    }
-                    FindLyricsButtons(
-                        track = track,
-                        textColor = textColor,
-                        lyricsViewModel = lyricsViewModel,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp),
-                    )
-                }
+                // As large as the room left by what is under it, which a phone on its side has little of.
+                Icon(
+                    SonaIcons.Lyrics,
+                    contentDescription = null,
+                    tint = textColor.copy(alpha = 0.12f),
+                    modifier = Modifier.weight(1f, fill = false).heightIn(max = NoLyricsIconSize).aspectRatio(1f, matchHeightConstraintsFirst = true),
+                )
+                Text(
+                    text = stringResource(R.string.player_lyrics_not_found),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = textColor.copy(alpha = 0.6f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+                )
+                FindLyricsButtons(track = track, textColor = textColor, lyricsViewModel = lyricsViewModel)
             }
         }
     }

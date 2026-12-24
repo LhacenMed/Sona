@@ -1,6 +1,6 @@
 package com.lhacenmed.sona.core.designsystem.player
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonGroupScope
@@ -15,10 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.lhacenmed.sona.core.designsystem.R
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.designsystem.component.LeftToRight
@@ -38,7 +40,7 @@ class PlayerTransportColors(
  * [PlayerTransportColors.playContainer] while playing, and - [isPaused] - in the player's checked colours, see
  * [LocalPlayerCheckedColors]. While [isLoading], a loader stands in play's glyph, the button under it still
  * answering. [onPrevious] or [onNext] is null where there is no skipping that way, and none of the three acts while not
- * [enabled]; [controlsModifier] is applied to each of them.
+ * [enabled]; [controlsModifier] is applied to each of them, and [playModifier] to play alone.
  *
  * [leading] and [trailing] add a player's own controls at either end - the music player's shuffle and repeat - to the
  * same group, so a press on any of them is answered by all.
@@ -57,6 +59,7 @@ fun PlayerTransport(
     enabled: Boolean = true,
     spacing: Dp = PlayerControls.TransportGap,
     controlsModifier: Modifier = Modifier,
+    playModifier: Modifier = Modifier,
     leading: ButtonGroupScope.() -> Unit = {},
     trailing: ButtonGroupScope.() -> Unit = {},
 ) {
@@ -87,7 +90,9 @@ fun PlayerTransport(
                         onClick = onPlayPause.takeIf { enabled },
                         colors = colors,
                         interactionSource = interactionSource,
-                        modifier = Modifier.animateWidth(interactionSource).then(controlsModifier).size(PlayerControls.PlayButtonSize),
+                        modifier = Modifier.animateWidth(interactionSource).then(controlsModifier).then(playModifier).size(PlayerControls.PlayButtonSize)
+                            // Held, it says its name - unless [playModifier] has its hold do something.
+                            .tooltip(playLabel.takeIf { playModifier == Modifier }),
                     )
                 },
                 menuContent = { menuState -> PlayerMenuItem(playLabel, onPlayPause.takeIf { enabled }, menuState::dismiss) },
@@ -121,8 +126,10 @@ private fun PlayButton(
 ) {
     val checkedColors = LocalPlayerCheckedColors.current
     val motion = MaterialTheme.motionScheme
-    val container by animateColorAsState(if (isPaused) checkedColors.container else colors.playContainer, motion.defaultEffectsSpec(), label = "playContainer")
-    val content by animateColorAsState(if (isPaused) checkedColors.content else colors.playContent, motion.defaultEffectsSpec(), label = "playContent")
+    // How far along is animated, not the colours: the theme's own change moves those - see `SchemeMotion`.
+    val checked by animateFloatAsState(if (isPaused) 1f else 0f, motion.defaultEffectsSpec(), label = "playChecked")
+    val container = lerp(colors.playContainer, checkedColors.container, checked)
+    val content = lerp(colors.playContent, checkedColors.content, checked)
     IconButton(
         onClick = { onClick?.invoke() },
         shapes = iconButtonPressShapes(),

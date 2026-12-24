@@ -35,6 +35,8 @@ dependencies {
     implementation(project(":feature:download"))
     implementation(project(":feature:backup"))
     implementation(project(":feature:scanner"))
+    // The project's page, to be starred from the last page.
+    implementation(project(":feature:update"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

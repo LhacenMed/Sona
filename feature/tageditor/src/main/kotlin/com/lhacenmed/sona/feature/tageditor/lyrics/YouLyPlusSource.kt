@@ -62,7 +62,8 @@ internal object YouLyPlusSource : LyricsSource {
         return timedLines.joinToString("\n") { line ->
             buildString {
                 append('[').append(timestamp(line.optLong("time"))).append(']')
-                val syllables = line.objects("syllabus").filter { it.string("text").isNotBlank() && it.has("time") }
+                // One with a space alone is kept: it is what parts the words either side of it.
+                val syllables = line.objects("syllabus").filter { it.optString("text").isNotEmpty() && it.has("time") }
                 if (isWordTimed && syllables.isNotEmpty()) {
                     syllables.forEach { append('<').append(timestamp(it.optLong("time"))).append('>').append(it.optString("text")) }
                 } else {

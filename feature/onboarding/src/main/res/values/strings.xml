@@ -40,7 +40,7 @@
     <string name="onboarding_restored_settings">Settings, theme and library sections</string>
     <string name="onboarding_restored_history">Play history</string>
     <string name="onboarding_restored_keep_backing_up">Keep backing up here</string>
-    <string name="onboarding_restored_keep_backing_up_summary">Every week on Wi‑Fi, the first a week from now.</string>
+    <string name="onboarding_restored_keep_backing_up_summary">Every week on Wi-Fi, the first a week from now.</string>
     <string name="onboarding_restored_back_up_to_drive">Back up to Google Drive</string>
     <string name="onboarding_restored_back_up_to_drive_summary">So the next phone is one tap away.</string>
     <string name="onboarding_restored_connect">Connect</string>
@@ -129,6 +129,8 @@
     <string name="onboarding_access_media_summary">To find what’s on this phone.</string>
     <string name="onboarding_access_notifications">Notifications</string>
     <string name="onboarding_access_notifications_summary">Playback and downloads.</string>
+    <string name="onboarding_access_popups">Pop-ups</string>
+    <string name="onboarding_access_popups_summary">So a video can keep playing when you leave Sona.</string>
     <string name="onboarding_access_installs">Install updates</string>
     <string name="onboarding_access_installs_summary">So Sona can update itself.</string>
 
@@ -194,7 +196,7 @@
 
     <string name="onboarding_updates_title">Automatic updates</string>
     <string name="onboarding_updates_message">Sona can keep itself up to date. Here’s how it works.</string>
-    <string name="onboarding_updates_download">New versions download in the background, on Wi‑Fi.</string>
+    <string name="onboarding_updates_download">New versions download in the background, on Wi-Fi.</string>
     <string name="onboarding_updates_install">They install by themselves once Sona is closed and nothing is downloading.</string>
     <string name="onboarding_updates_off">You can turn this off any time in Settings.</string>
     <string name="onboarding_updates_channel">Channel</string>

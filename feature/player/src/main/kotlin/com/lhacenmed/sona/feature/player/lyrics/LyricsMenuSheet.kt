@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player.lyrics
 
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.feature.player.title
 import com.lhacenmed.sona.core.designsystem.component.FavoriteToggle
@@ -74,7 +75,7 @@ internal fun LyricsMenuSheet(
                     cover = { SonaCoverArt(coverArtUri = track.coverArtUri, contentDescription = null, size = CoverArtDefaults.OptionsHeaderSize) },
                     type = stringResource(R.string.player_lyrics),
                     name = track.title,
-                    info = track.artist,
+                    info = track.byline,
                     favorite = onToggleFavorite?.let { toggle -> FavoriteToggle(isFavorite, toggle) },
                 )
             },

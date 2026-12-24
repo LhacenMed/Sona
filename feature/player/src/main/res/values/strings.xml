@@ -17,20 +17,21 @@
     <string name="player_playing_from_videos">Videos</string>
     <string name="player_collection_kind_album">Album</string>
     <string name="player_collection_kind_artist">Artist</string>
+    <string name="player_collection_kind_channel">Channel</string>
     <string name="player_collection_kind_genre">Genre</string>
     <string name="player_collection_kind_playlist">Playlist</string>
     <string name="player_collection_kind_folder">Folder</string>
     <string name="player_queue">Queue</string>
     <string name="player_lyrics">Lyrics</string>
     <string name="player_sleep_timer">Sleep timer</string>
-    <string name="player_end_of_song">End of song</string>
+    <string name="player_end_of_song">When this one ends</string>
     <plurals name="player_minute">
         <item quantity="one">1 minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
     <string name="player_shuffle_on">Shuffle on</string>
     <string name="player_repeat">Repeat</string>
-    <string name="player_repeat_times_title">Repeat this song</string>
+    <string name="player_repeat_times_title">Repeat this one</string>
     <string name="player_repeat_times_field">Times</string>
     <plurals name="player_repeat_times_more">
         <item quantity="one">time, this one included</item>
@@ -38,7 +39,7 @@
     </plurals>
     <string name="player_repeat_count_end_title">After the last time</string>
     <string name="player_repeat_count_end_pause">Pause</string>
-    <string name="player_repeat_count_end_pause_summary">Stop at the end of the song</string>
+    <string name="player_repeat_count_end_pause_summary">Stop when it ends</string>
     <string name="player_repeat_count_end_play_on">Keep playing</string>
     <string name="player_repeat_count_end_play_on_summary">Go on as the repeat mode says</string>
     <plurals name="player_repeat_times_set">
@@ -47,9 +48,10 @@
     </plurals>
     <string name="player_previous">Previous</string>
     <string name="player_next">Next</string>
-    <string name="player_removed_song_from_queue">Removed \"%s\" from queue</string>
     <string name="player_copied_title">Copied Title</string>
     <string name="player_copied_artist">Copied Artist</string>
+    <string name="player_copied_channel">Copied channel</string>
+    <string name="player_watch_video">Watch video</string>
     <string name="player_lyrics_not_found">Lyrics not found</string>
     <string name="player_lyrics_finding">Looking for lyrics</string>
     <string name="player_lyrics_finding_body">They will show here as soon as they are found</string>

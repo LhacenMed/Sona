@@ -1,6 +1,5 @@
 package com.lhacenmed.sona.feature.onboarding
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -117,16 +116,10 @@ internal fun OnboardingCompanion(step: OnboardingStep, isLeaving: Boolean, onBec
     // Null while leaving: the mark.
     val shownStep = step.takeUnless { isLeaving }
     val isMarkColored = shownStep == null || shownStep.isMark
-    val fill by animateColorAsState(
-        targetValue = if (!isMarkColored && step.isHero) colors.primary else colors.primaryContainer,
-        animationSpec = tween(COLOR_MILLIS),
-        label = "companionFill",
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (!isMarkColored && step.isHero) colors.onPrimary else colors.onPrimaryContainer,
-        animationSpec = tween(COLOR_MILLIS),
-        label = "companionIcon",
-    )
+    // How far along is animated, not the colours: the theme's own change moves those - see `SchemeMotion`.
+    val filled by animateFloatAsState(if (!isMarkColored && step.isHero) 1f else 0f, tween(COLOR_MILLIS), label = "companionFill")
+    val fill = lerp(colors.primaryContainer, colors.primary, filled)
+    val iconColor = lerp(colors.onPrimaryContainer, colors.onPrimary, filled)
 
     // The shape it is turning from and to - from wherever it stood, should the last turn be cut short.
     val target = shapeOf(shownStep, mark)

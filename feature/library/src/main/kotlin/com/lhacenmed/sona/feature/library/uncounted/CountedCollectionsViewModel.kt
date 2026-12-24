@@ -33,6 +33,13 @@ internal class CountedCollectionsViewModel @Inject constructor(
     /** The collections whose plays are kept out of Most played - every other one counts. */
     val uncountedParents: StateFlow<Set<PlaybackParent>> = playbackSettings.uncountedParents.stateIn(viewModelScope)
 
+    /** Whether videos are listed in Most played beside songs. */
+    val countsVideos: StateFlow<Boolean> = playbackSettings.countsVideosInMostPlayed.stateIn(viewModelScope)
+
+    fun setCountsVideos(counted: Boolean) {
+        viewModelScope.launch { playbackSettings.setCountsVideosInMostPlayed(counted) }
+    }
+
     /** Has plays from [parents] count towards Most played where [counted], or keeps them out of it otherwise. */
     fun setCounted(parents: Collection<PlaybackParent>, counted: Boolean) {
         viewModelScope.launch { playbackSettings.setPlaysCounted(parents, counted) }

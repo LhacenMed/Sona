@@ -55,6 +55,11 @@
     <string name="video_screenshot_saved">Screenshot saved to Pictures/Sona</string>
     <string name="video_screenshot_failed">Couldn\'t take a screenshot</string>
     <string name="video_floating_window">Floating window</string>
+    <string name="video_popup_permission_title">Allow pop-ups</string>
+    <string name="video_popup_permission_message">Videos can keep playing in a small window when you leave Sona. On the next screen, choose Sona and allow it to display over other apps.</string>
+    <string name="video_popup_playing">Video playing in a pop-up</string>
+    <string name="video_full_screen">Full screen</string>
+    <string name="video_controls">Video controls</string>
 
     <string name="video_play_as_audio">Play as audio</string>
     <string name="video_resumed_from">Resumed from</string>

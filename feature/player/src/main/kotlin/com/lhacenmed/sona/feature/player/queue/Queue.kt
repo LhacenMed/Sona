@@ -2,6 +2,8 @@
 
 package com.lhacenmed.sona.feature.player.queue
 
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import com.lhacenmed.sona.core.designsystem.component.LocalIsRowLifted
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -65,7 +67,6 @@ import com.lhacenmed.sona.feature.player.PlayerUiState
 import com.lhacenmed.sona.feature.player.PlayerViewModel
 import com.lhacenmed.sona.feature.player.QueueItemHeight
 import com.lhacenmed.sona.feature.player.QueueTrack
-import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.feature.player.background.PlayerColors
 import com.lhacenmed.sona.feature.player.controls.RepeatCountDialog
 import com.lhacenmed.sona.feature.player.lyrics.PlayerLyricsState
@@ -192,7 +193,7 @@ internal fun Queue(
                 coroutineScope.launch {
                     val snackbarResult =
                         snackbarHostState.showSnackbar(
-                            message = context.getString(R.string.player_removed_song_from_queue, item.track.title),
+                            message = context.getString(DesignR.string.player_removed_song_from_queue, item.track.title),
                             actionLabel = context.getString(DesignR.string.action_undo),
                             duration = SnackbarDuration.Short,
                         )
@@ -292,7 +293,7 @@ internal fun Queue(
                             // empty space, so it scrolls away with the rows and every row's index is its
                             // place in the queue.
                             contentPadding =
-                                WindowInsets.systemBars
+                                WindowInsets.systemBars.union(WindowInsets.displayCutout)
                                     .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                                     .add(WindowInsets(top = 8.dp, bottom = QueueItemHeight + 8.dp))
                                     .asPaddingValues(),

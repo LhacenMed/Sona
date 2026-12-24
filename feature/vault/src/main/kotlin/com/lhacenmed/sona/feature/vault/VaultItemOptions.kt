@@ -22,6 +22,7 @@ import com.lhacenmed.sona.core.common.format.formatDuration
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
+import com.lhacenmed.sona.core.designsystem.component.SonaVideoCover
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.namedMedia
 import com.lhacenmed.sona.core.designsystem.component.sheet.SonaBottomSheet
@@ -79,7 +80,13 @@ internal fun VaultItemOptions(item: VaultItem, onDismissRequest: () -> Unit) {
             },
             header = {
                 SonaOptionsSheetHeader(
-                    cover = { SonaCoverArt(coverArtUri = viewModel.coverOf(item), contentDescription = null) },
+                    cover = {
+                        if (item.isVideo) {
+                            SonaVideoCover(coverArtUri = viewModel.coverOf(item), durationMs = item.durationMs, watchedFraction = { 0f })
+                        } else {
+                            SonaCoverArt(coverArtUri = viewModel.coverOf(item), contentDescription = null)
+                        }
+                    },
                     type = stringResource(if (item.isVideo) R.string.vault_type_video else R.string.vault_type_track),
                     name = item.title,
                     info = item.subtitle,

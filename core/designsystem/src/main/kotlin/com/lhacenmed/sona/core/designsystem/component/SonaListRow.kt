@@ -70,7 +70,7 @@ private const val SELECTED_ROW_FADE_OUT_MILLIS = 100
  * a selected row's tint and a press's ripple all fill, so each row reads as one piece wherever it is listed.
  */
 val ListRowInset = 8.dp
-internal val ListRowCornerRadius = 16.dp
+val ListRowCornerRadius = 16.dp
 
 /** The shape every row is cut to, square while round mode is off. */
 val ListRowShape: Shape
@@ -85,7 +85,8 @@ fun Modifier.listRowBounds(): Modifier = padding(horizontal = ListRowInset, vert
 
 /**
  * Cuts what is drawn of a row laid out from side to side - a press's ripple - to the same shape as [listRowBounds], what it
- * holds staying where it is: for a setting, an option, a heading, whatever is pressed but is no [SonaListRow].
+ * holds staying where it is: for a setting, an option, a match, one of several things to press that is no [SonaListRow].
+ * Not for what parts or frames them - a heading, a bar, a banner - whose press runs from side to side.
  */
 @Composable
 fun Modifier.listRowClip(): Modifier = clip(InsetRowShape(roundedRadius(ListRowCornerRadius)))
@@ -306,7 +307,7 @@ fun SonaListRow(
 
 /**
  * A track row: cover art, title over "artist - album" - the library's lists and the player's queue
- * alike.
+ * alike. A video's is drawn as a video wherever it is listed: its cover wide, with its length, over its [videoFacts].
  *
  * [isCurrent] and [isPlaying] are lambdas, not values, on purpose. Passed as `Boolean`s, every row in
  * the list recomposes whenever the playing track changes, because each row's parameters changed.
@@ -323,7 +324,7 @@ fun SonaTrackRow(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    // Null for the usual "artist • album"; a list whose rows share one of the two names the other.
+    // Null for the usual "artist • album", or a video's facts; a list whose rows share one of the two names the other.
     subtitle: String? = null,
     onLongClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
@@ -334,7 +335,7 @@ fun SonaTrackRow(
     val current = isCurrent()
     SonaListRow(
         title = track.title,
-        subtitle = subtitle ?: "${track.artist}$INFO_SEPARATOR${track.album}",
+        subtitle = subtitle ?: if (track.isVideo) track.videoFacts() else "${track.artist}$INFO_SEPARATOR${track.album}",
         selection = selection,
         selectionKey = selectionKey,
         onClick = onClick,
@@ -347,13 +348,7 @@ fun SonaTrackRow(
         optionsIcon = optionsIcon,
         optionsLabel = optionsLabel,
     ) { isSelected ->
-        SonaCoverArt(
-            coverArtUri = track.coverArtUri,
-            contentDescription = null,
-            isCurrent = current,
-            isPlaying = isPlaying(),
-            isSelected = isSelected,
-        )
+        SonaTrackCover(track, isCurrent = current, isPlaying = isPlaying(), isSelected = isSelected)
     }
 }
 

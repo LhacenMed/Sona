@@ -12,12 +12,14 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | --- | --- | --- |
 | Labelled button | Material's, with `shapes = buttonPressShapes()` | a button without `shapes` |
 | Icon button | `SonaIconButton`, or Material's with `shapes = iconButtonPressShapes()` | `IconButton` without `shapes` |
+| An icon-only button's name, seen as it is held | `Modifier.tooltip(label)`, which `SonaIconButton` and the players' controls have already; none where holding it does something of its own | Material's `TooltipBox` at the button |
 | Several icon buttons | `SonaIconButtonGroup` | a `Row` of them |
 | Buttons at the foot of a dialog or sheet | `actionButton` in `SonaActionButtonGroup` | `TextButton` in a `Row` |
 | Dialog | `SonaDialog`; `SonaConfirmationDialog` to confirm an operation | `AlertDialog` |
 | Selecting rows | `SelectionState` with `selectAllAction` and `toTopBarSelection`, `SonaListRow` or `Modifier.selectableRow`, `rememberDragSelection` | a checkbox or a delete button per row |
 | Something tapped and also held for more | `Modifier.pressable` - a press moved away does neither | `combinedClickable` |
 | Where a browser is | `SonaPathBar` | a title showing the path |
+| Showing only a list's watched or unwatched videos | `WatchFilter` and its `WatchFilterDialog`, beside the list's sort | a filter of the screen's own |
 | A list of rows | `SonaListRow`, in `section` where they are grouped | a hand-made `Row` |
 | A settings-style row | `core/designsystem/.../component/settings/SettingsItems.kt`, in a `SettingsList` | a hand-made `ListItem` |
 | Rows that only apply while the setting above them is on, or anything that opens and folds | `FoldingColumn`, right under what it depends on | `enabled = false` rows, or a hand-made `AnimatedVisibility` |
@@ -27,6 +29,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | An icon | `SonaIcons` by meaning, a new one added there - the players' too | `Icons.Filled.X` in a screen, or a drawable drawn by hand |
 | An action a sheet also offers | `OptionsAction`'s own label and icon; on a selection's bar, `SelectionOptionsHost`'s `barActions` | a hand-made `TopBarAction` copy |
 | A slider | `SonaSlider` | Material's `Slider` with a `value` |
+| The cover of a track that may be a video | `SonaTrackCover`, or `SonaHeaderCover` for the one a screen is about | `SonaCoverArt`, which cuts a video's to a square |
 | Text the user reads | a string resource in the module's `strings.xml`, `<plurals>` for counts - see `docs/TRANSLATING.md` | a string literal |
 | One of the app's own lists - Favorites, Recently played, Your top | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
 
@@ -37,7 +40,8 @@ reports by using the component above.
 
 - A dialog that offers an action also offers the way out, first: `Cancel`, then the action. An error or a notice has `OK` alone.
 - Deleting is done on a selection, from the top bar, and confirmed with `SonaConfirmationDialog` - never a delete button in a dialog that does something else.
-- Every dialog opens the same way: its icon centred over its title - `SonaDialog` and `SonaConfirmationDialog` require
+- Every dialog opens the same way: its icon centred over its title - or, in a short window, a phone on its side,
+  both on one line with its buttons, so what it holds has the room. `SonaDialog` and `SonaConfirmationDialog` require
   both. The title names the action as the control that opened it does (`Delete playlist`, `Clear image cache`), with no
   question mark. The message says, in everyday words, what happens to exactly what was picked - one thing by its
   name, several counted by kind (`namedMedia`, `namedOrCounted`): `"Blinding Lights" will be permanently deleted from
@@ -61,6 +65,10 @@ Sona is for everyday listeners. A screen shows what they came for; everything el
   items sit `SonaComponentStyle.ItemSpacing` apart, and every other padding and gap is on the 4 dp grid (2 dp only for
   a hairline). Component sizes follow Material's own. A size used in more than one place gets a name in
   `SonaComponentStyle` rather than a repeated number.
+- A phone on its side is as good a screen as one upright: what is centred upright stays centred in its half, nothing runs
+  off the short height or lies over something else, and everything stands clear of a cutout together - the screen's frame
+  sees to the screens, `WindowInsets.safeDrawing` to what lies over them.
+- A line stands where the app's lines start, whatever language it is written in: an Arabic title over an English name.
 - An icon-only control has a `contentDescription`, and every touch target is at least 48 dp.
 - Every screen mirrors in a right-to-left language: place with `Start`/`End` and `placeRelative`, never `Left`/`Right`,
   and turn horizontal motion with the layout direction. What runs in time or by number stays left to right in every
@@ -120,7 +128,21 @@ The app is live, so a schema change needs an explicit additive migration: the de
 
 ## Screens and modules
 
-- A screen is a `Screen` (a `data object` or `data class`) opened with `LocalNavigator.current.go(...)`.
+- A screen is a `Screen` (a `data object` or `data class`) opened with `LocalNavigator.current.go(...)`. The app is one
+  activity: its screens lie in one `ScreenStack`, drawn by `ScreenStackHost` in `core/navigation/.../stack`, each with its
+  own view models, lifecycle and saved state. Another activity is only for what Android asks one for: what opens over
+  another app.
+- Over the screens lie the layers there is one of: the music player - a screen with none of it says `hasPlayer = false` -
+  and over it the video player, `VideoPlayerLayer`: full, floating over the screens, or - the app left - floating the same
+  over other apps, in a `SonaOverlayWindow`: one pop-up everywhere, never Android's picture-in-picture. A screen opened from
+  either has it step aside; as that screen closes, a video that filled the window fills it again, while the player stays the
+  mini player until it is opened.
+- One back gesture, `BackGesture`, moves all that is gone back from: a screen in its `Stage`, the full video in its
+  `LayerBack`, with what lies below drawn as it is uncovered. Its `BackMotion` is the way the thing came in: `SLIDE` from the
+  side, `DROP` from the foot. Whatever comes up over the screens sets them back a little, and forward again as it leaves:
+  `setBack`. Nothing answers the system's gesture with a motion of its own.
+- A screen under another stays composed, its lifecycle stopped. What it asks of the window they share - the display kept
+  on, a dialog of its own making - it lets go of while `LocalScreenCovered`; `SonaDialog` and the sheets already do.
 - `:feature:debug` exists only in debug builds. Nothing outside it may depend on it; it is reached through
   `core/navigation/.../DebugTools.kt`.
 

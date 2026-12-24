@@ -4,7 +4,9 @@ import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.lhacenmed.sona.core.designsystem.R
+import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenCovered
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -79,8 +82,8 @@ internal class ShownTip(val tip: Tip) {
 }
 
 /**
- * The tips of one window: which of their controls are on screen - see [tipAnchor] - which tip shows, if one does, and when
- * the window was last touched. Every activity's root holds one - see `SonaActivity` - which [TipLayer] draws and
+ * The tips of one screen: which of their controls are on it - see [tipAnchor] - which tip shows, if one does, and when
+ * the screen was last touched. Every window has its own - see [WindowTips] - which [TipLayer] draws and
  * [TipCoach] runs.
  */
 @Stable
@@ -165,13 +168,31 @@ fun rememberTipDone(tip: Tip): () -> Unit {
 @Composable
 fun HoldTips() {
     val guide = LocalTipGuide.current ?: return
+    if (LocalScreenCovered.current.value) return
     DisposableEffect(guide) {
         guide.hold()
         onDispose { guide.release() }
     }
 }
 
-/** The window's [TipGuide]: one per activity, held at its root. */
+/**
+ * [content] - all a window's screens and the player over them - with the window's tips, told of every touch on it, so one
+ * never shows in the middle of something; [coach] - a [TipCoach] - says when. Drawn over everything, so a tip can light any of
+ * it. A screen covered by another neither shows a tip nor holds one back.
+ */
+@Composable
+fun WindowTips(coach: @Composable () -> Unit, content: @Composable () -> Unit) {
+    val guide = remember { TipGuide() }
+    CompositionLocalProvider(LocalTipGuide provides guide) {
+        Box(modifier = Modifier.tipTouches(guide), propagateMinConstraints = true) {
+            content()
+            TipLayer()
+        }
+        coach()
+    }
+}
+
+/** The window's [TipGuide] - see [WindowTips]. */
 internal val LocalTipGuide = staticCompositionLocalOf<TipGuide?> { null }
 
 /** Tells [guide] of every finger put down in the window - read on its way in, taking nothing from what is beneath. */
@@ -189,7 +210,7 @@ internal fun Modifier.tipTouches(guide: TipGuide): Modifier = pointerInput(guide
  */
 fun Modifier.tipAnchor(tip: Tip, available: Boolean, demo: (suspend () -> Unit)? = null): Modifier = composed {
     val guide = LocalTipGuide.current ?: return@composed this
-    if (!available) return@composed this
+    if (!available || LocalScreenCovered.current.value) return@composed this
     val anchor = remember(guide, tip) { TipAnchor() }
     anchor.demo = demo
     DisposableEffect(guide, tip, anchor) {

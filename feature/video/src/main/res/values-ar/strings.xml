@@ -67,6 +67,11 @@
     <string name="video_screenshot_saved">حُفظت لقطة الشاشة في Pictures/Sona</string>
     <string name="video_screenshot_failed">تعذّر التقاط لقطة الشاشة</string>
     <string name="video_floating_window">نافذة عائمة</string>
+    <string name="video_popup_permission_title">السماح بالنوافذ العائمة</string>
+    <string name="video_popup_permission_message">يمكن أن يستمر تشغيل الفيديو في نافذة صغيرة عند مغادرة Sona. في الشاشة التالية، اختر Sona واسمح له بالظهور فوق التطبيقات الأخرى.</string>
+    <string name="video_popup_playing">فيديو قيد التشغيل في نافذة عائمة</string>
+    <string name="video_full_screen">ملء الشاشة</string>
+    <string name="video_controls">عناصر التحكم بالفيديو</string>
     <string name="video_play_as_audio">التشغيل كصوت</string>
     <string name="video_resumed_from">استُؤنف من</string>
     <string name="video_start_over">البدء من جديد</string>

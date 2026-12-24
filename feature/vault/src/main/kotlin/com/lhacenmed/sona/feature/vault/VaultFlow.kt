@@ -1,12 +1,10 @@
 package com.lhacenmed.sona.feature.vault
 
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -44,10 +42,10 @@ internal class VaultFlow @Inject constructor() {
         openSteps += close
     }
 
-    /** [isLeaving]: gone for good, not recreated - the last step gone so takes what it was handed with it. */
-    fun onStepClosed(close: () -> Unit, isLeaving: Boolean) {
+    /** The last step gone takes what it was handed with it. */
+    fun onStepClosed(close: () -> Unit) {
         openSteps -= close
-        if (isLeaving && openSteps.isEmpty()) {
+        if (openSteps.isEmpty()) {
             chosenPin = null
             verifiedAnswer = null
         }
@@ -84,8 +82,8 @@ fun rememberSettingsPrivateFolderEntry(): (() -> Unit)? {
 }
 
 /**
- * Every step's screen: its own bar titled [title] over [content], and open in [VaultFlow] until its
- * activity is gone. [needsOpenVault]: a step taken from inside the folder - locked meanwhile, the flow closes.
+ * Every step's screen: its own bar titled [title] over [content], and open in [VaultFlow] until it is
+ * closed. [needsOpenVault]: a step taken from inside the folder - locked meanwhile, the flow closes.
  */
 @Composable
 internal fun VaultStepScaffold(
@@ -94,13 +92,8 @@ internal fun VaultStepScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val navigator = LocalNavigator.current
-    val activity = LocalActivity.current
     val viewModel: VaultAccessViewModel = hiltViewModel()
-    DisposableEffect(navigator) {
-        val close = navigator::close
-        viewModel.flow.onStepOpened(close)
-        onDispose { viewModel.flow.onStepClosed(close, isLeaving = activity?.isChangingConfigurations != true) }
-    }
+    LaunchedEffect(viewModel) { viewModel.onStepOpened(navigator::close) }
     if (needsOpenVault) {
         LaunchedEffect(Unit) {
             viewModel.state.first { it is VaultState.Created && !it.isUnlocked }

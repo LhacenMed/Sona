@@ -98,6 +98,7 @@ enum class SonaNotificationChannel(
 /** Every notification's id, in one place so no two features ever post under the same one. */
 object SonaNotificationId {
     const val PLAYBACK = 888
+    const val VIDEO_POPUP = 889
     const val UPDATE_DOWNLOAD = 4200
     const val UPDATE_DOWNLOAD_RESULT = 4201
     const val LIBRARY_SCAN = 4300

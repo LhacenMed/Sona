@@ -10,6 +10,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +71,8 @@ data class TopBarAction(
     val icon: ImageVector,
     val enabled: Boolean = true,
     val staysInMenu: Boolean = false,
+    /** On, as a filter narrowing its list is - drawn on a ground of its own, where a section's heading shows it. */
+    val isOn: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -328,9 +332,7 @@ fun SonaTopAppBar(
  */
 @Composable
 fun Modifier.topBarBackground(isLifted: () -> Boolean = { false }): Modifier {
-    val lift = rememberTopBarLift(isLifted = isLifted)
-    val colorScheme = MaterialTheme.colorScheme
-    return drawBehind { drawRect(lerp(colorScheme.surface, colorScheme.surfaceContainer, lift())) }
+    return liftedTopBarBackground(rememberTopBarLift(isLifted = isLifted))
 }
 
 /**
@@ -354,7 +356,10 @@ fun rememberTopBarLift(isLifted: () -> Boolean = { false }, progress: () -> Floa
 @Composable
 fun Modifier.liftedTopBarBackground(lift: () -> Float): Modifier {
     val colorScheme = MaterialTheme.colorScheme
-    return drawBehind { drawRect(lerp(colorScheme.surface, colorScheme.surfaceContainer, lift())) }
+    return drawBehind {
+        // Out past its own sides, to the window's: the screen stands clear of a cutout there, its bar's colour does not.
+        drawRect(lerp(colorScheme.surface, colorScheme.surfaceContainer, lift()), Offset(-size.width, 0f), Size(size.width * 3, size.height))
+    }
 }
 
 /** A bar's title pressed as one, with no ripple: the title is the bar's name, not a button drawn on it. */

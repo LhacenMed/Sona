@@ -101,6 +101,18 @@ internal object LibrarySortSpecs {
         ),
     )
 
+    val channelVideos = SortSpec(
+        list = SortableList.CHANNEL_VIDEOS,
+        default = SortOrder(SortCriterion.DATE_ADDED, SortDirection.DESCENDING),
+        orderings = mapOf(
+            SortCriterion.NAME to tracksByTitle.ofEntry(),
+            SortCriterion.DURATION to tracksByDuration.ofEntry(),
+            SortCriterion.DATE_ADDED to tracksByDateAdded.ofEntry(),
+            SortCriterion.TOP to entriesByLiking,
+        ),
+        arrangement = entryArrangement,
+    )
+
     val albumTracks = SortSpec(
         list = SortableList.ALBUM_TRACKS,
         default = SortOrder(SortCriterion.TRACK_NUMBER, SortDirection.ASCENDING),
@@ -311,5 +323,6 @@ internal object LibrarySortSpecs {
         SortableList.GENRE_TRACKS -> genreTracks
         SortableList.FOLDER_TRACKS -> folderTracks
         SortableList.PLAYLIST_TRACKS -> playlistTracks
+        SortableList.CHANNEL_VIDEOS -> channelVideos
     }
 }

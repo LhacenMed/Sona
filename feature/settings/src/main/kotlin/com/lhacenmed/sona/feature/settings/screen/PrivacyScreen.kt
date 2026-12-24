@@ -79,6 +79,7 @@ internal val AppPermission.titleRes: Int
     get() = when (this) {
         AppPermission.STORAGE -> R.string.permission_storage_title
         AppPermission.NOTIFICATIONS -> R.string.permission_notifications_title
+        AppPermission.DISPLAY_OVER_APPS -> R.string.permission_display_over_apps_title
         AppPermission.APP_INSTALLS -> R.string.permission_app_installs_title
     }
 
@@ -86,6 +87,7 @@ internal val AppPermission.purposeRes: Int
     get() = when (this) {
         AppPermission.STORAGE -> R.string.permission_storage_purpose
         AppPermission.NOTIFICATIONS -> R.string.permission_notifications_purpose
+        AppPermission.DISPLAY_OVER_APPS -> R.string.permission_display_over_apps_purpose
         AppPermission.APP_INSTALLS -> R.string.permission_app_installs_purpose
     }
 
@@ -93,5 +95,6 @@ private val AppPermission.icon: ImageVector
     get() = when (this) {
         AppPermission.STORAGE -> SonaIcons.Folder
         AppPermission.NOTIFICATIONS -> SonaIcons.Notifications
+        AppPermission.DISPLAY_OVER_APPS -> SonaIcons.PictureInPicture
         AppPermission.APP_INSTALLS -> SonaIcons.SystemUpdate
     }

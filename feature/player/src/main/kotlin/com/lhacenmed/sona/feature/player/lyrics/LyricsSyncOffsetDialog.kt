@@ -81,6 +81,7 @@ internal fun LyricsSyncOffsetDialog(
             sliderOffset = 0
             typedOffset.setTextAndPlaceCursorAtEnd("0")
         },
+        canReset = offset != 0,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = okLabel, enabled = offset != null, onClick = { offset?.let(onConfirm) })

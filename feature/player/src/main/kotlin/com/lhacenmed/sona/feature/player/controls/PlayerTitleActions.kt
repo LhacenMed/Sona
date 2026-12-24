@@ -1,6 +1,14 @@
 package com.lhacenmed.sona.feature.player.controls
 
-import com.lhacenmed.sona.feature.player.BottomSheetPlayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import com.lhacenmed.sona.core.designsystem.component.longPress
+import com.lhacenmed.sona.core.model.byline
+import com.lhacenmed.sona.core.model.channel
+import com.lhacenmed.sona.feature.player.PlayerLinks
 import com.lhacenmed.sona.feature.player.R
 import com.lhacenmed.sona.feature.player.title
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -32,42 +40,61 @@ import com.lhacenmed.sona.core.model.Track
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * What tapping and long-pressing the title and artist of any player style does. Ported from ArchiveTune.
+ * What tapping and long-pressing the title and the line under it of any player style does. Ported from ArchiveTune.
  *
- * Opening the album or artist collapses the player first, so the screen it opens is what shows. [onArtistClick]
- * opens the artist given: one of the [creditedArtists] the track names, each tapped on its own - see
- * [ClickableArtist].
+ * A song's title opens its album, and its line its artist: [onArtistClick] opens the one given, of the [creditedArtists] the
+ * line names, each tapped on its own - see [ClickableArtist]. A video has neither: its title opens the video itself, to be
+ * watched from where it is, and its line the channel it came from. Where there is nothing to open, a tap does nothing.
  */
 @Immutable
 internal class PlayerTitleActions(
     val onTitleClick: () -> Unit,
+    val onBylineClick: () -> Unit,
     val onArtistClick: (artistId: Long) -> Unit,
     val creditedArtists: List<Artist>,
     val onCopyTitle: () -> Unit,
-    val onCopyArtists: () -> Unit,
+    val onCopyByline: () -> Unit,
 )
 
 @Composable
-internal fun rememberPlayerTitleActions(
-    track: Track,
-    creditedArtists: List<Artist>,
-    onGoToAlbum: ((Long) -> Unit)?,
-    onGoToArtist: ((Long) -> Unit)?,
-): PlayerTitleActions {
+internal fun rememberPlayerTitleActions(track: Track, creditedArtists: List<Artist>, links: PlayerLinks, onWatch: () -> Unit): PlayerTitleActions {
     val context = LocalContext.current
-    val latestOnGoToAlbum by rememberUpdatedState(onGoToAlbum)
-    val latestOnGoToArtist by rememberUpdatedState(onGoToArtist)
+    val latestLinks by rememberUpdatedState(links)
+    val latestOnWatch by rememberUpdatedState(onWatch)
 
     return remember(track, creditedArtists, context) {
+        val copied = if (track.isVideo) R.string.player_copied_channel else R.string.player_copied_artist
         PlayerTitleActions(
-            // A track with no album or artist to go to - a Private Folder item's - goes nowhere. The player is left as
-            // it is: the screen opens over it - see BottomSheetPlayer's onOpenPlayingFrom.
-            onTitleClick = { latestOnGoToAlbum?.invoke(track.albumId) },
-            onArtistClick = { artistId -> latestOnGoToArtist?.invoke(artistId) },
+            onTitleClick = { if (track.isVideo) latestOnWatch() else latestLinks.onGoToAlbum?.invoke(track.albumId) },
+            onBylineClick = {
+                if (track.isVideo) track.channel?.let { latestLinks.onGoToChannel?.invoke(it) } else latestLinks.onGoToArtist?.invoke(track.artistId)
+            },
+            onArtistClick = { artistId -> latestLinks.onGoToArtist?.invoke(artistId) },
             creditedArtists = creditedArtists,
             onCopyTitle = { context.copyToClipboard(track.title, context.getString(R.string.player_copied_title)) },
-            onCopyArtists = { context.copyToClipboard(track.artist, context.getString(R.string.player_copied_artist)) },
+            onCopyByline = { context.copyToClipboard(track.byline, context.getString(copied)) },
         )
+    }
+}
+
+/**
+ * Has play and pause, held, take the video [track] is - listened to here - back to being watched, from where it is. Nothing for
+ * a song.
+ */
+@Composable
+internal fun watchOnHold(track: Track?, onWatch: () -> Unit): Modifier {
+    if (track?.isVideo != true) return Modifier
+    val label = stringResource(R.string.player_watch_video)
+    val haptics = LocalHapticFeedback.current
+    val watch = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        onWatch()
+    }
+    return Modifier.longPress(watch).semantics {
+        onLongClick(label) {
+            watch()
+            true
+        }
     }
 }
 

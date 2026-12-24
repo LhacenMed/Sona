@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.player.controls
 
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.player.PlayerBarButtonSize
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import com.lhacenmed.sona.feature.player.PlayerGlyphRowPadding
@@ -99,7 +100,7 @@ internal fun LyricsHeader(
         )
         PlayerHeaderTitle(
             title = track.title,
-            subtitle = track.artist,
+            subtitle = track.byline,
             color = contentColor,
             modifier = Modifier.weight(1f).padding(start = 12.dp),
         )

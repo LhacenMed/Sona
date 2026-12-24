@@ -1,6 +1,5 @@
 package com.lhacenmed.sona.feature.library.stats
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -38,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -165,7 +165,8 @@ internal fun TimeChart(content: StatsContent, text: StatsText, modifier: Modifie
                             from = LeastBar,
                         )
                         val colors = MaterialTheme.colorScheme
-                        val color by animateColorAsState(if (isOn && !bar.isFuture) colors.primary else colors.secondaryContainer, tween(200), label = "barColor")
+                        val lit by animateFloatAsState(if (isOn && !bar.isFuture) 1f else 0f, tween(200), label = "barColor")
+                        val color = lerp(colors.secondaryContainer, colors.primary, lit)
                         val labelAlpha by animateFloatAsState(if (isOn && bar.listenedMs > 0) 1f else 0f, tween(160), label = "barLabel")
                         Column(
                             modifier = Modifier.height(BarsHeight + 6.dp + timeHeight).fillMaxWidth(),
@@ -231,7 +232,8 @@ private fun Hours(content: StatsContent) {
                     val isOn = hour == shown
                     val height by animateFloatAsState((count.toFloat() / most).coerceAtLeast(SMALLEST_BAR), tween(BAR_MILLIS, easing = StatsEasing), label = "hourHeight")
                     val colors = MaterialTheme.colorScheme
-                    val color by animateColorAsState(if (isOn) colors.primary else colors.secondaryContainer, tween(150), label = "hourColor")
+                    val lit by animateFloatAsState(if (isOn) 1f else 0f, tween(150), label = "hourColor")
+                    val color = lerp(colors.secondaryContainer, colors.primary, lit)
                     val name = "${text.hour(hour)}, ${listensAt(hour)}"
                     Box(
                         // The whole height of the hour is touched, however short its bar.

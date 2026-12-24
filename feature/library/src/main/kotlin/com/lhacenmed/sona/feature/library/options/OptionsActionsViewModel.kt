@@ -187,42 +187,20 @@ class OptionsActionsViewModel @Inject constructor(
         startPlayback(target, shuffled = true)
     }
 
-    /** Plays [target]'s own tracks right after the current one - see [queuedTracks]. */
+    /** Plays [target]'s own tracks right after the current one */
     fun playNext(target: OptionsTarget) {
         viewModelScope.launch {
-            val tracks = queuedTracks(target)
+            val tracks = entityTracks(target)
             if (tracks.isNotEmpty()) playbackController.playNext(tracks)
         }
     }
 
-    /** Plays [target]'s own tracks after everything else queued - see [queuedTracks]. */
+    /** Plays [target]'s own tracks after everything else queued */
     fun addToQueue(target: OptionsTarget) {
         viewModelScope.launch {
-            val tracks = queuedTracks(target)
+            val tracks = entityTracks(target)
             if (tracks.isNotEmpty()) playbackController.addToQueue(tracks)
         }
-    }
-
-    /**
-     * Whether playing [target] whole - from where [ContinueWatching] carries it on - starts a video, which is watched in the
-     * video player rather than queued behind the music: what a row's swipe plays it by. Known from the row itself where it
-     * can be - see [OptionsTarget.startsWithVideo] - and from its tracks otherwise.
-     */
-    suspend fun startsWithVideo(target: OptionsTarget): Boolean = target.startsWithVideo ?: startsWithVideo(entityTracks(target))
-
-    /** Whether playing the collection [parent] names whole starts a video - for a row with no target of its own: Most played. */
-    suspend fun startsWithVideo(parent: PlaybackParent): Boolean = startsWithVideo(readyTracks(repository.collectionTracks(parent)))
-
-    private fun startsWithVideo(tracks: List<Track>): Boolean = (continueWatching.pointIn(tracks) ?: tracks.firstOrNull())?.isVideo == true
-
-    /**
-     * What queueing [target] adds to the music playing: a collection's songs - its videos are watched, not queued behind the
-     * music; all of it, for one of videos alone - and a track or a selection as it is, each picked by hand.
-     */
-    private suspend fun queuedTracks(target: OptionsTarget): List<Track> {
-        val tracks = entityTracks(target)
-        if (target is OptionsTarget.ForTrack || target is OptionsTarget.ForSelection) return tracks
-        return tracks.filterNot { it.isVideo }.ifEmpty { tracks }
     }
 
     /** Adds [target]'s own tracks to an existing playlist. */
@@ -363,14 +341,13 @@ class OptionsActionsViewModel @Inject constructor(
             .mapTo(HashSet()) { it.id }
     }
 
-    /** Whether anything is in the player - playing or paused - so a row's swipe plays it next rather than now: see [OptionsSwipe]. */
-    val hasPlayback: StateFlow<Boolean> = playbackController.playbackState.map { it.currentTrackId != null }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, playbackController.playbackState.value.currentTrackId != null)
+    /** See [PlaybackController.hasPlayback]. */
+    val hasPlayback: StateFlow<Boolean> = playbackController.hasPlayback
 
     /** Plays the collection [parent] names right after the current track - Most played's row swiped while something plays. */
     fun playCollectionNext(parent: PlaybackParent) {
         viewModelScope.launch {
-            val tracks = readyTracks(repository.collectionTracks(parent)).let { all -> all.filterNot { it.isVideo }.ifEmpty { all } }
+            val tracks = readyTracks(repository.collectionTracks(parent))
             if (tracks.isNotEmpty()) playbackController.playNext(tracks)
         }
     }

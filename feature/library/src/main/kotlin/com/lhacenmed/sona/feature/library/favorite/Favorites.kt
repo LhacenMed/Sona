@@ -30,7 +30,7 @@ internal data class FavoriteItems(
 
 /**
  * [parent] favorited as itself - null for what is no collection to favorite: Favorites itself, which it would
- * only list inside itself, and the lists that are not the library's own - the listening histories, the Videos tab.
+ * only list inside itself, and the lists that are not the library's own - the listening histories, the Videos tab, a channel.
  */
 internal fun favoriteItemsOf(parent: PlaybackParent): FavoriteItems? = when (parent) {
     is PlaybackParent.Album,
@@ -41,7 +41,7 @@ internal fun favoriteItemsOf(parent: PlaybackParent): FavoriteItems? = when (par
 
     is PlaybackParent.Playlist -> FavoriteItems(emptyList(), listOf(parent)).takeIf { parent.playlistId != FAVORITES_PLAYLIST_ID }
 
-    PlaybackParent.Videos, PlaybackParent.RecentlyPlayed, PlaybackParent.MostPlayed -> null
+    is PlaybackParent.Channel, PlaybackParent.Videos, PlaybackParent.RecentlyPlayed, PlaybackParent.MostPlayed -> null
 }
 
 /** What favoriting [this] puts in Favorites - see [FavoriteItems] - or null where there is nothing to favorite. */

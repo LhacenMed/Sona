@@ -1,5 +1,19 @@
 package com.lhacenmed.sona.core.designsystem.component.dialog
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.lhacenmed.sona.core.designsystem.component.ProvideTooltips
 import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
@@ -37,7 +51,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -46,32 +59,52 @@ import com.lhacenmed.sona.core.designsystem.R
 import com.lhacenmed.sona.core.designsystem.component.LocalRowGroupContainerColor
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
 import com.lhacenmed.sona.core.designsystem.component.actionButton
+import com.lhacenmed.sona.core.designsystem.component.screen.HideWithScreen
 import com.lhacenmed.sona.core.designsystem.effect.ProvideSonaHaptics
 import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 
 /** Material's widest dialog, so one never stretches across a tablet or a landscape screen. */
 private val DialogMaxWidth = 560.dp
 
-/** The room a dialog leaves between itself and the window's edges. */
+/** The room a dialog leaves between itself and the window's edges - above and below it, less in a short window. */
 private val DialogMargin = 24.dp
+private val ShortWindowDialogMargin = 12.dp
 
-/** How far everything in a dialog stands in from its edges - all but an option's press, which reaches them. */
+/** How far everything in a dialog stands in from its sides - all but an option's press, which reaches them. */
 private val DialogPadding = 24.dp
 
-/** How far below its top edge a working dialog's progress line runs - within the room [DialogPadding] keeps above its title. */
-private val WorkingLineInset = 10.dp
+/** How far its buttons stand in from its end: their labels, inset within them, then end where everything else does. */
+private val DialogButtonsPadding = 12.dp
+
+/** The room above a dialog's title, and between the title and what is under it. */
+private val DialogTitleSpacing = 16.dp
+
+/** How far its content fades out over, where there is more of it to scroll to. */
+private val DialogFade = 24.dp
+
+/** How far below its top edge a working dialog's progress line runs - within the room it keeps above its title. */
+private val WorkingLineInset = 4.dp
+
+/** A window shorter than this has its dialogs' buttons beside the title - Material's compact height - if it is this wide. */
+private const val SHORT_WINDOW_HEIGHT_DP = 480
+private const val SHORT_WINDOW_MIN_WIDTH_DP = 480
 
 /**
- * The one dialog in the app - ArchiveTune's `DefaultDialog`: a surface in Material's dialog shape and
- * colour, [icon] centred over [title], [content], then [buttons] at the end. Every dialog has both, so every one
- * opens the same way: what it is about at a glance, then its name.
+ * The one dialog in the app: a surface in Material's dialog shape and colour, [icon] centred over [title], [content], then
+ * [buttons] at the end. Every dialog has both, so every one opens the same way: what it is about at a glance, then its name.
+ *
+ * In a window as short as a phone's on its side, all of that is one line - the icon, the title beside it, the buttons at its
+ * end - and the content has the rest.
  *
  * [buttons] are a [SonaActionButtonGroup]'s, declared as it declares them: the way out first, the
  * action last. [onReset], for a dialog that edits a value, adds Reset at the start of the row, apart
- * from the rest - where ArchiveTune puts it - since it answers the dialog rather than closing it.
+ * from the rest - where ArchiveTune puts it - since it answers the dialog rather than closing it; on the one line, first of the
+ * same group, as far from the others as they are from each other. It can be pressed while [canReset]: the value is not what it
+ * would be reset to.
  *
  * The title and the buttons stay put while [content] scrolls, so a dialog is never taller than the
- * screen and its buttons are never out of reach - with the keyboard up, too.
+ * screen and its buttons are never out of reach - with the keyboard up, too. It fades out toward where there is more of it to
+ * scroll to, and never reaches the dialog's own edge.
  *
  * A press anywhere off it dismisses it, as back does: the dialog is all its window holds - see
  * [dialogSize] - so everywhere else is outside it.
@@ -87,6 +120,7 @@ fun SonaDialog(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     onReset: (() -> Unit)? = null,
+    canReset: Boolean = false,
     isWorking: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -94,23 +128,42 @@ fun SonaDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        HideWithScreen()
         // Its own window, with its own haptics: gated as every window's are.
-        ProvideSonaHaptics {
+        ProvideSonaHaptics { ProvideTooltips {
+            // Read here rather than inside a group: a group builds its items outside composition.
+            val resetLabel = stringResource(R.string.dialog_reset)
+            val resetButton: ButtonGroupScope.() -> Unit = { if (onReset != null) actionButton(label = resetLabel, onClick = onReset, enabled = canReset) }
+            val window = LocalConfiguration.current
+            val isShort = window.screenHeightDp < SHORT_WINDOW_HEIGHT_DP && window.screenWidthDp >= SHORT_WINDOW_MIN_WIDTH_DP
             Surface(
-                modifier = modifier.dialogSize(),
+                modifier = modifier.dialogSize(verticalMargin = if (isShort) ShortWindowDialogMargin else DialogMargin),
                 shape = AlertDialogDefaults.shape,
                 color = AlertDialogDefaults.containerColor,
                 tonalElevation = AlertDialogDefaults.TonalElevation,
             ) {
                 Box {
-                    Column(modifier = Modifier.padding(vertical = DialogPadding)) {
-                        DialogHeader(title = title, icon = icon)
+                    Column {
+                        if (isShort) {
+                            DialogHeaderLine(title, icon) {
+                                SonaActionButtonGroup {
+                                    resetButton()
+                                    buttons()
+                                }
+                            }
+                        } else {
+                            DialogHeader(title, icon)
+                        }
+                        val scroll = rememberScrollState()
                         // The scroll spans the dialog's whole width and its content stands in from inside it, so a
-                        // row can reach the dialog's edges - see [SonaDialogOption] - without being cut off.
+                        // row can reach the dialog's sides - see [SonaDialogOption] - without being cut off.
                         Column(
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
+                                // The room every dialog keeps at its foot, where no buttons keep it: nothing scrolls into it.
+                                .padding(bottom = if (isShort) DialogTitleSpacing else 0.dp)
+                                .fadingWhereMore(scroll)
+                                .verticalScroll(scroll)
                                 .padding(horizontal = DialogPadding),
                         ) {
                             // Rows grouped in it stand one tone above it, as they stand above a sheet - not below it.
@@ -121,7 +174,16 @@ fun SonaDialog(
                                 content()
                             }
                         }
-                        DialogButtons(buttons = buttons, onReset = onReset)
+                        if (!isShort) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = DialogButtonsPadding, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (onReset != null) SonaActionButtonGroup(content = resetButton)
+                                Spacer(modifier = Modifier.weight(1f))
+                                SonaActionButtonGroup(content = buttons)
+                            }
+                        }
                     }
                     if (isWorking) {
                         LinearProgressIndicator(
@@ -133,22 +195,54 @@ fun SonaDialog(
                     }
                 }
             }
-        }
+        } }
     }
 }
 
+/** Fades the content [scroll] moves out toward each end there is more of it past - only as far as there is, so it never jumps in. */
+private fun Modifier.fadingWhereMore(scroll: ScrollState): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val above = minOf(DialogFade.toPx(), scroll.value.toFloat())
+            val below = minOf(DialogFade.toPx(), (scroll.maxValue - scroll.value).toFloat())
+            if (above > 0f) {
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = above), size = size.copy(height = above), blendMode = BlendMode.DstIn)
+            }
+            if (below > 0f) {
+                drawRect(
+                    Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - below, endY = size.height),
+                    topLeft = Offset(0f, size.height - below),
+                    size = size.copy(height = below),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+
 /**
  * As wide as its window allows less [DialogMargin] each side, no wider than [DialogMaxWidth], and no taller
- * than the window less its margins - its content scrolling past that. The margins are left out of its size,
+ * than the window less [verticalMargin] above and below - its content scrolling past that. The margins are left out of its size,
  * not padded around it: the window centres what it holds, and a press anywhere off the dialog itself is
  * outside it.
+ *
+ * The window is as tall as the dialog, and Android may measure it again within that: offered just the height it already has,
+ * the dialog keeps it, its margins taken once.
  */
-private fun Modifier.dialogSize(): Modifier = layout { measurable, constraints ->
-    val margin = DialogMargin.roundToPx()
-    val width = minOf(constraints.maxWidth - 2 * margin, DialogMaxWidth.roundToPx()).coerceAtLeast(0)
-    val maxHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight - 2 * margin).coerceAtLeast(0) else Constraints.Infinity
-    val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = maxHeight))
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+@Composable
+internal fun Modifier.dialogSize(verticalMargin: Dp): Modifier {
+    val own = remember { intArrayOf(-1) }
+    return layout { measurable, constraints ->
+        val margin = DialogMargin.roundToPx()
+        val width = minOf(constraints.maxWidth - 2 * margin, DialogMaxWidth.roundToPx()).coerceAtLeast(0)
+        val maxHeight = when {
+            !constraints.hasBoundedHeight -> Constraints.Infinity
+            constraints.maxHeight == own[0] -> own[0]
+            else -> (constraints.maxHeight - 2 * verticalMargin.roundToPx()).coerceAtLeast(0)
+        }
+        val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = maxHeight))
+        own[0] = placeable.height
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 }
 
 /**
@@ -264,40 +358,35 @@ private fun Modifier.acrossDialog(): Modifier = layout { measurable, constraints
     layout(constraints.maxWidth, placeable.height) { placeable.place(-inset, 0) }
 }
 
-/** The icon over the title, both centred - Material's dialog with an icon. */
+/** The [icon] over the [title], both centred - Material's dialog with an icon. */
 @Composable
-private fun ColumnScope.DialogHeader(title: String, icon: ImageVector) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = AlertDialogDefaults.iconContentColor,
-        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp),
-    )
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = AlertDialogDefaults.titleContentColor,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .padding(start = DialogPadding, end = DialogPadding, bottom = 16.dp),
-    )
+private fun DialogHeader(title: String, icon: ImageVector) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = DialogPadding, top = 20.dp, end = DialogPadding, bottom = DialogTitleSpacing),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = AlertDialogDefaults.iconContentColor)
+        Text(text = title, style = MaterialTheme.typography.headlineSmall, color = AlertDialogDefaults.titleContentColor, textAlign = TextAlign.Center)
+    }
 }
 
+/** A short window's: the [icon], the [title] and the [buttons] on one line, as tall as the buttons are to touch. */
 @Composable
-private fun DialogButtons(buttons: ButtonGroupScope.() -> Unit, onReset: (() -> Unit)?) {
-    // Read here rather than inside the group: a group builds its items outside composition.
-    val resetLabel = stringResource(R.string.dialog_reset)
+private fun DialogHeaderLine(title: String, icon: ImageVector, buttons: @Composable () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = DialogPadding, end = DialogPadding, top = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = DialogPadding, top = 8.dp, end = DialogButtonsPadding, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onReset != null) {
-            SonaActionButtonGroup { actionButton(label = resetLabel, onClick = onReset) }
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        SonaActionButtonGroup(content = buttons)
+        Icon(imageVector = icon, contentDescription = null, tint = AlertDialogDefaults.iconContentColor)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = AlertDialogDefaults.titleContentColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+        buttons()
     }
 }

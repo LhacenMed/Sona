@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
@@ -144,7 +145,7 @@ internal fun VideoTransport(
                 playContent = VideoPlayerTokens.OnAccent,
             ),
             isLoading = isLoading,
-            spacing = PlayerControls.transportGap(maxWidth, hasCorners = true),
+            spacing = PlayerControls.transportGap(maxWidth, hasCorners = true, LocalDensity.current),
             leading = {
                 playerButton(SonaIcons.Shuffle, shuffleLabel, toggleColor(isShuffled), onToggleShuffle, checked = isShuffled)
             },

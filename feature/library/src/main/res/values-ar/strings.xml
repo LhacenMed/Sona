@@ -78,6 +78,7 @@
     <string name="options_type_video">فيديو</string>
     <string name="options_type_album">ألبوم</string>
     <string name="options_type_artist">فنان</string>
+    <string name="options_type_channel">قناة</string>
     <string name="options_type_genre">نوع</string>
     <string name="options_type_playlist">قائمة تشغيل</string>
     <string name="options_type_folder">مجلد</string>
@@ -248,10 +249,19 @@
     <string name="most_played_empty">لم يُشغَّل شيء حتى نهايته بعد.</string>
     <string name="options_mark_watched">وضع علامة «تمت المشاهدة»</string>
     <string name="options_mark_unwatched">إزالة علامة «تمت المشاهدة»</string>
+    <string name="watch_filter_action">تصفية الفيديوهات</string>
+    <string name="watch_filter_all">الكل</string>
+    <string name="watch_filter_unwatched">غير المُشاهَدة</string>
+    <string name="watch_filter_watched">المُشاهَدة</string>
+    <string name="watch_filter_no_unwatched">لا توجد فيديوهات غير مُشاهَدة</string>
+    <string name="watch_filter_no_watched">لا توجد فيديوهات مُشاهَدة</string>
+    <string name="watch_filter_empty_message">اختر «الكل» لعرض كل الفيديوهات.</string>
     <string name="playlists_show_grid">العرض كشبكة</string>
     <string name="playlists_show_list">العرض كقائمة</string>
     <string name="most_played_choose">اختيار ما يُحتسب</string>
     <string name="most_played_counted_title">المحتسبة في «الأفضل لديك»</string>
+    <string name="counts_videos_in_most_played_title">الفيديوهات في الأكثر تشغيلًا لديك</string>
+    <string name="counts_videos_in_most_played_summary">إدراج الفيديوهات الأكثر تشغيلًا بجانب الأغاني</string>
     <string name="continue_watching_title">متابعة المشاهدة</string>
     <string name="continue_watching_message">تابع من %1$s، أو شغّل من البداية.</string>
     <string name="continue_watching_from_start">من البداية</string>
@@ -285,6 +295,7 @@
     <string name="library_no_videos_found">لم يُعثر على فيديوهات</string>
     <string name="album_empty">لا توجد أغانٍ في هذا الألبوم.</string>
     <string name="artist_empty">لا توجد أغانٍ لهذا الفنان.</string>
+    <string name="channel_empty">لا توجد فيديوهات لهذه القناة.</string>
     <string name="genre_empty">لا توجد أغانٍ من هذا النوع.</string>
     <string name="folder_empty_tracks">لا توجد أغانٍ في هذا المجلد.</string>
     <string name="folder_empty_videos">لا توجد فيديوهات في هذا المجلد.</string>
@@ -301,6 +312,8 @@
     <string name="sort_all_albums">كل الألبومات</string>
     <string name="sort_this_artist">هذا الفنان</string>
     <string name="sort_all_artists">كل الفنانين</string>
+    <string name="sort_this_channel">هذه القناة</string>
+    <string name="sort_all_channels">كل القنوات</string>
     <string name="sort_this_genre">هذا النوع</string>
     <string name="sort_all_genres">كل الأنواع</string>
     <string name="sort_this_folder">هذا المجلد</string>
@@ -352,7 +365,6 @@
     <string name="edit_playlist_in_playlist">في قائمة التشغيل هذه</string>
     <string name="edit_playlist_all_tracks">كل الأغاني</string>
     <string name="library_downloads">التنزيلات</string>
-    <string name="stats_not_counted">غير محتسبة</string>
     <string name="stats_paused_title">سجل الاستماع متوقف مؤقتًا</string>
     <string name="stats_paused_summary">لا يُحفظ أي استماع جديد.</string>
     <string name="stats_resume">استئناف</string>

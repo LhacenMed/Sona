@@ -19,6 +19,19 @@ internal class VaultAccessViewModel @Inject constructor(
 
     val state: StateFlow<VaultState> = vault.state
 
+    private var closeStep: (() -> Unit)? = null
+
+    /** The screen this is of is a step of the [flow], which [close] closes: open in it for as long as the screen is, on top or not. */
+    fun onStepOpened(close: () -> Unit) {
+        if (closeStep != null) return
+        closeStep = close
+        flow.onStepOpened(close)
+    }
+
+    override fun onCleared() {
+        closeStep?.let(flow::onStepClosed)
+    }
+
     /** Created open - see [VaultRepository.create]. */
     fun create(pin: String, question: String, answer: String, onCreated: () -> Unit) {
         viewModelScope.launch {

@@ -92,6 +92,7 @@
     <string name="list_row_reorder">Réorganiser</string>
     <string name="list_row_pinned">Épinglé</string>
     <string name="list_row_watched">Vu</string>
+    <string name="options_channel_details">Aller à la chaîne</string>
     <string name="stepper_increase">Augmenter</string>
     <string name="stepper_decrease">Diminuer</string>
     <string name="settings_download">Télécharger</string>
@@ -154,6 +155,7 @@
     <string name="action_continue">Continuer</string>
     <string name="action_allow">Autoriser</string>
     <string name="action_undo">Annuler</string>
+    <string name="player_removed_song_from_queue">« %s » retiré de la file d’attente</string>
     <string name="action_copy">Copier</string>
     <string name="tip_got_it">Compris</string>
     <string name="tip_quick_play_hold">Maintenez appuyé pour choisir quoi lire</string>

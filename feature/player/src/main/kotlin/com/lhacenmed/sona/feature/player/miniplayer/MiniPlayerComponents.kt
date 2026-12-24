@@ -4,7 +4,6 @@ package com.lhacenmed.sona.feature.player.miniplayer
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,8 +30,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -61,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -94,6 +94,7 @@ import com.lhacenmed.sona.core.designsystem.player.formatPlaybackTime
 import com.lhacenmed.sona.core.designsystem.player.playerButton
 import com.lhacenmed.sona.core.designsystem.theme.ContainerEdge
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.playback.PlaybackUiState
 import com.lhacenmed.sona.feature.player.MiniPlayerHeight
 import com.lhacenmed.sona.feature.player.MiniPlayerHorizontalPadding
@@ -101,6 +102,7 @@ import com.lhacenmed.sona.feature.player.PlayerViewModel
 import com.lhacenmed.sona.feature.player.background.playerColors
 import com.lhacenmed.sona.feature.player.controls.StyledPlaybackSlider
 import com.lhacenmed.sona.feature.player.controls.playPauseIcon
+import com.lhacenmed.sona.feature.player.controls.watchOnHold
 import com.lhacenmed.sona.feature.player.performPressTick
 import com.lhacenmed.sona.feature.player.title
 import kotlin.math.abs
@@ -227,7 +229,7 @@ internal fun SwipeableMiniPlayerBox(
             modifier
                 .fillMaxWidth()
                 .height(MiniPlayerHeight)
-                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -332,16 +334,9 @@ private fun BoxScope.SwipeSkipIndicator(offset: () -> Float, arm: Float) {
     val isArmed by remember(arm) { derivedStateOf { abs(offset()) >= arm } }
     val colorScheme = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    val discColor by animateColorAsState(
-        if (isArmed) colorScheme.primary else colorScheme.secondaryContainer,
-        motion.fastEffectsSpec(),
-        label = "skipDisc",
-    )
-    val iconColor by animateColorAsState(
-        if (isArmed) colorScheme.onPrimary else colorScheme.onSecondaryContainer,
-        motion.fastEffectsSpec(),
-        label = "skipIcon",
-    )
+    val armed by animateFloatAsState(if (isArmed) 1f else 0f, motion.fastEffectsSpec(), label = "skipArmed")
+    val discColor = lerp(colorScheme.secondaryContainer, colorScheme.primary, armed)
+    val iconColor = lerp(colorScheme.onSecondaryContainer, colorScheme.onPrimary, armed)
     val armedScale by animateFloatAsState(if (isArmed) 1.1f else 1f, motion.fastSpatialSpec(), label = "skipScale")
     val ringColor = colorScheme.primary
     val ringTrackColor = colorScheme.primary.copy(alpha = 0.2f)
@@ -404,7 +399,7 @@ private fun RowScope.MiniPlayerInfo(
         }
 
         AnimatedContent(
-            targetState = track.artist,
+            targetState = track.byline,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "artist",
         ) { artist ->
@@ -490,6 +485,7 @@ internal class MiniPlayerAction(
  */
 @Composable
 private fun MiniPlayerControls(
+    track: Track?,
     playback: PlaybackUiState,
     viewModel: PlayerViewModel,
     action: MiniPlayerAction,
@@ -508,8 +504,11 @@ private fun MiniPlayerControls(
     val playerColors = playerColors()
     val checkedColors = LocalPlayerCheckedColors.current
     val motion = MaterialTheme.motionScheme
-    val playContainer by animateColorAsState(if (isPaused) checkedColors.container else playerColors.button, motion.defaultEffectsSpec(), label = "miniPlayContainer")
-    val playContent by animateColorAsState(if (isPaused) checkedColors.content else playerColors.onButton, motion.defaultEffectsSpec(), label = "miniPlayContent")
+    val checked by animateFloatAsState(if (isPaused) 1f else 0f, motion.defaultEffectsSpec(), label = "miniPlayChecked")
+    val playContainer = lerp(playerColors.button, checkedColors.container, checked)
+    val playContent = lerp(playerColors.onButton, checkedColors.content, checked)
+    // Read here rather than inside the group: a group builds its items outside composition.
+    val watchOnHold = watchOnHold(track, viewModel::onWatchVideo)
     PlayerButtonGroup(spacing = MiniPlayerTransportButtonSpacing) {
         playerButton(
             icon = playback.playPauseIcon(),
@@ -519,6 +518,8 @@ private fun MiniPlayerControls(
             size = MiniPlayerButtonSize,
             iconSize = 24.dp,
             containerColor = playContainer,
+            modifier = watchOnHold,
+            hasHold = watchOnHold != Modifier,
         )
         playerButton(
             icon = action.icon,
@@ -645,6 +646,6 @@ internal fun MiniPlayerContent(
 
         // The seek bar moves through the track, so it needs no skipping: the screen's own action stands beside play instead.
         val shownAction = seekBar?.action?.let { MiniPlayerAction(it.icon, it.label, it.onClick.takeIf { _ -> it.enabled }) } ?: action
-        MiniPlayerControls(playback = playback, viewModel = viewModel, action = shownAction, colors = colors)
+        MiniPlayerControls(track = track, playback = playback, viewModel = viewModel, action = shownAction, colors = colors)
     }
 }

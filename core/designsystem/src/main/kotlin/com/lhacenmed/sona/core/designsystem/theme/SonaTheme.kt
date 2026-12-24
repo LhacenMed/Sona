@@ -22,10 +22,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import com.lhacenmed.sona.core.designsystem.component.ProvideTooltips
 import com.lhacenmed.sona.core.designsystem.motion.LocalScreenAway
 import com.lhacenmed.sona.core.designsystem.motion.ScreenAway
 import com.lhacenmed.sona.core.designsystem.motion.rememberScreenAway
@@ -42,17 +44,21 @@ private const val THEME_TRANSITION_DURATION_MILLIS = 350
  * layer works the config out, the playing cover's colour included, and hands it down here.
  *
  * Every change of scheme - a new cover, a new palette, light and dark - is animated by
- * [animateColorSchemeAsState], so the whole app moves between schemes as one.
+ * a [ColorSchemeTransition], so the whole app moves between schemes as one.
  *
  * [coverStyle] is provided alongside the colours, so every cover in the app is drawn the same way,
  * and [fastScrollTouchArea] so every list's fast scroller grabs its thumb the same way. The round mode
  * [coverStyle] carries cuts every shape in the app, not only covers - see [LocalIsRounded].
+ *
+ * The system bars' icons follow it, but where it [isWholeWindow] no more: a part of the window drawn in a theme of its own, as
+ * the video player is, sees to them itself while it covers them.
  */
 @Composable
 fun SonaTheme(
     config: ThemeConfig,
     coverStyle: CoverStyle,
     fastScrollTouchArea: FastScrollTouchArea,
+    isWholeWindow: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -63,17 +69,18 @@ fun SonaTheme(
     val targetColorScheme = remember(config.colors, config.pureBlack, darkTheme) { config.colorScheme(context, darkTheme) }
 
     // Told by the colours drawn rather than the mode, as a Vivid cover can be light in a dark theme.
-    SystemBarsFollowing(darkTheme = targetColorScheme.surface.luminance() < 0.5f)
+    if (isWholeWindow) SystemBarsFollowing(darkTheme = targetColorScheme.surface.luminance() < 0.5f)
 
     val screenAway = rememberScreenAway()
+    val transition = remember { ColorSchemeTransition(targetColorScheme) }
 
     // Round mode reaches every shape from here: Material's through the theme, Sona's own through
     // [LocalIsRounded] - see `SonaShapes`. Everything moves on Material 3 Expressive's springs, which overshoot and
     // settle: Material's own components - switches, sliders, sheets, button groups, menus - and every one of the app's
     // that reads [MaterialTheme.motionScheme].
     MaterialTheme(
-        colorScheme = animateColorSchemeAsState(targetColorScheme, screenAway),
-        motionScheme = MotionScheme.expressive(),
+        colorScheme = transition.animateTo(targetColorScheme, screenAway),
+        motionScheme = remember(transition) { SchemeMotion(MotionScheme.expressive(), isRecolouring = transition::isRunning) },
         shapes = if (coverStyle.isRounded) MaterialTheme.shapes else SquareShapes,
         typography = rememberTypography(config.font, config.customFontFamily),
     ) {
@@ -82,8 +89,7 @@ fun SonaTheme(
             LocalIsRounded provides coverStyle.isRounded,
             LocalCoverStyle provides coverStyle,
             LocalFastScrollTouchArea provides fastScrollTouchArea,
-            content = content,
-        )
+        ) { ProvideTooltips(content) }
     }
 }
 
@@ -137,6 +143,9 @@ private class ColorSchemeTransition(initial: ColorScheme) {
     var to by mutableStateOf(initial)
     val progress = Animatable(1f)
 
+    /** From before the first colour moves until after the last has: what follows them is told in time - see [SchemeMotion]. */
+    var isRunning by mutableStateOf(false)
+
     val current: ColorScheme
         get() = if (progress.value == 1f) to else from.lerp(to, progress.value)
 }
@@ -151,23 +160,27 @@ private class ColorSchemeTransition(initial: ColorScheme) {
  * comes back to after a change it was away for - [ScreenAway] - so it returns in the colours of now.
  */
 @Composable
-private fun animateColorSchemeAsState(target: ColorScheme, screenAway: ScreenAway): ColorScheme {
-    val transition = remember { ColorSchemeTransition(target) }
+private fun ColorSchemeTransition.animateTo(target: ColorScheme, screenAway: ScreenAway): ColorScheme {
     LaunchedEffect(target) {
-        if (target === transition.to) return@LaunchedEffect
+        if (target === to) return@LaunchedEffect
         if (screenAway.isAway) {
-            transition.from = target
-            transition.to = target
-            transition.progress.snapTo(1f)
+            from = target
+            to = target
+            progress.snapTo(1f)
+            isRunning = false
             return@LaunchedEffect
         }
-        transition.from = transition.current
-        transition.to = target
-        transition.progress.snapTo(0f)
-        transition.progress.animateTo(1f, tween(durationMillis = THEME_TRANSITION_DURATION_MILLIS))
+        from = current
+        to = target
+        isRunning = true
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(durationMillis = THEME_TRANSITION_DURATION_MILLIS))
+        // The last colour is drawn first, then left to its own motion.
+        withFrameNanos {}
+        isRunning = false
     }
     // Read in composition, not left to the effect above: the first frame back is drawn already in the new colours.
-    return if (screenAway.isAway) target else transition.current
+    return if (screenAway.isAway) target else current
 }
 
 private fun ColorScheme.lerp(to: ColorScheme, fraction: Float) = ColorScheme(

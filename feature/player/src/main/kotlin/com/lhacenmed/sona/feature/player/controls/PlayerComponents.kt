@@ -2,6 +2,7 @@
 
 package com.lhacenmed.sona.feature.player.controls
 
+import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.player.PlayerHorizontalPadding
 import com.lhacenmed.sona.feature.player.PLAYER_SECONDARY_ALPHA
 import com.lhacenmed.sona.feature.player.PlayerSeekAmplitude
@@ -114,9 +115,9 @@ internal fun PlayerTitleSection(
     Spacer(Modifier.height(2.dp))
 
     ClickableArtist(
-        artist = track.artist,
+        artist = track.byline,
         creditedArtists = titleActions.creditedArtists,
-        onClick = { titleActions.onArtistClick(track.artistId) },
+        onClick = titleActions.onBylineClick,
         onCreditedArtistClick = titleActions.onArtistClick,
         style =
             MaterialTheme.typography.bodyLarge.copy(
@@ -125,7 +126,7 @@ internal fun PlayerTitleSection(
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
             ),
-        onLongClick = titleActions.onCopyArtists,
+        onLongClick = titleActions.onCopyByline,
         modifier = Modifier.fillMaxWidth(),
     )
 }

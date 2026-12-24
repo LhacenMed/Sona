@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
 import com.lhacenmed.sona.core.designsystem.icon.SonaIconPack
 import com.lhacenmed.sona.feature.backup.BackupSettings
 import com.lhacenmed.sona.feature.backup.work.BackupWork
+import com.lhacenmed.sona.feature.download.DownloadQueue
 import com.lhacenmed.sona.feature.download.work.DownloadWork
 import com.lhacenmed.sona.feature.feedback.CrashReports
 import com.lhacenmed.sona.feature.tageditor.artist.ArtistPictureFinder
@@ -23,6 +24,7 @@ import com.lhacenmed.sona.feature.tageditor.lyrics.MissingLyricsFinder
 import com.lhacenmed.sona.feature.update.UpdateMonitor
 import com.lhacenmed.sona.shortcut.QuickPlayShortcut
 import com.lhacenmed.sona.widget.PlaybackWidgets
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import javax.inject.Provider
@@ -74,6 +76,9 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var downloadSettings: DownloadSettings
 
+    @Inject
+    lateinit var downloadQueue: Lazy<DownloadQueue>
+
     /** Coil's own loader, drawing a track's or a video's cover from Android's thumbnail of its file - see [MediaThumbnailFetcher]. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
@@ -117,6 +122,8 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
                 .collect { DownloadWork.followYtDlpUpdates(this@SonaApplication, it) }
         }
         DownloadWork.followMaintenance(this)
+        // What was left downloading goes on as the app starts, whatever screen it opens on.
+        applicationScope.launch { downloadQueue.get() }
         // The launcher shortcut is named and drawn for how quick play plays, so it follows that as it changes.
         // Calls to the system's shortcut service, so off the main thread as well.
         applicationScope.launch { quickPlaySettings.mode.flow.collect { QuickPlayShortcut.publish(this@SonaApplication, it) } }

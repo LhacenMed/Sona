@@ -2,6 +2,8 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import com.lhacenmed.sona.feature.player.lyrics.Lyrics
 import com.lhacenmed.sona.feature.player.PlayerBarEdgeGap
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ internal fun DefaultQueueBar(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(horizontal = PlayerHorizontalPadding, vertical = PlayerBarEdgeGap)
                     .height(PlayerBarButtonSize),
         ) {

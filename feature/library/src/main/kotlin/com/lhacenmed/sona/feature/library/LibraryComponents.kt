@@ -97,6 +97,7 @@ import com.lhacenmed.sona.core.designsystem.component.swipe.LocalSwipeActions
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.motion.rememberRubberBandOverscroll
+import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.sort.SortCriterion
 import com.lhacenmed.sona.core.designsystem.component.DetailHeader
@@ -745,7 +746,11 @@ internal fun TrackListDetail(
     val favorites by collectionActions.viewModel.favorites.collectAsStateWithLifecycle()
     // Known from the screen itself rather than its collection, so the heart takes its place on the first frame.
     val favoriteItems = remember(viewModel) { favoriteItemsOf(viewModel.playbackParent) }
-    val hasTracks = tracks.itemsOrEmpty.isNotEmpty()
+    val watchFilter by viewModel.watchFilter.collectAsStateWithLifecycle()
+    var isFilterOpen by remember { mutableStateOf(false) }
+    val watchedForFilter = if (watchFilter == WatchFilter.ALL) emptySet() else watchedVideoIds.value
+    val filteredTracks = remember(tracks, watchFilter, watchedForFilter) { tracks.filteredBy(watchFilter, watchedForFilter) }
+    val hasTracks = filteredTracks.itemsOrEmpty.isNotEmpty()
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(M3U_MIME_TYPE),
@@ -755,13 +760,13 @@ internal fun TrackListDetail(
 
     // Searching the list rather than re-querying: the rows are already here, and a playlist's order is
     // still the order its equally good matches keep.
-    val visibleTracks = tracks.searchedFor(searchQuery) { listOf(it.title, it.artist, it.album) }
+    val visibleTracks = filteredTracks.searchedFor(searchQuery) { listOf(it.title, it.artist, it.album) }
 
     // Handles appear with the context bar: dragging is something done to a selection, so an ordinary
     // tap-to-play list is never cluttered by them. A search has narrowed the list already, so a drop
     // would write an order missing every track out of sight. Dragging works whatever the list is sorted
     // by: the drop keeps the order it ended on and puts the list in it, so what was dragged is what stays.
-    val canReorder = sort?.canArrange == true && searchQuery.isNullOrBlank() && selection.isActive
+    val canReorder = sort?.canArrange == true && searchQuery.isNullOrBlank() && watchFilter == WatchFilter.ALL && selection.isActive
     val reorderableRows = if (canReorder) {
         val listOverhang = with(LocalDensity.current) { headerState.listOverhangPx.toDp() }
         rememberReorderableRows(visibleTracks.itemsOrEmpty, { track -> track.id }, headerState.listState, listOverhang) { reordered ->
@@ -814,9 +819,16 @@ internal fun TrackListDetail(
     // Read here, for what is built outside composition: the bar's remembered actions, and the list's rows.
     val playLabel = stringResource(DesignR.string.action_play)
     val shuffleLabel = stringResource(DesignR.string.action_shuffle)
-    val tracksTitle = stringResource(R.string.library_tracks_title)
+    // A channel's are videos before they are even read, so its list is never named for a moment as songs.
+    val holdsVideosAlone = remember(tracks) { viewModel.playbackParent is PlaybackParent.Channel || tracks.itemsOrEmpty.let { it.isNotEmpty() && it.all(Track::isVideo) } }
+    val tracksTitle = stringResource(if (holdsVideosAlone) R.string.library_videos_title else R.string.library_tracks_title)
     val searchLabel = stringResource(R.string.library_search)
     val sortButton = sort?.let { sortAction { isSortSheetOpen = true } }
+    // Only a list holding videos has any to tell apart by whether they were watched.
+    val hasVideos = remember(tracks) { tracks.itemsOrEmpty.any(Track::isVideo) }
+    val filterLabel = stringResource(R.string.watch_filter_action)
+    val emptyTitle = stringResource(if (watchFilter == WatchFilter.ALL) R.string.library_no_tracks_found else watchFilter.emptyTitleRes)
+    val filterEmptyMessage = stringResource(R.string.watch_filter_empty_message)
     val noDiscTitle = stringResource(R.string.library_no_disc)
     val resources = LocalContext.current.resources
 
@@ -1033,6 +1045,8 @@ internal fun TrackListDetail(
                             sectionList.expand(TRACKS_SECTION_KEY)
                             searchQuery = ""
                         },
+                        TopBarAction(label = filterLabel, icon = SonaIcons.FilterList, isOn = watchFilter != WatchFilter.ALL) { isFilterOpen = true }
+                            .takeIf { hasVideos },
                         sortButton,
                     ),
                     hasDividerAbove = searchQuery == null && sections.isNotEmpty(),
@@ -1041,7 +1055,7 @@ internal fun TrackListDetail(
                     when {
                         visibleTracks is LibraryContent.Loading -> Unit
                         rows.isEmpty() -> item(key = "empty-tracks") {
-                            SonaEmptyState(title = stringResource(R.string.library_no_tracks_found), message = emptyMessage)
+                            SonaEmptyState(title = emptyTitle, message = if (watchFilter == WatchFilter.ALL) emptyMessage else filterEmptyMessage)
                         }
                         reorderableRows != null -> reorderableRows(reorderableRows, { track -> track.id }, movingRows, trackRow)
                         // Auxio's discs: the sorted tracks grouped by disc, each disc where its first track fell.
@@ -1066,6 +1080,10 @@ internal fun TrackListDetail(
                 if (movingTracks.isNotEmpty()) MovingTracks(tracks = movingTracks, pointerInWindow = { move.pointerInWindow })
             }
         }
+    }
+
+    if (isFilterOpen) {
+        WatchFilterDialog(selected = watchFilter, onSelect = viewModel::onWatchFilter, onDismiss = { isFilterOpen = false })
     }
 
     if (isSortSheetOpen && sort != null) {

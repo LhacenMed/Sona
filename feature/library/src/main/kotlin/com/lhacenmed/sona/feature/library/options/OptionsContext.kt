@@ -12,6 +12,7 @@ enum class TrackOptionsContext {
     LIST,
     FROM_ALBUM,
     FROM_ARTIST,
+    FROM_CHANNEL,
 }
 
 /**

@@ -18,13 +18,14 @@
     <string name="player_playing_from_videos">Videos</string>
     <string name="player_collection_kind_album">Álbum</string>
     <string name="player_collection_kind_artist">Artista</string>
+    <string name="player_collection_kind_channel">Canal</string>
     <string name="player_collection_kind_genre">Género</string>
     <string name="player_collection_kind_playlist">Lista de reproducción</string>
     <string name="player_collection_kind_folder">Carpeta</string>
     <string name="player_queue">Cola</string>
     <string name="player_lyrics">Letra</string>
     <string name="player_sleep_timer">Temporizador de apagado</string>
-    <string name="player_end_of_song">Final de la canción</string>
+    <string name="player_end_of_song">Cuando termine lo que suena</string>
     <plurals name="player_minute">
         <item quantity="one">1 minuto</item>
         <item quantity="many">%d minutos</item>
@@ -32,7 +33,7 @@
     </plurals>
     <string name="player_shuffle_on">Aleatorio activado</string>
     <string name="player_repeat">Repetir</string>
-    <string name="player_repeat_times_title">Repetir esta canción</string>
+    <string name="player_repeat_times_title">Repetir lo que suena</string>
     <string name="player_repeat_times_field">Veces</string>
     <plurals name="player_repeat_times_more">
         <item quantity="one">vez, incluida esta</item>
@@ -41,7 +42,7 @@
     </plurals>
     <string name="player_repeat_count_end_title">Después de la última vez</string>
     <string name="player_repeat_count_end_pause">Pausar</string>
-    <string name="player_repeat_count_end_pause_summary">Detener al final de la canción</string>
+    <string name="player_repeat_count_end_pause_summary">Detener cuando termine</string>
     <string name="player_repeat_count_end_play_on">Seguir reproduciendo</string>
     <string name="player_repeat_count_end_play_on_summary">Continuar según el modo de repetición</string>
     <plurals name="player_repeat_times_set">
@@ -51,9 +52,10 @@
     </plurals>
     <string name="player_previous">Anterior</string>
     <string name="player_next">Siguiente</string>
-    <string name="player_removed_song_from_queue">“%s” quitado de la cola</string>
     <string name="player_copied_title">Título copiado</string>
     <string name="player_copied_artist">Artista copiado</string>
+    <string name="player_copied_channel">Canal copiado</string>
+    <string name="player_watch_video">Ver vídeo</string>
     <string name="player_lyrics_not_found">No se encontró la letra</string>
     <string name="player_lyrics_finding">Buscando la letra</string>
     <string name="player_lyrics_finding_body">Se mostrará aquí en cuanto se encuentre</string>

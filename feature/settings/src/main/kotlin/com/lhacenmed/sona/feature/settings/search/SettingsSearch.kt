@@ -14,7 +14,6 @@ import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.feature.settings.SettingsCategory
-import com.lhacenmed.sona.feature.settings.titleRes
 import com.lhacenmed.sona.feature.settings.SettingsRowScreen
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem

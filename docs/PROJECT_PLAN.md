@@ -75,7 +75,7 @@ core/
   :core:data             LibraryRepository (the app's single library view) + LibraryWriter (diff sync)
   :core:datastore        DataStore Preferences: Library/Playback/Theme settings
   :core:designsystem     SonaTheme, dynamic colour extraction, SonaTabRow
-  :core:navigation       Screen contract, AppNavigator, HostActivity
+  :core:navigation       Screen contract, AppNavigator, ScreenStack and how it is drawn
 feature/
   :feature:scanner       MediaScanner, MediaStoreQuerier, ManualFileWalker, permission
   :feature:playback      PlaybackService, PlaybackController, ForwardingPlayer
@@ -92,7 +92,7 @@ Dependency direction: `app → feature → core`. `core` never depends on `featu
 **Navigation — `Screen` interface, not a sealed class.** Khatmah uses a sealed `Dest` class listing
 every destination in one file. That cannot span Gradle modules, so Sona uses an open
 `Screen : Serializable` interface with an abstract `@Composable fun Content()`. Each feature module
-declares its own `Screen` objects; `HostActivity` (in `:core:navigation`) renders any of them.
+declares its own `Screen` objects; `ScreenStackHost` (in `:core:navigation`) draws any of them, in the app's one activity.
 Adding a screen = write the composable + one `Screen` object. No manifest edit, no graph edit.
 
 **Reactive Room `Flow`s, not one-shot reads.** Fossify re-reads the DB on explicit callbacks. Sona

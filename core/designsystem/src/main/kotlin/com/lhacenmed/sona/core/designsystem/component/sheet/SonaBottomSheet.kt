@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
+import com.lhacenmed.sona.core.designsystem.component.ProvideTooltips
+import com.lhacenmed.sona.core.designsystem.component.screen.HideWithScreen
 import com.lhacenmed.sona.core.designsystem.effect.ProvideSonaHaptics
 import kotlinx.coroutines.launch
 
@@ -178,14 +180,17 @@ internal fun SheetFrame(
         sheetState = sheetState,
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
     ) {
+        HideWithScreen()
         // Its own window, with its own haptics: gated as every window's are. Nothing is laid over it - it stands above the
         // mini player and the screen's FABs - so a list in it ends at its own foot, with none of the screen's room kept.
         ProvideSonaHaptics {
             CompositionLocalProvider(LocalBottomContentPadding provides 0.dp) {
-                // Every sheet grows and shrinks to what it holds rather than jumping to it: a row added, an option switched. The one
-                // size animation in a sheet - what changes inside it fades, see SheetReveal and SheetSwap, and leaves the size to this.
-                Column(modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
-                    content(sheetScope)
+                ProvideTooltips {
+                    // Every sheet grows and shrinks to what it holds rather than jumping to it: a row added, an option switched. The one
+                    // size animation in a sheet - what changes inside it fades, see SheetReveal and SheetSwap, and leaves the size to this.
+                    Column(modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
+                        content(sheetScope)
+                    }
                 }
             }
         }

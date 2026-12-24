@@ -62,7 +62,7 @@ fun SonaPlaybackModeButtons(
         ToggleButton(
             checked = isShuffled,
             onCheckedChange = { onShuffleClick() },
-            modifier = Modifier.weight(1f).size(48.dp),
+            modifier = Modifier.weight(1f).size(48.dp).tooltip(shuffleLabel),
             shapes = connectedLeadingButtonPressShapes(),
             colors = if (isShuffled) checkedColors else uncheckedColors,
         ) {
@@ -74,7 +74,7 @@ fun SonaPlaybackModeButtons(
             checked = isRepeating,
             onCheckedChange = { onRepeatClick() },
             modifier = Modifier.weight(1f).size(48.dp)
-                .then(onRepeatLongPress?.let { Modifier.longPress(it).semantics { onLongClick { it(); true } } } ?: Modifier),
+                .then(onRepeatLongPress?.let { Modifier.longPress(it).semantics { onLongClick { it(); true } } } ?: Modifier.tooltip(repeatLabel)),
             shapes = connectedTrailingButtonPressShapes(),
             colors = if (isRepeating) checkedColors else uncheckedColors,
         ) {

@@ -15,7 +15,7 @@ import com.lhacenmed.sona.feature.update.UpdateRegistry
  * activity lays one over its content, so an update found while the user is in Settings - after switching
  * channel, say - is offered there and then.
  *
- * Once a session for each version, across every activity: putting it away is kept in [UpdateRegistry], so
+ * Once a session for each version, across every window: putting it away is kept in [UpdateRegistry], so
  * the next activity does not raise it again, and a newer version found later is prompted afresh.
  *
  * The registry is read only while the host is started, so a gate underneath another activity stays quiet

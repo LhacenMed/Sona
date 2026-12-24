@@ -94,6 +94,7 @@
     <string name="list_row_reorder">إعادة الترتيب</string>
     <string name="list_row_pinned">مثبّت</string>
     <string name="list_row_watched">تمت مشاهدته</string>
+    <string name="options_channel_details">الانتقال إلى القناة</string>
     <string name="stepper_increase">زيادة</string>
     <string name="stepper_decrease">إنقاص</string>
 
@@ -162,6 +163,7 @@
     <string name="action_continue">متابعة</string>
     <string name="action_allow">سماح</string>
     <string name="action_undo">تراجع</string>
+    <string name="player_removed_song_from_queue">تمت إزالة «%s» من قائمة الانتظار</string>
     <string name="action_copy">نسخ</string>
     <string name="tip_got_it">فهمت</string>
     <string name="tip_quick_play_hold">اضغط مطولًا لاختيار ما يُشغَّل</string>

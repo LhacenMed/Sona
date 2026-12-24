@@ -2,6 +2,9 @@
 
 package com.lhacenmed.sona.feature.player.style
 
+import androidx.compose.foundation.layout.safeDrawing
+import com.lhacenmed.sona.core.designsystem.component.tooltip
+import com.lhacenmed.sona.feature.player.controls.watchOnHold
 import com.lhacenmed.sona.feature.player.lyrics.Lyrics
 import com.lhacenmed.sona.feature.player.lyrics.LyricsSheet
 import com.lhacenmed.sona.feature.player.title
@@ -34,7 +37,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ButtonGroupScope
@@ -239,6 +241,7 @@ internal fun DefaultPlayer(
             )
             Spacer(Modifier.height(PlayerSectionGap))
             DefaultTransportControls(
+                track = track,
                 playback = uiState.playback,
                 isLoading = isLoading,
                 colors = colors,
@@ -256,7 +259,7 @@ internal fun DefaultPlayer(
             Row(
                 modifier =
                     Modifier
-                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .padding(bottom = queueBarHeight),
             ) {
                 Column(
@@ -277,6 +280,8 @@ internal fun DefaultPlayer(
                             .fillMaxHeight()
                             .statusBarsPadding(),
                 ) {
+                    // Centred on the cover beside it, which lies under the header - as far as there is the height for it.
+                    Spacer(Modifier.weight(1f, fill = false).height(PlayerBarEdgeGap + PlayerBarButtonSize))
                     titleRow(Modifier)
                     // Only lyrics that open in the player have a pill; their sheet is opened from the queue bar.
                     if (lyrics.opensInPlayer) {
@@ -291,7 +296,7 @@ internal fun DefaultPlayer(
             Column(
                 modifier =
                     Modifier
-                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .padding(bottom = queueBarHeight),
             ) {
                 // Everything the open lyrics are drawn over: the header, the artwork, the title and the pill - or, for
@@ -421,6 +426,7 @@ internal fun DefaultSeekBar(
  */
 @Composable
 internal fun DefaultTransportControls(
+    track: Track,
     playback: PlaybackUiState,
     isLoading: Boolean,
     colors: PlayerColors,
@@ -454,13 +460,14 @@ internal fun DefaultTransportControls(
                 .padding(horizontal = PlayerHorizontalPadding)
                 .height(PlayerPlayButtonSize),
     ) {
-        val gap = PlayerControls.transportGap(maxWidth, hasCorners = true)
+        val gap = PlayerControls.transportGap(maxWidth, hasCorners = true, LocalDensity.current)
 
         PlayerTransport(
             playIcon = playback.playPauseIcon(),
             playLabel = stringResource(if (playback.isPlaying) DesignR.string.action_pause else DesignR.string.action_play),
             isPaused = !playback.isPlaying,
             onPlayPause = withHaptic(viewModel::onTogglePlayPause),
+            playModifier = if (areMiddleControlsAway) Modifier else watchOnHold(track, viewModel::onWatchVideo),
             onPrevious = withHaptic(viewModel::onSkipPrevious),
             onNext = withHaptic(viewModel::onSkipNext),
             colors = PlayerTransportColors(content = colors.content, playContainer = colors.button, playContent = colors.onButton),
@@ -584,8 +591,9 @@ private fun LyricsCornerButton(
         ),
         interactionSource = interactionSource,
         modifier = modifier.size(PlayerBarButtonSize).then(
-            // The lyrics' in its place are held for nothing.
-            onPlayerLongPress?.takeIf { !isLyricsOpen }?.let { Modifier.longPress(it).semantics { onLongClick { it(); true } } } ?: Modifier,
+            // Held, it says its name, but for the player's own where its hold does something.
+            onPlayerLongPress?.takeIf { !isLyricsOpen }?.let { Modifier.longPress(it).semantics { onLongClick { it(); true } } }
+                ?: Modifier.tooltip(if (isLyricsOpen) lyricsContentDescription else playerContentDescription),
         ),
     ) {
         Box(contentAlignment = Alignment.Center) {

@@ -49,9 +49,9 @@ private val MarqueeFadeWidth = 16.dp
  * While it is wider than the line, it fades out at the edges it runs past rather than being cut there: always at the
  * end, and at the start as it slides off - faded in as it sets off and out again as the copy comes to rest there.
  *
- * It stands and moves as [text] - what it shows - reads, whichever way the app is laid out: at the line's left and
- * moving left for a name in English, at its right and moving right for one in Arabic. Text reading neither way - numbers
- * alone - follows the app. Filling the line, as a line of text does, so it can stand at either end of it.
+ * It stands where the app's lines start, whatever its language, so an Arabic title and the English name under it start
+ * together. Wider than the line, it fills it, and moves as [text] - what it shows - reads: from its left moving left for a
+ * title in English, from its right moving right for one in Arabic. Text reading neither way - numbers alone - follows the app.
  */
 @Composable
 fun SonaMarquee(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -120,10 +120,11 @@ fun SonaMarquee(text: String, modifier: Modifier = Modifier, content: @Composabl
             0
         }
         passDistance.intValue = distance
-        // Placed by the text's direction rather than the app's: from the line's left edge moving left, or its right moving right.
+        // Scrolling, placed by the text's direction: from the line's left edge moving left, or its right moving right.
+        val standsRight = if (distance > 0) isRtl else appDirection == LayoutDirection.Rtl
         layout(width, original.height) {
             val shift = offset.value.roundToInt()
-            val x = if (isRtl) width - original.width + shift else -shift
+            val x = if (standsRight) width - original.width + shift else -shift
             original.place(x, 0)
             if (distance > 0) copy.place(if (isRtl) x - distance else x + distance, 0)
         }

@@ -5,8 +5,8 @@
     <string name="playback_action_shuffle_on">الترتيب العشوائي مفعّل</string>
     <string name="playback_action_shuffle_off">الترتيب العشوائي متوقف</string>
     <string name="playback_action_repeat_off">التكرار متوقف</string>
-    <string name="playback_action_repeat_one">تكرار الأغنية الحالية</string>
+    <string name="playback_action_repeat_one">تكرار ما يُشغَّل الآن</string>
     <string name="playback_action_repeat_all">تكرار قائمة الانتظار</string>
-    <string name="playback_action_repeat_one_stop">الإيقاف بعد الأغنية الحالية</string>
+    <string name="playback_action_repeat_one_stop">الإيقاف بعد ما يُشغَّل الآن</string>
     <string name="vault_display_title">المجلد الخاص</string>
 </resources>

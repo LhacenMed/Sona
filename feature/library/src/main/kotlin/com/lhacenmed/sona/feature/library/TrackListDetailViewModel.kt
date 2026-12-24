@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -68,6 +69,18 @@ abstract class TrackListDetailViewModel(
     /** The videos watched, which their rows draw faded. */
     val watchedVideoIds: StateFlow<Set<Long>> = repository.watchedVideoIds
 
+    private val _watchFilter = MutableStateFlow(WatchFilter.ALL)
+
+    /** Which of its videos this list shows - see [WatchFilter]. */
+    val watchFilter: StateFlow<WatchFilter> = _watchFilter.asStateFlow()
+
+    fun onWatchFilter(filter: WatchFilter) {
+        _watchFilter.value = filter
+    }
+
+    /** The tracks as the filter leaves them: what the list plays and selects. */
+    private val shownTracks: List<Track> get() = tracks.value.filteredBy(_watchFilter.value, watchedVideoIds.value).itemsOrEmpty
+
     /** What this list marks as playing - see [LibraryPlayback]. */
     val playback: StateFlow<LibraryPlayback> = libraryPlayback(playbackController, repository)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryPlayback())
@@ -85,14 +98,15 @@ abstract class TrackListDetailViewModel(
         }
         // A library collection - not a list the user made or one of Sona's own - may play among every song instead.
         val isLibraryCollection = playbackParent is PlaybackParent.Album || playbackParent is PlaybackParent.Artist ||
-            playbackParent is PlaybackParent.Genre || playbackParent is PlaybackParent.Folder
-        if (isLibraryCollection && librarySettings.detailPlaysAll.value) {
+            playbackParent is PlaybackParent.Genre || playbackParent is PlaybackParent.Folder ||
+            playbackParent is PlaybackParent.Channel
+        if (isLibraryCollection && librarySettings.detailPlaysAll.value && _watchFilter.value == WatchFilter.ALL) {
             val tab = repository.tabTracksOf(track)
             val index = tab.indexOfFirst { it.id == track.id }
             if (index >= 0) playbackController.playTracks(tab, index, if (track.isVideo) PlaybackParent.Videos else null)
             return
         }
-        val all = tracks.value.itemsOrEmpty
+        val all = shownTracks
         val index = all.indexOfFirst { it.id == track.id }
         if (index >= 0) playbackController.playTracks(all, index, playbackParent)
     }
@@ -102,7 +116,7 @@ abstract class TrackListDetailViewModel(
      * the header's Play and Shuffle do, and the options sheet's.
      */
     fun onPlayAll(shuffled: Boolean) {
-        val all = tracks.value.itemsOrEmpty
+        val all = shownTracks
         if (all.isEmpty()) return
         playbackController.playTracks(all, if (shuffled) playbackController.shuffleStartIn(all) else 0, playbackParent, shuffled)
     }
@@ -112,7 +126,7 @@ abstract class TrackListDetailViewModel(
      * choose, as [ContinueWatching] says.
      */
     fun onPlayAll(ask: (continueFrom: Track) -> Unit) {
-        val point = continueWatching.pointIn(tracks.value.itemsOrEmpty)
+        val point = continueWatching.pointIn(shownTracks)
         when {
             point == null -> onPlayAll(shuffled = false)
             continueWatching.asks -> ask(point)
@@ -135,7 +149,7 @@ abstract class TrackListDetailViewModel(
     }
 
     /** Every row's selection key, which is what the context bar's "select all" selects. */
-    fun selectableKeys(): List<SelectionKey> = tracks.value.itemsOrEmpty.map { SelectionKey.Track(it.id) }
+    fun selectableKeys(): List<SelectionKey> = shownTracks.map { SelectionKey.Track(it.id) }
 
     /**
      * Writes what this screen is showing as an M3U file.

@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.role
 import kotlinx.coroutines.CancellationException
 
 /** How a press held on something ended: lifted as a tap, held long enough, or let go of - moved off, or taken by a scroll. */
-private sealed interface PressEnd {
+internal sealed interface PressEnd {
     class Released(val up: PointerInputChange) : PressEnd
     data object Held : PressEnd
     data object Abandoned : PressEnd
@@ -50,7 +50,7 @@ private sealed interface PressEnd {
  * where [holds]. Moving beyond the touch slop, leaving the bounds, or anything else taking the pointer - a list beginning
  * to scroll - abandons it, as the platform's own buttons do, so neither a tap nor a long press comes of a press moved away.
  */
-private suspend fun AwaitPointerEventScope.awaitPressEnd(down: PointerInputChange, pass: PointerEventPass, holds: Boolean): PressEnd {
+internal suspend fun AwaitPointerEventScope.awaitPressEnd(down: PointerInputChange, pass: PointerEventPass, holds: Boolean): PressEnd {
     suspend fun AwaitPointerEventScope.follow(): PressEnd {
         while (true) {
             val change = awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id } ?: return PressEnd.Abandoned
@@ -64,7 +64,7 @@ private suspend fun AwaitPointerEventScope.awaitPressEnd(down: PointerInputChang
 }
 
 /** Takes every change of the press under way until its last finger lifts - the rest of a long press, so it is never also a tap. */
-private suspend fun AwaitPointerEventScope.consumeUntilLifted(pass: PointerEventPass) {
+internal suspend fun AwaitPointerEventScope.consumeUntilLifted(pass: PointerEventPass) {
     do {
         val event = awaitPointerEvent(pass)
         event.changes.forEach { it.consume() }

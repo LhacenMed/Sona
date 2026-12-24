@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.settings.search
 
+import com.lhacenmed.sona.feature.library.uncounted.CountedCollectionsScreen
 import com.lhacenmed.sona.feature.settings.appearance.CustomBackgroundScreen
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import androidx.annotation.StringRes
@@ -21,6 +22,7 @@ import com.lhacenmed.sona.feature.download.settings.SubtitleSettingsScreen
 import com.lhacenmed.sona.feature.settings.screen.LyricsScreen
 import com.lhacenmed.sona.feature.settings.screen.purposeRes
 import com.lhacenmed.sona.feature.settings.screen.titleRes
+import com.lhacenmed.sona.feature.update.R as UpdateR
 
 /**
  * One setting a search can find: the row titled [titleRes] - [summaryRes] under it, where it has one of its own - in
@@ -211,16 +213,13 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.storage_image_cache_used_title),
         row(R.string.storage_clear_image_cache_title, R.string.storage_clear_image_cache_summary),
     )
-} + with(SettingsCategory.History) {
+} + with(SettingsCategory.ListeningStats) {
     section(
-        R.string.history_settings_title,
-        row(DesignR.string.listening_stats_title, R.string.listening_stats_summary),
-        row(R.string.uncounted_collections_title, R.string.uncounted_collections_summary),
-        row(R.string.counts_videos_in_most_played_title, R.string.counts_videos_in_most_played_summary),
-    ) + section(
-        R.string.behavior_history_section,
+        DesignR.string.listening_stats_title,
         row(DesignR.string.pause_listen_history_title, R.string.pause_listen_history_summary),
         row(DesignR.string.clear_listen_history_title, R.string.clear_listen_history_summary),
+        row(LibraryR.string.most_played_counted_title, screen = CountedCollectionsScreen),
+        row(LibraryR.string.counts_videos_in_most_played_title, LibraryR.string.counts_videos_in_most_played_summary, CountedCollectionsScreen),
     )
 } + with(SettingsCategory.Downloads) {
     // Every one of its rows is on the downloads' settings, or on one of their pages.
@@ -335,6 +334,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
     ) + section(
         R.string.updates_development_section,
         row(R.string.updates_recent_commits, R.string.updates_commits_summary),
+        row(UpdateR.string.update_star, UpdateR.string.update_star_summary),
     )
 } + with(SettingsCategory.About) {
     section(

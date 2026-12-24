@@ -15,6 +15,7 @@ private val NOTIFICATIONS = booleanPreferencesKey("notifications")
 private val AUTO_PROMPT = booleanPreferencesKey("auto_prompt")
 private val AUTO_UPDATE = booleanPreferencesKey("auto_update")
 private val USES_MOBILE_DATA = booleanPreferencesKey("uses_mobile_data")
+private val IS_THANKED = booleanPreferencesKey("is_thanked")
 
 /**
  * How the app looks for updates - ArchiveTune's `UpdateChannelKey` and `EnableUpdateNotificationKey`, and
@@ -74,5 +75,12 @@ class UpdateSettings @Inject constructor(
 
     suspend fun setAutoPrompt(enabled: Boolean) {
         dataStore.edit { it[AUTO_PROMPT] = enabled }
+    }
+
+    /** Whether the user has had the thanks given once, after the update that brought it - or installed Sona with it, and gets none. */
+    val isThanked: Setting<Boolean> = cache.setting { it[IS_THANKED] ?: false }
+
+    suspend fun setThanked() {
+        dataStore.edit { it[IS_THANKED] = true }
     }
 }

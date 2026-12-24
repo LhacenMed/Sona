@@ -36,7 +36,6 @@ import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
 import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.launchEntrance
 import com.lhacenmed.sona.core.designsystem.effect.rememberDeviceMusicVolumeController
-import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.SleepTimerState
 import com.lhacenmed.sona.feature.player.background.PlayerBackground
@@ -88,13 +87,7 @@ internal fun BottomSheetPlayer(
     sleepTimer: SleepTimerState,
     viewModel: PlayerViewModel,
     miniPlayerSeekBarRequests: MiniPlayerSeekBarRequests,
-    onGoToAlbum: ((Long) -> Unit)?,
-    onGoToArtist: ((Long) -> Unit)?,
-    onGoToPlayingFrom: ((PlaybackParent?) -> Unit)?,
-    onOpenEqualizer: () -> Unit,
-    onOpenLyricsSettings: () -> Unit,
-    onEditLyrics: ((trackId: Long) -> Unit)?,
-    trackOptionsSheet: @Composable (track: Track, onDismissRequest: () -> Unit) -> Unit,
+    links: PlayerLinks,
     /** The screen beneath, for the mini player's see-through backgrounds. */
     hazeState: HazeState,
     modifier: Modifier = Modifier,
@@ -316,7 +309,7 @@ internal fun BottomSheetPlayer(
         if (track != null && trackLyrics != null) {
             val artistsById by viewModel.artistsById.collectAsState()
             val creditedArtists = remember(track, artistsById) { track.artistIds.mapNotNull(artistsById::get) }
-            val titleActions = rememberPlayerTitleActions(track, creditedArtists, onGoToAlbum, onGoToArtist)
+            val titleActions = rememberPlayerTitleActions(track, creditedArtists, links, onWatch = viewModel::onWatchVideo)
             val onMenuClick = { menuTrack = track }
 
             playerStyle.ExpandedPlayer(
@@ -332,7 +325,8 @@ internal fun BottomSheetPlayer(
                 queueBarHeight = queueSheetState.collapsedBound,
                 titleActions = titleActions,
                 lyrics = lyrics,
-                lyricsPreview = if (!appearance.showsLyricsPreview) null else { previewModifier ->
+                // A video is rarely sung: with no lyrics of its own it says nothing of them.
+                lyricsPreview = if (!appearance.showsLyricsPreview || (track.isVideo && trackLyrics.timeline?.entries.isNullOrEmpty())) null else { previewModifier ->
                     LyricsPreview(
                         lyrics = trackLyrics,
                         playhead = viewModel::playhead,
@@ -346,11 +340,9 @@ internal fun BottomSheetPlayer(
                 },
                 onMenuClick = onMenuClick,
                 onCollapse = state::collapseSoft,
-                // Nothing the player opens collapses it first: a screen opens over it, as the browser does, so the
-                // player is left as it was beneath, without a slide down into the screen's opening. Only arriving at a
-                // tab of the library, beneath the player, collapses it - see PlayerOverlay's collapseKey.
-                onOpenEqualizer = onOpenEqualizer,
-                onOpenPlayingFrom = onGoToPlayingFrom?.let { goToPlayingFrom -> { goToPlayingFrom(playback.parent) } },
+                // A screen opened from here has the player step aside, and open out again as it closes - see ScreenStack.
+                onOpenEqualizer = links.onOpenEqualizer,
+                onOpenPlayingFrom = links.onGoToPlayingFrom?.let { goToPlayingFrom -> { goToPlayingFrom(playback.parent) } },
                 viewModel = viewModel,
                 onSliderValueChange = onSliderValueChange,
                 onSliderValueChangeFinished = onSliderValueChangeFinished,
@@ -436,8 +428,8 @@ internal fun BottomSheetPlayer(
             onLyricsSyncOffsetChange = { viewModel.onLyricsOffsetChange(track.id, it) },
             showPlayerControls = lyrics.showsPlayerControls,
             onShowPlayerControlsChange = lyricsViewModel::setShowLyricsPlayerControls,
-            onOpenLyricsSettings = onOpenLyricsSettings,
-            onEditLyrics = onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
+            onOpenLyricsSettings = links.onOpenLyricsSettings,
+            onEditLyrics = links.onEditLyrics?.let { editLyrics -> { editLyrics(track.id) } },
             // Sent out to be translated only where its words may go online - as the web is searched for them.
             onTranslateLyrics = if (entries.any { it.text.isNotBlank() } && LocalLyricsWebSearch.current != null) ({ language -> lyricsViewModel.translateLyrics(track, entries, language) }) else null,
             onRemoveTranslation = if (entries.any { it.translatedText != null }) ({ lyricsViewModel.removeTranslation(track) }) else null,
@@ -460,6 +452,6 @@ internal fun BottomSheetPlayer(
     }
 
     menuTrack?.let { menuFor ->
-        trackOptionsSheet(menuFor) { menuTrack = null }
+        links.trackOptionsSheet(menuFor) { menuTrack = null }
     }
 }

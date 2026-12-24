@@ -29,6 +29,7 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     QUEUE_ADD(SonaIcons.QueueAdd, R.string.options_queue_add),
     PLAYLIST_ADD(SonaIcons.PlaylistAdd, R.string.options_playlist_add),
     ARTIST_DETAILS(SonaIcons.GoToArtist, R.string.options_artist_details),
+    CHANNEL_DETAILS(SonaIcons.GoToArtist, DesignR.string.options_channel_details),
     ALBUM_DETAILS(SonaIcons.GoToAlbum, R.string.options_album_details),
     SONG_PROPERTIES(SonaIcons.Details, R.string.options_song_properties),
     EDIT_TAGS(SonaIcons.EditNote, R.string.options_edit_tags),

@@ -1,11 +1,11 @@
 package com.lhacenmed.sona.core.designsystem.component.section
 
-import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +26,8 @@ import com.lhacenmed.sona.core.designsystem.component.iconButton
  * laid out by [section] and [ColumnSection].
  *
  * Every section folds: a press anywhere on its heading collapses it to the heading alone and back - the
- * widest target there is, so the heading needs no button of its own for it. What acts on the section sits
+ * widest target there is, so the heading needs no button of its own for it. The press shows from side to side, as the
+ * line above it runs: a heading parts the list, and is no row of it to take a row's shape. What acts on the section sits
  * at its end - its [actions], as one group of buttons like a top bar's - and takes its own presses.
  */
 @Composable
@@ -40,7 +41,6 @@ internal fun SectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .listRowClip()
             .clickable(
                 onClickLabel = stringResource(if (isCollapsed) R.string.section_expand else R.string.section_collapse),
                 onClick = onToggle,
@@ -57,9 +57,10 @@ internal fun SectionHeader(
             modifier = Modifier.weight(1f),
         )
         if (actions.isNotEmpty()) {
+            val onColors = IconButtonDefaults.filledTonalIconButtonColors()
             SonaIconButtonGroup {
                 actions.forEach { action ->
-                    iconButton(icon = action.icon, label = action.label, onClick = action.onClick, enabled = action.enabled)
+                    iconButton(icon = action.icon, label = action.label, onClick = action.onClick, enabled = action.enabled, colors = onColors.takeIf { action.isOn })
                 }
             }
         }

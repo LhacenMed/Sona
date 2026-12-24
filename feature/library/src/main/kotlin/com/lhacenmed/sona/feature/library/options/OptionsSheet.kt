@@ -15,7 +15,7 @@ import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.FavoriteToggle
 import com.lhacenmed.sona.core.designsystem.component.SonaAlbumCover
 import com.lhacenmed.sona.core.designsystem.component.SonaArtistCover
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
+import com.lhacenmed.sona.core.designsystem.component.SonaTrackCover
 import com.lhacenmed.sona.core.designsystem.component.SonaFolderCover
 import com.lhacenmed.sona.core.designsystem.component.SonaGenreCover
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
@@ -123,11 +123,7 @@ fun OptionsSheet(
 private fun OptionsSheetCover(target: OptionsTarget) {
     val size = CoverArtDefaults.OptionsHeaderSize
     when (target) {
-        is OptionsTarget.ForTrack -> SonaCoverArt(
-            coverArtUri = target.track.coverArtUri,
-            contentDescription = null,
-            size = size,
-        )
+        is OptionsTarget.ForTrack -> SonaTrackCover(target.track, height = size)
 
         is OptionsTarget.ForAlbum -> SonaAlbumCover(coverArtUri = target.album.coverArtUri, size = size)
 

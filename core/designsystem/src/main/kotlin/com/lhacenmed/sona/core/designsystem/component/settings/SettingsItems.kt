@@ -64,6 +64,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaSwitch
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.settingsDisabledColor
 import com.lhacenmed.sona.core.designsystem.component.settingsTitleStyle
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import kotlin.math.abs
@@ -465,22 +466,17 @@ fun SettingsDownloadItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(DownloadControlSize), contentAlignment = Alignment.Center) {
                     when (download) {
-                        SettingsDownload.Available -> IconButton(shapes = iconButtonPressShapes(), onClick = onDownload) {
-                            Icon(SonaIcons.Download, contentDescription = stringResource(R.string.settings_download))
-                        }
-                        SettingsDownload.Failed -> IconButton(shapes = iconButtonPressShapes(), onClick = onDownload) {
-                            Icon(SonaIcons.Refresh, contentDescription = stringResource(R.string.settings_download_retry))
-                        }
+                        SettingsDownload.Available -> SonaIconButton(onDownload, SonaIcons.Download, stringResource(R.string.settings_download))
+                        SettingsDownload.Failed -> SonaIconButton(onDownload, SonaIcons.Refresh, stringResource(R.string.settings_download_retry))
                         is SettingsDownload.InProgress -> {
                             val progress by animateProgressAsState(download.progress)
                             CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(DownloadControlSize))
-                            IconButton(shapes = iconButtonPressShapes(), onClick = onCancel) {
-                                Icon(SonaIcons.Close, contentDescription = stringResource(R.string.settings_download_stop), modifier = Modifier.size(18.dp))
+                            val stopLabel = stringResource(R.string.settings_download_stop)
+                            IconButton(shapes = iconButtonPressShapes(), onClick = onCancel, modifier = Modifier.tooltip(stopLabel)) {
+                                Icon(SonaIcons.Close, contentDescription = stopLabel, modifier = Modifier.size(18.dp))
                             }
                         }
-                        SettingsDownload.Done -> IconButton(shapes = iconButtonPressShapes(), onClick = onRemove) {
-                            Icon(SonaIcons.Delete, contentDescription = stringResource(R.string.settings_download_remove))
-                        }
+                        SettingsDownload.Done -> SonaIconButton(onRemove, SonaIcons.Delete, stringResource(R.string.settings_download_remove))
                     }
                 }
                 if (checked != null) {

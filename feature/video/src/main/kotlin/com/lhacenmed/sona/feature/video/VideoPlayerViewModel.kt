@@ -2,11 +2,10 @@ package com.lhacenmed.sona.feature.video
 
 import android.content.Context
 import android.net.Uri
-import android.view.SurfaceView
+import android.view.View
 import android.view.TextureView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.SavedStateHandle
 import com.lhacenmed.sona.core.data.LibrarySubtitleStore
 import com.lhacenmed.sona.core.datastore.DownloadSettings
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
@@ -36,9 +35,11 @@ import com.lhacenmed.sona.feature.playback.labelRes
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleSession
 import com.lhacenmed.sona.feature.video.subtitle.SubtitleStyle
 import com.lhacenmed.sona.feature.video.subtitle.WatchedVideo
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,10 +83,10 @@ data class VideoGestureSettings(
  * goes through [video], which holds nothing once that opening is over, so a screen still on its way out touches nothing that
  * came after; and what it shows stays as it last was, so it leaves with nothing seen being reset.
  */
-@HiltViewModel
-class VideoPlayerViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = VideoPlayerViewModel.Factory::class)
+class VideoPlayerViewModel @AssistedInject constructor(
+    @Assisted private val opening: Long,
     private val videoPlayback: VideoPlayback,
-    savedStateHandle: SavedStateHandle,
     private val playbackController: PlaybackController,
     vault: VaultRepository,
     private val videoSettings: VideoSettings,
@@ -99,7 +100,10 @@ class VideoPlayerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    private val opening: Long = savedStateHandle[EXTRA_OPENING] ?: 0L
+    @AssistedFactory
+    interface Factory {
+        fun create(opening: Long): VideoPlayerViewModel
+    }
 
     /** The player, for as long as this screen's opening is what it plays. */
     private val video: VideoPlayback? get() = videoPlayback.takeIf { it.state.value.opening == opening }
@@ -145,6 +149,11 @@ class VideoPlayerViewModel @Inject constructor(
 
     /** Whether the video goes on in its floating window by itself as the player is left - see [VideoSettings.autoPopup]. */
     val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
+
+    fun onAutoPopupDeclined() {
+        viewModelScope.launch { videoSettings.setAutoPopup(false) }
+    }
+
     val showProgressLine: StateFlow<Boolean> = videoSettings.showProgressLine.stateIn(viewModelScope)
 
     /** Whether the seek bar's end says how long the video is rather than how much is left - every player's, see [PlayerStyleSettings.showsTotalDuration]. */
@@ -349,12 +358,19 @@ class VideoPlayerViewModel @Inject constructor(
         video?.playQueueItem(item.entry.mediaItemIndex)
     }
 
-    fun onSurfaceAvailable(view: SurfaceView) {
+    fun onPlayQueueItemNext(item: QueueVideo) {
+        video?.playQueueItemNext(item)
+    }
+
+    /** What puts [item] back - null where it was not taken out. */
+    fun onRemoveQueueItem(item: QueueVideo): (() -> Unit)? = video?.removeQueueItem(item)
+
+    fun onSurfaceAvailable(view: View) {
         video?.attachSurface(view)
     }
 
     /** Asked of the player whichever opening is playing: it lets go of this surface alone, if it still holds it. */
-    fun onSurfaceGone(view: SurfaceView) = videoPlayback.detachSurface(view)
+    fun onSurfaceGone(view: View) = videoPlayback.detachSurface(view)
 
     /** Moves on to the next fitting - kept for every video while the user keeps it. */
     fun onCycleAspect() {
@@ -377,8 +393,9 @@ class VideoPlayerViewModel @Inject constructor(
     }
 
     /** Has the video listened to from here on, in the music player - which closes this one. */
-    fun onPlayAsAudio() {
-        if (video != null) playbackController.listenToWatchedVideo()
+    /** With [watchesOnReturn], from outside the app: watched again as it is come back to. */
+    fun onPlayAsAudio(watchesOnReturn: Boolean = false) {
+        if (video != null) playbackController.listenToWatchedVideo(watchesOnReturn)
     }
 
     fun onLockedChange(isLocked: Boolean) = _session.update { it.copy(isLocked = isLocked) }

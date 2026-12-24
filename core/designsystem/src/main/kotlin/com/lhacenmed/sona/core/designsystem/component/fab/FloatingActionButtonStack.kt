@@ -5,9 +5,14 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -58,6 +63,7 @@ import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenLists
 import com.lhacenmed.sona.core.designsystem.component.screen.PlayingRow
 import com.lhacenmed.sona.core.designsystem.component.screen.ScreenLists
 import com.lhacenmed.sona.core.designsystem.component.screen.screenList
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.ExpressiveMotion
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
@@ -193,7 +199,7 @@ fun Modifier.floatingActionButtonFloor(): Modifier = composed {
  * [screenList].
  *
  * They are drawn on the [WindowOverlay], over the player, on the content keyline, and move on Material's
- * expressive springs - see [ExpressiveMotion]. Every activity's content is wrapped in one, inside the
+ * expressive springs - see [ExpressiveMotion]. Every screen is wrapped in one, inside the
  * player, so every screen - and every list - has them.
  *
  * The stack stands on the player - see [LocalPlayerSheetHeight] - a FAB's margin above its top, or above
@@ -285,6 +291,7 @@ private fun BoxScope.FloatingActionButtons(stack: FloatingActionButtonStackState
         val isShown by isShownState
         val anchor = Modifier
             .align(Alignment.BottomEnd)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .offset { IntOffset(0, -stack.standingHeight.roundToPx()) }
             .padding(end = SonaComponentStyle.ContentHorizontalPadding)
         val scope = rememberCoroutineScope()
@@ -313,7 +320,7 @@ private fun BoxScope.FloatingActionButtons(stack: FloatingActionButtonStackState
         }
         when (screenButtons) {
             is PrimaryButton -> screenButtons.content?.let { content ->
-                PrimaryButtonMenu(button = screenButtons, content = content, isShown = isShown, anchor = anchor)
+                PrimaryButtonMenu(button = screenButtons, content = content, isShown = isShown, anchor = anchor, standingHeight = { stack.standingHeight })
             }
             is ExtendedButtons -> ExtendedButtonColumn(buttons = screenButtons.buttons, isShown = isClearState.value, anchor = anchor)
             null -> Unit
@@ -328,7 +335,7 @@ private fun SecondaryButtonFab(content: SecondaryButtonContent, visible: Boolean
     val pressFraction by rememberPressFraction(interactionSource)
     FloatingActionButton(
         onClick = content.onClick,
-        modifier = modifier.animateFloatingActionButton(visible = visible, alignment = Alignment.Center),
+        modifier = modifier.animateFloatingActionButton(visible = visible, alignment = Alignment.Center).tooltip(content.contentDescription),
         shape = roundedShape(pressedCornerRadius(pressFraction, restingRadius = ScrollButtonCornerRadius)),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         interactionSource = interactionSource,
@@ -369,11 +376,13 @@ private fun ScrollButton(target: ScrollTarget?, onClick: (ScrollTarget) -> Unit,
     if (target != null) lastTarget.value = target
     val shownTarget = lastTarget.value
     val scrollToPlayingLabel = stringResource(R.string.fab_scroll_to_playing)
+    val scrollToTopLabel = stringResource(R.string.fab_scroll_to_top)
     val interactionSource = remember { MutableInteractionSource() }
     val pressFraction by rememberPressFraction(interactionSource)
     FloatingActionButton(
         onClick = { onClick(shownTarget) },
-        modifier = modifier.animateFloatingActionButton(visible = target != null, alignment = Alignment.Center),
+        modifier = modifier.animateFloatingActionButton(visible = target != null, alignment = Alignment.Center)
+            .tooltip(if (shownTarget is ScrollTarget.Playing) scrollToPlayingLabel else scrollToTopLabel),
         shape = roundedShape(pressedCornerRadius(pressFraction, restingRadius = ScrollButtonCornerRadius)),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         interactionSource = interactionSource,
@@ -387,7 +396,7 @@ private fun ScrollButton(target: ScrollTarget?, onClick: (ScrollTarget) -> Unit,
                     modifier = Modifier.semantics { contentDescription = scrollToPlayingLabel },
                 )
             } else {
-                Icon(imageVector = SonaIcons.KeyboardArrowUp, contentDescription = stringResource(R.string.fab_scroll_to_top))
+                Icon(imageVector = SonaIcons.KeyboardArrowUp, contentDescription = scrollToTopLabel)
             }
         }
     }

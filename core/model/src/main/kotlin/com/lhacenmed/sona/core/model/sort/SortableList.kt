@@ -20,4 +20,5 @@ enum class SortableList {
     GENRE_TRACKS,
     FOLDER_TRACKS,
     PLAYLIST_TRACKS,
+    CHANNEL_VIDEOS,
 }
