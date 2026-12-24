@@ -366,11 +366,13 @@ object TTMLParser {
                                             lineEndTime = lineEndTime,
                                             fallback = lineEndTime,
                                         ).coerceAtLeast(wordStartTime)
+                                    // A space written within a word's own tag parts words as one between tags does.
+                                    if (wordText.first().isWhitespace()) spaceLast(words)
                                     val trimmedText = wordText.trim()
                                     if (trimmedText.isNotEmpty()) {
                                         words.add(
                                             ParsedWord(
-                                                text = trimmedText,
+                                                text = if (wordText.last().isWhitespace()) "$trimmedText " else trimmedText,
                                                 startTime = wordStartTime,
                                                 endTime = wordEndTime,
                                                 isBackground = isBgSpan,
@@ -390,13 +392,17 @@ object TTMLParser {
                     } else if (text.isNotEmpty() && !text.contains('\n')) {
                         if (words.isNotEmpty() && !words.last().text.endsWith(" ")) {
                             lineText.append(" ")
-                            val lastWord = words.last()
-                            words[words.lastIndex] = lastWord.copy(text = lastWord.text + " ")
+                            spaceLast(words)
                         }
                     }
                 }
             }
         }
+    }
+
+    private fun spaceLast(words: MutableList<ParsedWord>) {
+        val last = words.lastOrNull()?.takeUnless { it.text.endsWith(' ') } ?: return
+        words[words.lastIndex] = last.copy(text = last.text + " ")
     }
 
     private fun hasDirectSpanChildren(element: Element): Boolean {

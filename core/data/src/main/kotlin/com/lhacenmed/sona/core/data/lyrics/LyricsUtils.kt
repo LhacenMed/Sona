@@ -386,7 +386,9 @@ object LyricsUtils {
             LINE_REGEX.matches(trimmedLine) || YRC_LINE_REGEX.matches(trimmedLine)
         }
 
-    fun parseTtml(lyrics: String): List<LyricsEntry> {
+    fun parseTtml(lyrics: String): List<LyricsEntry> = parseTtmlAsWritten(lyrics).withWordsParted()
+
+    private fun parseTtmlAsWritten(lyrics: String): List<LyricsEntry> {
         val parsedLines = TTMLParser.parseTTML(normalizeLyricsText(lyrics))
         if (parsedLines.isEmpty()) return emptyList()
         val scale = 1.0
@@ -416,7 +418,9 @@ object LyricsUtils {
             }.sorted()
     }
 
-    fun parseLyrics(lyrics: String): List<LyricsEntry> {
+    fun parseLyrics(lyrics: String): List<LyricsEntry> = parseLyricsAsWritten(lyrics).withWordsParted()
+
+    private fun parseLyricsAsWritten(lyrics: String): List<LyricsEntry> {
         val normalizedLyrics = normalizeLyricsText(lyrics)
         if (QRCParser.isQrc(normalizedLyrics)) {
             return QRCParser.parseQrc(normalizedLyrics).map { line ->
@@ -662,15 +666,122 @@ object LyricsUtils {
         val marks =
             ENHANCED_LRC_WORD_REGEX.findAll(text).map { match ->
                 val (minutes, seconds, fraction, word) = match.destructured
-                lrcTimeMs(minutes, seconds, fraction) / 1000.0 to word.replace(WHITESPACE_REGEX, " ").trimStart()
+                lrcTimeMs(minutes, seconds, fraction) / 1000.0 to word
             }.toList()
-        return marks
-            .mapIndexedNotNull { index, (start, word) ->
-                if (word.isBlank()) return@mapIndexedNotNull null
-                WordTimestamp(text = word, startTime = start, endTime = marks.getOrNull(index + 1)?.first ?: Double.NaN)
-            }.takeIf { it.isNotEmpty() }
-            ?.let { words -> words.dropLast(1) + words.last().let { it.copy(text = it.text.trimEnd()) } }
+        val words = mutableListOf<WordTimestamp>()
+        marks.forEachIndexed { index, (start, word) ->
+            words.addSpaced(WordTimestamp(text = word, startTime = start, endTime = marks.getOrNull(index + 1)?.first ?: Double.NaN))
+        }
+        return words.takeIf { it.isNotEmpty() }?.apply { add(removeAt(lastIndex).let { it.copy(text = it.text.trimEnd()) }) }
     }
+
+    /**
+     * Adds [word] to the line's others, whatever space stands before it kept with the one before - which is where a line is drawn
+     * with it, wherever its writer put it: after the word, before the next one's, or alone past a time that closes the word.
+     */
+    internal fun MutableList<WordTimestamp>.addSpaced(word: WordTimestamp) {
+        val text = word.text.replace(WHITESPACE_REGEX, " ")
+        if (text.startsWith(' ')) spaceLast()
+        if (text.isNotBlank()) add(word.copy(text = text.trimStart()))
+    }
+
+    /** Ends the last word with a space, once. */
+    internal fun MutableList<WordTimestamp>.spaceLast() {
+        val last = lastOrNull()?.takeUnless { it.text.endsWith(' ') } ?: return
+        this[lastIndex] = last.copy(text = last.text + " ")
+    }
+
+    /** Whether [lyrics] are a song's written with none of its words parted - "Broughttothisworld" - as some sources send one. */
+    fun isRunTogether(lyrics: String): Boolean = asWritten(lyrics).areRunTogether()
+
+    /**
+     * [lyrics], [isRunTogether], with their words parted as [references] - the same song's, from elsewhere - part them: a line whose
+     * letters one of them has, whichever its own lines, is spelled as it is there, each timed piece kept to its letters - so
+     * syllables stay a word. A line none of them has is parted at its pieces, as [parseLyrics] parts it.
+     */
+    fun partedAs(lyrics: String, references: List<String>): List<LyricsEntry> {
+        val spellings = references.map { Spelling(displayLyricsText(it)) }
+        val entries = asWritten(lyrics)
+        val atPieces = entries.withWordsParted()
+        return entries.mapIndexed { index, entry ->
+            val words = entry.words?.takeIf { it.isNotEmpty() } ?: return@mapIndexed entry
+            val spelled = spellings.firstNotNullOfOrNull { it.of(words) } ?: return@mapIndexed atPieces[index]
+            entry.copy(text = spelled.joinToString("") { it.text }.trim(), words = spelled)
+        }
+    }
+
+    private fun asWritten(lyrics: String) = if (isTtml(lyrics)) parseTtmlAsWritten(lyrics) else parseLyricsAsWritten(lyrics)
+
+    /** How a song's words are spelled in [text], found by their letters alone. */
+    private class Spelling(private val text: String) {
+        /** Where in [text] each of [letters] is. */
+        private val places = text.indices.filter { text[it].isLetterOrDigit() }
+        private val letters = lettersOf(text)
+
+        /** [words] as [text] spells them, one after the other - null where it has no such line. */
+        fun of(words: List<WordTimestamp>): List<WordTimestamp>? {
+            val wanted = lettersOf(words.joinToString("") { it.text })
+            var at = if (wanted.isEmpty()) -1 else letters.indexOf(wanted)
+            // Whole words of it alone: "all" is no line of "Hallelujah".
+            while (at >= 0 && !(startsWord(at) && startsWord(at + wanted.length))) at = letters.indexOf(wanted, at + 1)
+            if (at < 0) return null
+            val end = at + wanted.length
+            val spelled = words.mapNotNull { word ->
+                val from = at
+                at += word.text.count(Char::isLetterOrDigit)
+                if (at == from) return@mapNotNull null
+                val until = if (at == end) places[end - 1] + 1 else places[at]
+                word.copy(text = text.substring(places[from], until).replace(WHITESPACE_REGEX, " "))
+            }
+            // What closes the line - a mark, a bracket - goes on its last word.
+            val closing = text.substring(places[end - 1] + 1).takeWhile { !it.isWhitespace() && !it.isLetterOrDigit() }
+            return spelled.dropLast(1) + spelled.last().let { it.copy(text = it.text + closing) }
+        }
+
+        private fun startsWord(at: Int) = at == 0 || at >= places.size || text.substring(places[at - 1] + 1, places[at]).any(Char::isWhitespace)
+
+        private fun lettersOf(text: String) = buildString { text.forEach { if (it.isLetterOrDigit()) append(it.lowercaseChar()) } }
+    }
+
+    private fun List<LyricsEntry>.areRunTogether(): Boolean {
+        val timed = filter { it.words.orEmpty().size > 1 }
+        return timed.size >= RUN_TOGETHER_MIN_LINES && timed.none { entry -> entry.text.any(Char::isWhitespace) } && timed.none { it.isUnspaced() }
+    }
+
+    /** Whether it is in a script written without spaces. */
+    private fun LyricsEntry.isUnspaced() = text.any { char -> UNSPACED_SCRIPTS.any { hasScript(char, it) } }
+
+    /** Longer than any one word is, of more pieces than one has: a line run together, though the song's others are not. */
+    private fun LyricsEntry.isRunTogetherAlone() =
+        words.orEmpty().size >= RUN_TOGETHER_MIN_PIECES && text.length >= RUN_TOGETHER_MIN_LETTERS && text.none { it.isWhitespace() || it == '-' } && !isUnspaced()
+
+    /**
+     * These lines, those run together parted at their timed pieces, each then a word. Elsewhere, pieces with nothing between them
+     * are the syllables of a word, and stay one.
+     */
+    private fun List<LyricsEntry>.withWordsParted(): List<LyricsEntry> {
+        val isSongRunTogether = areRunTogether()
+        return map { entry ->
+            val words = entry.words?.takeIf { it.size > 1 && (isSongRunTogether || entry.isRunTogetherAlone()) } ?: return@map entry
+            val parted = words.mapIndexed { index, word ->
+                val next = words.getOrNull(index + 1)?.text
+                // "don" and "'t", "world" and ",": one word still.
+                if (next == null || !next.first().isLetterOrDigit() || word.text.last() in WORD_JOINERS) word else word.copy(text = word.text + " ")
+            }
+            entry.copy(text = parted.joinToString("") { it.text }, words = parted)
+        }
+    }
+
+    /** How many lines have to be run together for it to be the song's writing, and not a line's. */
+    private const val RUN_TOGETHER_MIN_LINES = 3
+    private const val RUN_TOGETHER_MIN_PIECES = 4
+    private const val RUN_TOGETHER_MIN_LETTERS = 20
+    private const val WORD_JOINERS = "-'\u2019"
+    private val UNSPACED_SCRIPTS =
+        setOf(
+            UnicodeScript.HAN, UnicodeScript.HIRAGANA, UnicodeScript.KATAKANA, UnicodeScript.HANGUL,
+            UnicodeScript.THAI, UnicodeScript.LAO, UnicodeScript.KHMER, UnicodeScript.MYANMAR, UnicodeScript.TIBETAN,
+        )
 
     private fun parseMillisecondsSyncedLine(line: String): List<LyricsEntry>? {
         if (line.isEmpty()) {
