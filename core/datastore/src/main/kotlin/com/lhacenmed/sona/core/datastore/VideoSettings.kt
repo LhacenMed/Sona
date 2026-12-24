@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.ContinueWatchingChoice
 import com.lhacenmed.sona.core.model.RepeatMode
+import com.lhacenmed.sona.core.model.VideoPopupStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +25,7 @@ private val RESUME = booleanPreferencesKey("resume")
 private val CONTINUE_WATCHING = stringPreferencesKey("continue_watching")
 private val GESTURES = booleanPreferencesKey("gestures")
 private val AUTO_POPUP = booleanPreferencesKey("auto_popup")
+private val POPUP_STYLE = stringPreferencesKey("popup_style")
 private val REPEAT_MODE = stringPreferencesKey("repeat_mode")
 private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
 private val STOP_AFTER_CURRENT_ENABLED = booleanPreferencesKey("stop_after_current_enabled")
@@ -123,6 +125,13 @@ class VideoSettings @Inject constructor(
 
     suspend fun setAutoPopup(enabled: Boolean) {
         dataStore.edit { it[AUTO_POPUP] = enabled }
+    }
+
+    /** Whose pop-up a video floats in, in the app and out of it - from the next video opened. */
+    val popupStyle: Setting<VideoPopupStyle> = cache.setting { it.enum(POPUP_STYLE, VideoPopupStyle.ANDROID) }
+
+    suspend fun setPopupStyle(style: VideoPopupStyle) {
+        dataStore.edit { it[POPUP_STYLE] = style.name }
     }
 
     /** How the videos repeat - the videos' own, apart from the music's, from the same modes. */

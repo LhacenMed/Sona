@@ -23,6 +23,7 @@ import com.lhacenmed.sona.core.datastore.SubtitlePosition
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
 import com.lhacenmed.sona.core.datastore.VideoSettings
 import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
+import com.lhacenmed.sona.core.model.VideoPopupStyle
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.feature.settings.appearance.pickCustomFont
 import com.lhacenmed.sona.core.designsystem.component.section.FoldingColumn
@@ -132,13 +133,15 @@ internal fun VideoPlaybackRows() {
     val resume by viewModel.resume.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
     val autoPopup by viewModel.autoPopup.collectAsStateWithLifecycle()
-    // On, but not allowed by Android, it does nothing: shown off, and asked for as it is turned on.
+    val popupStyle by viewModel.popupStyle.collectAsStateWithLifecycle()
+    // Sona's own pop-up on, but not allowed by Android, does nothing: shown off, and asked for as it is turned on.
     val context = LocalContext.current
     var canPopUp by remember { mutableStateOf(AppPermission.DISPLAY_OVER_APPS.isGranted(context)) }
     LifecycleResumeEffect(Unit) {
         canPopUp = AppPermission.DISPLAY_OVER_APPS.isGranted(context)
         onPauseOrDispose {}
     }
+    val isAllowed = canPopUp || popupStyle == VideoPopupStyle.ANDROID
     val requestPopUps = rememberPermissionRequest(AppPermission.DISPLAY_OVER_APPS) { canPopUp = it }
 
     SettingsSwitchItem(
@@ -163,12 +166,24 @@ internal fun VideoPlaybackRows() {
     SettingsSwitchItem(
         title = stringResource(R.string.video_auto_popup_title),
         summary = stringResource(R.string.video_auto_popup_summary),
-        checked = autoPopup && canPopUp,
+        checked = autoPopup && isAllowed,
         onCheckedChange = { isOn ->
             viewModel.setAutoPopup(isOn)
-            if (isOn) requestPopUps()
+            if (isOn && popupStyle == VideoPopupStyle.SONA) requestPopUps()
         },
         icon = SonaIcons.PictureInPicture,
+    )
+    SettingsChoiceItem(
+        title = stringResource(R.string.video_popup_style_title),
+        // In VideoPopupStyle's order, so an option's index is its style.
+        options = listOf(stringResource(R.string.video_popup_style_android), stringResource(R.string.video_popup_style_sona)),
+        selectedIndex = popupStyle.ordinal,
+        onSelect = {
+            val style = VideoPopupStyle.entries[it]
+            viewModel.setPopupStyle(style)
+            if (style == VideoPopupStyle.SONA) requestPopUps()
+        },
+        icon = SonaIcons.Palette,
     )
 }
 

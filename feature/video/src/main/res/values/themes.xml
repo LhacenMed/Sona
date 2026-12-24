@@ -1,0 +1,9 @@
+<resources>
+    <!-- Seen through, and never animated by Android: the video comes and goes in it over the app's window - see VideoActivity.
+         AppCompat's, as every Sona activity is an AppCompat one - see SonaActivity. -->
+    <style name="Theme.Sona.Video" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

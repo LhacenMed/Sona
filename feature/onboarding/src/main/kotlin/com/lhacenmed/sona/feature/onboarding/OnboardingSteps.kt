@@ -1543,7 +1543,7 @@ private fun MediaDownloadCard(media: MediaDownload, onRetry: () -> Unit) {
 
 private fun accessStep(arrivals: StepArrivals): LazyListScope.() -> Unit = {
     piece("permissions", arrivals, 2) {
-        SonaRowGroup(rows = AppPermission.needed.map { permission -> permissionRow(permission) })
+        SonaRowGroup(rows = AppPermission.askedInSetup.map { permission -> permissionRow(permission) })
     }
 }
 
@@ -1564,8 +1564,8 @@ private fun permissionRow(permission: AppPermission): SonaGroupRow = { shapes ->
         AppPermission.STORAGE -> Triple(R.string.onboarding_access_media, R.string.onboarding_access_media_summary, SonaIcons.LibraryMusic)
         AppPermission.NOTIFICATIONS ->
             Triple(R.string.onboarding_access_notifications, R.string.onboarding_access_notifications_summary, SonaIcons.Notifications)
-        AppPermission.DISPLAY_OVER_APPS -> Triple(R.string.onboarding_access_popups, R.string.onboarding_access_popups_summary, SonaIcons.PictureInPicture)
         AppPermission.APP_INSTALLS -> Triple(R.string.onboarding_access_installs, R.string.onboarding_access_installs_summary, SonaIcons.InstallMobile)
+        AppPermission.DISPLAY_OVER_APPS -> error("Not asked in the setup - see AppPermission.isAskedInSetup")
     }
     val allowedLabel = stringResource(R.string.onboarding_allowed)
     SegmentedListItem(

@@ -166,8 +166,6 @@
     <string name="onboarding_access_media_summary">لإيجاد ما على هذا الهاتف.</string>
     <string name="onboarding_access_notifications">الإشعارات</string>
     <string name="onboarding_access_notifications_summary">التشغيل والتنزيلات.</string>
-    <string name="onboarding_access_popups">النوافذ العائمة</string>
-    <string name="onboarding_access_popups_summary">ليستمر تشغيل الفيديو عند مغادرة Sona.</string>
     <string name="onboarding_access_installs">تثبيت التحديثات</string>
     <string name="onboarding_access_installs_summary">ليتمكن Sona من تحديث نفسه.</string>
     <string name="onboarding_folders_title">مجلدات الوسائط</string>

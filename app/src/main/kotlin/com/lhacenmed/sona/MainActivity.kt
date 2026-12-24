@@ -69,8 +69,10 @@ import com.lhacenmed.sona.feature.settings.StorageSetting
 import com.lhacenmed.sona.feature.settings.backup.BackupScreen
 import com.lhacenmed.sona.feature.settings.updates.UpdatesScreen
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
+import com.lhacenmed.sona.feature.video.VideoHost
 import com.lhacenmed.sona.feature.video.VideoPlayerLayer
 import com.lhacenmed.sona.feature.video.VideoPlayerWindow
+import com.lhacenmed.sona.feature.video.openVideoWindow
 import com.lhacenmed.sona.player.SonaPlayer
 import com.lhacenmed.sona.prompts.SonaAppPrompts
 import com.lhacenmed.sona.prompts.StorageAccessPrompt
@@ -339,7 +341,8 @@ class MainActivity : SonaActivity() {
                 coverStyle = coverStyle,
                 fastScrollTouchArea = fastScrollTouchArea,
             ) {
-                CoverableLayer(isCovered = video.coversScreens, isHidden = { video.hidesScreens }, back = video.back) {
+                val shownVideo = video.shown
+                CoverableLayer(isCovered = shownVideo.coversScreens, isHidden = { shownVideo.hidesScreens }, back = shownVideo.back) {
                     CompositionLocalProvider(LocalNavigator provides rememberTopNavigator(screens)) {
                         AppUnderVideo(networkBanner)
                     }
@@ -348,9 +351,10 @@ class MainActivity : SonaActivity() {
                     window = video,
                     stack = screens,
                     themeConfig = themeConfig,
-                    isOverOtherApp = false,
+                    host = VideoHost.APP,
                     floor = { playerHeight?.restingValue ?: 0.dp },
                     onGoToChannel = { navigator, name -> navigator.go(ChannelDetailScreen(name)) },
+                    openOwnWindow = { openVideoWindow(it) },
                 )
             }
         }

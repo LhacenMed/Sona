@@ -18,7 +18,7 @@
     <string name="permission_notifications_title">Notificaciones</string>
     <string name="permission_notifications_purpose">Muestra las descargas, las copias de seguridad y las actualizaciones en curso</string>
     <string name="permission_display_over_apps_title">Ventanas flotantes sobre otras apps</string>
-    <string name="permission_display_over_apps_purpose">Sigue reproduciendo un vídeo en una ventana pequeña al salir de Sona</string>
+    <string name="permission_display_over_apps_purpose">Sigue reproduciendo un vídeo en la ventana flotante de Sona al salir de Sona</string>
     <string name="permission_app_installs_title">Instalar actualizaciones</string>
     <string name="permission_app_installs_purpose">Instala actualizaciones de Sona, por sí sola donde Android lo permite</string>
     <string name="backup_title">Copia de seguridad y restauración</string>
@@ -490,6 +490,9 @@
     <string name="video_gestures_summary">Avance, brillo y volumen</string>
     <string name="video_auto_popup_title">Ventana flotante al salir</string>
     <string name="video_auto_popup_summary">Seguir en una ventana flotante</string>
+    <string name="video_popup_style_title">Estilo de la ventana flotante</string>
+    <string name="video_popup_style_android">De Android</string>
+    <string name="video_popup_style_sona">De Sona (experimental)</string>
     <string name="video_stop_after_current_title">Detener después del video actual</string>
     <string name="video_double_tap_seek_title">Tocar dos veces para avanzar</string>
     <string name="video_double_tap_seek_summary">Los lados avanzan, el centro pausa</string>

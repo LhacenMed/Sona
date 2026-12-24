@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.preferKeepClear
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -275,7 +276,8 @@ internal fun BottomSheetPlayer(
         onDismiss = viewModel::onStopAndClearQueue,
         collapsedContent = {
             // The last of the library to arrive as the app opens, rising into place - see LaunchEntrance.
-            Box(modifier = Modifier.launchEntrance(LaunchOrder.MINI_PLAYER, rise = LaunchMiniPlayerRise)) {
+            // Android's pop-ups keep clear of it, a video's of Sona's own among them.
+            Box(modifier = Modifier.preferKeepClear().launchEntrance(LaunchOrder.MINI_PLAYER, rise = LaunchMiniPlayerRise)) {
             MiniPlayer(
                 track = track,
                 playback = playback,

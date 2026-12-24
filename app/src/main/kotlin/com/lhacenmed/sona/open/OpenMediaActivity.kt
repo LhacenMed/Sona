@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.open
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +23,10 @@ import com.lhacenmed.sona.core.navigation.stack.ScreenStack
 import com.lhacenmed.sona.core.navigation.stack.ScreenStackHost
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.VideoPlayback
+import com.lhacenmed.sona.feature.video.VideoHost
 import com.lhacenmed.sona.feature.video.VideoPlayerLayer
 import com.lhacenmed.sona.feature.video.VideoPlayerWindow
+import com.lhacenmed.sona.feature.video.openVideoWindow
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +38,8 @@ import kotlinx.coroutines.withContext
 /**
  * Where another app's "Open with", or a share, lands with a track or a video: played over that app without opening Sona -
  * a track in [TrackPopup], on a player of its own; a video in the video player, floating over that app, or opened out to the
- * whole screen in this window, which other apps' files can be read by for as long as it is open - behind, while it floats. A video of the
+ * whole screen in this window, which other apps' files can be read by for as long as it is open - behind, while it floats; or,
+ * where videos float in Android's pop-up, in a window of its own this one hands it on to. A video of the
  * library plays as itself, remembered as any other; anything else joins nothing, nor leaves anything behind.
  *
  * A task of its own, kept out of Recents, so it opens over the app it was opened from whatever of Sona is open, and goes
@@ -69,6 +73,9 @@ class OpenMediaActivity : SonaActivity() {
     /** The screens opened from the video. */
     private val screens: ScreenStack by viewModels()
 
+    /** The file opened, which this window alone may read: handed on to the video's own window, where it opens in that. */
+    private var openedUri: Uri? = null
+
     /** Whether what was opened is a video. */
     private var isWatching by mutableStateOf(false)
 
@@ -85,7 +92,16 @@ class OpenMediaActivity : SonaActivity() {
                     CoverableLayer(isCovered = video.coversScreens, isHidden = { video.hidesScreens }, back = video.back) {
                         ScreenStackHost(screens, backdrop = Color.Transparent) {}
                     }
-                    VideoPlayerLayer(video, screens, themeConfig, isOverOtherApp = true)
+                    VideoPlayerLayer(
+                        window = video,
+                        stack = screens,
+                        themeConfig = themeConfig,
+                        host = VideoHost.OVER_OTHER_APP,
+                        openOwnWindow = {
+                            openVideoWindow(it, sharedUri = openedUri)
+                            finish()
+                        },
+                    )
                     // The video over, there is nothing here: the app beneath is all there is again.
                     LaunchedEffect(Unit) {
                         snapshotFlow { video.isOpen }.dropWhile { !it }.first { !it }
@@ -116,6 +132,7 @@ class OpenMediaActivity : SonaActivity() {
             finish()
             return false
         }
+        openedUri = media.uri
         isWatching = media.isVideo
         if (media.isVideo) {
             popup.player.pause()

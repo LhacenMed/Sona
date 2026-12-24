@@ -135,8 +135,6 @@
     <string name="onboarding_access_media_summary">Pour trouver ce qui est sur ce téléphone.</string>
     <string name="onboarding_access_notifications">Notifications</string>
     <string name="onboarding_access_notifications_summary">Lecture et téléchargements.</string>
-    <string name="onboarding_access_popups">Fenêtres flottantes</string>
-    <string name="onboarding_access_popups_summary">Pour qu’une vidéo continue quand vous quittez Sona.</string>
     <string name="onboarding_access_installs">Installer les mises à jour</string>
     <string name="onboarding_access_installs_summary">Pour que Sona puisse se mettre à jour seule.</string>
     <string name="onboarding_folders_title">Dossiers multimédias</string>

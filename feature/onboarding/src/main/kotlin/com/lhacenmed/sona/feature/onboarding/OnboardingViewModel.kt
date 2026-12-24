@@ -301,7 +301,7 @@ class OnboardingViewModel @Inject constructor(
 
     /** Whether there is nothing left to ask on a step: access, with every permission already given. */
     private val OnboardingStep.hasNothingToAsk: Boolean
-        get() = this == OnboardingStep.ACCESS && AppPermission.needed.all { it.isGranted(context) }
+        get() = this == OnboardingStep.ACCESS && AppPermission.askedInSetup.all { it.isGranted(context) }
 
     /** Back a step - false on the first, where back leaves the app. Within restoring, back to choosing where from. */
     fun back(): Boolean {

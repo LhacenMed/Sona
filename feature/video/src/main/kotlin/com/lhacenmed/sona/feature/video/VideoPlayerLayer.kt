@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -53,21 +54,41 @@ import com.lhacenmed.sona.core.designsystem.theme.colorScheme
 import com.lhacenmed.sona.core.designsystem.theme.isDark
 import com.lhacenmed.sona.core.navigation.AppNavigator
 import com.lhacenmed.sona.core.navigation.LocalNavigator
+import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.core.navigation.stack.Layer
 import com.lhacenmed.sona.core.navigation.stack.LayerBackHandler
 import com.lhacenmed.sona.core.navigation.stack.LayerCallEffect
 import com.lhacenmed.sona.core.navigation.stack.ScreenStack
 import com.lhacenmed.sona.core.navigation.stack.rememberTopNavigator
 import com.lhacenmed.sona.feature.equalizer.EqualizerScreen
+import com.lhacenmed.sona.feature.playback.VideoScreenRequest
 import com.lhacenmed.sona.feature.tageditor.TagEditorScreen
+import com.lhacenmed.sona.feature.video.popup.AndroidPopupEffects
 import com.lhacenmed.sona.feature.video.popup.PopupEffects
 import com.lhacenmed.sona.feature.video.popup.PopupPermissionDialog
 import com.lhacenmed.sona.feature.video.popup.VideoPopup
+import com.lhacenmed.sona.feature.video.popup.enterAndroidPopup
+import com.lhacenmed.sona.feature.video.popup.hasAndroidPopups
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** How the player rises, floats and leaves: with no overshoot, which would show what is beneath its foot. */
 private fun <T> placementSpec(): FiniteAnimationSpec<T> = spring(stiffness = Spring.StiffnessMediumLow)
+
+/** Which window the video player is laid in. */
+enum class VideoHost(internal val isOwn: Boolean) {
+    /** The app's, over its screens. */
+    APP(isOwn = false),
+
+    /** One opened over another app, with nothing of Sona's own beneath to float over. */
+    OVER_OTHER_APP(isOwn = false),
+
+    /** The video's own over the app's, for it to float in Android's pop-up - see [VideoActivity]. */
+    OWN(isOwn = true),
+
+    /** The same over another app. */
+    OWN_OVER_OTHER_APP(isOwn = true),
+}
 
 /**
  * The video player laid over [stack]'s screens - see [VideoPlayerWindow]. It opens as a video starts being watched, wherever
@@ -75,31 +96,43 @@ private fun <T> placementSpec(): FiniteAnimationSpec<T> = spring(stiffness = Spr
  * locked, music started, another opened elsewhere.
  *
  * A screen opened from it - the equalizer, the video's info - has it float over that, and open out again as it closes. Left
- * for another app, it floats on over that - see [VideoPopup] - while that is turned on or it was floating already; otherwise it
- * pauses - nobody is watching the picture. The display turned off, it plays on, as itself.
+ * for another app, it floats on over that - see [VideoPopup], or [AndroidPopupEffects] in its [own window][VideoHost.OWN] -
+ * while that is turned on or it was floating already; otherwise it pauses - nobody is watching the picture. The display turned
+ * off, it plays on, as itself.
  *
- * Floating, it keeps clear of [floor], how high what stands at the window's foot reaches. In a window opened over another app -
- * [isOverOtherApp] - it floats over that. [onGoToChannel] opens a channel's videos, which a feature of its own shows; null in a
- * window without them.
+ * Floating, it keeps clear of [floor], how high what stands at the window's foot reaches. In a [host] opened over another app it
+ * floats over that, [floatsAtOnce] where it was asked to. [onGoToChannel] opens a channel's videos, which a feature of its own
+ * shows; null in a window without them. [openOwnWindow] opens a video in its own window, where the user has it float in Android's
+ * pop-up.
  */
 @Composable
 fun VideoPlayerLayer(
     window: VideoPlayerWindow,
     stack: ScreenStack,
     themeConfig: ThemeConfig,
-    isOverOtherApp: Boolean,
+    host: VideoHost,
+    floatsAtOnce: Boolean = false,
     floor: () -> Dp = { 0.dp },
     onGoToChannel: ((AppNavigator, name: String) -> Unit)? = null,
+    openOwnWindow: (VideoScreenRequest) -> Unit = {},
 ) {
     val activity = LocalActivity.current as ComponentActivity
     val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOpenOwnWindow by rememberUpdatedState(openOwnWindow)
     LaunchedEffect(lifecycleOwner, window) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!isOverOtherApp) window.onInFront()
-            window.openings.collect(window::open)
+            if (host == VideoHost.APP) window.onInFront()
+            window.openings.collect { if (!host.isOwn && window.opensOwnWindow) latestOpenOwnWindow(it) else window.open(it) }
         }
     }
-    LayerCallEffect(stack, Layer.VIDEO, onOpen = window::expand, onStepAside = window::float)
+    if (host == VideoHost.APP) {
+        DisposableEffect(stack, onGoToChannel) {
+            val screens = AppScreens(stack, onGoToChannel)
+            window.own.app = screens
+            onDispose { if (window.own.app === screens) window.own.app = null }
+        }
+    }
+    if (!host.isOwn) LayerCallEffect(stack, Layer.VIDEO, onOpen = window::expand, onStepAside = window::float)
     val opening = window.opening
     if (opening == 0L) return
 
@@ -113,7 +146,7 @@ fun VideoPlayerLayer(
             viewModel.isShowing.first { !it }
             // Out over other apps, it leaves from there.
             if (window.isOut) return@LaunchedEffect
-            if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            if (window.isInPopup || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 window.placement.presence.snapTo(0f)
                 window.onLeft(opening)
             } else {
@@ -130,7 +163,8 @@ fun VideoPlayerLayer(
             }
             placement.lastFrame = null
             placement.back.reset()
-            placement.presence.animateTo(1f, placementSpec())
+            // Opened in the pop-up, it is there with it.
+            if (window.isInPopup) placement.presence.snapTo(1f) else placement.presence.animateTo(1f, placementSpec())
         }
         LaunchedEffect(window.isFloating) { placement.expansion.animateTo(if (window.isFloating) 0f else 1f, placementSpec()) }
         LayerBackHandler(placement.back, isEnabled = window.coversScreens, onBack = viewModel::onPlayerClosed)
@@ -161,18 +195,44 @@ fun VideoPlayerLayer(
         var size by remember { mutableStateOf(placement.window) }
         FloatingRoomEffect(window, size, floor)
         val latestTheme by rememberUpdatedState(theme)
-        val popup = remember(viewModel) { VideoPopup(activity, window, viewModel, opening, isOverOtherApp) { content -> latestTheme(content) } }
+        val isPrivate = window.isPrivate
+        val canPopUp = remember(context) { context.hasAndroidPopups() }
         var missesPermission by remember { mutableStateOf(PopupPermissionAsked.NO) }
-        PopupEffects(popup, window, viewModel, activity, floatsAtOnce = isOverOtherApp, onPermissionNeeded = { missesPermission = PopupPermissionAsked.AS_LEFT })
-        val float: () -> Unit = if (!isOverOtherApp) {
-            window::float
+        val stackNavigator = rememberTopNavigator(stack, from = { Layer.VIDEO.takeIf { !window.isFloating } })
+        val float: (() -> Unit)?
+        var navigator = stackNavigator
+        var goToChannel = onGoToChannel
+        if (host.isOwn) {
+            AndroidPopupEffects(window, viewModel, activity, floatsAtOnce)
+            // Never the Private Folder's, out over the app.
+            float = { activity.enterAndroidPopup(window, viewModel) }.takeIf { canPopUp && !isPrivate }
+            val app = window.own.app
+            if (host == VideoHost.OWN && app != null && float != null) {
+                // A screen opened from the video opens in the app, the video floating over it - as it does within the app's window.
+                val appNavigator = rememberTopNavigator(app.stack)
+                navigator = remember(appNavigator, viewModel) {
+                    object : AppNavigator by appNavigator {
+                        override fun go(screen: Screen) {
+                            activity.enterAndroidPopup(window, viewModel)
+                            appNavigator.go(screen)
+                        }
+                    }
+                }
+                goToChannel = app.onGoToChannel
+            }
         } else {
-            {
-                popup.show()
-                if (window.isOut) activity.moveTaskToBack(true) else missesPermission = PopupPermissionAsked.TO_FLOAT
+            val isOverOtherApp = host == VideoHost.OVER_OTHER_APP
+            val popup = remember(viewModel) { VideoPopup(activity, window, viewModel, opening, isOverOtherApp) { content -> latestTheme(content) } }
+            PopupEffects(popup, window, viewModel, activity, floatsAtOnce = isOverOtherApp, onPermissionNeeded = { missesPermission = PopupPermissionAsked.AS_LEFT })
+            float = if (!isOverOtherApp) {
+                window::float
+            } else {
+                {
+                    popup.show()
+                    if (window.isOut) activity.moveTaskToBack(true) else missesPermission = PopupPermissionAsked.TO_FLOAT
+                }
             }
         }
-        val navigator = rememberTopNavigator(stack, from = { Layer.VIDEO.takeIf { !window.isFloating } })
         theme {
             CompositionLocalProvider(
                 LocalNavigator provides navigator,
@@ -192,7 +252,7 @@ fun VideoPlayerLayer(
                         onFloat = float,
                         // The video plays on over it, for its sound to be heard as it is shaped.
                         onOpenEqualizer = { navigator.go(EqualizerScreen) },
-                        onGoToChannel = onGoToChannel?.let { go -> { name -> go(navigator, name) } },
+                        onGoToChannel = goToChannel?.let { go -> { name -> go(navigator, name) } },
                         onEditInfo = { trackId ->
                             viewModel.onScreenLeft()
                             navigator.go(TagEditorScreen(trackId))

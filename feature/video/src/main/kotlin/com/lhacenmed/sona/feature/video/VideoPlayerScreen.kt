@@ -183,8 +183,8 @@ internal fun VideoPlayerScreen(
     onGoToChannel: ((name: String) -> Unit)?,
 ) {
     val placement = window.placement
-    // Small over the screens: the picture and its subtitles are all there is of the player.
-    val isFloating = window.isFloating
+    // Small, wherever it floats: the picture and its subtitles are all there is of the player.
+    val isFloating = window.isFloating || window.isInPopup
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val gestureSettings by viewModel.gestureSettings.collectAsStateWithLifecycle()
@@ -371,7 +371,9 @@ internal fun VideoPlayerScreen(
             .fillMaxSize()
             .then(if (playback.isPlaying) Modifier.keepScreenOn() else Modifier)
             .graphicsLayer {
-                if (placement.isFull) return@graphicsLayer
+                // Android's pop-up is the whole window.
+                if (window.awaitsPopup) alpha = 0f
+                if (window.isInPopup || placement.isFull) return@graphicsLayer
                 val placed = placement.placed(this, floatingCorner)
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = placed.scale

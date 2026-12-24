@@ -131,12 +131,14 @@ The app is live, so a schema change needs an explicit additive migration: the de
 - A screen is a `Screen` (a `data object` or `data class`) opened with `LocalNavigator.current.go(...)`. The app is one
   activity: its screens lie in one `ScreenStack`, drawn by `ScreenStackHost` in `core/navigation/.../stack`, each with its
   own view models, lifecycle and saved state. Another activity is only for what Android asks one for: what opens over
-  another app.
+  another app, and Android's pop-up.
 - Over the screens lie the layers there is one of: the music player - a screen with none of it says `hasPlayer = false` -
-  and over it the video player, `VideoPlayerLayer`: full, floating over the screens, or - the app left - floating the same
-  over other apps, in a `SonaOverlayWindow`: one pop-up everywhere, never Android's picture-in-picture. A screen opened from
-  either has it step aside; as that screen closes, a video that filled the window fills it again, while the player stays the
-  mini player until it is opened.
+  and over it the video player, `VideoPlayerLayer`. A screen opened from either has it step aside; as that screen closes, a
+  video that filled the window fills it again, while the player stays the mini player until it is opened.
+- A video floats in the pop-up `VideoPopupStyle` says, the same one in the app and over other apps. Android's, the default,
+  is always a window whole, so the video plays in one of its own, `VideoActivity`: seen through, never animated by Android,
+  the app's window beneath drawn by its moves - `VideoPlayerWindow.shown`. Sona's own floats over the screens in their
+  window, and over other apps in a `SonaOverlayWindow`. The two are never mixed for one video.
 - One back gesture, `BackGesture`, moves all that is gone back from: a screen in its `Stage`, the full video in its
   `LayerBack`, with what lies below drawn as it is uncovered. Its `BackMotion` is the way the thing came in: `SLIDE` from the
   side, `DROP` from the foot. Whatever comes up over the screens sets them back a little, and forward again as it leaves:

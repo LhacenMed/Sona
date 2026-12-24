@@ -10,6 +10,7 @@ import com.lhacenmed.sona.core.datastore.SubtitlePosition
 import com.lhacenmed.sona.core.datastore.SubtitleTextSize
 import com.lhacenmed.sona.core.datastore.VideoSettings
 import com.lhacenmed.sona.core.datastore.stateIn
+import com.lhacenmed.sona.core.model.VideoPopupStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,7 @@ class VideoSettingsViewModel @Inject constructor(
     val continueWatching: StateFlow<ContinueWatchingChoice> = videoSettings.continueWatching.stateIn(viewModelScope)
     val gestures: StateFlow<Boolean> = videoSettings.gestures.stateIn(viewModelScope)
     val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
+    val popupStyle: StateFlow<VideoPopupStyle> = videoSettings.popupStyle.stateIn(viewModelScope)
     val stopAfterCurrentEnabled: StateFlow<Boolean> = videoSettings.stopAfterCurrentEnabled.stateIn(viewModelScope)
     val doubleTapSeek: StateFlow<Boolean> = videoSettings.doubleTapSeek.stateIn(viewModelScope)
     val doubleTapSeekSeconds: StateFlow<Int> = videoSettings.doubleTapSeekSeconds.stateIn(viewModelScope)
@@ -55,6 +57,8 @@ class VideoSettingsViewModel @Inject constructor(
     fun setGestures(enabled: Boolean) = update { setGestures(enabled) }
 
     fun setAutoPopup(enabled: Boolean) = update { setAutoPopup(enabled) }
+
+    fun setPopupStyle(style: VideoPopupStyle) = update { setPopupStyle(style) }
 
     fun setStopAfterCurrentEnabled(enabled: Boolean) = update { setStopAfterCurrentEnabled(enabled) }
 

@@ -129,8 +129,6 @@
     <string name="onboarding_access_media_summary">To find what’s on this phone.</string>
     <string name="onboarding_access_notifications">Notifications</string>
     <string name="onboarding_access_notifications_summary">Playback and downloads.</string>
-    <string name="onboarding_access_popups">Pop-ups</string>
-    <string name="onboarding_access_popups_summary">So a video can keep playing when you leave Sona.</string>
     <string name="onboarding_access_installs">Install updates</string>
     <string name="onboarding_access_installs_summary">So Sona can update itself.</string>
 

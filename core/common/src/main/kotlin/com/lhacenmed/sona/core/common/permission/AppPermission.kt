@@ -29,7 +29,7 @@ enum class AppPermission {
     /** Showing a download's or an update's progress. The player's own controls need no permission. */
     NOTIFICATIONS,
 
-    /** Floating a video over other apps as Sona is left. */
+    /** Floating a video over other apps in Sona's own pop-up. */
     DISPLAY_OVER_APPS,
 
     /** Installing a downloaded update. */
@@ -43,6 +43,10 @@ enum class AppPermission {
     /** Whether it is asked for as the app opens: what the app is hardly usable without. */
     val isAskedAtLaunch: Boolean
         get() = this == STORAGE || this == NOTIFICATIONS
+
+    /** Whether the first-launch setup asks for it: not what only a setting turned on later needs. */
+    val isAskedInSetup: Boolean
+        get() = this != DISPLAY_OVER_APPS
 
     /** The runtime permission Android asks about in a dialog, or null where this is special access. */
     val runtimePermission: String?
@@ -78,5 +82,8 @@ enum class AppPermission {
     companion object {
         /** The permissions this Android version has, in the order the Permissions screen lists them. */
         val needed: List<AppPermission> get() = entries.filter { it.isNeeded }
+
+        /** Those of them the setup asks for. */
+        val askedInSetup: List<AppPermission> get() = needed.filter { it.isAskedInSetup }
     }
 }
