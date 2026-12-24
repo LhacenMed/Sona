@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.10] - 2026-12-24
+
+### Added
+
+- Choose the pop-up videos float in, Android's or Sona's, in Settings > Playback.
+
+### Changed
+
+- Videos float in Android's own pop-up by default, in Sona and over other apps, with no permission to give.
+
 ## [1.12.9] - 2026-12-24
 
 ### Added
