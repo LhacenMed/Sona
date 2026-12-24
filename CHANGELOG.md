@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.9] - 2026-12-24
+
+### Added
+
+- Start now, on a download waiting for Wi-Fi, starts it on mobile data.
+- A floating video looks and works the same in Sona and over other apps, keeping its size and corner. It asks to be allowed to display over them.
+- Pinch a floating video down until it ticks to make it mini, and tap it to bring it back to the size it was.
+- A lyrics widget for the home screen, with the line being sung and the next.
+- Open a channel from a video's options to see all of its videos.
+- Show only the watched or unwatched videos of a list.
+- Hold an icon button to see its name.
+
+### Changed
+
+- A link that cannot be downloaded because its site locks it, as Spotify does, says so and what to do instead.
+- Going back from a screen or a video moves it with the finger.
+- The players and screens fit a phone held sideways.
+
+### Fixed
+
+- Words in synced lyrics keep the spaces between them.
+- Downloads no longer wait forever on Wi-Fi the phone treats as limited, nor behind another that is stuck. Those left stuck start by themselves.
+- Choosing another yt-dlp version takes effect right away.
+- Play next, Add to queue and the swipes add videos whatever is playing or paused.
+- Changing the theme changes every colour together.
+- A paused video shows its picture as it is come back to.
+- Swiping down from the top over a video shows the system bars without bringing up its controls.
+
 ## [1.12.8] - 2026-12-22
 
 ### Added
