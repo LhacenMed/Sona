@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaRowGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaValueRow
@@ -86,7 +85,7 @@ internal fun DownloadSheet(download: Download, viewModel: DownloadViewModel, onD
         onDismissRequest = onDismiss,
         header = {
             SonaOptionsSheetHeader(
-                cover = { SonaCoverArt(coverArtUri = download.thumbnailUrl, contentDescription = null) },
+                cover = { DownloadCover(download, isSelected = false) },
                 type = stringResource(download.choices.kind.labelRes),
                 name = download.title ?: hostOf(download.url),
                 info = listOfNotNull(download.uploader, download.site).joinToString(INFO_SEPARATOR),
@@ -384,6 +383,7 @@ internal fun SelectionOptionsSheet(
         .flatMap(viewModel::tracksOf).filterNot { it.isVideo }.map { it.id }
     val toPause = selected.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.RUNNING }.map(Download::id)
     val toResume = selected.filter { it.status == DownloadStatus.PAUSED }.map(Download::id)
+    val toStart = selected.filter { it.status == DownloadStatus.QUEUED }.map(Download::id)
     val toCancel = toPause + toResume
     val toRepeat = selected.filter { it.status.isFinished }
     SonaBottomSheet(title = LocalContext.current.resources.getQuantityString(R.plurals.download_selected, selected.size, selected.size), onDismissRequest = onDismiss) {
@@ -393,6 +393,7 @@ internal fun SelectionOptionsSheet(
             onDone()
             dismiss()
         })
+        if (toStart.isNotEmpty()) Option(R.string.download_start_now, SonaIcons.Download) { viewModel.onStartNow(toStart) }
         if (toResume.isNotEmpty()) Option(R.string.download_resume, SonaIcons.Play) { viewModel.onResume(toResume) }
         if (toPause.isNotEmpty()) Option(DesignR.string.action_pause, SonaIcons.Pause) { viewModel.onPause(toPause) }
         if (toCancel.isNotEmpty()) Option(DesignR.string.confirmation_dialog_cancel, SonaIcons.Close) { viewModel.onCancel(toCancel) }

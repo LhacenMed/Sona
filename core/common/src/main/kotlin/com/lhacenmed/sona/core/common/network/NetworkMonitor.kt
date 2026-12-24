@@ -34,8 +34,8 @@ class NetworkMonitor @Inject constructor(
 ) {
     private val connectivityManager = requireNotNull(context.getSystemService(ConnectivityManager::class.java))
 
-    /** The networks validated for internet access, each with whether it is unmetered. */
-    private val networks: Flow<Map<Network, Boolean>> = validatedNetworks().shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    /** The networks validated for internet access, each with what using it costs. */
+    private val networks: Flow<Map<Network, NetworkCost>> = validatedNetworks().shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
     /**
      * Online now, and every change after - followed for as long as the app runs, so its value is always
@@ -45,24 +45,31 @@ class NetworkMonitor @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, context.isNetworkOnline())
 
     /** Whether a network that costs nothing by the megabyte is up - Wi-Fi, mostly - for what is better left until one is. */
-    val isUnmetered: StateFlow<Boolean> = networks.map { networks -> networks.any { it.value } }
+    val isUnmetered: StateFlow<Boolean> = networks.map { networks -> networks.any { it.value.isUnmetered } }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /**
+     * Whether a network other than mobile data is up - Wi-Fi, mostly, metered or not: what someone who keeps something off their
+     * mobile data means. A hotspot's Wi-Fi is often metered, and Wi-Fi all the same.
+     */
+    val isOffMobileData: StateFlow<Boolean> = networks.map { networks -> networks.any { !it.value.isMobileData } }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** What the banner over every screen says of [isOnline] - see [asNetworkBanner]. */
     val banner: StateFlow<NetworkBanner> = isOnline.asNetworkBanner()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), NetworkBanner.Hidden)
 
-    private fun validatedNetworks(): Flow<Map<Network, Boolean>> = callbackFlow {
-        val validated = mutableMapOf<Network, Boolean>()
+    private fun validatedNetworks(): Flow<Map<Network, NetworkCost>> = callbackFlow {
+        val validated = mutableMapOf<Network, NetworkCost>()
         connectivityManager.activeNetwork?.let { network ->
             val capabilities = connectivityManager.getNetworkCapabilities(network)
-            if (capabilities.isValidatedInternet()) validated[network] = capabilities.isUnmetered()
+            if (capabilities != null && capabilities.isValidatedInternet()) validated[network] = capabilities.cost()
         }
         trySend(validated.toMap())
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                if (capabilities.isValidatedInternet()) validated[network] = capabilities.isUnmetered() else validated -= network
+                if (capabilities.isValidatedInternet()) validated[network] = capabilities.cost() else validated -= network
                 trySend(validated.toMap())
             }
 
@@ -87,5 +94,14 @@ private fun NetworkCapabilities?.isValidatedInternet(): Boolean =
     this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
         hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
-private fun NetworkCapabilities?.isUnmetered(): Boolean =
-    this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+/** What using a network costs its user. */
+private data class NetworkCost(val isUnmetered: Boolean, val isMobileData: Boolean)
+
+private fun NetworkCapabilities.cost(): NetworkCost {
+    val isWifiOrWired = hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    return NetworkCost(
+        isUnmetered = hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+        // A VPN that does not say what it runs over may run over mobile data: the network beneath it is counted on its own.
+        isMobileData = hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || (hasTransport(NetworkCapabilities.TRANSPORT_VPN) && !isWifiOrWired),
+    )
+}

@@ -2,7 +2,7 @@
 <resources>
     <string name="download_title">التنزيلات</string>
     <string name="download_quick">تنزيل سريع</string>
-    <string name="download_link_hint">الصق رابطًا أو اكتبه</string>
+    <string name="download_link_hint">أدخل رابطًا</string>
     <string name="download_link">الرابط</string>
     <string name="download_search">البحث في التنزيلات</string>
     <string name="download_settings">إعدادات التنزيل</string>
@@ -47,7 +47,7 @@
     <string name="download_speed">%1$s/ث</string>
     <string name="download_item_of">العنصر %1$d من %2$d</string>
     <string name="download_waiting">في انتظار البدء</string>
-    <string name="download_waiting_wifi">في انتظار Wi‑Fi</string>
+    <string name="download_waiting_wifi">في انتظار Wi-Fi</string>
     <string name="download_waiting_network">في انتظار الاتصال</string>
     <string name="download_paused">متوقف مؤقتًا</string>
     <string name="download_resuming">جارٍ الاستئناف</string>
@@ -143,6 +143,7 @@
     <string name="download_option_now">الآن</string>
     <string name="download_option_command">استخدام أمر محفوظ</string>
     <string name="download_option_none">لا شيء</string>
+    <string name="download_start_now_mobile">البدء الآن عبر بيانات الهاتف</string>
     <string name="download_resume">استئناف</string>
     <string name="download_start_now">البدء الآن</string>
     <string name="download_batch_channel">قناة متابَعة</string>
@@ -265,6 +266,9 @@
     <string name="download_failure_unavailable_row">غير متاح</string>
     <string name="download_failure_unavailable">هذا الفيديو غير متاح</string>
     <string name="download_failure_unavailable_message">قد يكون خاصًا، أو محذوفًا، أو محظورًا في منطقتك.</string>
+    <string name="download_failure_protected_row">محمي</string>
+    <string name="download_failure_protected">لا يمكن تنزيل هذا</string>
+    <string name="download_failure_protected_message">يقفله موقعه، فلا يشغّله إلا تطبيقه. ابحث عنه على YouTube واستخدم رابطه من هناك.</string>
     <string name="download_failure_login_required">يتطلب تسجيل الدخول</string>
     <string name="download_failure_login_required_message">يطلب الموقع حسابًا لعرض هذا، مثلًا لتأكيد عمرك. سيُنزَّل تلقائيًا بعد تسجيل دخولك.</string>
     <string name="download_failure_format_gone_row">الجودة لم تعد متاحة</string>
@@ -539,7 +543,7 @@
     <string name="download_download">تنزيل</string>
     <string name="download_download_size">تنزيل · %1$s</string>
     <string name="download_download_picked">تنزيل %1$d</string>
-    <string name="download_later_or_wifi">البدء لاحقًا أو عبر Wi‑Fi فقط</string>
+    <string name="download_later_or_wifi">البدء لاحقًا أو عبر Wi-Fi فقط</string>
     <string name="download_more_options_summary">جزء، فصول، رعاة، صيغة</string>
     <string name="download_options_advanced">متقدم</string>
     <string name="download_row_quality">الجودة</string>

@@ -8,6 +8,7 @@ import java.net.UnknownHostException
 /** What each failure says, in yt-dlp's words or its site's - the one place a failure is told apart. */
 private val FailureWords = listOf(
     DownloadFailure.NO_SPACE to listOf("No space left", "ENOSPC"),
+    DownloadFailure.PROTECTED to listOf("DRM protection", "DRM protected", "DRM-protected"),
     DownloadFailure.LOGIN_REQUIRED to listOf(
         "Sign in to confirm", "login required", "This video is private", "members-only", "Join this channel", "age-restricted",
         "age verification", "confirm your age", "use --cookies",

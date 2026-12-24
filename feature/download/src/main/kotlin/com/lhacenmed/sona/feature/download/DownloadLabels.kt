@@ -95,6 +95,9 @@ internal val DownloadFailure.presentation: FailurePresentation
         DownloadFailure.UNAVAILABLE -> FailurePresentation(
             R.string.download_failure_unavailable_row, R.string.download_failure_unavailable, R.string.download_failure_unavailable_message, SonaIcons.Block, FailureFix.OPEN_LINK,
         )
+        DownloadFailure.PROTECTED -> FailurePresentation(
+            R.string.download_failure_protected_row, R.string.download_failure_protected, R.string.download_failure_protected_message, SonaIcons.Lock, FailureFix.OPEN_LINK,
+        )
         DownloadFailure.LOGIN_REQUIRED -> FailurePresentation(
             R.string.download_failure_login_required, R.string.download_failure_login_required, R.string.download_failure_login_required_message, SonaIcons.Lock, FailureFix.SIGN_IN,
         )

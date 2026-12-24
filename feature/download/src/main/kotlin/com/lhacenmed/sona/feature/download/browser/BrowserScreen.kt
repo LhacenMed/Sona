@@ -4,6 +4,7 @@
  */
 package com.lhacenmed.sona.feature.download.browser
 
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import com.lhacenmed.sona.core.designsystem.component.listRowClip
 import android.content.ClipboardManager
@@ -629,7 +630,7 @@ private fun BottomBar(
                         onClick = onTabs,
                         shapes = iconButtonPressShapes(),
                         interactionSource = interactionSource,
-                        modifier = Modifier.animateWidth(interactionSource).semantics { contentDescription = tabsLabel },
+                        modifier = Modifier.animateWidth(interactionSource).semantics { contentDescription = tabsLabel }.tooltip(tabsLabel),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,

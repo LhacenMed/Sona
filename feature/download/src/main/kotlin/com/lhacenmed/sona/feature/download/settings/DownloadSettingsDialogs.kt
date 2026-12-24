@@ -282,6 +282,7 @@ internal fun ConcurrentFragmentsDialog(count: Int, onSave: (Int) -> Unit, onDism
         title = stringResource(R.string.downloads_settings_fragments_title),
         icon = SonaIcons.OfflineBolt,
         onReset = { position = FragmentCounts.indexOf(DownloaderPreferences().concurrentFragments).toFloat() },
+        canReset = picked != DownloaderPreferences().concurrentFragments,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(picked) })
@@ -328,6 +329,8 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
         onDismissRequest = onDismiss,
         title = stringResource(R.string.downloads_settings_subtitle_languages),
         icon = SonaIcons.Language,
+        onReset = edited::clearText,
+        canReset = edited.text.isNotEmpty(),
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(label = saveLabel, onClick = { onSave(edited.text.toString()) })
@@ -345,7 +348,6 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            DialogChip(stringResource(DesignR.string.dialog_reset), SonaIcons.Sync) { edited.clearText() }
             DialogChip(stringResource(R.string.downloads_settings_ytdlp_docs), SonaIcons.OpenInNew) { runCatching { uriHandler.openUri(SUBTITLE_REFERENCE) } }
         }
     }

@@ -22,11 +22,18 @@ import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.feature.download.R
 import com.lhacenmed.sona.feature.download.presentation
 import com.lhacenmed.sona.feature.download.RunningDownload
-import dagger.hilt.android.EntryPointAccessors
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.sample
 
 private const val EXTRA_DOWNLOAD_ID = "com.lhacenmed.sona.download.extra.ID"
 private const val EXTRA_TITLE = "com.lhacenmed.sona.download.extra.TITLE"
+
+/** How often the notifications are redrawn while downloads run: often enough to move, rarely enough not to be throttled. */
+private const val NOTIFICATION_EVERY_MS = 1_000L
 
 /**
  * What downloads say in the shade, as Seal says it: each notification one of its own, none grouped by the app, so Android
@@ -47,7 +54,6 @@ internal object DownloadNotifications {
 
     /** What the worker's foreground service shows for [running] - see [show]. */
     fun foregroundInfo(context: Context, running: List<RunningDownload>): ForegroundInfo {
-        runningSince = System.currentTimeMillis()
         val notification = service(context, running)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(SonaNotificationId.DOWNLOAD, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -56,11 +62,34 @@ internal object DownloadNotifications {
         }
     }
 
+    /** Keeps the shade in step with [running], redrawn no more than once every [NOTIFICATION_EVERY_MS], until it is stopped. */
+    @OptIn(FlowPreview::class)
+    suspend fun follow(context: Context, running: Flow<Map<Long, RunningDownload>>) {
+        runningSince = System.currentTimeMillis()
+        var shown = emptySet<Int>()
+        var seen = emptySet<Long>()
+        try {
+            running.sample(NOTIFICATION_EVERY_MS)
+                // Posted only as what a notification shows changes - never for a line the downloader wrote.
+                .map { downloads -> downloads.values.map { it.copy(line = null) } }
+                .distinctUntilChanged()
+                .collect { downloads ->
+                    shown = show(context, downloads, shown)
+                    // Running again, a download no longer says it is paused, was saved or failed.
+                    val ids = downloads.map { it.id }.toSet()
+                    (ids - seen).forEach { cancelSettled(context, it) }
+                    seen = ids
+                }
+        } finally {
+            clear(context, shown + SonaNotificationId.DOWNLOAD)
+        }
+    }
+
     /**
      * Shows [running] as it stands: the foreground service's notification changed in place, and each download in its own,
      * taking away those of [shown] no longer running. The ids of their own now shown.
      */
-    fun show(context: Context, running: List<RunningDownload>, shown: Set<Int>): Set<Int> {
+    private fun show(context: Context, running: List<RunningDownload>, shown: Set<Int>): Set<Int> {
         SonaNotifications.post(context, SonaNotificationId.DOWNLOAD, service(context, running))
         shownSince.keys.retainAll(running.map { it.id }.toSet())
         val own = running.associateBy { SonaNotificationId.download(it.id) }
@@ -70,9 +99,10 @@ internal object DownloadNotifications {
     }
 
     /** Takes [shown], downloads' own notifications, out of the shade. */
-    fun clear(context: Context, shown: Set<Int>) = shown.forEach { SonaNotifications.cancel(context, it) }
+    private fun clear(context: Context, shown: Set<Int>) = shown.forEach { SonaNotifications.cancel(context, it) }
 
-    private fun service(context: Context, running: List<RunningDownload>): Notification =
+    /** The service's own notification: how many run. */
+    fun service(context: Context, running: List<RunningDownload>): Notification =
         SonaNotifications.builder(context, SonaNotificationChannel.DOWNLOAD_SERVICE)
             .setContentTitle(
                 if (running.isEmpty()) {
@@ -184,7 +214,7 @@ internal class DownloadActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = DownloadAction.entries.firstOrNull { it.intentAction == intent.action } ?: return
         val id = intent.getLongExtra(EXTRA_DOWNLOAD_ID, -1).takeIf { it >= 0 } ?: return
-        val queue = EntryPointAccessors.fromApplication(context, DownloadEntryPoint::class.java).queue()
+        val queue = downloadEntryPoint(context).queue()
         when (action) {
             DownloadAction.PAUSE -> {
                 queue.pause(listOf(id))

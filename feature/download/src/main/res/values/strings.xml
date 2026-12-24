@@ -1,7 +1,7 @@
 <resources>
     <string name="download_title">Downloads</string>
     <string name="download_quick">Quick download</string>
-    <string name="download_link_hint">Paste or type a link</string>
+    <string name="download_link_hint">Enter a link</string>
     <string name="download_link">Link</string>
     <string name="download_search">Search downloads</string>
     <string name="download_settings">Download settings</string>
@@ -39,7 +39,7 @@
     <string name="download_speed">%1$s/s</string>
     <string name="download_item_of">Item %1$d of %2$d</string>
     <string name="download_waiting">Waiting to start</string>
-    <string name="download_waiting_wifi">Waiting for Wi‑Fi</string>
+    <string name="download_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="download_waiting_network">Waiting for a connection</string>
     <string name="download_paused">Paused</string>
     <string name="download_resuming">Resuming</string>
@@ -127,6 +127,7 @@
     <string name="download_option_command">Use a saved command</string>
     <string name="download_option_none">None</string>
 
+    <string name="download_start_now_mobile">Start now on mobile data</string>
     <string name="download_resume">Resume</string>
     <string name="download_start_now">Start now</string>
     <string name="download_batch_channel">Watched channel</string>
@@ -214,6 +215,9 @@
     <string name="download_failure_unavailable_row">Not available</string>
     <string name="download_failure_unavailable">This video isn\'t available</string>
     <string name="download_failure_unavailable_message">It may be private, removed, or blocked where you are.</string>
+    <string name="download_failure_protected_row">Protected</string>
+    <string name="download_failure_protected">This can\'t be downloaded</string>
+    <string name="download_failure_protected_message">Its site locks it, so only its own app can play it. Search for it on YouTube and use that link instead.</string>
     <string name="download_failure_login_required">Needs you to sign in</string>
     <string name="download_failure_login_required_message">The site wants an account to show this, for example to confirm your age. It downloads by itself once you\'ve signed in.</string>
     <string name="download_failure_format_gone_row">Quality not offered anymore</string>
@@ -478,7 +482,7 @@
     <string name="download_download">Download</string>
     <string name="download_download_size">Download · %1$s</string>
     <string name="download_download_picked">Download %1$d</string>
-    <string name="download_later_or_wifi">Start later or only on Wi‑Fi</string>
+    <string name="download_later_or_wifi">Start later or only on Wi-Fi</string>
     <string name="download_more_options_summary">Part, chapters, sponsors, format</string>
     <string name="download_options_advanced">Advanced</string>
     <string name="download_row_quality">Quality</string>

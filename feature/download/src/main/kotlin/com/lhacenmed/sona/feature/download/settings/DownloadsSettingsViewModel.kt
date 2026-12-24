@@ -17,6 +17,8 @@ import com.lhacenmed.sona.core.downloader.YtDlp
 import com.lhacenmed.sona.core.model.DownloadChoices
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.TranscriptionService
+import com.lhacenmed.sona.core.model.UpdateInterval
+import com.lhacenmed.sona.core.model.YtDlpChannel
 import com.lhacenmed.sona.feature.download.DownloadQueue
 import com.lhacenmed.sona.feature.download.R
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -99,11 +101,11 @@ class DownloadsSettingsViewModel @Inject constructor(
     fun removeDownloader() = downloader.remove()
 
     /** Brings yt-dlp up to date on the channel chosen, saying - as Seal does - what it is now, or that it could not. */
-    fun updateYtDlp() {
+    fun updateYtDlp(channel: YtDlpChannel = preferences.value.ytDlpChannel) {
         if (_isUpdatingYtDlp.value) return
         _isUpdatingYtDlp.value = true
         viewModelScope.launch {
-            runSuspendCatching { ytDlp.update(preferences.value.ytDlpChannel) }
+            runSuspendCatching { ytDlp.update(channel) }
                 .onSuccess { version ->
                     _ytDlpVersion.value = version
                     context.toast(context.getString(R.string.downloads_settings_ytdlp_up_to_date, version))
@@ -111,6 +113,13 @@ class DownloadsSettingsViewModel @Inject constructor(
                 .onFailure { context.toast(if (it is DownloaderBusyException) R.string.downloads_settings_ytdlp_update_busy else R.string.downloads_settings_ytdlp_update_failed) }
             _isUpdatingYtDlp.value = false
         }
+    }
+
+    /** Keeps how yt-dlp is updated - and, another [channel] chosen, brings it onto that one now rather than at its next update. */
+    fun setYtDlpUpdates(channel: YtDlpChannel, interval: UpdateInterval?) {
+        val isAnother = channel != preferences.value.ytDlpChannel
+        updatePreferences { it.copy(ytDlpChannel = channel, ytDlpAutoUpdate = interval) }
+        if (isAnother && downloader.state.value == RuntimeState.Installed) updateYtDlp(channel)
     }
 
     fun updatePreferences(change: (DownloaderPreferences) -> DownloaderPreferences) {

@@ -333,6 +333,9 @@ enum class DownloadStatus {
 enum class DownloadFailure {
     NO_NETWORK,
     UNAVAILABLE,
+
+    /** Locked by its site so only its own app plays it - Spotify, Netflix. */
+    PROTECTED,
     LOGIN_REQUIRED,
     FORMAT_GONE,
     NO_SPACE,

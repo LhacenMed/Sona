@@ -86,9 +86,10 @@ class DownloadRunner @Inject constructor(
 ) {
     /**
      * Runs what is queued until nothing is left that can start now. Whether any of it waits for the connection to come back -
-     * cut off by the device going offline, to carry on from its last byte once it is online.
+     * cut off by the device going offline, to carry on from its last byte once it is online. [onlyStartedNow]: of it, only what
+     * the user had start at once - see [DownloadQueue.startedNow] - the rest waiting for Wi-Fi.
      */
-    suspend fun runQueue(): Boolean = coroutineScope {
+    suspend fun runQueue(onlyStartedNow: Boolean = false): Boolean = coroutineScope {
         // What is fetched is kept only for the downloads that may still carry on.
         workspaces.discardAllBut(dao.resumableIds().toSet())
         logs.discardAllBut(dao.ids().toSet())
@@ -96,14 +97,14 @@ class DownloadRunner @Inject constructor(
         val waitingForNetwork = ConcurrentHashMap.newKeySet<Long>()
         while (true) {
             queue.changes.tryReceive()
-            val room = settings.preferences.value.downloadsAtOnce - active.size
-            if (room > 0) {
-                dao.nextToRun(active.keys + waitingForNetwork, System.currentTimeMillis(), room).map(DownloadEntity::toDomain).forEach { download ->
-                    val job = launch { if (run(download)) waitingForNetwork += download.id }
-                    active[download.id] = job
-                    queue.track(download.id, job)
-                }
+            fun start(downloads: List<DownloadEntity>) = downloads.map(DownloadEntity::toDomain).forEach { download ->
+                val job = launch { if (run(download)) waitingForNetwork += download.id }
+                active[download.id] = job
+                queue.track(download.id, job)
             }
+            start(queue.waitingStartedNow(except = active.keys + waitingForNetwork))
+            val room = settings.preferences.value.downloadsAtOnce - active.size
+            if (room > 0 && !onlyStartedNow) start(dao.nextToRun(active.keys + waitingForNetwork, System.currentTimeMillis(), room))
             if (active.isEmpty()) break
             // Until one ends, or more is queued.
             select {

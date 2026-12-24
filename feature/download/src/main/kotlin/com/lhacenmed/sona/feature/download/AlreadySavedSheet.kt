@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.rememberSelectionState
@@ -109,7 +108,7 @@ internal fun AlreadySavedSheet(sheet: LinkSheet.AlreadySaved, viewModel: Downloa
                     onClick = { picks.toggle(request.url) },
                     onOpenOptions = null,
                     containerColor = Color.Transparent,
-                    cover = { isSelected -> SonaCoverArt(coverArtUri = request.thumbnailUrl, contentDescription = null, isSelected = isSelected) },
+                    cover = { isSelected -> LinkCover(request.thumbnailUrl, request.choices.kind, durationSeconds = null, isSelected = isSelected) },
                 )
             }
         }

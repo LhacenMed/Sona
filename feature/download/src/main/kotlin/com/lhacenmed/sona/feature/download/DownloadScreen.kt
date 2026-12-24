@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,7 +135,8 @@ private fun LinkField(text: String, viewModel: DownloadViewModel) {
     val focusRequester = remember { FocusRequester() }
     TextField(
         state = rememberSyncedTextFieldState(text, viewModel::onLinkEntryChange),
-        placeholder = { Text(stringResource(R.string.download_link_hint)) },
+        // One line however large the text: a second would make the field taller until something is typed.
+        placeholder = { Text(stringResource(R.string.download_link_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(SonaIcons.Link, contentDescription = null) },
         trailingIcon = {
             Button(

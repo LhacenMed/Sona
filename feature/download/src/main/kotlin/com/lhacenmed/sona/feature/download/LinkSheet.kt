@@ -1,5 +1,6 @@
 package com.lhacenmed.sona.feature.download
 
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import android.content.Intent
 import android.provider.Settings
@@ -55,7 +56,6 @@ import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaActionButtonGroup
 import com.lhacenmed.sona.core.designsystem.component.SonaConnectedChoice
-import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaGroupRow
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
@@ -468,13 +468,14 @@ private fun DownloadButton(label: String, enabled: Boolean, viewModel: DownloadV
             },
             trailingButton = {
                 Box {
+                    val menuLabel = stringResource(R.string.download_later_or_wifi)
                     SplitButtonDefaults.TrailingButton(
                         checked = isMenuOpen,
                         onCheckedChange = { isMenuOpen = it },
                         enabled = enabled,
-                        modifier = Modifier.width(DownloadMenuButtonWidth).height(DownloadButtonHeight),
+                        modifier = Modifier.width(DownloadMenuButtonWidth).height(DownloadButtonHeight).tooltip(menuLabel),
                     ) {
-                        Icon(SonaIcons.KeyboardArrowDown, contentDescription = stringResource(R.string.download_later_or_wifi))
+                        Icon(SonaIcons.KeyboardArrowDown, contentDescription = menuLabel)
                     }
                     DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
                         DropdownMenuItem(
@@ -547,7 +548,7 @@ private fun PlaylistSheet(info: MediaInfo, viewModel: DownloadViewModel) {
                     onClick = { picks.toggle(entry.id) },
                     onOpenOptions = null,
                     containerColor = Color.Transparent,
-                    cover = { isSelected -> SonaCoverArt(coverArtUri = entry.thumbnailUrl, contentDescription = null, isSelected = isSelected) },
+                    cover = { isSelected -> LinkCover(entry.thumbnailUrl, choices.kind, entry.durationSeconds, isSelected) },
                 )
             }
         }

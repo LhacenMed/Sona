@@ -40,6 +40,7 @@ import com.lhacenmed.sona.core.designsystem.theme.buttonPressShapes
 import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.navigation.LocalNavigator
+import com.lhacenmed.sona.feature.download.work.NetworkWait
 import kotlin.math.roundToInt
 
 /**
@@ -54,6 +55,7 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
     val runningAll by viewModel.running.collectAsStateWithLifecycle()
     val liveAll by viewModel.liveDownloads.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val networkWait by viewModel.networkWait.collectAsStateWithLifecycle()
     val running = runningAll[download.id]
     val heldAll by viewModel.held.collectAsStateWithLifecycle()
     val held = heldAll[download.id]
@@ -62,7 +64,7 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
     val total = running?.totalBytes ?: held?.second
     val fraction = progressOf(running, held)
     val shownFraction by animateProgressAsState(fraction ?: 0f)
-    val status = rowStatus(context, download, running, held, preferences)
+    val status = rowStatus(context, download, running, held, networkWait)
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
 
     Column(modifier = Modifier.padding(horizontal = SonaComponentStyle.ContentHorizontalPadding, vertical = 8.dp)) {
@@ -102,21 +104,26 @@ internal fun SonaBottomSheetScope.ActiveDownloadContent(download: Download, view
         }
     }
     ShowLogRow(download.id)
+    // Waiting its turn, its time or Wi-Fi: started at once, whichever. Offline, there is nothing to start it on.
+    if (running == null && download.status == DownloadStatus.QUEUED && networkWait != NetworkWait.CONNECTION) {
+        MainButton(
+            label = stringResource(if (networkWait == NetworkWait.WIFI) R.string.download_start_now_mobile else R.string.download_start_now),
+            icon = SonaIcons.Download,
+            onClick = { viewModel.onStartNow(listOf(download.id)) },
+        )
+    }
     // One video or one sound - a playlist's are each played once saved.
     // Whenever there is enough of it, however it stands - running, paused, resuming: played as far as it got, carrying on as it
     // downloads. It leaves the sheet only once it can no longer be played so - cancelled, failed - never for a moment between.
     if (running?.itemCount == null && download.choices.kind.isMedia && liveAll[download.id]?.isPlayable == true) {
-        Button(
+        MainButton(
+            label = stringResource(R.string.download_play_now),
+            icon = SonaIcons.Play,
             onClick = {
                 viewModel.onPlayDownloading(download)
                 dismiss()
             },
-            shapes = buttonPressShapes(),
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).heightIn(min = 56.dp),
-        ) {
-            Icon(SonaIcons.Play, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Text(stringResource(R.string.download_play_now), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleMedium)
-        }
+        )
     }
     Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val ids = listOf(download.id)
@@ -146,6 +153,19 @@ private fun InfoTile(label: String, value: String, modifier: Modifier) {
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** What the sheet is most likely opened for, across it: to start the download, or to play it. */
+@Composable
+private fun MainButton(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shapes = buttonPressShapes(),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).heightIn(min = 56.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Text(label, modifier = Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleMedium)
     }
 }
 

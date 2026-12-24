@@ -158,7 +158,7 @@ data object GeneralDownloadSettingsScreen : Screen {
                 channel = preferences.ytDlpChannel,
                 autoUpdate = preferences.ytDlpAutoUpdate,
                 onSave = { channel, interval ->
-                    viewModel.updatePreferences { it.copy(ytDlpChannel = channel, ytDlpAutoUpdate = interval) }
+                    viewModel.setYtDlpUpdates(channel, interval)
                     isSettingUpUpdates = false
                 },
                 onDismiss = { isSettingUpUpdates = false },

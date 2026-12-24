@@ -34,6 +34,10 @@ interface DownloadDao {
     @Query("SELECT MIN(startAt) FROM downloads WHERE status = 'QUEUED' AND startAt > :now")
     suspend fun nextStartAt(now: Long): Long?
 
+    /** Has [ids] wait for no time to start at. */
+    @Query("UPDATE downloads SET startAt = NULL WHERE id IN (:ids)")
+    suspend fun startWheneverPossible(ids: Collection<Long>)
+
     @Query("SELECT * FROM downloads WHERE id = :id")
     suspend fun byId(id: Long): DownloadEntity?
 

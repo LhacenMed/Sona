@@ -18,8 +18,10 @@ import com.lhacenmed.sona.core.model.DownloadChoices
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloadStatus
+import com.lhacenmed.sona.feature.download.work.DownloadEngine
 import com.lhacenmed.sona.feature.download.work.DownloadWork
 import com.lhacenmed.sona.feature.tageditor.FileExistsException
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -102,7 +104,7 @@ fun linkIn(text: String?): String? = text?.let { LinkPattern.find(it)?.value }
 private val LinkPattern = Regex("""https?://\S+""")
 
 /**
- * Every download asked for - the one record the download screen, a Quick download, the watched channels and the worker that runs
+ * Every download asked for - the one record the download screen, a Quick download, the watched channels and the engine that runs
  * them share. Kept in the database, so what is queued outlives the app, and what is over stays as the history.
  */
 @Singleton
@@ -114,6 +116,8 @@ class DownloadQueue @Inject constructor(
     private val logs: DownloadLogs,
     private val live: LiveDownloads,
     runtime: DownloaderRuntime,
+    // It runs this queue, so it is made after it.
+    private val engine: Lazy<DownloadEngine>,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     /** What the user has just paused, resumed or cancelled, by id - as it is shown until the database says so too. */
@@ -157,7 +161,15 @@ class DownloadQueue @Inject constructor(
     /** The running downloads the user stopped, and how - told apart from those stopped with the worker, which carry on next time. */
     private val stoppedByUser = mutableMapOf<Long, DownloadStop>()
 
-    /** Told whenever there may be more to run - what the worker waits on between downloads. */
+    private val _startedNow = MutableStateFlow<Set<Long>>(emptySet())
+
+    /**
+     * The downloads the user had start at once: run past however many run already, and on mobile data where the rest wait for
+     * Wi-Fi. For as long as the app runs - started again, what is left of them waits as any other does.
+     */
+    internal val startedNow: StateFlow<Set<Long>> = _startedNow.asStateFlow()
+
+    /** Told whenever there may be more to run - what the engine waits on between downloads. */
     internal val changes = Channel<Unit>(Channel.CONFLATED)
 
     // After every property: what it launches runs on other threads at once, and must find them made.
@@ -239,6 +251,19 @@ class DownloadQueue @Inject constructor(
         }
     }
 
+    /** Starts [ids], waiting, at once - see [startedNow]. */
+    fun startNow(ids: Collection<Long>) {
+        _startedNow.update { it + ids }
+        scope.launch {
+            dao.startWheneverPossible(ids)
+            changed()
+        }
+    }
+
+    /** Those of [startedNow] still to run, but for [except]. */
+    internal suspend fun waitingStartedNow(except: Set<Long>): List<DownloadEntity> =
+        dao.byIds(startedNow.value - except).filter { it.status == DownloadStatus.QUEUED.name || it.status == DownloadStatus.RUNNING.name }
+
     /** Queues again every download that failed for [failure] - now put right: the downloader is here, the user signed in. */
     fun retryFailed(failure: DownloadFailure) {
         scope.launch {
@@ -272,6 +297,7 @@ class DownloadQueue @Inject constructor(
      */
     fun pause(ids: Collection<Long>) {
         tap(ids, DownloadStatus.PAUSED)
+        _startedNow.update { it - ids.toSet() }
         val running = _running.value
         ids.forEach { id -> running[id]?.let { hold(id, it.downloadedBytes to it.totalBytes) } }
         scope.launch {
@@ -324,9 +350,10 @@ class DownloadQueue @Inject constructor(
         dao.moveSavedPath(from.path, to.path)
     }
 
-    /** Has the worker run what is queued - picked up at once where it already runs. */
+    /** Has what is queued run: now, by the engine - and by Android bringing the app back, should it go before it is over. */
     private fun changed() {
         changes.trySend(Unit)
+        engine.get()
         DownloadWork.start(context, settings.preferences.value)
     }
 
@@ -343,7 +370,10 @@ class DownloadQueue @Inject constructor(
     internal fun heldOf(id: Long): HeldProgress? = _held.value[id]
 
     /** Lets go of what [id] held - over: saved, failed or cancelled. */
-    internal fun release(id: Long) = _held.update { it - id }
+    internal fun release(id: Long) {
+        _held.update { it - id }
+        _startedNow.update { it - id }
+    }
 
     internal fun setRunning(id: Long, running: RunningDownload?) {
         _running.update { if (running == null) it - id else it + (id to running) }

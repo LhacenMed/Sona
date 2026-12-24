@@ -45,6 +45,8 @@ import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.preferredFor
 import com.lhacenmed.sona.core.model.toFileName
+import com.lhacenmed.sona.feature.download.work.DownloadEngine
+import com.lhacenmed.sona.feature.download.work.NetworkWait
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.tageditor.SongSummary
 import com.lhacenmed.sona.feature.tageditor.SongTagging
@@ -125,6 +127,7 @@ enum class HistoryFilter(@StringRes val labelRes: Int) {
 class DownloadViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val queue: DownloadQueue,
+    engine: DownloadEngine,
     private val settings: DownloadSettings,
     private val downloader: DownloaderRuntime,
     private val resolver: MediaResolver,
@@ -156,6 +159,9 @@ class DownloadViewModel @Inject constructor(
 
     /** Every download, the newest first - null until it has been read. */
     val downloads: StateFlow<List<Download>?> = queue.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** What the queue waits for on the network now - null while it can run. */
+    internal val networkWait: StateFlow<NetworkWait?> = engine.networkWait
 
     /**
      * The downloads running, as they go, by id - none paused, cancelled or over: one stops a moment after it is told to, and is
@@ -617,6 +623,8 @@ class DownloadViewModel @Inject constructor(
     fun onCancel(ids: Collection<Long>) = queue.cancel(ids)
 
     fun onPause(ids: Collection<Long>) = queue.pause(ids)
+
+    fun onStartNow(ids: Collection<Long>) = queue.startNow(ids)
 
     /** Downloads [ids] again, though they are in the library already. */
     fun onDownloadAnyway(ids: Collection<Long>) = queue.retryAnyway(ids)

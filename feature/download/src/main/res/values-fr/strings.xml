@@ -1,7 +1,7 @@
 <resources>
     <string name="download_title">Téléchargements</string>
     <string name="download_quick">Téléchargement rapide</string>
-    <string name="download_link_hint">Collez ou saisissez un lien</string>
+    <string name="download_link_hint">Saisissez un lien</string>
     <string name="download_link">Lien</string>
     <string name="download_search">Rechercher dans les téléchargements</string>
     <string name="download_settings">Paramètres de téléchargement</string>
@@ -40,7 +40,7 @@
     <string name="download_speed">%1$s/s</string>
     <string name="download_item_of">Élément %1$d sur %2$d</string>
     <string name="download_waiting">En attente de démarrage</string>
-    <string name="download_waiting_wifi">En attente du Wi‑Fi</string>
+    <string name="download_waiting_wifi">En attente du Wi-Fi</string>
     <string name="download_waiting_network">En attente de connexion</string>
     <string name="download_paused">En pause</string>
     <string name="download_resuming">Reprise</string>
@@ -127,6 +127,7 @@
     <string name="download_option_now">Maintenant</string>
     <string name="download_option_command">Utiliser une commande enregistrée</string>
     <string name="download_option_none">Aucune</string>
+    <string name="download_start_now_mobile">Démarrer avec les données mobiles</string>
     <string name="download_resume">Reprendre</string>
     <string name="download_start_now">Démarrer maintenant</string>
     <string name="download_batch_channel">Chaîne suivie</string>
@@ -222,6 +223,9 @@
     <string name="download_failure_unavailable_row">Non disponible</string>
     <string name="download_failure_unavailable">Cette vidéo n’est pas disponible</string>
     <string name="download_failure_unavailable_message">Elle est peut-être privée, retirée ou bloquée là où vous êtes.</string>
+    <string name="download_failure_protected_row">Protégé</string>
+    <string name="download_failure_protected">Impossible de télécharger ceci</string>
+    <string name="download_failure_protected_message">Son site le verrouille : seule sa propre application peut le lire. Cherchez-le sur YouTube et utilisez ce lien.</string>
     <string name="download_failure_login_required">Connexion à un compte nécessaire</string>
     <string name="download_failure_login_required_message">Le site demande un compte pour l’afficher, par exemple pour confirmer votre âge. Le téléchargement se lance tout seul une fois que vous êtes connecté.</string>
     <string name="download_failure_format_gone_row">Qualité plus proposée</string>
@@ -476,7 +480,7 @@
     <string name="download_download">Télécharger</string>
     <string name="download_download_size">Télécharger · %1$s</string>
     <string name="download_download_picked">Télécharger %1$d</string>
-    <string name="download_later_or_wifi">Démarrer plus tard ou seulement en Wi‑Fi</string>
+    <string name="download_later_or_wifi">Démarrer plus tard ou seulement en Wi-Fi</string>
     <string name="download_more_options_summary">Partie, chapitres, sponsors, format</string>
     <string name="download_options_advanced">Avancé</string>
     <string name="download_row_quality">Qualité</string>

@@ -24,6 +24,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.model.Download
@@ -129,15 +130,17 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
             trailing = when {
                 selection.isActive -> null
                 ids.isEmpty() -> if (saved == 0) null else ({
+                    val playLabel = stringResource(DesignR.string.action_play)
                     FilledTonalIconButton(
                         onClick = { viewModel.onPlayAll(videos) },
                         shapes = iconButtonPressShapes(),
+                        modifier = Modifier.tooltip(playLabel),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ),
                     ) {
-                        Icon(SonaIcons.Play, contentDescription = stringResource(DesignR.string.action_play))
+                        Icon(SonaIcons.Play, contentDescription = playLabel)
                     }
                 })
                 else -> ({

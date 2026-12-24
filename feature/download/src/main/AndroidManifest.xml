@@ -6,7 +6,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
-        <!-- Downloads run by WorkManager, in its own service - a data sync. -->
+        <!-- Downloads run by the app, in the foreground - a data sync. -->
+        <service
+            android:name=".work.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- The app brought back for them by WorkManager, in its own service. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

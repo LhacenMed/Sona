@@ -69,7 +69,9 @@ data object TerminalScreen : Screen {
             ) {
                 OutlinedTextField(
                     state = arguments,
-                    label = { Text(stringResource(R.string.download_terminal_arguments)) },
+                    // The command, before its arguments, as on a command line - rather than a label, which would break the outline and
+                    // stand the field lower than its button.
+                    prefix = { Text(stringResource(R.string.download_terminal_arguments) + " ", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)) },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),

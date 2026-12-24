@@ -38,6 +38,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaVideoCover
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.listRowBounds
 import com.lhacenmed.sona.core.designsystem.component.shape
+import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.LocalCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
@@ -46,7 +47,7 @@ import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadStatus
-import com.lhacenmed.sona.core.model.DownloaderPreferences
+import com.lhacenmed.sona.feature.download.work.NetworkWait
 import com.lhacenmed.sona.feature.tageditor.SongSummary
 import com.lhacenmed.sona.feature.tageditor.SongTagging
 
@@ -55,6 +56,16 @@ private val Download.isSong: Boolean get() = choices.kind == DownloadKind.AUDIO 
 
 /** The song [this] is saved as - picked, or found as it began - as its row shows it; null for any other. */
 internal val Download.song: SongSummary? get() = options.song?.takeIf { isSong }?.let(SongTagging::summaryOf)
+
+/** What stands for one of several links to choose from: a video's wide, [durationSeconds] on it where it is known, a song's square. */
+@Composable
+internal fun LinkCover(thumbnailUrl: String?, kind: DownloadKind, durationSeconds: Long?, isSelected: Boolean) {
+    if (kind == DownloadKind.VIDEO) {
+        SonaVideoCover(coverArtUri = thumbnailUrl, durationMs = (durationSeconds ?: 0) * 1000, watchedFraction = { 0f }, isSelected = isSelected)
+    } else {
+        SonaCoverArt(coverArtUri = thumbnailUrl, contentDescription = null, isSelected = isSelected)
+    }
+}
 
 /**
  * What stands for a download in its row: a song's cover, square - the song's own once it is found; an audio file's tile; a
@@ -114,7 +125,7 @@ internal fun rowStatus(
     download: Download,
     running: RunningDownload?,
     held: HeldProgress?,
-    preferences: DownloaderPreferences,
+    networkWait: NetworkWait?,
     isMissing: Boolean = false,
 ): RowStatus {
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
@@ -142,14 +153,14 @@ internal fun rowStatus(
         download.status == DownloadStatus.QUEUED || download.status == DownloadStatus.RUNNING -> {
             val startAt = download.startAt
             when {
-                download.failure == DownloadFailure.NO_NETWORK -> RowStatus(context.getString(R.string.download_waiting_network), StatusTone.QUIET, SonaIcons.WifiOff)
                 startAt != null && startAt > System.currentTimeMillis() -> {
                     val time = DateFormat.getTimeFormat(context).format(startAt)
                     RowStatus(context.getString(if (DateUtils.isToday(startAt)) R.string.download_starts_at else R.string.download_starts_tomorrow_at, time), StatusTone.QUIET)
                 }
+                networkWait == NetworkWait.CONNECTION -> RowStatus(context.getString(R.string.download_waiting_network), StatusTone.QUIET, SonaIcons.WifiOff)
+                networkWait == NetworkWait.WIFI -> RowStatus(context.getString(R.string.download_waiting_wifi), StatusTone.QUIET, SonaIcons.Wifi)
                 // Resumed, and waiting its turn: as far as it had got, as it said paused and will say downloading.
                 held != null -> RowStatus(listOfNotNull(context.getString(R.string.download_resuming), sizes(held.first, held.second)).joinToString(INFO_SEPARATOR), StatusTone.ACTIVE)
-                preferences.wifiOnly -> RowStatus(context.getString(R.string.download_waiting_wifi), StatusTone.QUIET, SonaIcons.Wifi)
                 else -> RowStatus(context.getString(R.string.download_waiting), StatusTone.QUIET)
             }
         }
@@ -260,7 +271,7 @@ internal fun DownloadRowButton(download: Download, running: RunningDownload?, is
         // Set to start later: started now. Running, or waiting its turn - as one just resumed does, a moment - paused: the one
         // button it keeps from Resume to running, never another between.
         running == null && (download.startAt ?: 0) > System.currentTimeMillis() ->
-            SonaIconButton(onClick = { viewModel.onResume(ids) }, icon = SonaIcons.Download, contentDescription = stringResource(R.string.download_start_now))
+            SonaIconButton(onClick = { viewModel.onStartNow(ids) }, icon = SonaIcons.Download, contentDescription = stringResource(R.string.download_start_now))
 
         running != null || download.status == DownloadStatus.QUEUED || download.status == DownloadStatus.RUNNING ->
             SonaIconButton(onClick = { viewModel.onPause(ids) }, icon = SonaIcons.Pause, contentDescription = stringResource(DesignR.string.action_pause))
@@ -289,6 +300,7 @@ private fun FilledActionButton(icon: ImageVector, label: String, containerColor:
         onClick = onClick,
         shapes = iconButtonPressShapes(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = containerColor, contentColor = contentColor),
+        modifier = Modifier.tooltip(label),
     ) {
         Icon(icon, contentDescription = label)
     }

@@ -42,6 +42,13 @@ class DownloadFailuresTest {
     }
 
     @Test
+    fun `a site that locks what it plays is said to`() {
+        val spotify = "ERROR: [DRM] The requested site is known to use DRM protection. It will NOT be supported by yt-dlp unless a non-DRM source is found"
+        assertEquals(DownloadFailure.PROTECTED, failureOf(YtDlpException(reasonOf(spotify))))
+        assertEquals(DownloadFailure.PROTECTED, failureOf(YtDlpException("[site] abc: This video is DRM protected")))
+    }
+
+    @Test
     fun `a page refused is unavailable, not the connection`() {
         assertEquals(DownloadFailure.UNAVAILABLE, failureOf(YtDlpException("[generic] a: Unable to download webpage: HTTP Error 403: Forbidden")))
     }
