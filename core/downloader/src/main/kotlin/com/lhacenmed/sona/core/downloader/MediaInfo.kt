@@ -83,8 +83,14 @@ data class MediaInfo(
     val statsJson: String? = null,
     /** The language of the sound yt-dlp would take by itself, where its read names one. */
     val language: String? = null,
+    /** The page of whoever published it, and the picture they go by, where its read names them - see [MediaResolver.publisherPicture]. */
+    val uploaderUrl: String? = null,
+    val uploaderPicture: String? = null,
 ) {
     val isPlaylist: Boolean get() = entries != null
+
+    /** Whether its link serves the song or the video itself, a file, rather than a page of it - see [FileLinks]. */
+    val isFileLink: Boolean get() = formats.singleOrNull()?.id == FILE_FORMAT_ID
 
     /**
      * What it is downloaded as, [asked] for as one kind: a link is what it serves - a file as that file, whatever was asked,
@@ -222,6 +228,9 @@ internal fun mediaInfoOf(json: JSONObject): MediaInfo {
         statsJson = videoStatsJsonOf(json),
         language = json.stringOrNull("language"),
         webpageUrl = json.stringOrNull("webpage_url"),
+        uploaderUrl = json.stringOrNull("channel_url") ?: json.stringOrNull("uploader_url")
+            ?: json.stringOrNull("channel").takeIf { json.stringOrNull("extractor_key") == "Instagram" }.let(PublisherPictures::pageOfInstagram),
+        uploaderPicture = json.stringOrNull("uploader_picture"),
         madeCaptions = json.optJSONObject("subtitles")?.keys()?.asSequence()?.toList().orEmpty(),
         automaticCaptions = json.optJSONObject("automatic_captions")?.keys()?.asSequence()?.toList().orEmpty(),
         isFile = json.optString("_type") == FILE_TYPE,

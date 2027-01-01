@@ -236,7 +236,7 @@ internal fun VideoPlayerScreen(
     }
     // A scrub is through one video: another under the finger - skipped to by a headset, after one failing, or the queue
     // changed - calls it off. One running to its end waits for the scrub instead - see VideoPlayback.setScrubbing.
-    LaunchedEffect(current?.id, playback.currentQueueIndex) { scrub.cancel() }
+    LaunchedEffect(playback.watchedAs, playback.currentQueueIndex) { scrub.cancel() }
     LaunchedEffect(viewModel) {
         viewModel.subtitles.readFailures.collect { context.toast(R.string.video_subtitle_failed) }
     }
@@ -256,11 +256,11 @@ internal fun VideoPlayerScreen(
     }
 
     // A new video, or a new fitting, starts unzoomed - and one floating shows all of its picture.
-    LaunchedEffect(current?.id, session.aspect, isFloating) { zoom.reset() }
+    LaunchedEffect(playback.watchedAs, session.aspect, isFloating) { zoom.reset() }
 
     // The picture's size as last known for this video - a plain holder, kept through a moment of not knowing it,
     // as when the surface comes back from the background, so the frame never falls back to filling the screen.
-    val pictureSize = remember(current?.id) { IntArray(2) }
+    val pictureSize = remember(playback.watchedAs) { IntArray(2) }
     if (playback.videoWidth > 0 && playback.videoHeight > 0) {
         pictureSize[0] = playback.videoWidth
         pictureSize[1] = playback.videoHeight
@@ -560,19 +560,35 @@ internal fun VideoPlayerScreen(
                     onClose = close,
                 )
 
-                VideoPanel.QUEUE -> QueuePanel(
-                    queue = playback.queue,
-                    currentIndex = playback.currentQueueIndex,
-                    isPlaying = playback.isPlaying,
-                    isShuffled = playback.isShuffled,
-                    repeatMode = playback.repeatMode,
-                    onPlay = viewModel::onPlayQueueItem,
-                    onPlayNext = viewModel::onPlayQueueItemNext,
-                    onRemove = viewModel::onRemoveQueueItem,
-                    onToggleShuffle = viewModel::onToggleShuffle,
-                    onCycleRepeatMode = viewModel::onCycleRepeatMode,
-                    onClose = close,
-                )
+                VideoPanel.QUEUE -> {
+                    val currentItem = playback.queue.getOrNull(playback.currentQueueIndex)
+                    val libraryPositions = viewModel.libraryResumePositions.collectAsStateWithLifecycle()
+                    val watchedIds = viewModel.watchedVideoIds.collectAsStateWithLifecycle()
+                    val privatePositions = if (remember(playback.queue) { playback.queue.any { it.isPrivate } }) {
+                        viewModel.privateResumePositions.collectAsStateWithLifecycle(emptyMap())
+                    } else null
+                    QueuePanel(
+                        queue = playback.queue,
+                        currentIndex = playback.currentQueueIndex,
+                        isPlaying = playback.isPlaying,
+                        isShuffled = playback.isShuffled,
+                        repeatMode = playback.repeatMode,
+                        resumePositionMs = { item ->
+                            when {
+                                item == currentItem -> position.positionMs
+                                item.isPrivate -> privatePositions?.value?.get(item.video.id) ?: 0L
+                                else -> libraryPositions.value[item.video.id] ?: 0L
+                            }
+                        },
+                        isWatched = { !it.isPrivate && it.video.id in watchedIds.value },
+                        onPlay = viewModel::onPlayQueueItem,
+                        onPlayNext = viewModel::onPlayQueueItemNext,
+                        onRemove = viewModel::onRemoveQueueItem,
+                        onToggleShuffle = viewModel::onToggleShuffle,
+                        onCycleRepeatMode = viewModel::onCycleRepeatMode,
+                        onClose = close,
+                    )
+                }
 
                 VideoPanel.SPEED -> SpeedPanel(playback.playbackSpeed, viewModel::onSpeedChange, close)
 

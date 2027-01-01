@@ -19,8 +19,10 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.util.ReleasableExecutor
 import androidx.media3.extractor.text.SubtitleParser
 import com.google.common.base.Supplier
+import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.downloader.DownloadEvent
 import com.lhacenmed.sona.core.downloader.LiveDownloads
+import com.lhacenmed.sona.core.model.Track
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -34,7 +36,7 @@ private const val GROWTH_WAIT_MS = 100L
 
 /**
  * A download played as it downloads - see [LiveDownloads] - by either player: each of its parts read as it grows, a video's
- * sound and picture played together, and played on from the file it saved once it is over (see [followLiveDownloads]).
+ * sound and picture played together, and played on as what it saved once it is over (see [followLiveDownloads]).
  */
 @OptIn(UnstableApi::class)
 @Singleton
@@ -129,14 +131,16 @@ class LiveDownloadSources @Inject constructor(private val live: LiveDownloads) {
     }
 
     /**
-     * One part of a download, read as it is fetched: at its end, it waits for more until the part is whole - see
-     * [LiveDownloads] - so playing catches up with the download rather than ending where it has got to.
+     * One part of a download, read as it is fetched: where it holds no more yet, it waits for it until the part is whole - see
+     * [LiveDownloads] - so playing catches up with the download rather than ending where it has got to. Where a part is fetched
+     * all over at once, only what it holds is read - see [DownloadEvent.Part.held] - and what is waited for is fetched next.
      */
     private inner class GrowingPartDataSource : BaseDataSource(/* isNetwork = */ false) {
         private var file: RandomAccessFile? = null
         private var uri: Uri? = null
         private var id = 0L
         private var part: DownloadEvent.Part? = null
+        private var position = 0L
         private var bytesRemaining = C.LENGTH_UNSET.toLong()
 
         override fun open(dataSpec: DataSpec): Long {
@@ -153,8 +157,13 @@ class LiveDownloadSources @Inject constructor(private val live: LiveDownloads) {
                 waitForGrowth()
                 source = part.growing.takeIf { it.exists() } ?: part.whole.takeIf { it.exists() }
             }
-            file = RandomAccessFile(source, "r").apply { seek(dataSpec.position) }
+            position = dataSpec.position
             bytesRemaining = dataSpec.length
+            file = RandomAccessFile(source, "r").apply {
+                seek(position)
+                // Fetched all over at once, it is its whole size from the first: how much there is to read is known.
+                if (part.held != null && bytesRemaining == C.LENGTH_UNSET.toLong()) bytesRemaining = (length() - position).coerceAtLeast(0)
+            }
             transferStarted(dataSpec)
             return bytesRemaining
         }
@@ -164,10 +173,16 @@ class LiveDownloadSources @Inject constructor(private val live: LiveDownloads) {
             val file = checkNotNull(file)
             val wanted = if (bytesRemaining == C.LENGTH_UNSET.toLong()) length else min(length.toLong(), bytesRemaining).toInt()
             while (true) {
+                val opened = checkNotNull(part)
+                val download = live.downloads.value[id]
                 // Whether it was whole is asked before reading: an end read after it was whole is the end.
-                val isWhole = live.downloads.value[id]?.isWhole(checkNotNull(part)) ?: true
-                val read = file.read(buffer, offset, wanted)
+                val isWhole = download?.isWhole(opened) ?: true
+                // As it is fetched now: resumed since it was opened, it says anew what it holds.
+                val held = (download?.parts?.firstOrNull { it.whole == opened.whole } ?: opened).held
+                val ready = held?.invoke(position, wanted.toLong())?.toInt() ?: wanted
+                val read = if (ready > 0) file.read(buffer, offset, ready) else C.RESULT_END_OF_INPUT
                 if (read > 0) {
+                    position += read
                     if (bytesRemaining != C.LENGTH_UNSET.toLong()) bytesRemaining -= read
                     bytesTransferred(read)
                     return read
@@ -198,23 +213,37 @@ private fun waitForGrowth() {
     }
 }
 
-/** The download this item plays as it downloads - by its address, kept as it plays on from the file saved - null for any other. */
+/** The download this item plays as it downloads - null for any other, the track it became once saved among them. */
 internal val MediaItem.liveDownloadId: Long? get() = LiveDownloads.parse(mediaId)?.first
 
 /**
- * Has this player play on, from the file it saved, each download it plays as it downloads once that is over - at the same
- * moment, the item otherwise as it was.
+ * Has this player play on each download it plays as it downloads, once that is over, as what it saved: the [library]'s own track,
+ * with all the library has of it - its graph, its chapters, its captions, where it was left - or, one the library does not hold,
+ * the file alone. One playing goes on from the same moment; [onSaved] is told what is about to become what.
  */
-internal suspend fun Player.followLiveDownloads(live: LiveDownloads) {
+internal suspend fun Player.followLiveDownloads(live: LiveDownloads, library: LibraryRepository, onSaved: (from: MediaItem, saved: MediaItem, track: Track?) -> Unit = { _, _, _ -> }) {
     live.downloads.collect { downloads ->
-        for (index in 0 until mediaItemCount) {
-            val item = getMediaItemAt(index)
+        for (item in List(mediaItemCount, ::getMediaItemAt)) {
             val (id, _) = LiveDownloads.parse(item.localConfiguration?.uri?.toString().orEmpty()) ?: continue
-            val saved = downloads[id]?.saved ?: continue
-            val isCurrent = index == currentMediaItemIndex
-            val positionMs = currentPosition
-            replaceMediaItem(index, item.buildUpon().setUri(Uri.fromFile(saved)).build())
-            if (isCurrent) seekTo(index, positionMs)
+            val file = downloads[id]?.saved ?: continue
+            val track = library.trackAt(file.path)
+            // Looked for again: the queue may have changed while the library was asked.
+            val index = (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == item.mediaId } ?: continue
+            val saved = track?.toMediaItem() ?: item.buildUpon().setUri(Uri.fromFile(file)).build()
+            onSaved(item, saved, track)
+            playOnAs(index, saved)
         }
     }
+}
+
+/**
+ * Puts [item] in the place of the one at [index], going on from the same moment where that one is playing: moved straight to it,
+ * so the player prepares it once and there - never from its start first, nor by way of whatever else follows in the queue.
+ */
+internal fun Player.playOnAs(index: Int, item: MediaItem) {
+    if (index != currentMediaItemIndex) return replaceMediaItem(index, item)
+    val positionMs = currentPosition
+    addMediaItem(index, item)
+    seekTo(index, positionMs)
+    removeMediaItem(index + 1)
 }

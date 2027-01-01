@@ -117,7 +117,7 @@ private fun MediaMetadataRetriever.frameAt(timeUs: Long): Bitmap? {
 }
 
 /** [this], no larger than it takes to fill [size] - halved until near it, so that every pixel counts towards the smaller picture. */
-private fun Bitmap.shrunkToFill(size: Size): Bitmap =
+fun Bitmap.shrunkToFill(size: Size): Bitmap =
     shrinkSteps(width, height, size.width, size.height).fold(this) { picture, (width, height) -> picture.scale(width, height) }
 
 /** The sizes a [width] by [height] picture is shrunk through, at most by half each time, to just fill [toWidth] by [toHeight]; none where it is no larger. */

@@ -120,6 +120,12 @@ internal class NewPipeSource @Inject constructor() {
         return read.toString()
     }
 
+    /** The picture of the channel at [url] - null for a page that is no channel's, or one it could not read. */
+    fun channelPicture(url: String): String? = runCatching {
+        installed
+        if (ServiceList.YouTube.channelLHFactory.acceptUrl(url)) ChannelInfo.getInfo(ServiceList.YouTube, url).avatars.largest() else null
+    }.getOrNull()
+
     private fun videoJson(info: StreamInfo): String? {
         if (info.streamType != StreamType.VIDEO_STREAM || info.contentAvailability == ContentAvailability.UPCOMING) return null
         val formats = (info.videoOnlyStreams + info.videoStreams).mapNotNull(::videoFormat) + info.audioStreams.mapNotNull(::audioFormat)
@@ -133,6 +139,7 @@ internal class NewPipeSource @Inject constructor() {
             .put("id", info.id)
             .put("title", info.name)
             .put("uploader", info.uploaderName)
+            .put("uploader_url", info.uploaderUrl)
             .put("duration", info.duration.takeIf { it > 0 })
             .put("thumbnail", info.thumbnails.largest())
             .put("description", info.description?.content)

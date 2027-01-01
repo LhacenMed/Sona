@@ -137,6 +137,20 @@ class MediaResolver @Inject internal constructor(
     }
 
     /**
+     * The picture whoever published [url]'s video goes by, as large as its site keeps it: the one on their own page, else the one
+     * its read holds. Null where neither has one. Throws where the link could not be read, as [resolve] does.
+     */
+    suspend fun publisherPicture(url: String, preferences: DownloaderPreferences): String? = withContext(Dispatchers.IO) {
+        var info = resolve(url, preferences).info
+        // Read before what tells its publisher was kept of a read.
+        if (info.uploaderUrl == null && info.uploaderPicture == null && hasAppReader(url)) info = readAgain(url, preferences).info
+        val onPage = info.uploaderUrl?.takeIf { readsItself(preferences) }?.let { page ->
+            if (newPipe.accepts(page)) newPipe.channelPicture(page) else PublisherPictures.on(page, SiteHttp())
+        }
+        (onPage ?: info.uploaderPicture)?.let(PublisherPictures::largest)
+    }
+
+    /**
      * [url] read afresh, as it is downloaded - see [resolveForDownload]: nothing kept of an earlier read, and the app's own
      * readers tried again even where they missed it once - with [headers], as it was read first. What a video's details are read
      * again with: they change.

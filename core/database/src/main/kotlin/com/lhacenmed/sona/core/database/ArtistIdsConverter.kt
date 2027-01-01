@@ -4,7 +4,7 @@ import androidx.room.TypeConverter
 
 /**
  * Stores the artists a track or album is credited to in one column, as ",12,34," - every id between commas,
- * so "the tracks of artist 12" is a match on ",12," that no other id can make.
+ * so "the tracks of artist 12" is a match on ",12," that no other id can make. The tracks a playlist's cover is picked from alike.
  */
 class ArtistIdsConverter {
 

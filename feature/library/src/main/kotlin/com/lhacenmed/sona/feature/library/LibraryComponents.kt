@@ -1,46 +1,30 @@
 package com.lhacenmed.sona.feature.library
 
 import com.lhacenmed.sona.core.designsystem.component.LocalIsRowLifted
-import com.lhacenmed.sona.core.designsystem.theme.roundedShape
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
-import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.OverscrollEffect
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -76,11 +59,13 @@ import com.lhacenmed.sona.core.designsystem.component.section.rememberSectionLis
 import com.lhacenmed.sona.core.designsystem.component.section.sectionItemAnimation
 import com.lhacenmed.sona.core.designsystem.component.section.section
 import com.lhacenmed.sona.core.designsystem.component.section.withoutItemAnimation
-import com.lhacenmed.sona.core.designsystem.component.ListRowGap
-import com.lhacenmed.sona.core.designsystem.component.LocalLaunchEntrance
 import com.lhacenmed.sona.core.designsystem.component.LocalRowReveal
 import com.lhacenmed.sona.core.designsystem.component.revealedRow
-import com.lhacenmed.sona.core.designsystem.component.rowReveal
+import androidx.compose.ui.unit.DpSize
+import com.lhacenmed.sona.core.designsystem.component.listRowReveal
+import com.lhacenmed.sona.core.designsystem.component.ListSkeletonRows
+import com.lhacenmed.sona.core.designsystem.component.CollectionCoverSize
+import com.lhacenmed.sona.core.designsystem.component.TrackCoverSize
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.LocalDragHandle
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
@@ -161,16 +146,16 @@ internal fun <T> LibraryListContent(
     emptyMessage: String,
     modifier: Modifier = Modifier,
     emptyAction: EmptyStateAction? = null,
+    skeleton: @Composable () -> Unit = { ListSkeletonRows() },
     body: @Composable (List<T>) -> Unit,
 ) {
     val isLoading = content is LibraryContent.Loading ||
         (content is LibraryContent.Ready && content.items.isEmpty() && isScanning && hasPermission)
-    val revealsRows = remember { isLoading } || LocalLaunchEntrance.current != null
-    val rowReveal = rowReveal(key = isLoading, reveals = revealsRows)
+    val rowReveal = listRowReveal(isLoading)
     Box(modifier = modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalRowReveal provides rowReveal) {
             when {
-                isLoading -> SkeletonRows()
+                isLoading -> skeleton()
                 content is LibraryContent.Ready && content.items.isEmpty() -> {
                     val (title, message) = emptyLibraryStateContent(
                         hasPermission = hasPermission,
@@ -228,6 +213,7 @@ internal fun <T> LibraryList(
     emptyMessage: String,
     key: (T) -> Any,
     modifier: Modifier = Modifier,
+    skeletonCover: DpSize = CollectionCoverSize,
     listState: LazyListState = rememberLazyListState(),
     onReorder: ((List<T>) -> Unit)? = null,
     sectionOf: ((T) -> String?)? = null,
@@ -247,6 +233,7 @@ internal fun <T> LibraryList(
         emptyTitle = emptyTitle,
         emptyMessage = emptyMessage,
         modifier = modifier,
+        skeleton = { ListSkeletonRows(Modifier.padding(top = ListTopGap), skeletonCover) },
     ) { items ->
         val groups = remember(items, headingOf) { headingOf?.let(items::groupBy)?.toList().orEmpty() }
         val isSectioned = groups.size > 1
@@ -324,7 +311,7 @@ internal fun <T> LibraryList(
                                 // lets it reuse a scrolled-off row's slot table wholesale instead of rebuilding it.
                                 contentType = { _, _ -> LIST_ROW_CONTENT_TYPE },
                             ) { index, item ->
-                                Box(modifier = Modifier.revealedRow(index)) { row(item) }
+                                if (isSectioned) row(item) else Box(modifier = Modifier.revealedRow(index)) { row(item) }
                             }
                         }
                         if (isSectioned) {
@@ -606,53 +593,6 @@ internal fun <T> LazyListScope.reorderableRows(
 private const val MOVING_ROWS_GAP_KEY = "moving-rows-gap"
 
 
-/** How many skeleton rows stand in for a list still being read, each fainter than the one above it. */
-private const val SKELETON_ROW_COUNT = 5
-
-/** Each skeleton row's title and line, as wide as a real row's might be - varied, so they read as rows rather than a pattern. */
-private val SkeletonTitleWidths = listOf(148.dp, 120.dp, 164.dp, 132.dp, 140.dp)
-private val SkeletonLineWidths = listOf(96.dp, 84.dp, 108.dp, 72.dp, 90.dp)
-
-/** How long a skeleton takes to brighten, and to dim again. */
-private const val SKELETON_PULSE_MILLIS = 1400
-
-/**
- * Rows of a track row's shape - its cover, its title and its line - standing where a list still being read will be, fading
- * toward the bottom and pulsing slowly. They take the real rows' places, so nothing moves as the list arrives.
- */
-@Composable
-private fun SkeletonRows() {
-    val pulse by rememberInfiniteTransition(label = "skeletonPulse").animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(SKELETON_PULSE_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "skeletonPulse",
-    )
-    val tone = MaterialTheme.colorScheme.surfaceContainerHigh
-    // Spaced as the rows they stand in for, so nothing shifts as the real ones take their place.
-    Column(modifier = Modifier.fillMaxWidth().padding(top = ListTopGap).clearAndSetSemantics { }) {
-        repeat(SKELETON_ROW_COUNT) { index ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .revealedRow(index)
-                    .padding(vertical = ListRowGap / 2)
-                    .height(64.dp)
-                    .padding(horizontal = SonaComponentStyle.ContentHorizontalPadding)
-                    .graphicsLayer { alpha = (1f - index * 0.2f).coerceAtLeast(0.12f) * pulse },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Box(modifier = Modifier.size(CoverArtDefaults.ListSize).background(tone, roundedShape(CoverArtDefaults.ListCornerRadius)))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.size(SkeletonTitleWidths[index], 12.dp).background(tone, roundedShape(6.dp)))
-                    Box(modifier = Modifier.size(SkeletonLineWidths[index], 10.dp).background(tone, roundedShape(5.dp)))
-                }
-            }
-        }
-    }
-}
-
 /**
  * Resolves what an empty list screen should say. A list is empty for one of three genuinely
  * different reasons - conflating them (as a plain "no items" message would) is what caused Sona to
@@ -685,7 +625,7 @@ internal class DetailHeaderContent(
 /** "12 tracks • 3 videos • 45:12" - a list's count, as [mediaCountLabel] words it, and how long it all plays for. */
 @Composable
 internal fun trackCountAndDuration(tracks: List<Track>): String =
-    listOf(mediaCountLabel(tracks), formatDuration(tracks.sumOf { it.durationMs })).joinToString(INFO_SEPARATOR)
+    listOf(mediaCountLabel(tracks), formatDuration(remember(tracks) { tracks.sumOf { it.durationMs } })).joinToString(INFO_SEPARATOR)
 
 /**
  * The whole body of a detail screen: a header that collapses into the bar, then the collection's
@@ -785,7 +725,9 @@ internal fun TrackListDetail(
     // searched: the results are ranked, best first, across every disc.
     val isSearched = !searchQuery.isNullOrBlank()
     val discs = remember(visibleTracks, groupsByDisc, isArranged, isSearched) {
-        visibleTracks.itemsOrEmpty.groupBy { it.discNumber }.takeIf { groupsByDisc && !isArranged && !isSearched && it.size > 1 }
+        if (groupsByDisc && !isArranged && !isSearched) {
+            visibleTracks.itemsOrEmpty.groupBy { it.discNumber }.takeIf { it.size > 1 }
+        } else null
     }
     // What a drag selects across: the tracks on show, never those folded away out of sight.
     val draggableTracks = remember(visibleTracks, discs, sectionList.collapsedKeys) {
@@ -820,7 +762,7 @@ internal fun TrackListDetail(
     val playLabel = stringResource(DesignR.string.action_play)
     val shuffleLabel = stringResource(DesignR.string.action_shuffle)
     // A channel's are videos before they are even read, so its list is never named for a moment as songs.
-    val holdsVideosAlone = remember(tracks) { viewModel.playbackParent is PlaybackParent.Channel || tracks.itemsOrEmpty.let { it.isNotEmpty() && it.all(Track::isVideo) } }
+    val holdsVideosAlone = remember(tracks) { viewModel.playbackParent is PlaybackParent.Channel || (viewModel.playbackParent as? PlaybackParent.Folder)?.isVideo == true || tracks.itemsOrEmpty.let { it.isNotEmpty() && it.all(Track::isVideo) } }
     val tracksTitle = stringResource(if (holdsVideosAlone) R.string.library_videos_title else R.string.library_tracks_title)
     val searchLabel = stringResource(R.string.library_search)
     val sortButton = sort?.let { sortAction { isSortSheetOpen = true } }
@@ -873,6 +815,7 @@ internal fun TrackListDetail(
         Box(modifier = modifier) {
             DetailScaffold(
                 state = headerState,
+                isLoading = visibleTracks is LibraryContent.Loading,
                 bar = {
                     SonaTopAppBar(
                         title = title,
@@ -938,7 +881,7 @@ internal fun TrackListDetail(
                 // A track's row is keyed by its id; the rows of every other kind have no section of their own.
                 sectionOfKey = remember(trackSections, tracks) {
                     trackSections?.let { sectionOf ->
-                        val tracksById = tracks.itemsOrEmpty.associateBy { it.id }
+                        val tracksById by lazy(LazyThreadSafetyMode.NONE) { tracks.itemsOrEmpty.associateBy { it.id } }
                         val sectionOfKey: (Any) -> String? = { key -> (key as? Long)?.let(tracksById::get)?.let(sectionOf) }
                         sectionOfKey
                     }
@@ -1053,7 +996,9 @@ internal fun TrackListDetail(
                 ) {
                     val rows = visibleTracks.itemsOrEmpty
                     when {
-                        visibleTracks is LibraryContent.Loading -> Unit
+                        visibleTracks is LibraryContent.Loading -> withoutItemAnimation().item(key = "loading-tracks") {
+                            ListSkeletonRows(cover = if (holdsVideosAlone) CoverArtDefaults.VideoListSize else TrackCoverSize)
+                        }
                         rows.isEmpty() -> item(key = "empty-tracks") {
                             SonaEmptyState(title = emptyTitle, message = if (watchFilter == WatchFilter.ALL) emptyMessage else filterEmptyMessage)
                         }

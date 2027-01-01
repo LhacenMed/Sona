@@ -81,6 +81,10 @@ interface TrackDao {
     @Query("SELECT * FROM tracks")
     suspend fun getAll(): List<TrackEntity>
 
+    /** The files of every track in a playlist, Favorites included. */
+    @Query("SELECT path FROM tracks WHERE id IN (SELECT trackId FROM playlist_tracks)")
+    suspend fun getPathsInPlaylists(): List<String>
+
     /** The tracks the storage walk found rather than MediaStore, for a refresh that does not walk. */
     @Query("SELECT * FROM tracks WHERE isManuallyScanned = 1")
     suspend fun getManuallyScanned(): List<TrackEntity>

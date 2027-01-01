@@ -279,6 +279,7 @@ object SonaIcons {
     val VpnKey: ImageVector by icon { Glyphs.VpnKey }
     val Wallpaper: ImageVector by icon { Glyphs.Wallpaper }
     val Warning: ImageVector by icon { Glyphs.Warning }
+    val Widgets: ImageVector by icon { Glyphs.Widgets }
     val Wifi: ImageVector by icon { Glyphs.Wifi }
     val WifiOff: ImageVector by icon { Glyphs.WifiOff }
 

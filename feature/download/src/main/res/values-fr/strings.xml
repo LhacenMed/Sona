@@ -62,6 +62,11 @@
     <string name="download_kind_file">Fichier</string>
     <string name="download_options">Options</string>
     <string name="download_options_changed">Options · %1$d modifiées</string>
+    <plurals name="download_songs">
+        <item quantity="one">%1$d chanson</item>
+        <item quantity="many">%1$d chansons</item>
+        <item quantity="other">%1$d chansons</item>
+    </plurals>
     <plurals name="download_videos">
         <item quantity="one">%1$d vidéo</item>
         <item quantity="many">%1$d vidéos</item>
@@ -269,6 +274,7 @@
         <item quantity="many">%d connexions passées en HTTPS</item>
         <item quantity="other">%d connexions passées en HTTPS</item>
     </plurals>
+    <string name="browser_settings">Paramètres du navigateur</string>
     <string name="browser_shields_settings">Paramètres généraux des Boucliers</string>
     <string name="browser_shields_ad_block">Bloquer les traqueurs et les publicités</string>
     <string name="browser_shields_aggressive">Agressif</string>
@@ -404,8 +410,10 @@
     <string name="downloads_settings_sponsorblock_categories_summary">Les passages à couper</string>
     <string name="downloads_settings_sponsorblock_categories">Catégories SponsorBlock</string>
     <string name="downloads_settings_learn_more">En savoir plus</string>
-    <string name="downloads_settings_output_template_title">Modèle de sortie</string>
+    <string name="downloads_settings_output_template_title">Noms des fichiers</string>
     <string name="downloads_settings_output_template_summary">Comment les fichiers sont nommés</string>
+    <string name="downloads_settings_file_name_title">Titre</string>
+    <string name="downloads_settings_file_name_title_and_id">Titre et identifiant</string>
     <string name="downloads_settings_rate_title">Limite de vitesse</string>
     <string name="downloads_settings_rate_summary">Plafonner la vitesse de téléchargement</string>
     <string name="downloads_settings_max_rate">Vitesse maximale</string>

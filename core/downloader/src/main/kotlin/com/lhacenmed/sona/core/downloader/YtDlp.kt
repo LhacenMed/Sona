@@ -52,9 +52,11 @@ sealed interface DownloadEvent {
 
     /**
      * A file it begins to download into - one of a video's streams, or the whole - growing at [growing] until it is whole at
-     * [whole], which it may be from the first: what is played as it downloads - see [LiveDownloads].
+     * [whole], which it may be from the first: what is played as it downloads - see [LiveDownloads]. One that grows from its
+     * start holds as much as its length says; one fetched in parts, its whole size from the first, says by [held] how many bytes
+     * it has from a place on, no further than wanted - see `FileParts.heldFrom`.
      */
-    data class Part(val growing: File, val whole: File) : DownloadEvent
+    data class Part(val growing: File, val whole: File, val held: ((position: Long, wanted: Long) -> Long)? = null) : DownloadEvent
 
     /** A line of what the download does, in the downloader's own words - its log's, and its notification's. */
     data class Log(val line: String) : DownloadEvent

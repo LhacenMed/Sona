@@ -8,6 +8,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.lhacenmed.sona.core.designsystem.component.LocalRowReveal
+import com.lhacenmed.sona.core.designsystem.component.listRowReveal
+import com.lhacenmed.sona.core.designsystem.component.revealedRow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,6 +21,7 @@ import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.data.playlist.topCoverArtUris
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
@@ -24,7 +29,6 @@ import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.coverSeed
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
-import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.BuiltInList
 import com.lhacenmed.sona.core.model.PlaybackParent
@@ -72,7 +76,7 @@ data class StatsListScreen(val choice: StatsChoice, val category: TopCategory?) 
                     info = trackCountAndDuration(tracks.itemsOrEmpty),
                     cover = {
                         SonaPlaylistCover(
-                            coverArtUris = rankedCoverArtUris(tracks.itemsOrEmpty.map { it.coverArtUri }),
+                            coverArtUris = tracks.itemsOrEmpty.topCoverArtUris(),
                             seed = BuiltInList.MOST_PLAYED.coverSeed,
                             size = CoverArtDefaults.DetailHeaderSize,
                             cornerRadius = CoverArtDefaults.DetailHeaderCornerRadius,
@@ -98,6 +102,7 @@ data class StatsListScreen(val choice: StatsChoice, val category: TopCategory?) 
                     onNavigateBack = navigator::back,
                 )
                 val listState = rememberLazyListState()
+                val reveal = listRowReveal(content == null)
                 FastScroller(listState, Modifier.fillMaxSize()) { overscrollEffect ->
                     LazyColumn(
                         state = listState,
@@ -109,8 +114,12 @@ data class StatsListScreen(val choice: StatsChoice, val category: TopCategory?) 
                             bottom = LocalBottomContentPadding.current,
                         ),
                     ) {
+                        if (content == null) item { RankSkeleton() }
                         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
-                            RankRow(index + 1, items.size, item, text, onClick = { openTopItem(item, items, navigator, statsViewModel) }, modifier = Modifier.animateItem())
+                            CompositionLocalProvider(LocalRowReveal provides reveal) {
+                                val motion = if (reveal == null) Modifier.animateItem() else Modifier.revealedRow(index)
+                                RankRow(index + 1, items.size, item, text, onClick = { openTopItem(item, items, navigator, statsViewModel) }, modifier = motion)
+                            }
                         }
                     }
                 }

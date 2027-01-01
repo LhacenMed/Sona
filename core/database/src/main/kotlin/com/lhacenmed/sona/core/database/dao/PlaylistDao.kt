@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.lhacenmed.sona.core.database.ArtistIdsConverter
 import com.lhacenmed.sona.core.database.entity.PlaylistCoverSource
 import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
@@ -38,13 +39,34 @@ data class PlaylistWithCount(
     val isPinned: Boolean,
     /** Its place in the playlists' hand-made order - null for one made since it was arranged. */
     val position: Int?,
+    /** Whether it stands as one row in the library's Songs and Videos. */
+    val isGrouped: Boolean,
+    /** Whether it was made of what was downloaded, rather than by the user - and, then, whether of a channel's videos. */
+    val isDownloaded: Boolean,
+    val isChannel: Boolean,
+    val folder: String?,
+    val coverShuffle: Int,
+    val coverTrackIds: List<Long>,
+    /** The cover of each of [coverTrackIds] still in the playlist, a line each: its id, a space, its address. */
+    val coverTrackArtUris: String?,
 )
 
-/** How many of a playlist's tracks share one cover, which is what ranks a playlist's composed cover. */
+/** How much of a playlist still being downloaded is saved. */
+data class PlaylistDownloadRow(val playlistId: Long, val savedCount: Int, val totalCount: Int)
+
+/**
+ * Marks the playlists of downloads that are a channel's own videos: named as whoever published them is - or, read with yt-dlp, as
+ * that and the channel's tab. One rule for what is downloaded now and for what was before it was told apart.
+ */
+internal const val MARK_CHANNELS =
+    "UPDATE playlists SET isChannel = 1 WHERE isChannel = 0 AND EXISTS (SELECT 1 FROM downloads d WHERE d.batchKey = playlists.downloadKey " +
+        "AND d.uploader != '' AND d.batchTitle IN (d.uploader, d.uploader || ' - Videos', d.uploader || ' - Shorts', d.uploader || ' - Live'))"
+
+/** A cover the playlist holds, and one of the tracks it is of. */
 data class PlaylistCoverRow(
     val playlistId: Long,
+    val trackId: Long,
     val coverArtUri: String,
-    val trackCount: Int,
 )
 
 /** A playlist's track, with when it was added to that playlist. */
@@ -58,14 +80,22 @@ interface PlaylistDao {
 
     /**
      * Every playlist, unordered: the repository sorts them the way the user chose. A cover chosen from
-     * one track is read here with the rest, so it arrives in the same emission as its playlist.
+     * one track is read here with the rest, so it arrives in the same emission as its playlist - and so are those a collage is picked from.
      */
     @Query(
         """
         SELECT p.id AS id, p.name AS name, p.isBuiltIn AS isBuiltIn, p.modifiedAt AS modifiedAt,
                p.createdAt AS createdAt, p.coverSource AS coverSource, p.coverTrackId AS coverTrackId,
                p.coverImageUri AS coverImageUri, ct.coverArtUri AS coverTrackArtUri,
-               p.isPinned AS isPinned, p.position AS position,
+               p.isPinned AS isPinned, p.position AS position, p.isGrouped AS isGrouped,
+               p.downloadKey IS NOT NULL AS isDownloaded, p.isChannel AS isChannel, p.folder AS folder, p.coverShuffle AS coverShuffle,
+               p.coverTrackIds AS coverTrackIds,
+               CASE WHEN p.coverTrackIds = '' THEN NULL ELSE (
+                   SELECT GROUP_CONCAT(pt2.trackId || ' ' || COALESCE(a2.coverArtUri, t2.coverArtUri), CHAR(10)) FROM playlist_tracks pt2
+                   INNER JOIN tracks t2 ON t2.id = pt2.trackId
+                   LEFT JOIN albums a2 ON a2.id = t2.albumId
+                   WHERE pt2.playlistId = p.id AND INSTR(p.coverTrackIds, ',' || pt2.trackId || ',') > 0
+               ) END AS coverTrackArtUris,
                COUNT(pt.trackId) AS trackCount, COALESCE(SUM(t.isVideo), 0) AS videoCount,
                COALESCE(SUM(t.durationMs), 0) AS durationMs
         FROM playlists p
@@ -77,19 +107,31 @@ interface PlaylistDao {
     )
     fun observeAll(): Flow<List<PlaylistWithCount>>
 
+    /** Of each playlist with downloads yet to be over, how many are. */
+    @Query(
+        """
+        SELECT p.id AS playlistId, SUM(d.status = 'DONE') AS savedCount, COUNT(*) AS totalCount FROM playlists p
+        INNER JOIN downloads d ON d.batchKey = p.downloadKey
+        WHERE d.status != 'CANCELED'
+        GROUP BY p.id
+        HAVING SUM(d.status IN ('QUEUED', 'RUNNING', 'PAUSED')) > 0
+        """,
+    )
+    fun observeDownloading(): Flow<List<PlaylistDownloadRow>>
+
     /** The playlists whose cover is their first or last track, which only their sorted tracks can say. */
     @Query("SELECT id FROM playlists WHERE coverSource IN ('FIRST_TRACK', 'LAST_TRACK')")
     fun observeIdsCoveredBySortedTrack(): Flow<List<Long>>
 
     /**
-     * How many tracks in each playlist share each cover, which is what a playlist row composes its
+     * Every distinct cover in each playlist, which is what a playlist row composes its
      * cover from. One aggregate for every playlist rather than a query per row, so the list costs the
      * same whether there is one playlist or fifty. A track counts for its album's cover, as it does in
      * every collage - a video, on no album, for its own.
      */
     @Query(
         """
-        SELECT pt.playlistId AS playlistId, COALESCE(a.coverArtUri, t.coverArtUri) AS coverArtUri, COUNT(*) AS trackCount
+        SELECT pt.playlistId AS playlistId, MIN(t.id) AS trackId, COALESCE(a.coverArtUri, t.coverArtUri) AS coverArtUri
         FROM playlist_tracks pt
         INNER JOIN tracks t ON t.id = pt.trackId
         LEFT JOIN albums a ON a.id = t.albumId
@@ -151,13 +193,15 @@ interface PlaylistDao {
 
     @Query(
         "UPDATE playlists SET coverSource = :source, coverTrackId = :trackId, coverImageUri = :imageUri, " +
-            "modifiedAt = :modifiedAt WHERE id = :playlistId",
+            "coverShuffle = :shuffle, coverTrackIds = :trackIds, modifiedAt = :modifiedAt WHERE id = :playlistId",
     )
     suspend fun setCover(
         playlistId: Long,
         source: PlaylistCoverSource,
         trackId: Long?,
         imageUri: String?,
+        shuffle: Int,
+        trackIds: String,
         modifiedAt: Long,
     )
 
@@ -172,10 +216,12 @@ interface PlaylistDao {
         coverSource: PlaylistCoverSource,
         coverTrackId: Long?,
         coverImageUri: String?,
+        coverShuffle: Int,
+        coverTrackIds: List<Long>,
         editedAt: Long,
     ) {
         rename(playlistId, name, editedAt)
-        setCover(playlistId, coverSource, coverTrackId, coverImageUri, editedAt)
+        setCover(playlistId, coverSource, coverTrackId, coverImageUri, coverShuffle, ArtistIdsConverter().toColumn(coverTrackIds), editedAt)
     }
 
     @Query("UPDATE playlists SET modifiedAt = :modifiedAt WHERE id = :playlistId")
@@ -183,6 +229,34 @@ interface PlaylistDao {
 
     @Query("UPDATE playlists SET isPinned = :pinned WHERE id IN (:playlistIds)")
     suspend fun setPinned(playlistIds: Collection<Long>, pinned: Boolean)
+
+    @Query("UPDATE playlists SET isGrouped = :grouped WHERE id IN (:playlistIds)")
+    suspend fun setGrouped(playlistIds: Collection<Long>, grouped: Boolean)
+
+    /** The playlists made of what was downloaded. */
+    @Query("SELECT id FROM playlists WHERE downloadKey IS NOT NULL")
+    fun observeDownloadedIds(): Flow<List<Long>>
+
+    /** The playlist downloaded as [key] - or, downloaded before as another, the one of its [name]. */
+    @Query("SELECT id FROM playlists WHERE downloadKey = :key OR (downloadKey IS NOT NULL AND name = :name) ORDER BY downloadKey = :key DESC LIMIT 1")
+    suspend fun downloadedAs(key: String, name: String): Long?
+
+    @Query("UPDATE playlists SET downloadKey = :key WHERE id = :playlistId")
+    suspend fun setDownloadKey(playlistId: Long, key: String)
+
+    @Query(MARK_CHANNELS)
+    suspend fun markChannels()
+
+    /** Puts [playlistIds] in [folder] - or, with null, back out of any. */
+    @Query("UPDATE playlists SET folder = :folder WHERE id IN (:playlistIds)")
+    suspend fun setFolder(playlistIds: Collection<Long>, folder: String?)
+
+    @Query("UPDATE playlists SET folder = :newName WHERE folder = :name")
+    suspend fun renameFolder(name: String, newName: String)
+
+    /** Those of [playlistIds] made of downloads that hold no track any longer. */
+    @Query("SELECT id FROM playlists WHERE downloadKey IS NOT NULL AND id IN (:playlistIds) AND id NOT IN (SELECT playlistId FROM playlist_tracks)")
+    suspend fun emptiedDownloads(playlistIds: Collection<Long>): List<Long>
 
     @Query("UPDATE playlists SET position = NULL")
     suspend fun clearPositions()

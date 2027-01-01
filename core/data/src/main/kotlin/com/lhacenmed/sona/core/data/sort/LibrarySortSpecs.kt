@@ -9,6 +9,7 @@ import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.CollectionStats
+import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
 import com.lhacenmed.sona.core.model.Track
@@ -50,6 +51,7 @@ internal object LibrarySortSpecs {
 
     // region Tracks
 
+    private val downloadTitle = SortField.Name<Download>({ it.title ?: it.url })
     private val trackTitle = SortField.Name<Track>({ it.title })
     private val trackArtist = SortField.Name<Track>({ it.artist }, { it.artist == UnknownNames.ARTIST })
     private val trackAlbum = SortField.Name<Track>({ it.album }, { it.album == UnknownNames.ALBUM })
@@ -191,6 +193,23 @@ internal object LibrarySortSpecs {
         arrangement = entryArrangement,
     )
 
+    /**
+     * What is downloaded of one playlist or channel: as published - the order it was asked for in, which a download keeps
+     * however late it is over - or as a list of tracks is.
+     */
+    val downloads = SortSpec(
+        list = SortableList.DOWNLOADS,
+        default = SortOrder(SortCriterion.PLAYLIST_ORDER, SortDirection.ASCENDING),
+        orderings = mapOf(
+            SortCriterion.PLAYLIST_ORDER to listOf(SortField.Number<Download> { it.createdAt }),
+            SortCriterion.NAME to listOf(downloadTitle),
+            SortCriterion.DURATION to listOf(SortField.Number<Download> { it.durationSeconds }, downloadTitle),
+        ),
+    )
+
+    /** How a playlist made of downloads is sorted until the user says otherwise: each was added when it was asked for, in its order. */
+    val AsPublished = SortOrder(SortCriterion.DATE_ADDED, SortDirection.ASCENDING)
+
     /** The same track orderings, read through the entry that holds the track. */
     private fun List<SortField<Track>>.ofEntry(): List<SortField<ListEntry>> = map { field ->
         when (field) {
@@ -324,5 +343,6 @@ internal object LibrarySortSpecs {
         SortableList.FOLDER_TRACKS -> folderTracks
         SortableList.PLAYLIST_TRACKS -> playlistTracks
         SortableList.CHANNEL_VIDEOS -> channelVideos
+        SortableList.DOWNLOADS -> downloads
     }
 }

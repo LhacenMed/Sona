@@ -96,6 +96,8 @@ data class DownloadRequest(
     val options: DownloadOptions = DownloadOptions(),
     /** The playlist or watched channel it is queued with - null for one link alone. */
     val batch: DownloadBatch? = null,
+    /** Its place in that playlist, where only some of it is queued - else its place among what it is queued with. */
+    val position: Int? = null,
 )
 
 /** The first link in [text] - what a share of a page gives, often with words around it. */
@@ -200,11 +202,11 @@ class DownloadQueue @Inject constructor(
     /**
      * Queues [requests] - to start at [startAt], or as soon as they can - and has them run. A link already waiting, running or
      * paused, to be fetched the same way, is that download: carried on - from its last byte, where it was paused - never run
-     * twice at once into the same file.
+     * twice at once into the same file. Asked for at [askedAt], each a moment after the one before it in its playlist: the order
+     * it is listed in, wherever it is, however late it is over.
      */
-    fun add(requests: List<DownloadRequest>, startAt: Long? = null) {
+    fun add(requests: List<DownloadRequest>, startAt: Long? = null, askedAt: Long = System.currentTimeMillis()) {
         if (requests.isEmpty()) return
-        val now = System.currentTimeMillis()
         scope.launch {
             val unfinished = dao.unfinished().map(DownloadEntity::toDomain)
             fun sameAs(request: DownloadRequest) =
@@ -214,8 +216,7 @@ class DownloadQueue @Inject constructor(
                 .takeIf { it.isNotEmpty() }?.let(::resume)
             dao.insertAll(
                 fresh.map { (index, request) ->
-                    // Apart by a millisecond each, so they keep the order they were asked in.
-                    queuedDownload(request.url, request.title, request.thumbnailUrl, request.uploader, request.choices, request.options, startAt, now + index, request.batch)
+                    queuedDownload(request.url, request.title, request.thumbnailUrl, request.uploader, request.choices, request.options, startAt, askedAt + (request.position ?: index), request.batch)
                 },
             )
             changed()

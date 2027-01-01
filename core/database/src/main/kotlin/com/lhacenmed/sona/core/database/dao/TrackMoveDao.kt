@@ -28,6 +28,7 @@ interface TrackMoveDao {
         moveArrangements(fromTrackId, toTrackId)
         moveQueueItems(fromTrackId, toTrackId)
         movePlaylistCovers(fromTrackId, toTrackId)
+        movePickedCovers(fromTrackId, toTrackId)
     }
 
     @Query("UPDATE OR IGNORE playlist_tracks SET trackId = :toTrackId WHERE trackId = :fromTrackId")
@@ -68,4 +69,7 @@ interface TrackMoveDao {
 
     @Query("UPDATE playlists SET coverTrackId = :toTrackId WHERE coverTrackId = :fromTrackId")
     suspend fun movePlaylistCovers(fromTrackId: Long, toTrackId: Long)
+
+    @Query("UPDATE playlists SET coverTrackIds = REPLACE(coverTrackIds, ',' || :fromTrackId || ',', ',' || :toTrackId || ',')")
+    suspend fun movePickedCovers(fromTrackId: Long, toTrackId: Long)
 }

@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 /** How far a back gesture is, eased as Android eases it ([q], 0 to 1), how far up or down the finger went, and from which edge. */
 internal class Pose(val q: Float, val dy: Float, val edge: Int)
 
-/** How a screen, or what lies over them, is drawn this frame. [shaped]: with the window's corners; [around]: its edges fill the window round it. */
+/** How a screen, or what lies over them, is drawn this frame. [shaped]: with the window's corners. */
 class Paint internal constructor(
     val scale: Float = 1f,
     val x: Float = 0f,
@@ -46,7 +46,6 @@ class Paint internal constructor(
     val alpha: Float = 1f,
     val scrim: Float = 0f,
     val shaped: Boolean = false,
-    val around: Boolean = false,
 )
 
 internal val Still = Paint()
@@ -86,6 +85,8 @@ internal class BackGesture(private val motion: BackMotion) {
     /** Whether a back gesture is held now. */
     val isHeld: Boolean get() = start != null
 
+    val isActive: Boolean get() = isHeld || cancelled != null
+
     /** How far it pulls now, held or growing back; null while nothing is pulled. */
     val pose: Pose? get() = holding ?: cancelled?.let { Pose(it.q * returning.value, it.dy * returning.value, it.edge) }
 
@@ -106,7 +107,8 @@ internal class BackGesture(private val motion: BackMotion) {
     private val holding: Pose?
         get() {
             val first = start ?: return null
-            val event = (state?.transitionState as? NavigationEventTransitionState.InProgress)?.latestEvent ?: return null
+            // Android can report idle before the completion callback takes ownership of the last pose.
+            val event = (state?.transitionState as? NavigationEventTransitionState.InProgress)?.latestEvent ?: last ?: return null
             return pose(event, first)
         }
 
@@ -158,7 +160,6 @@ internal class BackGesture(private val motion: BackMotion) {
             y = lerp(lift(height, scale, pose.dy) * PARALLAX, 0f, settled),
             scrim = SCRIM_ALPHA * (1 - settled),
             shaped = true,
-            around = true,
         )
     }
 }
@@ -171,7 +172,6 @@ internal fun setBack(covered: Float, pulled: Float = 0f): Paint = if (covered <=
     scale = lerp(1f, lerp(BEHIND_SCALE, FORWARD_SCALE, pulled), covered),
     scrim = SCRIM_ALPHA * covered,
     shaped = true,
-    around = true,
 )
 
 /**
@@ -209,7 +209,7 @@ private object Here : NavigationEventInfo()
 private val DefaultCorner = 32.dp
 
 private const val PULLED_SCALE = 0.9f
-private const val SCRIM_ALPHA = 0.35f
+internal const val SCRIM_ALPHA = 0.35f
 
 /** How far back the screens stand, wholly covered, and how far forward a finger pulling what covers them brings them. */
 private const val BEHIND_SCALE = 0.9f

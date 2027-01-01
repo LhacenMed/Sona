@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -32,6 +33,11 @@ enum class SwipeActionTone { Primary, Secondary, Danger }
 data class SwipeActions(
     val startToEnd: SwipeAction?,
     val endToStart: SwipeAction?,
+)
+
+fun queueSwipeActions(isCurrent: Boolean, onPlayNext: () -> Unit, onRemove: () -> Unit) = SwipeActions(
+    startToEnd = if (isCurrent) null else SwipeAction(SonaIcons.PlayNext, SwipeActionTone.Primary, onPlayNext),
+    endToStart = SwipeAction(SonaIcons.Delete, SwipeActionTone.Danger, onRemove),
 )
 
 /**

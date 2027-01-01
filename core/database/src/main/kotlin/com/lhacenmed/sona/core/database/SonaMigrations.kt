@@ -3,6 +3,7 @@ package com.lhacenmed.sona.core.database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.lhacenmed.sona.core.database.dao.MARK_CHANNELS
 import com.lhacenmed.sona.core.model.FAVORITES_PLAYLIST_ID
 
 private const val FAVORITES_PLAYLIST_NAME = "Favorites"
@@ -729,5 +730,75 @@ val MIGRATION_47_48 = object : Migration(47, 48) {
             "CREATE TABLE IF NOT EXISTS `artist_pictures` (`artistId` INTEGER NOT NULL, `uri` TEXT, `sourceUrl` TEXT, " +
                 "`checkedAt` INTEGER NOT NULL, PRIMARY KEY(`artistId`))",
         )
+    }
+}
+
+/**
+ * A playlist can stand as one row in the library's Songs and Videos, and one downloaded is a playlist of the library's own.
+ * Those downloaded before are made so here, once, from the downloads still listed: each under its own name, its songs and
+ * videos in the order they were asked for - the playlist's.
+ */
+val MIGRATION_48_49 = object : Migration(48, 49) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `isGrouped` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `downloadKey` TEXT")
+        val batches = buildList {
+            db.query("SELECT batchTitle, MAX(batchKey), MIN(createdAt) FROM downloads WHERE batchKey IS NOT NULL AND TRIM(batchTitle) != '' AND savedPaths != '' GROUP BY batchTitle").use {
+                while (it.moveToNext()) add(Triple(it.getString(0), it.getString(1), it.getLong(2)))
+            }
+        }
+        for ((title, key, createdAt) in batches) {
+            // Never into a playlist of that name the user made.
+            val name = generateSequence(1) { it + 1 }.map { if (it == 1) title.trim() else "${title.trim()} ($it)" }
+                .first { name -> db.query("SELECT 1 FROM playlists WHERE name = ?", arrayOf(name)).use { !it.moveToFirst() } }
+            db.execSQL(
+                "INSERT INTO playlists (name, isBuiltIn, createdAt, modifiedAt, isGrouped, downloadKey) VALUES (?, 0, ?, ?, 1, ?)",
+                arrayOf<Any>(name, createdAt, createdAt, key),
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO playlist_tracks (playlistId, trackId, addedAt) SELECT p.id, t.id, d.createdAt FROM downloads d " +
+                    "INNER JOIN playlists p ON p.name = ? " +
+                    "INNER JOIN tracks t ON instr(char(10) || d.savedPaths || char(10), char(10) || t.path || char(10)) > 0 " +
+                    "WHERE d.batchTitle = ? AND d.batchKey IS NOT NULL ORDER BY d.createdAt",
+                arrayOf<Any>(name, title),
+            )
+        }
+        // None of what it saved still in the library, there is nothing to make a playlist of.
+        db.execSQL("DELETE FROM playlists WHERE downloadKey IS NOT NULL AND id NOT IN (SELECT playlistId FROM playlist_tracks)")
+    }
+}
+
+/** Playlists can be put in folders, and those of a channel's downloads are told apart. */
+val MIGRATION_49_50 = object : Migration(49, 50) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `isChannel` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `folder` TEXT")
+        db.execSQL(MARK_CHANNELS)
+    }
+}
+
+/** A playlist's cover can be a collage shuffled. */
+val MIGRATION_50_51 = object : Migration(50, 51) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `coverShuffle` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** Past version 52, never released, which changed covers that were not its to change: every playlist keeps the one it has. */
+val MIGRATION_51_53 = object : Migration(51, 53) {
+    override fun migrate(db: SupportSQLiteDatabase) = Unit
+}
+
+/** Gives back what version 52 took: it had stacked every cover that was the first item's, picked or not. */
+val MIGRATION_52_53 = object : Migration(52, 53) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE playlists SET coverSource = 'FIRST_TRACK' WHERE coverSource = 'STACKED' AND coverShuffle = 0")
+    }
+}
+
+/** A collage's covers can be picked. */
+val MIGRATION_53_54 = object : Migration(53, 54) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `coverTrackIds` TEXT NOT NULL DEFAULT ''")
     }
 }

@@ -55,10 +55,7 @@ import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
 import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.fastscroll.FastScroller
 import com.lhacenmed.sona.core.designsystem.component.swipe.LocalSwipeActions
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeAction
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionTone
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActions
-import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.designsystem.component.swipe.queueSwipeActions
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.SleepTimerState
 import com.lhacenmed.sona.feature.player.BottomSheet
@@ -320,21 +317,11 @@ internal fun Queue(
                                     val isActive = item.entry.key == currentPlayingKey
                                     // Towards the row's end it plays next - save the track playing, which is already
                                     // where it plays - and towards its start it leaves the queue, with an undo.
-                                    val swipeActions =
-                                        remember(isActive) {
-                                            SwipeActions(
-                                                startToEnd = if (isActive) {
-                                                    null
-                                                } else {
-                                                    SwipeAction(SonaIcons.PlayNext, SwipeActionTone.Primary) {
-                                                        viewModel.onPlayQueueItemNext(currentItem)
-                                                    }
-                                                },
-                                                endToStart = SwipeAction(SonaIcons.Delete, SwipeActionTone.Danger) {
-                                                    onRemoveWithUndo(currentItem)
-                                                },
-                                            )
-                                        }
+                                    val swipeActions = queueSwipeActions(
+                                        isCurrent = isActive,
+                                        onPlayNext = { viewModel.onPlayQueueItemNext(currentItem) },
+                                        onRemove = { onRemoveWithUndo(currentItem) },
+                                    )
 
                                     // The swipe reaches the row through the composition, the way every list in the app
                                     // hands it over - and not while a row is being moved, which a sideways move would

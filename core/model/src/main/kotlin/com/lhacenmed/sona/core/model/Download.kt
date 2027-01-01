@@ -131,7 +131,28 @@ data class DownloadOptions(
 )
 
 /** [this] as a file can be named: without what a file system forbids, cut to fit - "download" for nothing left. */
-fun String.toFileName(): String = replace(Regex("""[\\/:*?"<>|\x00-\x1f]"""), "_").trim().take(150).ifEmpty { "download" }
+fun String.toFileName(): String = replace(Regex("""[\\/:*?"<>|\x00-\x1f]"""), "_").trim().cutToBytes(MAX_FILE_NAME_BYTES).trim().ifEmpty { "download" }
+
+/** The longest name given: what storage takes, 255 bytes, less what is added to one - a number, an extension, a part's own. */
+private const val MAX_FILE_NAME_BYTES = 200
+
+/** The start of [this] that is at most [bytes] long as storage keeps it - in bytes, two or more to a letter of many scripts. */
+private fun String.cutToBytes(bytes: Int): String {
+    var length = 0
+    var end = 0
+    while (end < this.length) {
+        val character = codePointAt(end)
+        length += when {
+            character < 0x80 -> 1
+            character < 0x800 -> 2
+            character < 0x10000 -> 3
+            else -> 4
+        }
+        if (length > bytes) break
+        end += Character.charCount(character)
+    }
+    return substring(0, end)
+}
 
 /** What every file name is built from, yt-dlp's way: its title, cut to fit - which every template keeps. */
 const val FILE_NAME_BASENAME = "%(title).150B"
@@ -144,6 +165,9 @@ const val TITLE_FILE_NAME_TEMPLATE = FILE_NAME_BASENAME + FILE_NAME_EXTENSION
 
 /** How every file is named unless another template is chosen: its title, and its id. */
 const val DEFAULT_FILE_NAME_TEMPLATE = "$FILE_NAME_BASENAME [%(id)s]$FILE_NAME_EXTENSION"
+
+/** The templates offered before one of the user's own. */
+val FileNameTemplates = listOf(TITLE_FILE_NAME_TEMPLATE, DEFAULT_FILE_NAME_TEMPLATE)
 
 /** What a video's captions are saved as - [extension] as yt-dlp's `--convert-subs` names it - or, [ORIGINAL], as its site serves them. */
 enum class SubtitleFormat(val extension: String?) {

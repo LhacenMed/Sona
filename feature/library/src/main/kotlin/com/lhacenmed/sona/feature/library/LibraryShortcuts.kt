@@ -231,6 +231,7 @@ private fun ButtonGroupScope.shortcutTile(
                             is ShortcutCover.Playlist -> SonaPlaylistCoverBackdrop(
                                 coverArtUris = shownCover.coverArtUris,
                                 seed = shownCover.seed,
+                                layout = shownCover.layout,
                                 modifier = Modifier.matchParentSize(),
                             )
                         }

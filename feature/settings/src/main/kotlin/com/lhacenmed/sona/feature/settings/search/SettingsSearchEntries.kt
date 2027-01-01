@@ -66,6 +66,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.wallpaper_colors_title),
         row(R.string.cover_colors_title, R.string.cover_colors_summary),
         row(R.string.color_palette_title),
+        row(R.string.widget_colors_title),
         row(R.string.font_title),
         row(R.string.custom_font_title),
     ) + section(
@@ -156,6 +157,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         R.string.playback_videos_section,
         row(R.string.video_resume_title, R.string.video_resume_summary),
         row(R.string.video_continue_watching_title),
+        row(R.string.video_rotate_to_fit_title, R.string.video_rotate_to_fit_summary),
         row(R.string.video_auto_popup_title, R.string.video_auto_popup_summary),
         row(R.string.video_popup_style_title),
     ) + section(
@@ -183,6 +185,7 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.automatic_reloading_title, R.string.automatic_reloading_summary),
         row(R.string.storage_rescan_title, R.string.storage_rescan_summary),
         row(R.string.pull_to_refresh_title, R.string.pull_to_refresh_summary),
+        row(LibraryR.string.library_hide_recordings, LibraryR.string.library_hide_recordings_summary),
         row(R.string.excluded_folders_title, R.string.excluded_folders_summary),
     ) + section(
         R.string.library_tabs_section,

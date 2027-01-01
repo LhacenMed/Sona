@@ -102,15 +102,17 @@ internal fun ScreenStackHost(
     val top = entries.last().contentKey
     val below = entries.getOrNull(entries.size - 2)?.contentKey
     val drawn = stage.drawn(entries)
+    val frames = drawn.associate { it.contentKey to stage.paint(it.contentKey) }
     val overlays = remember { mutableMapOf<Any, WindowOverlays>() }
     overlays.keys.retainAll(drawn.mapTo(HashSet()) { it.contentKey })
-    Box(Modifier.fillMaxSize()) {
-        PageBox(corner = { stage.back.corner }, paint = { _, _ -> setBack(covered = playerOpen()) }) {
+    Box(Modifier.fillMaxSize().background(backdrop)) {
+        PageBox(backdrop, corner = { stage.back.corner }, paint = { _, _ -> setBack(covered = playerOpen()) }) {
             Box(modifier.fillMaxSize().background(backdrop)) {
                 for (entry in drawn) key(entry.contentKey) {
                     Page(
                         stage = stage,
-                        key = entry.contentKey,
+                        backdrop = backdrop,
+                        frame = frames[entry.contentKey],
                         isTop = entry.contentKey == top,
                         isBelow = entry.contentKey == below,
                         overlays = overlays.getOrPut(entry.contentKey) { WindowOverlays() },
@@ -120,7 +122,7 @@ internal fun ScreenStackHost(
         }
         player?.invoke()
         for (entry in drawn) key(entry.contentKey) {
-            PageOverlays(stage, entry.contentKey, overlays.getValue(entry.contentKey))
+            PageOverlays(stage, entry.contentKey, frames[entry.contentKey], overlays.getValue(entry.contentKey))
         }
     }
 }

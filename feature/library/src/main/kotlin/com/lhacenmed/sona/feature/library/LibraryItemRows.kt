@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.designsystem.component.listRowMarks
 import com.lhacenmed.sona.core.designsystem.component.ListRowShape
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -20,9 +22,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
+import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.component.selectableRow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
@@ -33,14 +37,18 @@ import com.lhacenmed.sona.core.designsystem.component.SonaGenreCover
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
+import com.lhacenmed.sona.core.designsystem.component.SonaVideoGroupCover
 import com.lhacenmed.sona.core.designsystem.component.SonaVideoRow
+import com.lhacenmed.sona.core.designsystem.component.icon
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
+import com.lhacenmed.sona.core.model.CollageLayout
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.library.R
@@ -115,6 +123,48 @@ internal fun TrackRow(
         modifier = modifier,
         subtitle = subtitle,
     )
+}
+
+/**
+ * A playlist standing as one among songs or videos - see [LibraryRow.Group]: told from them by its cover, its songs' piled up or
+ * the first of its videos over the rest, and by its line, what it is and how many of them it holds.
+ */
+@Composable
+internal fun PlaylistGroupRow(
+    group: LibraryRow.Group,
+    isCurrent: () -> Boolean,
+    isPlaying: () -> Boolean,
+    selection: SelectionState,
+    onClick: () -> Unit,
+    onOpenOptions: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val current = isCurrent()
+    val isVideo = group.tracks.first().isVideo
+    SonaListRow(
+        title = group.playlist.title,
+        subtitle = stringResource(R.string.options_type_playlist) + INFO_SEPARATOR + mediaCountLabel(group.tracks),
+        selection = selection,
+        selectionKey = selectionKeyOf(group),
+        onClick = onClick,
+        onOpenOptions = onOpenOptions,
+        modifier = modifier,
+        isCurrent = current,
+    ) { isSelected ->
+        if (isVideo) {
+            SonaVideoGroupCover(group.tracks.first().coverArtUri, group.tracks.size, isCurrent = current, isPlaying = isPlaying(), isSelected = isSelected)
+        } else {
+            SonaPlaylistCover(
+                coverArtUris = group.playlist.coverArtUris,
+                seed = group.playlist.coverSeed,
+                layout = group.playlist.coverLayout,
+                isCurrent = current,
+                isPlaying = isPlaying(),
+                isSelected = isSelected,
+                size = CoverArtDefaults.ListSize,
+            )
+        }
+    }
 }
 
 /** An album row: its cover, title over its artist - or over [subtitle], where every row shares the artist. */
@@ -223,7 +273,7 @@ internal fun GenreRow(
 }
 
 /**
- * A playlist row: its stacked covers, name over how many tracks and videos it holds. Where [showsPin] - the Playlists
+ * A playlist row: its cover, name over how many tracks and videos it holds. Where [showsPin] - the Playlists
  * list, the one place pinning orders - a pinned playlist carries its pin; elsewhere it is a playlist like any other.
  */
 @Composable
@@ -236,28 +286,68 @@ internal fun PlaylistRow(
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
     showsPin: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val current = isCurrent()
     SonaListRow(
         title = playlist.title,
-        subtitle = mediaCountLabel(playlist.trackCount, playlist.videoCount),
+        subtitle = playlist.infoLabel(),
         selection = selection,
         selectionKey = selectionKeyOf(playlist),
         onClick = onClick,
         onOpenOptions = onOpenOptions,
         modifier = modifier,
         isCurrent = current,
+        containerColor = containerColor,
         isPinned = showsPin && playlist.isPinned,
         trailing = trailing,
     ) { isSelected ->
         SonaPlaylistCover(
             coverArtUris = playlist.coverArtUris,
-            seed = playlist.id.hashCode(),
+            seed = playlist.coverSeed,
+            layout = playlist.coverLayout,
             isCurrent = current,
             isPlaying = isPlaying(),
             isSelected = isSelected,
         )
+    }
+}
+
+/** What a playlist's row says of it: how much it holds - or, while it is still being downloaded, how much of it is saved. */
+@Composable
+internal fun Playlist.infoLabel(): String =
+    downloading?.let { stringResource(R.string.playlists_saved_count, it.savedCount, it.totalCount) } ?: mediaCountLabel(trackCount, videoCount)
+
+/** What a folder of [count] playlists says of itself. */
+@Composable
+internal fun playlistFolderLabel(count: Int): String =
+    stringResource(R.string.options_type_folder) + INFO_SEPARATOR + countLabel(R.plurals.delete_playlists_count, count)
+
+/** A row for a folder of [playlistCount] playlists, opened by a tap. It is no playlist, so no [selection] gathers it: while one runs, a tap does nothing. */
+@Composable
+internal fun PlaylistFolderRow(
+    name: String,
+    playlistCount: Int,
+    selection: SelectionState,
+    isCurrent: () -> Boolean,
+    isPlaying: () -> Boolean,
+    onClick: () -> Unit,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+) {
+    val current = isCurrent()
+    SonaListRow(
+        title = name,
+        subtitle = playlistFolderLabel(playlistCount),
+        selection = selection,
+        selectionKey = null,
+        onClick = onClick,
+        onOpenOptions = null,
+        isCurrent = current,
+        containerColor = containerColor,
+        trailing = { OpensGlyph() },
+    ) {
+        SonaFolderCover(coverArtUris = emptyList(), seed = 0, isCurrent = current, isPlaying = isPlaying())
     }
 }
 
@@ -295,45 +385,11 @@ internal fun FolderRow(
     }
 }
 
-/**
- * A row for a list of tracks with no library row of its own - Most played, pinned above the playlists.
- *
- * It sits among the playlists, so it is drawn as they are - the list keeps one rhythm, and it marks
- * itself while playing like everything else. Not being a playlist, it has no options of its own: its
- * pin stands where a playlist's options button would.
- */
+/** What ends a row with no options that a tap opens, where the options button would be. */
 @Composable
-internal fun TrackCollectionRow(
-    title: String,
-    seed: Int,
-    trackCount: Int,
-    videoCount: Int,
-    coverArtUris: List<String>,
-    isCurrent: () -> Boolean,
-    isPlaying: () -> Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val current = isCurrent()
-    SonaListRow(
-        title = title,
-        subtitle = mediaCountLabel(trackCount, videoCount),
-        // Not a playlist, so it can be opened but never gathered into a selection meant for playlists.
-        selection = null,
-        selectionKey = null,
-        onClick = onClick,
-        onOpenOptions = null,
-        modifier = modifier,
-        isCurrent = current,
-        isPinned = true,
-    ) { isSelected ->
-        SonaPlaylistCover(
-            coverArtUris = coverArtUris,
-            seed = seed,
-            isCurrent = current,
-            isPlaying = isPlaying(),
-            isSelected = isSelected,
-        )
+private fun OpensGlyph() {
+    Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Icon(SonaIcons.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -374,7 +430,7 @@ internal fun mediaCountLabel(trackCount: Int, videoCount: Int): String {
 
 /** [mediaCountLabel] of [tracks]. */
 @Composable
-internal fun mediaCountLabel(tracks: List<Track>): String = mediaCountLabel(tracks.size, tracks.count { it.isVideo })
+internal fun mediaCountLabel(tracks: List<Track>): String = mediaCountLabel(tracks.size, remember(tracks) { tracks.count { it.isVideo } })
 
 /** A folder's count: of its tracks, or - for one of the Videos tab - of its videos. */
 @Composable
@@ -387,9 +443,9 @@ internal val Folder.rowKey: String get() = if (isVideo) "video:$path" else path
 internal val GridTilePadding = 8.dp
 
 /**
- * A playlist - or Most played - in a grid: its cover as wide as the tile, title over [subtitle], beside its pin and its options
+ * A playlist or - [isFolder] - a folder of playlists, in a grid: its cover as wide as the tile, title over [subtitle], beside its pin and its options
  * button. It is selected, opened and marked playing as its row is - see [SonaListRow] - only laid out as a cover first.
- * [selection] is null for a tile that cannot join one, as Most played cannot.
+ * [selectionKey] is null for a tile that cannot join a selection, as a folder cannot.
  */
 @Composable
 internal fun PlaylistTile(
@@ -405,6 +461,8 @@ internal fun PlaylistTile(
     onClick: () -> Unit,
     onOpenOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isFolder: Boolean = false,
+    coverLayout: CollageLayout = CollageLayout.STACKED,
 ) {
     val current = isCurrent()
     val isSelected = selectionKey != null && selection?.isSelected(selectionKey) == true
@@ -416,14 +474,19 @@ internal fun PlaylistTile(
             .padding(GridTilePadding),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            SonaPlaylistCover(
-                coverArtUris = coverArtUris,
-                seed = seed,
-                isCurrent = current,
-                isPlaying = isPlaying(),
-                isSelected = isSelected,
-                size = maxWidth,
-            )
+            if (isFolder) {
+                SonaFolderCover(coverArtUris, seed, isCurrent = current, isPlaying = isPlaying(), size = maxWidth)
+            } else {
+                SonaPlaylistCover(
+                    coverArtUris = coverArtUris,
+                    seed = seed,
+                    layout = coverLayout,
+                    isCurrent = current,
+                    isPlaying = isPlaying(),
+                    isSelected = isSelected,
+                    size = maxWidth,
+                )
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f).padding(top = GridTilePadding)) {

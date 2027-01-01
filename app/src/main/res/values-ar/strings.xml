@@ -17,7 +17,6 @@
     <string name="storage_access_title">اسمح بالوصول إلى ملفاتك</string>
     <string name="storage_access_message">يحتاجه Sona لبناء مكتبتك، ولتعديل الملفات أو نقلها أو حذفها عند طلبك.</string>
     <string name="thanks_title">شكرًا لاستخدامك Sona</string>
-    <string name="thanks_message">تم تحديث Sona للتو، ونتمنى أن يعجبك.</string>
     <string name="thanks_star">إنه مجاني وبلا إعلانات، صنعناه حبًّا في الموسيقى. إن كان يجعل أيامك أجمل قليلًا، فنجمة منك على GitHub ستجعل يومنا أجمل.</string>
     <string name="thanks_feedback">هل هناك شيء لا يعمل، أو لديك فكرة؟ أخبرنا، يسعدنا أن نسمع منك.</string>
 </resources>

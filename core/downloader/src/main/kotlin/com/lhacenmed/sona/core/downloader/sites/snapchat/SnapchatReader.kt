@@ -66,6 +66,7 @@ internal object SnapchatReader : SiteReader {
                 id = id,
                 title = firstLine(video.text("name")) ?: firstLine(video.text("description")),
                 uploader = creator?.text("name") ?: creator?.text("alternateName"),
+                uploaderUrl = creator?.text("url")?.takeIf { url -> HttpsUrl.parse(url)?.host?.endsWith("snapchat.com") == true },
                 thumbnail = video.text("thumbnailUrl")?.takeIf(::isOnSnapchat),
                 durationSeconds = video.text("duration")?.let(::isoDurationSeconds),
                 webpageUrl = webpageUrl,

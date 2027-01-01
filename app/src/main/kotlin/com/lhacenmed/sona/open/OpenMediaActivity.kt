@@ -89,7 +89,7 @@ class OpenMediaActivity : SonaActivity() {
             val fastScrollTouchArea by appFastScrollTouchArea.touchArea.collectAsStateWithLifecycle()
             SonaTheme(config = themeConfig, coverStyle = coverStyle, fastScrollTouchArea = fastScrollTouchArea) {
                 if (isWatching) {
-                    CoverableLayer(isCovered = video.coversScreens, isHidden = { video.hidesScreens }, back = video.back) {
+                    CoverableLayer(isCovered = video.coversScreens, isHidden = { video.hidesScreens }, back = video.back, backdrop = Color.Transparent) {
                         ScreenStackHost(screens, backdrop = Color.Transparent) {}
                     }
                     VideoPlayerLayer(

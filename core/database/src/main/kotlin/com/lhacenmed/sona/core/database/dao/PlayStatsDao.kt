@@ -17,12 +17,6 @@ internal const val PLAYS =
         UNION ALL SELECT trackId, 1 AS amount FROM listens WHERE isPlay = 1
     ) GROUP BY trackId)"""
 
-/** How many tracks Your top holds, [videoCount] of them videos. */
-data class MostPlayedCount(
-    val trackCount: Int,
-    val videoCount: Int,
-)
-
 /** A track's plays from before dates were kept. */
 data class UndatedPlays(
     val trackId: Long,
@@ -155,13 +149,4 @@ interface PlayStatsDao {
 
     @Query("UPDATE listens SET isPlay = 0 WHERE trackId IN (:trackIds)")
     suspend fun uncountListens(trackIds: List<Long>)
-
-    @Query(
-        """
-        SELECT COUNT(*) AS trackCount, COALESCE(SUM(t.isVideo), 0) AS videoCount FROM $PLAYS p
-        INNER JOIN tracks t ON t.id = p.trackId
-        WHERE p.plays > 0 AND (:includesVideos OR t.isVideo = 0)
-        """,
-    )
-    fun observeMostPlayedCount(includesVideos: Boolean): Flow<MostPlayedCount>
 }

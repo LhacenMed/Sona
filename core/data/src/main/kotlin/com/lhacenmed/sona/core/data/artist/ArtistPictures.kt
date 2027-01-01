@@ -7,6 +7,7 @@ import com.lhacenmed.sona.core.common.di.IoDispatcher
 import com.lhacenmed.sona.core.data.scaledImageOf
 import com.lhacenmed.sona.core.database.dao.ArtistPictureDao
 import com.lhacenmed.sona.core.database.entity.ArtistPictureEntity
+import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -31,8 +32,11 @@ private const val JPEG_QUALITY = 90
 
 private const val DIRECTORY_NAME = "artist_pictures"
 
+/** What the picture of the channel [name] is kept by, among the artists': no artist's own id, one made from a name as this is. */
+fun channelPictureIdOf(name: String): Long = stableIdOf("channel", name)
+
 /**
- * The pictures found for artists, or chosen by the user, shown in place of their albums' covers - see [uris]. The app's own copies, so they show
+ * The pictures found for artists - and, by [channelPictureIdOf], for the channels videos are from - or chosen by the user, shown in place of their albums' covers - see [uris]. The app's own copies, so they show
  * offline, each under a name of its own: a new picture is a new address, which no image cache shows the old one for.
  *
  * Kept out of Android's backup, whose small allowance they would fill.
@@ -65,6 +69,15 @@ class ArtistPictures @Inject constructor(
 
     fun onArtistOpened(artistId: Long) {
         _openedArtistId.value = artistId
+    }
+
+    private val _openedChannel = MutableStateFlow<String?>(null)
+
+    /** The channel last opened, by its name. */
+    val openedChannel: StateFlow<String?> = _openedChannel.asStateFlow()
+
+    fun onChannelOpened(name: String) {
+        _openedChannel.value = name
     }
 
     /** When each artist was last looked for, by its id - leaving out one whose picture is gone, as after a restore: see [goneFrom]. */

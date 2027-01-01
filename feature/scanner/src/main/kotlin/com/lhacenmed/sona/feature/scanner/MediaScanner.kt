@@ -162,7 +162,10 @@ class MediaScanner @Inject constructor(
             librarySettings.automaticReloading.flow.drop(1).filter { it }.map { },
             // Separating artists or not changes what every artist is, though no file changed.
             librarySettings.separateArtists.flow.drop(1).map { },
-        ).collect { enqueue(ScanKind.REFRESH) }
+        ).map { ScanKind.REFRESH }.let { refreshes ->
+            // Recordings let back in can be files only walking storage finds.
+            merge(refreshes, librarySettings.hidesRecordings.flow.drop(1).map { ScanKind.FULL })
+        }.collect(::enqueue)
     }
 
     init {
@@ -236,7 +239,7 @@ class MediaScanner @Inject constructor(
         scanMutex.withLock {
             withContext(ioDispatcher) {
                 val excludedFolders = librarySettings.excludedFolders.value
-                val signature = scanSignatureOf(context, excludedFolders, librarySettings.separateArtists.value)
+                val signature = scanSignatureOf(context, excludedFolders, librarySettings.separateArtists.value, librarySettings.hidesRecordings.value)
                 if (kind != ScanKind.FORCED && canSkip(signature)) return@withContext SyncStats()
 
                 _progress.value = ScanProgress(ScanStep.READING_MEDIA_STORE)
@@ -277,10 +280,15 @@ class MediaScanner @Inject constructor(
         val albumIds = mediaStoreResult.albums.mapTo(HashSet()) { it.id }
         val artistIds = mediaStoreResult.artists.mapTo(HashSet()) { it.id }
 
+        // A recording the user put in a playlist is one they listen to: it stays, and so does its place there.
+        val listedPaths = if (librarySettings.hidesRecordings.value) trackDao.getPathsInPlaylists().toHashSet() else null
+        val isHidden = { track: Track -> listedPaths != null && track.path !in listedPaths && track.isRecording() }
+        val (recordings, audible) = mediaStoreResult.tracks.partition(isHidden)
+
         // Drop tracks in an excluded folder, and tracks whose album/artist row didn't make it
         // through MediaStore's own query (Audio.Albums/Audio.Artists only return rows with at least
         // one track/album, so a track referencing a since-emptied album/artist is orphaned).
-        val songs = mediaStoreResult.tracks.withAddedDates(addedDates).filterNot { track ->
+        val songs = audible.withAddedDates(addedDates).filterNot { track ->
             track.folderPath in excludedFolders || track.path in excludedFolders ||
                 track.albumId !in albumIds ||
                 track.artistId !in artistIds
@@ -303,11 +311,11 @@ class MediaScanner @Inject constructor(
             // nothing.
             stats = libraryWriter.sync(library.tracks + videos, library.albums, library.artists, library.genres, deleteMissing = false)
             // Stage 2: pick up files MediaStore hasn't indexed yet.
-            findUnindexedTracks(library.tracks + videos, excludedFolders)
+            findUnindexedTracks(library.tracks + videos + recordings, excludedFolders)
         } else {
             // A refresh: MediaStore is all that changed, so what the last walk found is kept as is.
             storedUnindexedTracks(library.tracks + videos)
-        }.withAddedDates(addedDates).partition { it.isVideo }
+        }.filterNot(isHidden).withAddedDates(addedDates).partition { it.isVideo }
 
         if (manualTracks.isNotEmpty()) {
             // Made anew from every song at once: one MediaStore missed can be what tells whose album the others are on.

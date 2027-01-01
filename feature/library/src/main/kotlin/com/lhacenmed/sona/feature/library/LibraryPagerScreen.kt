@@ -125,6 +125,8 @@ fun LibraryPagerScreen(
     // then already there for the first frame back, rather than arriving just after it.
     val quickPlay by viewModel.quickPlay.collectAsState()
     val watchFilter by viewModel.watchFilter.collectAsStateWithLifecycle()
+    val groupsPlaylists by viewModel.groupsPlaylists.collectAsStateWithLifecycle()
+    val tabsWithGroups by viewModel.tabsWithGroups.collectAsStateWithLifecycle()
     val showsDownloadsButton by viewModel.showsDownloadsButton.collectAsState()
     val hasTracks by viewModel.hasTracks.collectAsStateWithLifecycle()
     val isFirstScan by viewModel.isFirstScan.collectAsStateWithLifecycle()
@@ -381,6 +383,9 @@ fun LibraryPagerScreen(
                             onSort = { sortingTab = headerTab },
                             watchFilter = watchFilter.takeIf { headerTab == LibraryTab.VIDEOS },
                             onFilter = { isFilteringVideos = true },
+                            // Searched, every song and video found is listed on its own.
+                            groupsPlaylists = groupsPlaylists.takeIf { headerTab in tabsWithGroups && searchQuery.isNullOrBlank() },
+                            onToggleGroups = viewModel::onToggleGroupsPlaylists,
                             modifier = Modifier
                                 .collapsingHeaderTail(shortcutsHeader)
                                 .launchEntrance(LaunchOrder.TOOLS, rise = LaunchRise),

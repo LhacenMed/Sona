@@ -146,6 +146,7 @@ internal object RedditReader : SiteReader {
                 id = video.videoId,
                 title = video.title,
                 uploader = video.author,
+                uploaderUrl = video.author?.takeIf(Author::matches)?.let { "https://www.reddit.com/user/$it/" },
                 thumbnail = video.thumbnail,
                 durationSeconds = video.durationSeconds?.toDouble() ?: root?.let(::duration),
                 webpageUrl = webpageUrl,
@@ -166,6 +167,7 @@ internal object RedditReader : SiteReader {
         return (hours.toDoubleOrNull() ?: 0.0) * 3600 + (minutes.toDoubleOrNull() ?: 0.0) * 60 + (seconds.toDoubleOrNull() ?: 0.0)
     }
 
+    private val Author = Regex("[A-Za-z0-9_-]{3,20}")
     private val VideoId = Regex("[a-z0-9]{8,24}")
     private val IsoDuration = Regex("PT(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9.]+)S)?")
 }

@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.actionButton
@@ -37,18 +38,20 @@ internal fun PlaylistNameDialog(
     takenNames: List<String>,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    icon: ImageVector = SonaIcons.PlaylistAdd,
+    takenMessage: String = stringResource(R.string.playlist_name_taken),
 ) {
     val name = rememberTextFieldState(initialName)
     val trimmed = name.text.trim().toString()
     val isTaken = isPlaylistNameTaken(trimmed, takenNames)
-    val error = if (isTaken) stringResource(R.string.playlist_name_taken) else null
+    val error = takenMessage.takeIf { isTaken }
     // Read here rather than inside the buttons: they are built outside composition.
     val cancelLabel = stringResource(DesignR.string.confirmation_dialog_cancel)
 
     SonaDialog(
         onDismissRequest = onDismiss,
         title = dialogTitle,
-        icon = SonaIcons.PlaylistAdd,
+        icon = icon,
         buttons = {
             actionButton(label = cancelLabel, onClick = onDismiss)
             actionButton(

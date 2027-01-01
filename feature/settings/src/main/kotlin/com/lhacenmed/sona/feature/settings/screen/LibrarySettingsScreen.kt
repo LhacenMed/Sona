@@ -49,6 +49,7 @@ data object LibrarySettingsScreen : Screen {
         val behaviorViewModel: BehaviorSettingsViewModel = hiltViewModel()
         val storageViewModel: StorageViewModel = hiltViewModel()
         val intelligentSortingEnabled by viewModel.intelligentSortingEnabled.collectAsStateWithLifecycle()
+        val hidesRecordings by viewModel.hidesRecordings.collectAsStateWithLifecycle()
         val separateArtists by viewModel.separateArtists.collectAsStateWithLifecycle()
         val folderView by viewModel.folderView.collectAsStateWithLifecycle()
         val coverMode by viewModel.coverMode.collectAsStateWithLifecycle()
@@ -90,6 +91,13 @@ data object LibrarySettingsScreen : Screen {
                     checked = pullToRefreshEnabled,
                     onCheckedChange = behaviorViewModel::setPullToRefreshEnabled,
                     icon = SonaIcons.ArrowDownward,
+                )
+                SettingsSwitchItem(
+                    title = stringResource(LibraryR.string.library_hide_recordings),
+                    summary = stringResource(LibraryR.string.library_hide_recordings_summary),
+                    checked = hidesRecordings,
+                    onCheckedChange = viewModel::setHidesRecordings,
+                    icon = SonaIcons.RecordVoiceOver,
                 )
                 SettingsNavigationItem(
                     title = stringResource(R.string.excluded_folders_title),

@@ -118,6 +118,7 @@ internal object TikTokReader : SiteReader {
                 id = postId,
                 title = firstLine(item.text("desc")) ?: author?.text("nickname")?.let { "TikTok video by $it" },
                 uploader = author?.text("nickname") ?: author?.text("uniqueId"),
+                uploaderPicture = (author?.text("avatarLarger") ?: author?.text("avatarMedium"))?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = video.text("cover")?.takeIf { HttpsUrl.parse(it) != null },
                 durationSeconds = video.opt("duration").wholeNumber()?.toDouble(),
                 webpageUrl = webpageUrl,

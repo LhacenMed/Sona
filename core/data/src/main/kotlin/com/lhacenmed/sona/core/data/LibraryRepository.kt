@@ -1,7 +1,7 @@
 package com.lhacenmed.sona.core.data
 
 import android.database.sqlite.SQLiteConstraintException
-import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
+import com.lhacenmed.sona.core.common.cover.pickedCoverArtUris
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.di.DefaultDispatcher
 import com.lhacenmed.sona.core.data.artist.ArtistPictures
@@ -9,7 +9,9 @@ import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
 import com.lhacenmed.sona.core.data.playlist.PlaylistFile
 import com.lhacenmed.sona.core.data.playlist.cover
 import com.lhacenmed.sona.core.data.playlist.coverArtUris
+import com.lhacenmed.sona.core.data.playlist.newPlaylistCover
 import com.lhacenmed.sona.core.data.playlist.source
+import com.lhacenmed.sona.core.data.playlist.trackCoverArtUris
 import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.data.sort.LibrarySortSpecs
 import com.lhacenmed.sona.core.data.sort.ListEntry
@@ -29,13 +31,11 @@ import com.lhacenmed.sona.core.database.dao.ArtistDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
 import com.lhacenmed.sona.core.database.dao.LyricsOffsetDao
-import com.lhacenmed.sona.core.database.dao.MostPlayedCount
 import com.lhacenmed.sona.core.database.dao.PlayStatsDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
-import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.ArtistEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
@@ -44,18 +44,22 @@ import com.lhacenmed.sona.core.database.entity.PlaylistEntity
 import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.TrackEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
+import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.PlaybackSettings
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.CollectionStats
+import com.lhacenmed.sona.core.model.DownloadBatch
 import com.lhacenmed.sona.core.model.FAVORITES_PLAYLIST_ID
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.FolderView
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.PlaylistCover
+import com.lhacenmed.sona.core.model.PlaylistDownload
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.playbackParentOf
 import com.lhacenmed.sona.core.model.sort.SortOrder
@@ -67,6 +71,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.IdentityHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -90,6 +95,8 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The whole app's single view of the music library.
@@ -131,7 +138,7 @@ class LibraryRepository @Inject constructor(
     private val playlistCoverImages: PlaylistCoverImages,
     private val artistPictures: ArtistPictures,
     private val sortOrders: LibrarySortOrders,
-    librarySettings: LibrarySettings,
+    private val librarySettings: LibrarySettings,
     private val playbackSettings: PlaybackSettings,
     private val tasteSignals: TasteSignals,
     @ApplicationScope private val scope: CoroutineScope,
@@ -299,11 +306,6 @@ class LibraryRepository @Inject constructor(
     val genreSections: StateFlow<(Genre) -> String?> = sectionsOf(LibrarySortSpecs.genres)
     val folderSections: StateFlow<(Folder) -> String?> = sectionsOf(LibrarySortSpecs.folders)
 
-    /** `true` once the library has been read from disk - the app's first-paint gate. */
-    val isReady: StateFlow<Boolean> = tracks
-        .map { !it.isLoading }
-        .stateIn(scope, SharingStarted.Eagerly, false)
-
     /**
      * The section each of a collection's tracks sits in under that collection's own sort - [target]'s - read as its
      * list holds it: with how much it is liked, and in a playlist with when it joined it. See [trackSections]. Null while
@@ -426,8 +428,10 @@ class LibraryRepository @Inject constructor(
         playlistRows.sortedFor(LibrarySortSpecs.playlists) { rows -> rows },
         playlistDao.observeCoverArt(),
         tracksOfPlaylistsCoveredBySortedTrack,
-    ) { rows, coverRows, sortedTracksByPlaylist ->
+        playlistDao.observeDownloading().distinctUntilChanged(),
+    ) { rows, coverRows, sortedTracksByPlaylist, downloading ->
         val coversByPlaylist = coverRows.groupBy { it.playlistId }
+        val downloadsByPlaylist = downloading.associate { it.playlistId to PlaylistDownload(it.savedCount, it.totalCount) }
         rows
             // Stable, so the chosen order holds among the rest. Favorites is the one playlist
             // every user has, and it keeps the top whatever playlists are sorted by; the pinned come next.
@@ -441,18 +445,80 @@ class LibraryRepository @Inject constructor(
                     trackCount = row.trackCount,
                     videoCount = row.videoCount,
                     isPinned = row.isPinned,
+                    isGrouped = row.isGrouped,
+                    isDownloaded = row.isDownloaded,
+                    isChannel = row.isChannel,
+                    folder = row.folder,
+                    downloading = downloadsByPlaylist[row.id],
                     cover = cover,
                     coverArtUris = cover.coverArtUris(
-                        stackedCoverArtUris = rankedCoverArtUris(
-                            coversByPlaylist[row.id].orEmpty().associate { it.coverArtUri to it.trackCount },
-                        ),
+                        playlistId = row.id,
+                        coverArtUris = coversByPlaylist[row.id].orEmpty().map { it.coverArtUri },
                         sortedTracks = sortedTracksByPlaylist[row.id].orEmpty(),
                         chosenTrackCoverArtUri = row.coverTrackArtUri,
+                        trackCoverArtUris = row.trackCoverArtUris(),
                     ),
                 )
             }
     }
         .shareContent()
+
+    /** Every distinct cover the playlist holds, each by a track it is of - the one the user picked it by, where they did. */
+    fun playlistCovers(playlistId: Long): Flow<Map<Long, String>> = combine(playlistDao.observeCoverArt(), playlistRows) { covers, rows ->
+        val picked = rows.firstOrNull { it.id == playlistId }?.trackCoverArtUris().orEmpty()
+        val pickedUris = picked.values.toSet()
+        picked + covers.filter { it.playlistId == playlistId && it.coverArtUri !in pickedUris }.associate { it.trackId to it.coverArtUri }
+    }.distinctUntilChanged()
+
+    /** Each playlist grouped - see [Playlist.isGrouped] - with all it holds, as its own list shows it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val playlistGroups: SharedFlow<List<LibraryRow.Group>> = playlists.readyItems()
+        .map { all -> all.filter { it.isGrouped && it.trackCount > 0 } }
+        .distinctUntilChanged()
+        .flatMapLatest { grouped ->
+            if (grouped.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                combine(grouped.map { playlist -> playlistTracks(playlist.id).readyItems().map { playlist to it } }) { groups ->
+                    groups.filter { (_, tracks) -> tracks.isNotEmpty() }.map { (playlist, tracks) -> LibraryRow.Group(playlist, tracks) }
+                }
+            }
+        }
+        .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+
+    /** [tracks] as the Songs tab lists them, and [videos] as the Videos tab does: each playlist grouped as one - see [LibraryRow]. */
+    val trackRows: StateFlow<LibraryContent<LibraryRow>> = rowsOf(tracks, LibrarySortSpecs.tracks)
+    val videoRows: StateFlow<LibraryContent<LibraryRow>> = rowsOf(videos, LibrarySortSpecs.videos)
+
+    /** Whether Songs - or, where [isVideo], Videos - has a playlist to list as one, whether or not it does: what offers to. */
+    fun hasGroups(isVideo: Boolean): Flow<Boolean> =
+        playlistGroups.map { groups -> groups.any { group -> group.tracks.any { it.isVideo == isVideo } } }.distinctUntilChanged()
+
+    private fun rowsOf(content: Flow<LibraryContent<Track>>, spec: SortSpec<ListEntry>): StateFlow<LibraryContent<LibraryRow>> = combine(
+        content,
+        combine(playlistGroups, librarySettings.groupsPlaylists.flow) { groups, isOn -> if (isOn) groups else emptyList() },
+        combine(sortOrders.order(SortTarget(spec.list)), intelligentSorting, allTimeLiking, ::Triple),
+    ) { shown, groups, (order, intelligent, liking) ->
+        shown.itemsOrNull?.let { tracks ->
+            LibraryContent.Ready(
+                groupedRows(tracks, groups) { rows ->
+                    // Sorted by the entries the tab itself is, each taken back to the row it stands for.
+                    val entries = rows.map { row -> ListEntry(row.sortedAs, liking = liking.ofTracks(row.tracks.map { it.id })) }
+                    val rowOf = IdentityHashMap<ListEntry, LibraryRow>().apply { entries.zip(rows).forEach { (entry, row) -> put(entry, row) } }
+                    spec.sort(entries, order, intelligent).map(rowOf::getValue)
+                },
+            )
+        } ?: LibraryContent.Loading
+    }
+        .conflate()
+        .distinctUntilChanged()
+        .flowOn(defaultDispatcher)
+        .stateIn(scope, SharingStarted.Eagerly, LibraryContent.Loading)
+
+    /** `true` once the library has been read from disk, as its first tab lists it - the app's first-paint gate. */
+    val isReady: StateFlow<Boolean> = trackRows
+        .map { !it.isLoading }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** The section each playlist sits in, by its id, under the Playlists tab's sort - see [trackSections]. */
     val playlistSections: StateFlow<(playlistId: Long) -> String?> =
@@ -463,12 +529,6 @@ class LibraryRepository @Inject constructor(
         }
             .flowOn(defaultDispatcher)
             .stateIn(scope, SharingStarted.Eagerly) { null }
-
-    /** How many tracks Your top would show - its row's subtitle, and whether it is listed at all. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val mostPlayedCount: StateFlow<MostPlayedCount> = playbackSettings.countsVideosInMostPlayed.flow
-        .flatMapLatest(playStatsDao::observeMostPlayedCount)
-        .stateIn(scope, SharingStarted.Eagerly, MostPlayedCount(trackCount = 0, videoCount = 0))
 
     /** The music and the videos - every track, as the playlists that may hold either are matched against. */
     val allTracks: List<Track>
@@ -531,11 +591,57 @@ class LibraryRepository @Inject constructor(
     suspend fun createPlaylist(name: String): Long? {
         val createdAt = System.currentTimeMillis()
         return try {
-            playlistDao.insert(PlaylistEntity(name = name.trim(), createdAt = createdAt, modifiedAt = createdAt))
+            playlistDao.insert(PlaylistEntity(name = name.trim(), createdAt = createdAt, modifiedAt = createdAt, coverSource = newPlaylistCover()))
         } catch (_: SQLiteConstraintException) {
             null
         }
     }
+
+    /** Lists each of [playlistIds] as one row in Songs and Videos - turning that on, where it was off - or all it holds again. */
+    suspend fun setGrouped(playlistIds: Collection<Long>, grouped: Boolean) {
+        playlistDao.setGrouped(playlistIds, grouped)
+        if (grouped) librarySettings.setGroupsPlaylists(true)
+    }
+
+    /** Held while a download joins its playlist: several of one, over together, make it once. */
+    private val downloadedPlaylistWrites = Mutex()
+
+    /**
+     * Adds the songs and videos at [paths], downloaded as part of [batch], to the library's playlist of it - made, grouped, as the
+     * first of it is saved. Each joins as of when it was asked for, [askedAt], so the playlist keeps the order it was published in
+     * however its downloads end; those the library does not hold are left out.
+     */
+    suspend fun addDownloaded(batch: DownloadBatch, paths: List<String>, askedAt: Long) = downloadedPlaylistWrites.withLock {
+        val trackIds = tracksByIds(paths.map { stableIdOf(it) }).map { it.id }
+        if (trackIds.isEmpty()) return@withLock
+        val name = batch.title.trim().ifEmpty { batch.key }
+        val now = System.currentTimeMillis()
+        val playlistId = playlistDao.downloadedAs(batch.key, name)?.also { playlistDao.setDownloadKey(it, batch.key) }
+            // Never into a playlist of that name the user made: one beside it.
+            ?: generateSequence(1) { it + 1 }.map { if (it == 1) name else "$name ($it)" }.firstNotNullOf { freeName ->
+                try {
+                    playlistDao.insert(
+                        PlaylistEntity(name = freeName, createdAt = now, modifiedAt = now, coverSource = newPlaylistCover(), isGrouped = true, downloadKey = batch.key),
+                    )
+                } catch (_: SQLiteConstraintException) {
+                    null
+                }
+            }
+        playlistDao.addTracks(playlistId, membershipsOf(playlistId, trackIds, askedAt), now)
+        playlistDao.markChannels()
+    }
+
+    /** Runs [delete], which deletes [trackIds] from the device, then each grouped playlist of downloads it leaves with nothing. */
+    suspend fun deletingFromDownloads(trackIds: Set<Long>, delete: suspend () -> Unit) {
+        val holding = playlistGroups.first().filter { group -> group.tracks.any { it.id in trackIds } }.map { it.playlist.id }
+        delete()
+        if (holding.isNotEmpty()) playlistDao.emptiedDownloads(holding).forEach { deletePlaylist(it) }
+    }
+
+    /** Puts [playlistIds] in the playlists' folder [folder] - made by being named - or, with null, takes them out of theirs. */
+    suspend fun setPlaylistFolder(playlistIds: Collection<Long>, folder: String?) = playlistDao.setFolder(playlistIds, folder?.trim())
+
+    suspend fun renamePlaylistFolder(name: String, newName: String) = playlistDao.renameFolder(name, newName.trim())
 
     /** Holds [playlistIds] above the other playlists, or lets them go back among them. */
     suspend fun setPinned(playlistIds: Collection<Long>, pinned: Boolean) {
@@ -569,6 +675,8 @@ class LibraryRepository @Inject constructor(
                 coverSource = storedCover.source,
                 coverTrackId = (storedCover as? PlaylistCover.OfTrack)?.trackId,
                 coverImageUri = imageUri,
+                coverShuffle = (storedCover as? PlaylistCover.Collage)?.shuffle ?: 0,
+                coverTrackIds = (storedCover as? PlaylistCover.Collage)?.trackIds.orEmpty(),
                 editedAt = System.currentTimeMillis(),
             )
         } catch (failure: Exception) {
@@ -840,9 +948,7 @@ class LibraryRepository @Inject constructor(
             val statsByPath = folderTracks.statsBy(liking) { track -> listOf(listedPathOf(track.folderPath)) }
             rows.groupBy { listedPathOf(it.path) }.map { (path, group) ->
                 FolderRow(path, group.sumOf { it.trackCount }).toDomain(
-                    coverArtUris = rankedCoverArtUris(
-                        coversByPath[path].orEmpty().groupingBy { it.coverArtUri }.fold(0) { count, row -> count + row.trackCount },
-                    ),
+                    coverArtUris = pickedCoverArtUris(coversByPath[path].orEmpty().map { it.coverArtUri }, seed = path.hashCode()),
                     isVideo = isVideo,
                 ).copy(stats = statsByPath.of(path))
             }

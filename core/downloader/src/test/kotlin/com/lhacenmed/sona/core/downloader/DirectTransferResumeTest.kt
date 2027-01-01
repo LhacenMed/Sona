@@ -3,6 +3,7 @@ package com.lhacenmed.sona.core.downloader
 import com.lhacenmed.sona.core.downloader.DirectTransfer.PartRecord
 import com.lhacenmed.sona.core.downloader.transfer.ContentRange
 import com.lhacenmed.sona.core.downloader.transfer.FilePart
+import com.lhacenmed.sona.core.downloader.transfer.continuesPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -192,14 +192,22 @@ class OnboardingViewModel @Inject constructor(
     /** Each folder's songs and videos as last seen - an excluded folder's leave the library, but its row stays to bring them back. */
     private val folderCounts = LinkedHashMap<String, Pair<Int, Int>>()
 
+    /** Every folder excluded since the setup opened: one let back in keeps its row until the library has it again. */
+    private val onceExcluded = HashSet<String>()
+
     val folders: StateFlow<List<MediaFolder>> = combine(songs, videos, librarySettings.excludedFolders.flow) { songs, videos, excluded ->
         val songsIn = songs.groupingBy { it.folderPath }.eachCount()
         val videosIn = videos.groupingBy { it.folderPath }.eachCount()
         (songsIn.keys + videosIn.keys).forEach { path -> folderCounts[path] = (songsIn[path] ?: 0) to (videosIn[path] ?: 0) }
+        onceExcluded += excluded
+        // A folder left with nothing - of recordings alone, now hidden - is none to choose.
+        folderCounts.keys.retainAll { it in songsIn || it in videosIn || it in onceExcluded }
         folderCounts.entries
             .sortedByDescending { (_, counts) -> counts.first + counts.second }
             .map { (path, counts) -> MediaFolder(path, displayNameOf(path), counts.first, counts.second, path !in excluded) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val hidesRecordings: StateFlow<Boolean> = librarySettings.hidesRecordings.stateIn(viewModelScope)
 
     val showsShuffleButton: StateFlow<Boolean> = quickPlaySettings.showButton.stateIn(viewModelScope)
 
@@ -335,6 +343,11 @@ class OnboardingViewModel @Inject constructor(
             if (included) librarySettings.removeExcludedFolders(setOf(path)) else librarySettings.addExcludedFolders(setOf(path))
             mediaScanner.requestScan()
         }
+    }
+
+    /** The library rescans itself as this changes - see [MediaScanner]. */
+    fun setHidesRecordings(hides: Boolean) {
+        viewModelScope.launch { librarySettings.setHidesRecordings(hides) }
     }
 
     fun setShowsShuffleButton(shows: Boolean) {

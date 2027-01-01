@@ -75,4 +75,12 @@ class LibraryCopiesTest {
         assertTrue(found.isOf(formOf(audio, DownloadOptions())))
         assertFalse(found.isOf(formOf(audio, DownloadOptions(clip = ClipRange(0, 30)))))
     }
+
+    @Test
+    fun onlyLinksOfOneVideoAreTheSame() {
+        assertTrue(isSameVideo("https://youtu.be/55TYgbk4kZs?si=x", "https://www.youtube.com/watch?v=55TYgbk4kZs&list=PL1"))
+        assertTrue(isSameVideo("https://example.com/v/1", "https://example.com/v/1"))
+        assertFalse(isSameVideo("https://example.com/v/1", "https://example.com/v/12"))
+        assertFalse(isSameVideo("https://youtu.be/55TYgbk4kZs", "https://youtu.be/55TYgbk4kZt"))
+    }
 }

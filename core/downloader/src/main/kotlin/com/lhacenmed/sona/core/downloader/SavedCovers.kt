@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import com.kyant.taglib.TagLib
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -35,6 +37,9 @@ object SavedCovers {
         // TagLib takes the descriptor it is handed as its own and closes it: it is given a duplicate.
         TagLib.getPictures(descriptor.dup().detachFd()).firstOrNull()?.data
     }
+
+    /** The picture at [url], as its site sends it - null where there is none to be had. */
+    suspend fun read(url: String): ByteArray? = withContext(Dispatchers.IO) { runCatching { fetch(url) }.getOrNull() }
 
     private fun fetch(url: String): ByteArray? = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
         response.body?.bytes()?.takeIf { response.isSuccessful }

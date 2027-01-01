@@ -52,7 +52,7 @@ internal abstract class ScreenList {
     private var shownTopPx by mutableFloatStateOf(0f)
     private var shownBottomPx by mutableFloatStateOf(0f)
 
-    var isFastScrolling: () -> Boolean = { false }
+    var isFastScrolling: () -> Boolean by mutableStateOf({ false })
     lateinit var scrollToTop: suspend () -> Unit
 
     /** The row the list marks as playing, if it lays one out - state, so whatever follows it is told when it changes. */
@@ -138,7 +138,10 @@ private class LazyScreenList(val state: LazyListState) : ScreenList() {
 
     override fun rowSpanPx(index: Int): ClosedFloatingPointRange<Float>? =
         state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-            ?.let { row -> row.offset.toFloat()..(row.offset + row.size).toFloat() }
+            ?.let { row ->
+                val start = row.offset - state.layoutInfo.viewportStartOffset
+                start.toFloat()..(start + row.size).toFloat()
+            }
 }
 
 private class ScrollScreenList(val state: ScrollState) : ScreenList() {

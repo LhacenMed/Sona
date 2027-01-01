@@ -96,7 +96,7 @@ private fun ColumnScope.ScannerSection(viewModel: DebugViewModel) {
     val progress by viewModel.scanner.progress.collectAsStateWithLifecycle()
     val lastSignature by viewModel.scanSettings.lastScanSignature.collectAsState(null)
     var outcome by remember { mutableStateOf<String?>(null) }
-    val current = scanSignatureOf(context, viewModel.librarySettings.excludedFolders.value, viewModel.librarySettings.separateArtists.value)
+    val current = scanSignatureOf(context, viewModel.librarySettings.excludedFolders.value, viewModel.librarySettings.separateArtists.value, viewModel.librarySettings.hidesRecordings.value)
 
     fun scan(block: suspend () -> Any) {
         scope.launch { outcome = runSuspendCatching { block() }.fold({ it.toString() }, { it.toString() }) }

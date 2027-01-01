@@ -32,5 +32,12 @@ enum class VideoOrientation {
     companion object {
         /** What every video opens at. */
         val Default = AUTO
+
+        /** The way a picture [width] by [height] fills the most of the screen - turning with the device for a square one. */
+        fun fitting(width: Int, height: Int): VideoOrientation = when {
+            width > height -> LANDSCAPE
+            width < height -> PORTRAIT
+            else -> AUTO
+        }
     }
 }

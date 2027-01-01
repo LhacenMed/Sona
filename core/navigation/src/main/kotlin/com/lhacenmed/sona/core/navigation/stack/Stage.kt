@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.Density
 import androidx.navigation3.runtime.NavEntry
 import kotlin.math.max
 
+internal typealias PagePaint = Density.(width: Float, height: Float) -> Paint
+
 internal enum class MoveKind { OPEN, CLOSE, COMMIT }
 
 /** A change of screen being drawn; [leaving]: the screen gone back from, kept on until the move ends. */
@@ -93,42 +95,37 @@ internal class Stage {
         }.coerceIn(0f, 1f)
     }
 
-    /** How the screen [key] is drawn this frame; null: not at all. */
-    fun Density.paint(key: Any, width: Float, height: Float): Paint? {
+    /** Select the layers once per move. Only their graphics properties follow the animation clock. */
+    fun paint(key: Any): PagePaint? {
         val move = move
-        when (move?.kind) {
-            // The new screen fades in quick as it slides in from a little toward the end; the one under drifts to the start.
-            MoveKind.OPEN -> return when (key) {
-                top -> Paint(x = towardEnd * (1 - move.slide.value) * width / OPEN_FROM, alpha = move.fade.value)
-                below -> Paint(x = -towardEnd * move.slide.value * width / UNDER_DRIFT)
+        return when (move?.kind) {
+            MoveKind.OPEN -> when (key) {
+                top -> { width, _ -> Paint(x = towardEnd * (1 - move.slide.value) * width / OPEN_FROM, alpha = move.fade.value) }
+                below -> { width, _ -> Paint(x = -towardEnd * move.slide.value * width / UNDER_DRIFT) }
                 else -> null
             }
-            // The screen left fades off on top as it goes to the end; the one under drifts back from the start.
-            MoveKind.CLOSE -> return when (key) {
-                move.leaving?.contentKey -> Paint(x = towardEnd * move.slide.value * width / CLOSE_TO, alpha = 1 - move.fade.value)
-                top -> Paint(x = -towardEnd * (1 - move.slide.value) * width / UNDER_DRIFT)
+            MoveKind.CLOSE -> when (key) {
+                move.leaving?.contentKey -> { width, _ -> Paint(x = towardEnd * move.slide.value * width / CLOSE_TO, alpha = 1 - move.fade.value) }
+                top -> { width, _ -> Paint(x = -towardEnd * (1 - move.slide.value) * width / UNDER_DRIFT) }
                 else -> null
             }
-            // From where the gesture let go: the screen below comes up to fill the window while the one left fades
-            // off in the first half, drifting to the end.
             MoveKind.COMMIT -> {
-                val pose = move.pose ?: return if (key == top) Still else null
-                val t = move.slide.value
-                return when (key) {
-                    move.leaving?.contentKey -> with(back) { pulled(pose, width, height) }.let {
-                        Paint(it.scale, it.x + towardEnd * ENTER_SHIFT * width * t, it.y, alpha = max(0f, 1 - t / LEAVE_PART), shaped = true)
+                val pose = checkNotNull(move.pose)
+                when (key) {
+                    move.leaving?.contentKey -> { width, height ->
+                        val t = move.slide.value
+                        val pulled = with(back) { pulled(pose, width, height) }
+                        Paint(pulled.scale, pulled.x + towardEnd * ENTER_SHIFT * width * t, pulled.y, alpha = max(0f, 1 - t / LEAVE_PART), shaped = true)
                     }
-                    top -> with(back) { under(pose, width, height, settled = t) }
+                    top -> { width, height -> with(back) { under(pose, width, height, settled = move.slide.value) } }
                     else -> null
                 }
             }
-            null -> {}
-        }
-        val pose = back.pose
-        return when {
-            key == top -> pose?.let { with(back) { pulled(it, width, height) } } ?: Still
-            key == below && pose != null -> with(back) { under(pose, width, height) }
-            else -> null
+            null -> when {
+                key == top -> { width, height -> back.pose?.let { with(back) { pulled(it, width, height) } } ?: Still }
+                key == below && back.isActive -> { width, height -> back.pose?.let { with(back) { under(it, width, height) } } ?: Still }
+                else -> null
+            }
         }
     }
 }

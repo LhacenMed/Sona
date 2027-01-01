@@ -21,6 +21,7 @@ import android.graphics.Typeface
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.downloader.VideoCaptions
+import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.vault.VaultRepository
 import com.lhacenmed.sona.core.model.VideoChapter
 import com.lhacenmed.sona.feature.playback.MediaTrack
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -89,6 +91,7 @@ class VideoPlayerViewModel @AssistedInject constructor(
     private val videoPlayback: VideoPlayback,
     private val playbackController: PlaybackController,
     vault: VaultRepository,
+    library: LibraryRepository,
     private val videoSettings: VideoSettings,
     themeSettings: ThemeSettings,
     private val playerStyleSettings: PlayerStyleSettings,
@@ -113,6 +116,10 @@ class VideoPlayerViewModel @AssistedInject constructor(
         .filter { it.opening == opening }
         .stateIn(viewModelScope, SharingStarted.Eagerly, videoPlayback.state.value)
 
+    val libraryResumePositions = library.resumePositionsMs
+    val privateResumePositions = vault.resumePositionsMs
+    val watchedVideoIds = library.watchedVideoIds
+
     /** Whether this screen's opening is still what plays. */
     val isShowing: StateFlow<Boolean> = videoPlayback.state
         .map { it.opening == opening && it.current != null }
@@ -124,13 +131,26 @@ class VideoPlayerViewModel @AssistedInject constructor(
 
     private val _session = MutableStateFlow(
         VideoSession(
-            // Every video opens turning with the device; the rotation button holds only while this player is open.
+            // Every video opens turning with the device - or see [standEachToFit]; the rotation button holds only while this player is open.
             orientation = VideoOrientation.Default,
             // A ratio chosen once applies to every video only while the user keeps it; otherwise each one opens fitted.
             aspect = if (videoSettings.keepAspect.value) videoSettings.aspect.value else VideoAspect.Default,
         ),
     )
     val session: StateFlow<VideoSession> = _session.asStateFlow()
+
+    init {
+        viewModelScope.launch { standEachToFit() }
+    }
+
+    /** Stands each video the way it is shaped as its picture is known, where the user has it so - see [VideoSettings.rotateToFit] - until the rotation button is used. */
+    private suspend fun standEachToFit() = playback
+        .filter { it.hasPicture && it.videoWidth > 0 && it.videoHeight > 0 }
+        .distinctUntilChangedBy { it.watchedAs }
+        .collect { video ->
+            if (!videoSettings.rotateToFit.value) return@collect
+            _session.update { it.copy(orientation = VideoOrientation.fitting(video.videoWidth, video.videoHeight), firstHeldOrientation = null) }
+        }
 
     val gestureSettings: StateFlow<VideoGestureSettings> = with(videoSettings) {
         merge(
@@ -355,7 +375,7 @@ class VideoPlayerViewModel @AssistedInject constructor(
     }
 
     fun onPlayQueueItem(item: QueueVideo) {
-        video?.playQueueItem(item.entry.mediaItemIndex)
+        video?.playQueueItem(item)
     }
 
     fun onPlayQueueItemNext(item: QueueVideo) {

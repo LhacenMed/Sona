@@ -204,6 +204,7 @@
     <string name="tag_file_no_cover">El formato de este archivo no admite carátula</string>
     <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
     <string name="artist_picture_title">Foto del artista</string>
+    <string name="channel_picture_title">Foto del canal</string>
     <string name="artist_picture_choose">Elegir imagen</string>
     <string name="artist_picture_use">Usar esta foto</string>
     <string name="artist_picture_automatic">Usar la foto automática</string>

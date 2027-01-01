@@ -113,12 +113,14 @@ internal object LinkedInReader : SiteReader {
 
     private fun infoJson(id: String, video: JSONObject, poster: String?, formats: List<VideoFormat>, webpageUrl: String, captions: List<CaptionFile> = emptyList()): String? {
         val author = video.opt("author") ?: video.opt("creator")
-        val authorName = ((author as? JSONArray)?.optJSONObject(0) ?: author as? JSONObject)?.text("name")
+        val publisher = (author as? JSONArray)?.optJSONObject(0) ?: author as? JSONObject
         return videoInfoJson(
             VideoPost(
                 id = id,
                 title = firstLine(video.text("name")) ?: firstLine(video.text("description")),
-                uploader = authorName,
+                uploader = publisher?.text("name"),
+                uploaderUrl = publisher?.text("url")?.takeIf { url -> HttpsUrl.parse(url)?.host?.endsWith("linkedin.com") == true },
+                uploaderPicture = (publisher?.optJSONObject("image")?.text("url") ?: publisher?.text("image"))?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = (video.text("thumbnailUrl") ?: poster)?.takeIf { HttpsUrl.parse(it) != null },
                 durationSeconds = video.text("duration")?.let(::seconds),
                 webpageUrl = webpageUrl,

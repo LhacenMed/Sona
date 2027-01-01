@@ -104,6 +104,7 @@ data class DownloadScreen(val link: String? = null, val downloadId: Long? = null
                 selection = state.topBarSelection(listed),
             )
             DownloadList(
+                isLoading = sections == null,
                 groups = listOf(
                     DownloadGroup("downloading", stringResource(R.string.download_section_downloading), downloading),
                     DownloadGroup("today", stringResource(R.string.download_section_today), today, actions = listOf(seeAll)),

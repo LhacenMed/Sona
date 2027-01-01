@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.data.itemsOrEmpty
-import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
+import com.lhacenmed.sona.core.data.playlist.topCoverArtUris
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaylistCover
@@ -15,6 +15,7 @@ import com.lhacenmed.sona.core.designsystem.component.coverSeed
 import com.lhacenmed.sona.core.designsystem.component.title
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.BuiltInList
+import com.lhacenmed.sona.core.model.CollageLayout
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -52,7 +53,8 @@ data class PlaylistDetailScreen(val playlistId: Long) : Screen {
                 cover = {
                     SonaPlaylistCover(
                         coverArtUris = playlist?.coverArtUris.orEmpty(),
-                        seed = playlistId.hashCode(),
+                        seed = playlist?.coverSeed ?: 0,
+                        layout = playlist?.coverLayout ?: CollageLayout.STACKED,
                         size = CoverArtDefaults.DetailHeaderSize,
                         cornerRadius = CoverArtDefaults.DetailHeaderCornerRadius,
                     )
@@ -116,7 +118,7 @@ data object MostPlayedScreen : Screen {
 
 /**
  * Recent's and Most played's header: no collection of the library's own, so named for what they are,
- * with a cover stacked from the tracks they hold - as the playlists tab draws their rows.
+ * with the cover of the track each puts first - as the playlists list draws their rows.
  */
 @Composable
 private fun listeningHistoryHeader(tracks: List<Track>, list: BuiltInList) = DetailHeaderContent(
@@ -125,7 +127,7 @@ private fun listeningHistoryHeader(tracks: List<Track>, list: BuiltInList) = Det
     info = trackCountAndDuration(tracks),
     cover = {
         SonaPlaylistCover(
-            coverArtUris = rankedCoverArtUris(tracks.map { it.coverArtUri }),
+            coverArtUris = tracks.topCoverArtUris(),
             seed = list.coverSeed,
             size = CoverArtDefaults.DetailHeaderSize,
             cornerRadius = CoverArtDefaults.DetailHeaderCornerRadius,

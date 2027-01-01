@@ -56,6 +56,11 @@
     <string name="cover_colors_vivid_dialog_message">Intenso es experimental: usa los colores exactos de la carátula, sea cual sea tu tema, así que algunos colores e iconos pueden no combinar.</string>
     <string name="color_palette_title">Paleta de colores</string>
     <string name="color_palette_custom">Personalizada</string>
+    <string name="widget_colors_title">Colores del widget</string>
+    <string name="widget_colors_app">Como la aplicación</string>
+    <string name="widget_colors_cover">Colores de la carátula</string>
+    <string name="widget_colors_white">Blanco</string>
+    <string name="widget_colors_black">Negro</string>
     <string name="font_title">Fuente</string>
     <string name="font_bricolage_grotesque">Bricolage Grotesque</string>
     <string name="font_poppins">Poppins</string>
@@ -262,8 +267,8 @@
     <string name="album_covers_off">Desactivadas</string>
     <string name="force_square_covers_title">Portadas cuadradas</string>
     <string name="force_square_covers_summary">Recortar cada portada en cuadrado</string>
-    <string name="artist_pictures_title">Fotos de artistas</string>
-    <string name="artist_pictures_summary">Mostrar la foto de cada artista, buscada en línea</string>
+    <string name="artist_pictures_title">Fotos de artistas y canales</string>
+    <string name="artist_pictures_summary">Mostrar sus propias fotos, buscadas en línea</string>
     <string name="library_tabs_summary">Mostrar, ocultar y reordenar</string>
     <string name="fast_scroll_touch_area_title">Zona de desplazamiento rápido</string>
     <string name="fast_scroll_touch_area_narrow">Estrecha</string>
@@ -367,7 +372,7 @@
     <string name="backup_delete_from_drive">De Google Drive</string>
     <string name="backup_deleted">Copia de seguridad eliminada</string>
     <string name="backup_delete_failed">No se pudo eliminar la copia de seguridad</string>
-    <string name="backup_note">Las copias de seguridad guardan tus listas de reproducción, tu historial y tus ajustes, y Google Drive guarda también tu música y tus videos. Al desinstalar Sona se eliminan las copias de este dispositivo.</string>
+    <string name="backup_note">Las copias de seguridad guardan tus listas de reproducción, tu historial y tus ajustes, y Google Drive guarda también tu música y tus videos. Las copias de este dispositivo se guardan en %1$s y siguen ahí si desinstalas Sona.</string>
     <string name="restore_section">Restauración</string>
     <string name="restore_from_file_title">Restaurar desde un archivo</string>
     <string name="restore_on_device">En este dispositivo</string>
@@ -488,6 +493,8 @@
     <string name="video_continue_watching_from_start">Reproducir desde el principio</string>
     <string name="video_gestures_title">Gestos de deslizar</string>
     <string name="video_gestures_summary">Avance, brillo y volumen</string>
+    <string name="video_rotate_to_fit_title">Girar según el video</string>
+    <string name="video_rotate_to_fit_summary">Los videos anchos se abren en horizontal y los altos en vertical</string>
     <string name="video_auto_popup_title">Ventana flotante al salir</string>
     <string name="video_auto_popup_summary">Seguir en una ventana flotante</string>
     <string name="video_popup_style_title">Estilo de la ventana flotante</string>

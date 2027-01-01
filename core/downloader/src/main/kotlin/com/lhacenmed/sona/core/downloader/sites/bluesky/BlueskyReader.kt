@@ -75,7 +75,8 @@ internal object BlueskyReader : SiteReader {
     class Video(val cid: String, val mimeType: String, val size: Long?, val width: Int?, val height: Int?,
         val thumbnail: String?, val text: String?, val author: String?, val captions: Map<String, String> = emptyMap(),
         /** When it was posted, in seconds since 1970, and how often liked, replied to and reposted. */
-        val timestamp: Long? = null, val likeCount: Long? = null, val replyCount: Long? = null, val repostCount: Long? = null)
+        val timestamp: Long? = null, val likeCount: Long? = null, val replyCount: Long? = null, val repostCount: Long? = null,
+        val authorPicture: String? = null)
 
     /** The video of the post [atUri] in its thread's JSON - null where it has none of its own. */
     fun parseThread(json: String, atUri: String): Video? {
@@ -105,6 +106,7 @@ internal object BlueskyReader : SiteReader {
             thumbnail = view.text("thumbnail")?.takeIf { HttpsUrl.parse(it)?.host == "video.bsky.app" },
             text = post.optJSONObject("record")?.text("text"),
             author = author?.text("displayName") ?: author?.text("handle"),
+            authorPicture = author?.text("avatar")?.takeIf { HttpsUrl.parse(it) != null },
             captions = captionsOf(record),
             timestamp = post.optJSONObject("record")?.text("createdAt")
                 ?.let { runCatching { java.time.OffsetDateTime.parse(it).toEpochSecond() }.getOrNull() },
@@ -153,6 +155,7 @@ internal object BlueskyReader : SiteReader {
                 likeCount = video.likeCount,
                 commentCount = video.replyCount,
                 repostCount = video.repostCount,
+                uploaderPicture = video.authorPicture,
             ),
         )
     }

@@ -8,6 +8,9 @@ import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** What the one format of a link that serves a file is known by. */
+internal const val FILE_FORMAT_ID = "file"
+
 /**
  * A link that serves a file rather than a page - a song, a video, an archive, anything - however its address reads: told by
  * what it serves, as AB Download Manager tells it, and downloaded as it is served, by [DirectTransfer]. What yt-dlp's generic
@@ -33,7 +36,7 @@ internal object FileLinks {
         val isMedia = isVideo || type.startsWith("audio/")
         val title = name.substringBeforeLast('.').ifEmpty { name }
         val format = JSONObject()
-            .put("format_id", "file")
+            .put("format_id", FILE_FORMAT_ID)
             .put("url", url)
             .put("protocol", link?.scheme ?: "https")
             .put("ext", extension)

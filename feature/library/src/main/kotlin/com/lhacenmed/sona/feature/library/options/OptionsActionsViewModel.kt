@@ -128,6 +128,16 @@ class OptionsActionsViewModel @Inject constructor(
         viewModelScope.launch { repository.setPinned(playlistIds, pinned) }
     }
 
+    /** Puts the playlists [playlistIds] in [folder], or - with null - takes them out of theirs. */
+    fun setFolder(playlistIds: Collection<Long>, folder: String?) {
+        viewModelScope.launch { repository.setPlaylistFolder(playlistIds, folder) }
+    }
+
+    /** Lists each of the playlists [playlistIds] as one row in Songs and Videos, or all it holds again. */
+    fun setGrouped(playlistIds: Collection<Long>, grouped: Boolean) {
+        viewModelScope.launch { repository.setGrouped(playlistIds, grouped) }
+    }
+
     /**
      * Whether options offer "Add to Private Folder": once it is set up, and while its settings leave the offer on - see
      * [OptionsTarget.actions].
@@ -279,7 +289,7 @@ class OptionsActionsViewModel @Inject constructor(
     private suspend fun settleDeletedTracks(tracks: List<Track>) {
         val trackIds = tracks.mapTo(HashSet()) { it.id }
         playbackController.removeFromQueue(trackIds)
-        mediaScanner.forgetTracks(trackIds)
+        repository.deletingFromDownloads(trackIds) { mediaScanner.forgetTracks(trackIds) }
     }
 
     /** Deletes the playlists [playlistIds] name. The tracks they hold are untouched. */

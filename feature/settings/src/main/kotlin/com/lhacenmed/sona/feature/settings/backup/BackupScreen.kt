@@ -35,6 +35,7 @@ import com.lhacenmed.sona.feature.backup.BackupFileTypes
 import com.lhacenmed.sona.feature.backup.BackupOutcome
 import com.lhacenmed.sona.feature.explorer.FolderPickerSheet
 import com.lhacenmed.sona.feature.backup.BackupSchedule
+import com.lhacenmed.sona.feature.backup.DEVICE_BACKUP_FOLDER
 import com.lhacenmed.sona.feature.backup.work.BackupFailure
 import com.lhacenmed.sona.feature.backup.work.BackupRun
 import com.lhacenmed.sona.feature.backup.work.backupProgressSummary
@@ -197,7 +198,7 @@ data object BackupScreen : Screen {
                         onClick = viewModel::retryDriveBackups,
                     )
                 }
-                SettingsNote(stringResource(R.string.backup_note))
+                SettingsNote(stringResource(R.string.backup_note, DEVICE_BACKUP_FOLDER))
             }
         }
 

@@ -18,6 +18,7 @@ import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.model.AppFont
 import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
+import com.lhacenmed.sona.core.model.WidgetColorSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,7 @@ class AppearanceSettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val theme: StateFlow<ThemeChoices> = themeSettings.choices.stateIn(viewModelScope)
+    val widgetColors: StateFlow<WidgetColorSource> = themeSettings.widgetColors.stateIn(viewModelScope)
     val player: StateFlow<PlayerAppearance> = playerStyleSettings.appearance.stateIn(viewModelScope)
     val roundMode: StateFlow<Boolean> = themeSettings.roundMode.stateIn(viewModelScope)
     val disableAnimations: StateFlow<Boolean> = effectSettings.disableAnimations.stateIn(viewModelScope)
@@ -56,6 +58,7 @@ class AppearanceSettingsViewModel @Inject constructor(
         themeSettings.setCoverColors(true)
     }
     fun setColorPalette(palette: String) = write { themeSettings.setColorPalette(palette) }
+    fun setWidgetColors(source: WidgetColorSource) = write { themeSettings.setWidgetColors(source) }
     fun setFont(font: AppFont) = write { themeSettings.setFont(font) }
     fun setCustomFont(customFont: CustomFont) = write { themeSettings.setCustomFont(customFont) }
     fun setRoundMode(enabled: Boolean) = write { themeSettings.setRoundMode(enabled) }

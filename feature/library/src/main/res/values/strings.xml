@@ -9,19 +9,22 @@
     <string name="options_song_properties">Details</string>
     <string name="options_edit_tags">Edit info</string>
     <string name="options_auto_tag">Auto-tag</string>
-    <string name="options_stop_counting_plays">Don\'t count in Your top</string>
-    <string name="options_count_plays">Count in Your top</string>
+    <string name="options_stop_counting_plays">Don\'t count in Top</string>
+    <string name="options_count_plays">Count in Top</string>
     <string name="options_browse_folder">Browse folder</string>
     <string name="options_add_tracks">Add songs and videos</string>
     <string name="options_add_collections">Add from collections</string>
     <string name="options_edit">Edit playlist</string>
     <string name="options_pin">Pin</string>
+    <string name="options_move_to_folder">Move to folder</string>
     <string name="options_unpin">Unpin</string>
+    <string name="options_group">Group in library</string>
+    <string name="options_ungroup">Ungroup in library</string>
     <string name="options_import">Import</string>
     <string name="options_export">Export</string>
     <string name="options_remove_from_playlist">Remove from playlist</string>
     <string name="options_remove_from_recently_played">Remove from Recently played</string>
-    <string name="options_remove_from_most_played">Remove from Your top</string>
+    <string name="options_remove_from_most_played">Remove from Top</string>
     <string name="options_add_to_private">Add to Private Folder</string>
     <string name="options_exclude">Exclude folder</string>
     <!-- Counts of what a list holds - see LibraryItemRows -->
@@ -182,6 +185,19 @@
     <string name="library_no_disc">No disc</string>
     <!-- Playlists - see PlaylistsScreen, PlaylistDetailScreen and EditPlaylistScreen -->
     <string name="playlists_title">Playlists</string>
+    <string name="playlists_made">Your playlists</string>
+    <string name="playlists_downloaded">Downloaded</string>
+    <string name="playlists_channels">Channels</string>
+    <string name="playlists_new">New</string>
+    <string name="playlists_saved_count">%1$d of %2$d saved</string>
+    <string name="playlists_new_folder">New folder</string>
+    <string name="playlists_no_folder">No folder</string>
+    <string name="playlists_rename_folder">Rename folder</string>
+    <string name="playlists_folder_name_taken">A folder with that name already exists</string>
+    <string name="playlists_delete_folder">Delete folder</string>
+    <string name="playlists_delete_folder_message">\"%1$s\" will be deleted. The playlists in it stay in Playlists.</string>
+    <string name="playlists_delete_folder_done">Folder deleted</string>
+    <string name="playlists_delete_folder_failed">Could not delete the folder</string>
     <string name="playlists_rename_title">Rename playlist</string>
     <string name="playlists_empty_title">No playlists yet</string>
     <string name="playlists_none_found">No playlists found</string>
@@ -192,6 +208,7 @@
     <string name="most_played_empty">Nothing has been played right through yet.</string>
     <string name="options_mark_watched">Mark as watched</string>
     <string name="options_mark_unwatched">Mark as unwatched</string>
+    <string name="library_group_playlists">Group playlists</string>
     <string name="watch_filter_action">Filter videos</string>
     <string name="watch_filter_all">All</string>
     <string name="watch_filter_unwatched">Unwatched</string>
@@ -202,8 +219,8 @@
     <string name="playlists_show_grid">Show as grid</string>
     <string name="playlists_show_list">Show as list</string>
     <string name="most_played_choose">Choose what counts</string>
-    <string name="most_played_counted_title">Counted in Your top</string>
-    <string name="counts_videos_in_most_played_title">Videos in Your top</string>
+    <string name="most_played_counted_title">Counted in Top</string>
+    <string name="counts_videos_in_most_played_title">Videos in Top</string>
     <string name="counts_videos_in_most_played_summary">List most-played videos beside songs</string>
     <string name="continue_watching_title">Continue watching</string>
     <string name="continue_watching_message">Pick up at %1$s, or play from the start.</string>
@@ -212,16 +229,26 @@
     <string name="edit_playlist_save_failed">Could not save playlist</string>
     <string name="edit_playlist_name">Name</string>
     <string name="edit_playlist_name_fixed">%1$s keeps its name</string>
-    <string name="edit_playlist_cover">Cover</string>
-    <string name="edit_playlist_cover_stacked">Stacked covers</string>
-    <string name="edit_playlist_cover_stacked_summary">The covers of its songs and videos</string>
+    <string name="edit_playlist_cover_stacked">Stacked</string>
+    <string name="edit_playlist_cover_scattered">Scattered</string>
+    <string name="edit_playlist_cover_framed">Framed</string>
+    <string name="edit_playlist_cover_grid">Grid</string>
+    <string name="edit_playlist_cover_slanted">Slanted</string>
     <string name="edit_playlist_cover_first">First item</string>
     <string name="edit_playlist_cover_last">Last item</string>
     <string name="edit_playlist_cover_track">A song or video</string>
     <string name="edit_playlist_cover_track_summary">Choose from the library</string>
-    <string name="edit_playlist_cover_image">An image</string>
-    <string name="edit_playlist_cover_image_summary">Choose from your photos</string>
-    <string name="edit_playlist_cover_image_chosen">From your photos</string>
+    <string name="edit_playlist_cover_kind_one">One item</string>
+    <string name="edit_playlist_cover_kind_several">Several</string>
+    <string name="edit_playlist_cover_kind_photo">Photo</string>
+    <string name="edit_playlist_cover_image_change">Choose another photo</string>
+    <string name="edit_playlist_covers_choose">Choose covers</string>
+    <string name="edit_playlist_covers_few">Several covers show once its items have 4 different ones. Until then, one does.</string>
+    <string name="edit_playlist_covers_full">Tap a cover to take it out, then another to put in its place.</string>
+    <plurals name="edit_playlist_covers_left">
+        <item quantity="one">Choose %d more cover</item>
+        <item quantity="other">Choose %d more covers</item>
+    </plurals>
     <string name="edit_playlist_no_tracks">Nothing in it yet</string>
     <string name="edit_playlist_choose_track">Choose a song or video</string>
     <!-- The library's kinds, as tabs, sections and pickers name them -->
@@ -246,6 +273,8 @@
     <string name="library_private_folder">Private Folder</string>
     <string name="shortcuts_more">More shortcuts</string>
     <string name="library_tabs_title">Library tabs</string>
+    <string name="library_hide_recordings">Hide recordings</string>
+    <string name="library_hide_recordings_summary">Voice messages, voice memos and recorded calls, unless they\'re in a playlist</string>
     <string name="library_tabs_opened_at_launch">Opened at launch</string>
     <string name="library_tabs_open_at_launch">Open at launch</string>
     <string name="library_tabs_open_at_launch_message">The library will open on \"%1$s\".</string>

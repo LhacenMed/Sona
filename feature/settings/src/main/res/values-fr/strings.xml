@@ -56,6 +56,11 @@
     <string name="cover_colors_vivid_dialog_message">Vif est expérimental : il reprend les couleurs exactes de la pochette, quel que soit votre thème, et certaines couleurs et icônes peuvent ne pas s’accorder.</string>
     <string name="color_palette_title">Palette de couleurs</string>
     <string name="color_palette_custom">Personnalisée</string>
+    <string name="widget_colors_title">Couleurs du widget</string>
+    <string name="widget_colors_app">Comme l\'application</string>
+    <string name="widget_colors_cover">Couleurs de la pochette</string>
+    <string name="widget_colors_white">Blanc</string>
+    <string name="widget_colors_black">Noir</string>
     <string name="font_title">Police</string>
     <string name="font_bricolage_grotesque">Bricolage Grotesque</string>
     <string name="font_poppins">Poppins</string>
@@ -262,8 +267,8 @@
     <string name="album_covers_off">Désactivées</string>
     <string name="force_square_covers_title">Pochettes carrées</string>
     <string name="force_square_covers_summary">Recadrer chaque pochette en carré</string>
-    <string name="artist_pictures_title">Photos des artistes</string>
-    <string name="artist_pictures_summary">Afficher la photo de chaque artiste, trouvée en ligne</string>
+    <string name="artist_pictures_title">Photos des artistes et des chaînes</string>
+    <string name="artist_pictures_summary">Afficher leurs propres photos, trouvées en ligne</string>
     <string name="library_tabs_summary">Afficher, masquer et réordonner</string>
     <string name="fast_scroll_touch_area_title">Zone de défilement rapide</string>
     <string name="fast_scroll_touch_area_narrow">Étroite</string>
@@ -367,7 +372,7 @@
     <string name="backup_delete_from_drive">De Google Drive</string>
     <string name="backup_deleted">Sauvegarde supprimée</string>
     <string name="backup_delete_failed">Impossible de supprimer la sauvegarde</string>
-    <string name="backup_note">Les sauvegardes contiennent vos playlists, votre historique et vos paramètres, et Google Drive garde aussi votre musique et vos vidéos. Désinstaller Sona supprime les sauvegardes de cet appareil.</string>
+    <string name="backup_note">Les sauvegardes contiennent vos playlists, votre historique et vos paramètres, et Google Drive garde aussi votre musique et vos vidéos. Les sauvegardes de cet appareil sont dans %1$s et y restent si vous désinstallez Sona.</string>
     <string name="restore_section">Restauration</string>
     <string name="restore_from_file_title">Restaurer depuis un fichier</string>
     <string name="restore_on_device">Sur cet appareil</string>
@@ -488,6 +493,8 @@
     <string name="video_continue_watching_from_start">Lire depuis le début</string>
     <string name="video_gestures_title">Gestes de balayage</string>
     <string name="video_gestures_summary">Avance, luminosité et volume</string>
+    <string name="video_rotate_to_fit_title">Pivoter selon la vidéo</string>
+    <string name="video_rotate_to_fit_summary">Les vidéos larges s\'ouvrent à l\'horizontale, les hautes à la verticale</string>
     <string name="video_auto_popup_title">Fenêtre flottante en quittant</string>
     <string name="video_auto_popup_summary">Continuer dans une fenêtre flottante</string>
     <string name="video_popup_style_title">Style de la fenêtre flottante</string>

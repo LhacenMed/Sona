@@ -132,6 +132,7 @@ internal fun VideoPlaybackRows() {
     val viewModel: VideoSettingsViewModel = hiltViewModel()
     val resume by viewModel.resume.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
+    val rotateToFit by viewModel.rotateToFit.collectAsStateWithLifecycle()
     val autoPopup by viewModel.autoPopup.collectAsStateWithLifecycle()
     val popupStyle by viewModel.popupStyle.collectAsStateWithLifecycle()
     // Sona's own pop-up on, but not allowed by Android, does nothing: shown off, and asked for as it is turned on.
@@ -162,6 +163,13 @@ internal fun VideoPlaybackRows() {
         selectedIndex = continueWatching.ordinal,
         onSelect = { viewModel.setContinueWatching(ContinueWatchingChoice.entries[it]) },
         icon = SonaIcons.Playlist,
+    )
+    SettingsSwitchItem(
+        title = stringResource(R.string.video_rotate_to_fit_title),
+        summary = stringResource(R.string.video_rotate_to_fit_summary),
+        checked = rotateToFit,
+        onCheckedChange = viewModel::setRotateToFit,
+        icon = SonaIcons.AutoRotate,
     )
     SettingsSwitchItem(
         title = stringResource(R.string.video_auto_popup_title),

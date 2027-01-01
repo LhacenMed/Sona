@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.designsystem.effect.SonaEffects
 import com.lhacenmed.sona.core.designsystem.icon.SonaIconPack
 import com.lhacenmed.sona.feature.backup.BackupSettings
 import com.lhacenmed.sona.feature.backup.work.BackupWork
+import com.lhacenmed.sona.feature.download.ChannelPictureFinder
 import com.lhacenmed.sona.feature.download.DownloadQueue
 import com.lhacenmed.sona.feature.download.work.DownloadWork
 import com.lhacenmed.sona.feature.feedback.CrashReports
@@ -50,6 +51,9 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject
     lateinit var artistPictureFinder: Provider<ArtistPictureFinder>
+
+    @Inject
+    lateinit var channelPictureFinder: Provider<ChannelPictureFinder>
 
     @Inject
     lateinit var playbackWidgets: Provider<PlaybackWidgets>
@@ -111,6 +115,8 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
         missingLyricsFinder.get().start()
         // Every artist is given their own picture, where the web has one.
         artistPictureFinder.get().start()
+        // And every channel opened, the one it has at its own site.
+        channelPictureFinder.get().start()
         // A widget on the home screen follows playback from the moment the process starts, whatever started it.
         playbackWidgets.get().takeIf { it.isPlaced }?.start()
         // Automatic backups are made exactly as often as the user chose.

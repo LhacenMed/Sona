@@ -8,7 +8,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import com.lhacenmed.sona.core.common.cover.rankedCoverArtUris
+import com.lhacenmed.sona.core.common.cover.pickedCoverArtUris
 import com.lhacenmed.sona.core.model.FolderNode
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.folderTreeOf
@@ -30,6 +30,7 @@ internal class ExploredFiles(files: List<Track>) {
     private val nodesByPath = roots.asSequence().flatMap { it.withEverythingInside() }.associateBy { it.path }
     private val parents = nodesByPath.values.flatMap { parent -> parent.folders.map { it.path to parent.path } }.toMap()
     private val filesInside = HashMap<String, List<Track>>()
+    private val covers = HashMap<String, List<String>>()
 
     fun nodeOf(path: String): FolderNode? = nodesByPath[path]
 
@@ -44,7 +45,9 @@ internal class ExploredFiles(files: List<Track>) {
         folder.withEverythingInside().flatMap { filesByFolder[it.path].orEmpty().asSequence() }.toList()
     }
 
-    fun coversOf(folder: FolderNode): List<String> = rankedCoverArtUris(filesInside(folder).map { it.coverArtUri })
+    /** What [folder]'s cover is made of, picked as every folder's is. */
+    fun coversOf(folder: FolderNode): List<String> =
+        covers.getOrPut(folder.path) { pickedCoverArtUris(filesInside(folder).map { it.coverArtUri }, seed = folder.path.hashCode()) }
 
     /** The folders from the top down to [path], [path] last - none at the top. */
     fun pathTo(path: String?): List<FolderNode> = generateSequence(path, parents::get).mapNotNull(nodesByPath::get).toList().asReversed()

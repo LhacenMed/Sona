@@ -72,6 +72,14 @@
     <string name="download_kind_file">ملف</string>
     <string name="download_options">الخيارات</string>
     <string name="download_options_changed">الخيارات · %1$d مُغيَّرة</string>
+    <plurals name="download_songs">
+        <item quantity="zero">لا أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%1$d أغانٍ</item>
+        <item quantity="many">%1$d أغنية</item>
+        <item quantity="other">%1$d أغنية</item>
+    </plurals>
     <plurals name="download_videos">
         <item quantity="zero">لا فيديوهات</item>
         <item quantity="one">فيديو واحد</item>
@@ -318,6 +326,7 @@
         <item quantity="many">رُقّي %d اتصالًا إلى HTTPS</item>
         <item quantity="other">رُقّي %d اتصال إلى HTTPS</item>
     </plurals>
+    <string name="browser_settings">إعدادات المتصفح</string>
     <string name="browser_shields_settings">إعدادات الدروع العامة</string>
     <string name="browser_shields_ad_block">حظر أدوات التتبع والإعلانات</string>
     <string name="browser_shields_aggressive">صارم جدًا</string>
@@ -458,8 +467,10 @@
     <string name="downloads_settings_sponsorblock_categories_summary">المقاطع المراد حذفها</string>
     <string name="downloads_settings_sponsorblock_categories">فئات SponsorBlock</string>
     <string name="downloads_settings_learn_more">معرفة المزيد</string>
-    <string name="downloads_settings_output_template_title">قالب الإخراج</string>
+    <string name="downloads_settings_output_template_title">أسماء الملفات</string>
     <string name="downloads_settings_output_template_summary">طريقة تسمية الملفات المنزّلة</string>
+    <string name="downloads_settings_file_name_title">العنوان</string>
+    <string name="downloads_settings_file_name_title_and_id">العنوان والمعرّف</string>
     <string name="downloads_settings_rate_title">حد السرعة</string>
     <string name="downloads_settings_rate_summary">تحديد سرعة التنزيل القصوى</string>
     <string name="downloads_settings_max_rate">أقصى سرعة</string>

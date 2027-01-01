@@ -11,10 +11,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.data.sort.LibrarySortOrders
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.entity.DownloadCommandEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.datastore.DownloadSettings
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.downloader.DirectTransfer
@@ -44,10 +46,16 @@ import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.preferredFor
+import com.lhacenmed.sona.core.model.sort.SortCriterion
+import com.lhacenmed.sona.core.model.sort.SortOrder
+import com.lhacenmed.sona.core.model.sort.SortScope
+import com.lhacenmed.sona.core.model.sort.SortTarget
+import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.core.model.toFileName
 import com.lhacenmed.sona.feature.download.work.DownloadEngine
 import com.lhacenmed.sona.feature.download.work.NetworkWait
 import com.lhacenmed.sona.feature.playback.PlaybackController
+import com.lhacenmed.sona.feature.scanner.MediaScanner
 import com.lhacenmed.sona.feature.tageditor.SongSummary
 import com.lhacenmed.sona.feature.tageditor.SongTagging
 import com.lhacenmed.sona.feature.tageditor.FileExistsException
@@ -67,6 +75,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -74,6 +83,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the link sheet shows of the link given - null while there is none. */
 sealed interface LinkSheet {
@@ -134,6 +144,9 @@ class DownloadViewModel @Inject constructor(
     private val linkPreviews: LinkPreviews,
     private val directTransfer: DirectTransfer,
     private val libraryRepository: LibraryRepository,
+    private val librarySettings: LibrarySettings,
+    private val sortOrders: LibrarySortOrders,
+    private val mediaScanner: MediaScanner,
     private val playbackController: PlaybackController,
     private val workspaces: DownloadWorkspaces,
     live: LiveDownloads,
@@ -160,6 +173,36 @@ class DownloadViewModel @Inject constructor(
     /** Every download, the newest first - null until it has been read. */
     val downloads: StateFlow<List<Download>?> = queue.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /**
+     * What each saved download is in the library, by its id - its song or video as the library has it, listed and played as there;
+     * none for one the library does not hold.
+     */
+    val savedTracks: StateFlow<Map<Long, Track>> = combine(downloads, libraryRepository.tracksById) { all, tracksById ->
+        val byPath = tracksById.values.associateBy(Track::path)
+        all.orEmpty().filter { it.status == DownloadStatus.DONE }
+            .mapNotNull { download -> download.savedPaths.firstNotNullOfOrNull(byPath::get)?.let { download.id to it } }.toMap()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Where each video was left, and which are watched - the library's own, so a video is as far on here as there. */
+    val resumePositionsMs: StateFlow<Map<Long, Long>> = libraryRepository.resumePositionsMs
+    val watchedVideoIds: StateFlow<Set<Long>> = libraryRepository.watchedVideoIds
+
+    /** The library's track playing, and whether it is or is paused - what its row marks. */
+    val playing: StateFlow<Pair<Long?, Boolean>> = playbackController.playbackState.map { it.libraryTrackId to it.isPlaying }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to false)
+
+    private val batchSort = SortTarget(SortableList.DOWNLOADS)
+
+    /** What a playlist's or a channel's downloads are sorted by, one order for them all: as published, until the user says otherwise. */
+    val batchSortCriteria: List<SortCriterion> = sortOrders.criteria(batchSort.list)
+    val batchOrder: StateFlow<SortOrder> = sortOrders.order(batchSort).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), sortOrders.currentOrder(batchSort))
+
+    fun onBatchOrderChange(order: SortOrder) = sortOrders.setOrder(batchSort, order, SortScope.THIS_LIST)
+
+    /** Those of [all] queued as the batch [key], in [order]. */
+    internal fun batchOf(all: List<Download>?, key: String, order: SortOrder): List<Download> =
+        sortOrders.sorted(all.orEmpty().filter { it.batch?.key == key }, order, librarySettings.intelligentSortingEnabled.value)
+
     /** What the queue waits for on the network now - null while it can run. */
     internal val networkWait: StateFlow<NetworkWait?> = engine.networkWait
 
@@ -170,7 +213,7 @@ class DownloadViewModel @Inject constructor(
     val running: StateFlow<Map<Long, RunningDownload>> = combine(queue.running, downloads) { running, downloads ->
         val stopped = downloads.orEmpty().filter { it.status == DownloadStatus.PAUSED || it.status.isFinished }.map(Download::id)
         running - stopped.toSet()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /**
      * The saved downloads whose every file is gone from the device - deleted, or moved where the library does not follow -
@@ -196,7 +239,7 @@ class DownloadViewModel @Inject constructor(
         val (finished, unfinished) = matching.partition { it.status.isFinished }
         val (today, earlier) = finished.sortedByDescending { it.endedAt }.partition { it.endedAt >= startOfToday }
         DownloadSections(downloading = unfinished.sortedBy { it.createdAt }, today = today, earlier = earlier)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** How the user downloads - the last kind used, and every change kept, for the next download and a Quick download alike. */
     val choices: StateFlow<DownloadChoices> = settings.choices.stateIn(viewModelScope)
@@ -393,7 +436,9 @@ class DownloadViewModel @Inject constructor(
         )
         // A playlist's videos listed as one, under its own name.
         val batch = entries?.let { DownloadBatch("playlist:${System.currentTimeMillis()}", info?.title ?: hostOf(url)) }
-        val requests = entries?.map { DownloadRequest(it.url, it.title, it.thumbnailUrl, it.uploader, chosen, options.copy(formatId = null, fileName = null, audioLanguages = emptyList()), batch) }
+        val requests = entries?.mapIndexed { index, entry ->
+            DownloadRequest(entry.url, entry.title, entry.thumbnailUrl, entry.uploader, chosen, options.copy(formatId = null, fileName = null, audioLanguages = emptyList()), batch, index)
+        }
             // Named as the user named it, where they did: one name for its file, its title, its toast and its notification.
             ?: listOf(DownloadRequest(url, options.fileName ?: info?.title, info?.thumbnailUrl, info?.uploader, chosen, options))
         val startAt = _startAt.value
@@ -409,7 +454,7 @@ class DownloadViewModel @Inject constructor(
 
     /**
      * Downloads what [sheet] holds: every request not in the library, and of those that are, the ones [againUrls] names - saved
-     * all the same.
+     * all the same. The rest of a playlist's are in the library's playlist of it as they are, each in its place.
      */
     fun onDownloadAgain(sheet: LinkSheet.AlreadySaved, againUrls: Set<String>) {
         val copies = _check.value?.of(sheet.kind, sheet.form).orEmpty()
@@ -420,7 +465,16 @@ class DownloadViewModel @Inject constructor(
                 else -> null
             }
         }
-        if (requests.isEmpty()) onDismissLink() else queueRequests(requests, sheet.startAt)
+        if (requests.isEmpty()) return onDismissLink()
+        val askedAt = System.currentTimeMillis()
+        val kept = sheet.requests.filter { it.url in copies && it.url !in againUrls }
+        viewModelScope.launch {
+            kept.forEach { request ->
+                val batch = request.batch ?: return@forEach
+                libraryRepository.addDownloaded(batch, listOf(copies.getValue(request.url).first().path), askedAt + (request.position ?: 0))
+            }
+        }
+        queueRequests(requests, sheet.startAt, askedAt)
     }
 
     /** The links queued from here, each with the newest download there was before it: what [alreadySaved] watches for. */
@@ -473,10 +527,10 @@ class DownloadViewModel @Inject constructor(
     )
 
     /** Queues [requests], to start at [startAt], and says so. */
-    private fun queueRequests(requests: List<DownloadRequest>, startAt: Long?) {
+    private fun queueRequests(requests: List<DownloadRequest>, startAt: Long?, askedAt: Long = System.currentTimeMillis()) {
         val newest = downloads.value?.maxOfOrNull { it.id } ?: 0
         queuedHere.update { queued -> queued + requests.filterNot { it.options.downloadsAgain }.associate { it.url to newest } }
-        queue.add(requests, startAt)
+        queue.add(requests, startAt, askedAt)
         context.toast(
             if (requests.size == 1) {
                 context.getString(R.string.download_queued_one, requests.single().title ?: requests.single().url)
@@ -645,10 +699,20 @@ class DownloadViewModel @Inject constructor(
         unsaved.filter { it.status.isFinished }.takeIf { it.isNotEmpty() }?.let { queue.retry(it.map(Download::id)) }
     }
 
-    /** Stops [ids] where they run, then deletes their files and takes them off the list. Whether every file went. */
+    /**
+     * Stops [ids] where they run, then deletes their files and takes them off the list - and out of the library at once, with a
+     * playlist of downloads left with nothing by it. Whether every file went.
+     */
     suspend fun onDelete(ids: Collection<Long>): Boolean {
         queue.cancel(ids)
-        return queue.deleteWithFiles(ids)
+        val tracks = downloads.value.orEmpty().filter { it.id in ids }.flatMap(::tracksOf)
+        var isDeleted = false
+        libraryRepository.deletingFromDownloads(tracks.mapTo(HashSet(), Track::id)) {
+            isDeleted = queue.deleteWithFiles(ids)
+            val gone = withContext(Dispatchers.IO) { tracks.filterNot { File(it.path).exists() } }
+            if (gone.isNotEmpty()) mediaScanner.forgetTracks(gone.map(Track::id))
+        }
+        return isDeleted
     }
 
     /** The library's tracks [download] saved, in the order it saved them - none until the library has read them. */
@@ -675,6 +739,17 @@ class DownloadViewModel @Inject constructor(
         if (!download.choices.kind.isMedia) return openSaved(download)
         val tracks = tracksOf(download)
         if (tracks.isEmpty()) context.toast(R.string.download_not_in_library) else playbackController.playTracks(tracks, startIndex = 0)
+    }
+
+    /**
+     * Plays what [download] saved among the rest of [listed], from it on, as a row of the library plays its list - or, playing
+     * already, pauses and resumes it as one does.
+     */
+    fun onPlayAmong(download: Download, listed: List<Download>) {
+        val track = savedTracks.value[download.id] ?: return onPlay(download)
+        if (playbackController.playbackState.value.libraryTrackId == track.id) return playbackController.reselect(track)
+        val tracks = listed.mapNotNull { savedTracks.value[it.id] }.distinctBy(Track::id)
+        playbackController.playTracks(tracks, startIndex = tracks.indexOfFirst { it.id == track.id })
     }
 
     /** Opens the first file [download] saved in an app the user picks - by the address Android indexed it at, which it shares. */

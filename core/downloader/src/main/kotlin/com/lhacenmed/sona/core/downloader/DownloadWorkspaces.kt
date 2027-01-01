@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader
 
 import android.content.Context
+import com.lhacenmed.sona.core.downloader.transfer.FileParts
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -43,7 +44,10 @@ class DownloadWorkspaces @Inject constructor(@ApplicationContext private val con
      */
     fun partsOf(id: Long): List<DownloadEvent.Part> {
         val folder = File(root, id.toString())
-        File(folder, DIRECT_PART_NAME).takeIf(File::isFile)?.let { return listOf(DownloadEvent.Part(it, it)) }
+        File(folder, DIRECT_PART_NAME).takeIf(File::isFile)?.let { part ->
+            val record = File(folder, DIRECT_RECORD_NAME).takeIf(File::isFile)?.readText()?.let(DirectTransfer.PartRecord::parse)
+            return listOf(DownloadEvent.Part(part, part, record?.let { FileParts(it.parts)::heldFrom }))
+        }
         return folder.listFiles().orEmpty().asSequence()
             .map { if (it.name.endsWith(".part")) File(it.path.removeSuffix(".part")) else it }
             .filter { it.isStream }

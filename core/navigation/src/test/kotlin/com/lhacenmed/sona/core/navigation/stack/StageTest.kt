@@ -2,13 +2,27 @@ package com.lhacenmed.sona.core.navigation.stack
 
 import androidx.compose.ui.unit.Density
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigationevent.NavigationEvent
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StageTest {
     private fun entry(id: Int) = NavEntry(OpenScreen(id, null), contentKey = id) {}
 
-    private fun Stage.x(key: Int) = with(Density(1f)) { paint(key, width = 1600f, height = 900f) }!!.x
+    private fun Stage.x(key: Int) = checkNotNull(paint(key))(Density(1f), 1600f, 900f).x
+
+    @Test
+    fun `the last pose survives the gap between Android going idle and committing back`() = runBlocking {
+        val gesture = BackGesture(BackMotion.SLIDE)
+        gesture.hold(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0f, touchY = 100f))
+        gesture.hold(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0.6f, touchY = 140f))
+        val preview = checkNotNull(gesture.pose)
+        val committed = checkNotNull(gesture.letGo())
+        assertEquals(40f, preview.dy)
+        assertEquals(preview.q, committed.q)
+        assertEquals(preview.dy, committed.dy)
+    }
 
     @Test
     fun `a screen comes in from the end and leaves to it, whichever side that is`() {

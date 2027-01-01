@@ -204,6 +204,7 @@
     <string name="tag_file_no_cover">Le format de ce fichier n’accepte pas de pochette</string>
     <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
     <string name="artist_picture_title">Photo de l’artiste</string>
+    <string name="channel_picture_title">Photo de la chaîne</string>
     <string name="artist_picture_choose">Choisir une image</string>
     <string name="artist_picture_use">Utiliser cette photo</string>
     <string name="artist_picture_automatic">Utiliser la photo automatique</string>

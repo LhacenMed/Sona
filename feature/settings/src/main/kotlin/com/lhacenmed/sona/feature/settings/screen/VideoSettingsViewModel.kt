@@ -28,6 +28,7 @@ class VideoSettingsViewModel @Inject constructor(
     val resume: StateFlow<Boolean> = videoSettings.resume.stateIn(viewModelScope)
     val continueWatching: StateFlow<ContinueWatchingChoice> = videoSettings.continueWatching.stateIn(viewModelScope)
     val gestures: StateFlow<Boolean> = videoSettings.gestures.stateIn(viewModelScope)
+    val rotateToFit: StateFlow<Boolean> = videoSettings.rotateToFit.stateIn(viewModelScope)
     val autoPopup: StateFlow<Boolean> = videoSettings.autoPopup.stateIn(viewModelScope)
     val popupStyle: StateFlow<VideoPopupStyle> = videoSettings.popupStyle.stateIn(viewModelScope)
     val stopAfterCurrentEnabled: StateFlow<Boolean> = videoSettings.stopAfterCurrentEnabled.stateIn(viewModelScope)
@@ -55,6 +56,8 @@ class VideoSettingsViewModel @Inject constructor(
     fun setContinueWatching(choice: ContinueWatchingChoice) = update { setContinueWatching(choice) }
 
     fun setGestures(enabled: Boolean) = update { setGestures(enabled) }
+
+    fun setRotateToFit(enabled: Boolean) = update { setRotateToFit(enabled) }
 
     fun setAutoPopup(enabled: Boolean) = update { setAutoPopup(enabled) }
 

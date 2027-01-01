@@ -230,3 +230,6 @@ private class LibraryFile(val track: Track) {
 
 /** [url]'s YouTube video id - null for any other link. */
 internal fun videoIdOf(url: String): String? = VideoIdInLink.find(url)?.groupValues?.get(1)
+
+/** Whether two links are of one video for certain: the same link, or of the same YouTube video however each is written. */
+internal fun isSameVideo(link: String, other: String): Boolean = link == other || videoIdOf(link)?.let { it == videoIdOf(other) } == true

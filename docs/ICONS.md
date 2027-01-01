@@ -228,6 +228,7 @@ An icon Android draws by its resource is also exported into `core/common/src/mai
 | `SonaIcons.VideoLibrary` | `icon_video_library.xml` | Material `VideoLibrary` |
 | `SonaIcons.Volume` | `icon_volume.xml` | Material `VolumeUp`, mirrored |
 | `SonaIcons.Warning` | `icon_warning.xml` | Material `Warning` |
+| `SonaIcons.Widgets` | `icon_widgets.xml` | Material `Widgets` |
 | `SonaIcons.Wifi` | `icon_wifi.xml` | Material `Wifi` |
 | `SonaIcons.WifiOff` | `icon_wifi_off.xml` | Material `WifiOff` |
 | `SonaIcons.CoverPlaceholder` | `icon_cover_placeholder.xml` | Sona's own |

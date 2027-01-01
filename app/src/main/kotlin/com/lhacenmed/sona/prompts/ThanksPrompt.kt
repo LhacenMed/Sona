@@ -35,11 +35,17 @@ import com.lhacenmed.sona.feature.update.ui.StarOnGitHubButton
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * Raised by one in a release that should thank everyone who updates to it, once more. Left as it is, that release shows nothing -
+ * and someone updating past several of them is thanked once.
+ */
+private const val THANKS_ROUND = 2
+
 /** The app is seen first - and whatever else asks something as it opens is known by then, and goes before this. */
 private val ThanksDelay = 1.5.seconds
 
 /**
- * Thanks the user for being here, once and never again: the first time Sona opens after the update that brought this, with the
+ * Thanks the user for being here, once for each [THANKS_ROUND]: the first time Sona opens after the update that raised it, with the
  * two ways they can help - a star, and telling us what to make better. Someone who has just installed Sona is not asked. Never
  * while [isHeldBack] by something that matters more.
  */
@@ -51,7 +57,7 @@ internal fun ThanksPrompt(settings: UpdateSettings, isHeldBack: Boolean) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(isHeldBack) {
-        if (settings.isThanked.value) return@LaunchedEffect
+        if (settings.thanksRound.value >= THANKS_ROUND) return@LaunchedEffect
         // Android's own record: the two are the same until the app is first updated. A fresh install is settled at once, so a
         // later update never takes it for one.
         val app = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -61,7 +67,7 @@ internal fun ThanksPrompt(settings: UpdateSettings, isHeldBack: Boolean) {
             delay(ThanksDelay)
         }
         isOpen = isUpdated
-        settings.setThanked()
+        settings.setThanksRound(THANKS_ROUND)
     }
     if (!isOpen) return
 
@@ -74,7 +80,6 @@ internal fun ThanksPrompt(settings: UpdateSettings, isHeldBack: Boolean) {
         buttons = { actionButton(label = closeLabel, onClick = close) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.thanks_message))
             Text(stringResource(R.string.thanks_star))
             Text(stringResource(R.string.thanks_feedback))
             Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

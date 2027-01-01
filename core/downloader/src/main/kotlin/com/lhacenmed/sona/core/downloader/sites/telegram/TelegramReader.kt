@@ -75,6 +75,8 @@ internal object TelegramReader : SiteReader {
                 id = postKey.replace('/', '-'),
                 title = firstLine(message.selectFirst(".tgme_widget_message_text")?.wholeText()),
                 uploader = message.selectFirst(".tgme_widget_message_owner_name")?.text()?.takeIf(String::isNotBlank),
+                uploaderUrl = "https://t.me/${postKey.substringBefore('/')}",
+                uploaderPicture = message.selectFirst(".tgme_widget_message_user_photo img")?.attr("src")?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = thumbnail,
                 durationSeconds = player?.selectFirst(".message_video_duration")?.text()?.let(::seconds),
                 webpageUrl = webpageUrl,

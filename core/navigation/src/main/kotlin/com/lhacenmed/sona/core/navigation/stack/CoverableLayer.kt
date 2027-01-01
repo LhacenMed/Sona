@@ -1,12 +1,15 @@
 package com.lhacenmed.sona.core.navigation.stack
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.Lifecycle
@@ -22,7 +25,7 @@ import com.lhacenmed.sona.core.designsystem.motion.rememberScreenAway
  * and goes over it, it is drawn as [back] says: see [setBack].
  */
 @Composable
-fun CoverableLayer(isCovered: Boolean, isHidden: () -> Boolean, back: LayerBack, content: @Composable () -> Unit) {
+fun CoverableLayer(isCovered: Boolean, isHidden: () -> Boolean, back: LayerBack, backdrop: Color = MaterialTheme.colorScheme.background, content: @Composable () -> Unit) {
     val lastConstraints = remember { arrayOfNulls<Constraints>(1) }
     val state = when {
         !isCovered -> Lifecycle.State.RESUMED
@@ -31,7 +34,7 @@ fun CoverableLayer(isCovered: Boolean, isHidden: () -> Boolean, back: LayerBack,
         else -> Lifecycle.State.STARTED
     }
     Box(
-        modifier = Modifier.layout { measurable, constraints ->
+        modifier = Modifier.background(backdrop).layout { measurable, constraints ->
             // Asked here, not in composition: back from the background, the window draws a frame before anything is composed.
             val shown = !isHidden()
             val used = lastConstraints[0]?.takeUnless { shown } ?: constraints
@@ -41,7 +44,7 @@ fun CoverableLayer(isCovered: Boolean, isHidden: () -> Boolean, back: LayerBack,
         },
         propagateMinConstraints = true,
     ) {
-        PageBox(corner = { back.corner }, paint = { _, _ -> back.screens }) {
+        PageBox(backdrop, corner = { back.corner }, paint = { _, _ -> back.screens }) {
             ProvideCovered(state, rememberUpdatedState(isCovered), content)
         }
     }

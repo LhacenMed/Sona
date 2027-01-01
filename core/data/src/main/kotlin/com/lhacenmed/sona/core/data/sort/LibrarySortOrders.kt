@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.database.dao.ArrangementDao
 import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.datastore.SortSettings
+import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.sort.SortCriterion
 import com.lhacenmed.sona.core.model.sort.SortOrder
 import com.lhacenmed.sona.core.model.sort.SortScope
@@ -13,8 +14,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -34,15 +39,26 @@ class LibrarySortOrders @Inject constructor(
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) {
 
-    /** How [target] is sorted, now and whenever that changes. */
-    fun order(target: SortTarget): Flow<SortOrder> {
-        val spec = LibrarySortSpecs.of(target.list)
-        return sortSettings.order(target).flow.map(spec::resolve).distinctUntilChanged()
+    /** The playlists made of what was downloaded, which are in the order they were published until sorted otherwise. */
+    private val downloadedPlaylists: StateFlow<Set<String>> = playlistDao.observeDownloadedIds()
+        .map { ids -> ids.mapTo(HashSet(), Long::toString) }
+        .stateIn(applicationScope, SharingStarted.Eagerly, emptySet())
+
+    private fun resolve(target: SortTarget, stored: SortOrder?, downloaded: Set<String>): SortOrder {
+        val isDownloaded = target.list == SortableList.PLAYLIST_TRACKS && target.instanceId in downloaded
+        return LibrarySortSpecs.of(target.list).resolve(stored ?: LibrarySortSpecs.AsPublished.takeIf { isDownloaded })
     }
 
+    /** How [target] is sorted, now and whenever that changes. */
+    fun order(target: SortTarget): Flow<SortOrder> =
+        combine(sortSettings.order(target).flow, downloadedPlaylists) { stored, downloaded -> resolve(target, stored, downloaded) }.distinctUntilChanged()
+
     /** How [target] is sorted at this moment, for a sheet that opens on it. */
-    fun currentOrder(target: SortTarget): SortOrder =
-        LibrarySortSpecs.of(target.list).resolve(sortSettings.order(target).value)
+    fun currentOrder(target: SortTarget): SortOrder = resolve(target, sortSettings.order(target).value, downloadedPlaylists.value)
+
+    /** [downloads] - a playlist's, or a channel's - in [order]: see [SortableList.DOWNLOADS]. */
+    fun sorted(downloads: List<Download>, order: SortOrder, intelligentSorting: Boolean): List<Download> =
+        LibrarySortSpecs.downloads.sort(downloads, order, intelligentSorting)
 
     /** What [list] can be sorted by, in the order the sort sheet offers it. */
     fun criteria(list: SortableList): List<SortCriterion> = LibrarySortSpecs.of(list).criteria

@@ -1,6 +1,6 @@
 # Sona - working on this project
 
-Read before writing any UI. Most of this is what the code already does; it is here so it is known before the first
+Read before writing anything. Most of this is what the code already does; it is here so it is known before the first
 line, rather than found out afterwards.
 
 ## UI: the design system comes first
@@ -31,7 +31,7 @@ The app uses Material 3 Expressive. Before writing a control, look in `core/desi
 | A slider | `SonaSlider` | Material's `Slider` with a `value` |
 | The cover of a track that may be a video | `SonaTrackCover`, or `SonaHeaderCover` for the one a screen is about | `SonaCoverArt`, which cuts a video's to a square |
 | Text the user reads | a string resource in the module's `strings.xml`, `<plurals>` for counts - see `docs/TRANSLATING.md` | a string literal |
-| One of the app's own lists - Favorites, Recently played, Your top | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
+| One of the app's own lists - Favorites, Recently played, Top | `BuiltInList`, named, drawn and seeded by its `title`, `icon` and `coverSeed`; a playlist named by `Playlist.title` | its name in a string, or a playlist's stored `name` shown |
 
 `./gradlew checkExpressiveComponents` enforces the button and dialog rows, and every build runs it. Fix what it
 reports by using the component above.
@@ -174,3 +174,14 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+## Work strictly within the scope of my current request:
+
+- Inspect only files directly relevant to this feature.
+- Do not revisit unrelated previous tasks or modify unrelated components.
+- Avoid repeatedly reading the same files or polling build logs.
+- Do not run broad test suites unnecessarily. Run the smallest relevant tests once.
+- Do not launch subagents or additional reviews unless genuinely necessary.
+- Before expanding the scope, explain why and ask for approval.
+- Keep tool usage and context consumption efficient.
+- Stop once the requested changes are implemented and verified.

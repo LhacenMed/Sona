@@ -1,6 +1,9 @@
 package com.lhacenmed.sona.core.designsystem.component.fab
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -373,25 +377,30 @@ private class LastScrollTarget {
 @Composable
 private fun ScrollButton(target: ScrollTarget?, onClick: (ScrollTarget) -> Unit, modifier: Modifier) {
     val lastTarget = remember { LastScrollTarget() }
-    if (target != null) lastTarget.value = target
-    val shownTarget = lastTarget.value
+    val shownTarget = target ?: lastTarget.value
+    if (target != null) SideEffect { lastTarget.value = target }
     val scrollToPlayingLabel = stringResource(R.string.fab_scroll_to_playing)
     val scrollToTopLabel = stringResource(R.string.fab_scroll_to_top)
     val interactionSource = remember { MutableInteractionSource() }
     val pressFraction by rememberPressFraction(interactionSource)
     FloatingActionButton(
-        onClick = { onClick(shownTarget) },
+        onClick = { target?.let(onClick) },
         modifier = modifier.animateFloatingActionButton(visible = target != null, alignment = Alignment.Center)
             .tooltip(if (shownTarget is ScrollTarget.Playing) scrollToPlayingLabel else scrollToTopLabel),
         shape = roundedShape(pressedCornerRadius(pressFraction, restingRadius = ScrollButtonCornerRadius)),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         interactionSource = interactionSource,
     ) {
-        Crossfade(targetState = shownTarget is ScrollTarget.Playing, label = "scrollButtonIcon") { isToPlaying ->
-            if (isToPlaying) {
+        AnimatedContent(
+            targetState = shownTarget,
+            contentKey = { it is ScrollTarget.Playing },
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "scrollButtonIcon",
+        ) { icon ->
+            if (icon is ScrollTarget.Playing) {
                 SonaPlayingIndicatorBox(
                     isActive = true,
-                    isPlaying = (shownTarget as? ScrollTarget.Playing)?.row?.isPlaying == true,
+                    isPlaying = target != null && icon.row.isPlaying,
                     color = LocalContentColor.current,
                     modifier = Modifier.semantics { contentDescription = scrollToPlayingLabel },
                 )

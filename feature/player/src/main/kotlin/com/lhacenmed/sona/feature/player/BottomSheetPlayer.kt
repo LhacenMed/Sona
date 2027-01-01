@@ -36,6 +36,7 @@ import com.lhacenmed.sona.core.designsystem.component.LaunchOrder
 import com.lhacenmed.sona.core.designsystem.component.MiniPlayerSeekBarRequests
 import com.lhacenmed.sona.core.designsystem.component.bottomSystemBarHeight
 import com.lhacenmed.sona.core.designsystem.component.launchEntrance
+import com.lhacenmed.sona.core.designsystem.component.screen.pageArtwork
 import com.lhacenmed.sona.core.designsystem.effect.rememberDeviceMusicVolumeController
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.playback.SleepTimerState
@@ -306,6 +307,7 @@ internal fun BottomSheetPlayer(
             style = appearance.background,
             coverArtUri = track?.coverArtUri,
             customBackground = appearance.customBackground,
+            modifier = if (state.isExpanded) Modifier.pageArtwork() else Modifier,
         )
 
         if (track != null && trackLyrics != null) {

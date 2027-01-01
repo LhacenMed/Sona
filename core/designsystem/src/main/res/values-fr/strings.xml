@@ -106,6 +106,7 @@
     <string name="sort_new_tracks">Nouveaux éléments</string>
     <string name="sort_apply_to">Appliquer à</string>
     <string name="sort_custom">Personnalisé</string>
+    <string name="sort_playlist_order">Ordre de la playlist</string>
     <string name="sort_name">Nom</string>
     <string name="sort_artist">Artiste</string>
     <string name="sort_album">Album</string>
@@ -124,6 +125,7 @@
     <string name="sort_new_tracks_top">Au début</string>
     <string name="section_collapse">Réduire la section</string>
     <string name="section_expand">Développer la section</string>
+    <string name="section_see_all">Tout voir</string>
     <string name="network_offline">Pas de connexion Internet</string>
     <string name="network_back_online">Connexion rétablie</string>
     <string name="player_control_previous">Précédent</string>
@@ -133,7 +135,7 @@
     <string name="built_in_favorites">Favoris</string>
     <string name="built_in_recently_played">Lus récemment</string>
     <string name="built_in_recently_played_short">Récents</string>
-    <string name="built_in_most_played">Votre top</string>
+    <string name="built_in_most_played">Top</string>
     <string name="action_delete">Supprimer</string>
     <string name="action_clear">Effacer</string>
     <string name="action_done">Terminé</string>

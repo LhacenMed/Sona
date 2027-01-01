@@ -47,7 +47,9 @@ import com.lhacenmed.sona.feature.library.operation.RemoveFromListDialog
 import com.lhacenmed.sona.feature.library.playlist.AddCollectionsScreen
 import com.lhacenmed.sona.feature.library.playlist.AddTracksScreen
 import com.lhacenmed.sona.feature.library.playlist.PickDestination
+import com.lhacenmed.sona.feature.library.playlist.foldersOf
 import com.lhacenmed.sona.feature.library.playlist.EditPlaylistScreen
+import com.lhacenmed.sona.feature.library.playlist.MoveToFolderDialog
 import com.lhacenmed.sona.feature.tageditor.TagEditorScreen
 import com.lhacenmed.sona.feature.tageditor.artist.ArtistPictureSheet
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
@@ -64,6 +66,7 @@ internal sealed interface FollowUp {
     data class Rename(override val target: OptionsTarget) : FollowUp
     data class ExcludeFolder(override val target: OptionsTarget.ForFolder) : FollowUp
     data class DeletePlaylists(override val target: OptionsTarget, val playlists: List<Playlist>) : FollowUp
+    data class MoveToFolder(override val target: OptionsTarget, val playlists: List<Playlist>) : FollowUp
     data class RemoveFromList(override val target: OptionsTarget.ForTrack, val list: RemovableTrackList) : FollowUp
     data class AddToPrivate(override val target: OptionsTarget) : FollowUp
     data class DeleteFromDevice(override val target: OptionsTarget) : FollowUp
@@ -131,6 +134,9 @@ internal class OptionsActions(
             OptionsAction.EDIT -> navigator.go(EditPlaylistScreen(playlistOf(target).playlist.id))
             OptionsAction.PIN -> viewModel.setPinned(target.userPlaylists.map { it.id }, pinned = true)
             OptionsAction.UNPIN -> viewModel.setPinned(target.userPlaylists.map { it.id }, pinned = false)
+            OptionsAction.MOVE_TO_FOLDER -> followUp = FollowUp.MoveToFolder(target, target.userPlaylists)
+            OptionsAction.GROUP -> viewModel.setGrouped(target.userPlaylists.map { it.id }, grouped = true)
+            OptionsAction.UNGROUP -> viewModel.setGrouped(target.userPlaylists.map { it.id }, grouped = false)
             OptionsAction.IMPORT -> followUp = FollowUp.ImportFile(playlistOf(target))
             OptionsAction.EXPORT -> followUp = FollowUp.ExportFile(target)
             OptionsAction.DELETE -> followUp = FollowUp.DeletePlaylists(target, target.userPlaylists)
@@ -310,6 +316,20 @@ internal fun OptionsFollowUps(
             onConfirmed = onActionDone,
             onDeleted = onCollectionDeleted,
         )
+
+        is FollowUp.MoveToFolder -> {
+            val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+            MoveToFolderDialog(
+                playlists = followUp.playlists,
+                folders = remember(playlists) { foldersOf(playlists.itemsOrEmpty).map { it.name } },
+                onDismiss = finish,
+                onMove = { folder ->
+                    onActionDone()
+                    viewModel.setFolder(followUp.playlists.map { it.id }, folder)
+                    finish()
+                },
+            )
+        }
 
         is FollowUp.RemoveFromList -> RemoveFromListDialog(
             list = followUp.list,

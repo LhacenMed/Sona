@@ -7,6 +7,7 @@ import com.lhacenmed.sona.core.common.permission.AppPermission
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.data.itemsOrNull
 import com.lhacenmed.sona.core.data.quickplay.QuickPlay
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySourceRepository
 import com.lhacenmed.sona.core.data.search.SearchIndex
@@ -16,16 +17,19 @@ import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.datastore.LibraryTab
 import com.lhacenmed.sona.core.datastore.QuickPlayMode
 import com.lhacenmed.sona.core.datastore.QuickPlaySettings
+import com.lhacenmed.sona.core.datastore.stateIn
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.sort.SortableList
 import com.lhacenmed.sona.core.vault.VaultRepository
 import com.lhacenmed.sona.core.vault.VaultState
 import com.lhacenmed.sona.feature.library.selection.SelectionKey
+import com.lhacenmed.sona.feature.library.selection.selectionKeyOf
 import com.lhacenmed.sona.feature.library.sort.SortControl
 import com.lhacenmed.sona.feature.library.sort.control
 import com.lhacenmed.sona.feature.playback.PlaybackController
@@ -158,6 +162,13 @@ class LibraryViewModel @Inject constructor(
         .map { it.content }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), searchedTracks.value.content)
 
+    /** The Songs tab's rows: each playlist grouped as one - see [LibraryRow] - but searched, every song found on its own. */
+    val trackRows: StateFlow<LibraryContent<LibraryRow>> = combine(tracks, repository.trackRows, _searchQuery) { found, rows, query ->
+        if (query.isNullOrBlank()) rows else found.inRows()
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), repository.trackRows.value)
+
     /** The lyric line each track the search found by its lyrics alone shows in place of its artist and album. */
     val trackLyricLines: StateFlow<Map<Long, String>> = searchedTracks
         .map { it.lyricLines }
@@ -182,6 +193,25 @@ class LibraryViewModel @Inject constructor(
             combine(searched, _watchFilter, repository.watchedVideoIds) { content, filter, watched -> content.filteredBy(filter, watched) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), searched.value)
         }
+
+    /** The Videos tab's rows, as [trackRows] are the Songs tab's - narrowed by its filter, a playlist stands for those of its videos it shows. */
+    val videoRows: StateFlow<LibraryContent<LibraryRow>> =
+        combine(videos, repository.videoRows, _searchQuery, _watchFilter, repository.watchedVideoIds) { found, rows, query, filter, watched ->
+            if (query.isNullOrBlank()) rows.showing(filter, watched) else found.inRows()
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), repository.videoRows.value)
+
+    /** Whether each playlist grouped is listed as one row, and which of the two tabs have any to list so - what the lists' headers offer to change. */
+    val groupsPlaylists: StateFlow<Boolean> = librarySettings.groupsPlaylists.stateIn(viewModelScope)
+    val tabsWithGroups: StateFlow<Set<LibraryTab>> =
+        combine(repository.hasGroups(isVideo = false), repository.hasGroups(isVideo = true)) { songs, videos ->
+            setOfNotNull(LibraryTab.TRACKS.takeIf { songs }, LibraryTab.VIDEOS.takeIf { videos })
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun onToggleGroupsPlaylists() {
+        viewModelScope.launch { librarySettings.setGroupsPlaylists(!groupsPlaylists.value) }
+    }
 
     /** Where each video was left - see [LibraryRepository.resumePositionsMs]. */
     val resumePositionsMs: StateFlow<Map<Long, Long>> = repository.resumePositionsMs
@@ -344,7 +374,7 @@ class LibraryViewModel @Inject constructor(
 
     /** Starts playback of the whole Videos tab, beginning at [video] - searched or not: see [tabTracksOf] - or of those a filter shows. */
     fun onVideoClick(video: Track) {
-        val list = if (_watchFilter.value == WatchFilter.ALL) playedListOf(video, videos.value) else videos.value.itemsOrEmpty
+        val list = if (_watchFilter.value == WatchFilter.ALL) playedListOf(video, videos.value) else videoRows.value.inPlayOrder()
         play(video, list, PlaybackParent.Videos)
     }
 
@@ -356,8 +386,8 @@ class LibraryViewModel @Inject constructor(
     private fun playedListOf(track: Track, shown: LibraryContent<Track>): List<Track> =
         if (_searchQuery.value != null && librarySettings.playsShownList.value) shown.itemsOrEmpty else tabTracksOf(track)
 
-    /** The whole tab [track] is on, which it plays among - see [LibraryRepository.tabTracksOf]. */
-    fun tabTracksOf(track: Track): List<Track> = repository.tabTracksOf(track)
+    /** The whole tab [track] is on, which it plays among, in the order its rows are listed: a playlist grouped plays as it stands. */
+    fun tabTracksOf(track: Track): List<Track> = (if (track.isVideo) repository.videoRows else repository.trackRows).value.inPlayOrder()
 
     /**
      * Plays [list] - a tab's rows, as [parent] - beginning at [track]. The index is resolved here rather
@@ -401,11 +431,17 @@ class LibraryViewModel @Inject constructor(
      * populate a menu action would undo that.
      */
     fun selectableKeys(tab: LibraryTab): List<SelectionKey> = when (tab) {
-        LibraryTab.TRACKS -> tracks.value.itemsOrEmpty.map { SelectionKey.Track(it.id) }
+        LibraryTab.TRACKS -> trackRows.value.itemsOrEmpty.mapNotNull(::selectionKeyOf)
         LibraryTab.ALBUMS -> albums.value.itemsOrEmpty.map { SelectionKey.Album(it.id) }
         LibraryTab.ARTISTS -> artists.value.itemsOrEmpty.filter { it.trackCount > 0 }.map { SelectionKey.Artist(it.id) }
         LibraryTab.GENRES -> genres.value.itemsOrEmpty.map { SelectionKey.Genre(it.id) }
         LibraryTab.FOLDERS -> folders.value.itemsOrEmpty.map { SelectionKey.Folder(it.path, it.isVideo) }
-        LibraryTab.VIDEOS -> videos.value.itemsOrEmpty.map { SelectionKey.Track(it.id) }
+        LibraryTab.VIDEOS -> videoRows.value.itemsOrEmpty.mapNotNull(::selectionKeyOf)
     }
 }
+
+/** Each of these tracks a row of its own. */
+private fun LibraryContent<Track>.inRows(): LibraryContent<LibraryRow> = itemsOrNull?.let { LibraryContent.Ready(it.map(LibraryRow::Single)) } ?: LibraryContent.Loading
+
+/** What these rows stand for, as listed from the top - one in two playlists once. */
+private fun LibraryContent<LibraryRow>.inPlayOrder(): List<Track> = itemsOrEmpty.flatMap(LibraryRow::tracks).distinctBy { it.id }

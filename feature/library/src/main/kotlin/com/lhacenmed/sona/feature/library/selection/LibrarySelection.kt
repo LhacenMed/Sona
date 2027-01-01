@@ -71,7 +71,8 @@ internal fun SelectionOptionsHost(
             target = it,
             onDismissRequest = { target = null },
             onActionDone = { selection.clear() },
-            hiddenActions = barActions.toSet(),
+            // Deleting files is on the bar: a playlist among them is what it holds there, and its own Delete would read the same.
+            hiddenActions = barActions.toSet() + setOfNotNull(OptionsAction.DELETE.takeIf { OptionsAction.DELETE_FROM_DEVICE in barActions }),
         )
     }
     OptionsFollowUps(actions = actions, onActionDone = { selection.clear() })

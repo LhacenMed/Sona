@@ -9,6 +9,7 @@ import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.SponsorSegment
 import com.lhacenmed.sona.core.model.SubtitleFormat
+import com.lhacenmed.sona.core.model.TITLE_FILE_NAME_TEMPLATE
 import com.lhacenmed.sona.core.model.VideoFormat
 import com.lhacenmed.sona.core.model.VideoQuality
 import java.io.File
@@ -294,6 +295,11 @@ class YtDlpArgumentsTest {
         assertNull(transfer.formatFor(info, audio.copy(skipSponsors = true), DownloadOptions(), DownloaderPreferences()))
         assertNull(transfer.formatFor(info, audio, DownloadOptions(clip = ClipRange(0, 10)), DownloaderPreferences()))
         assertNull(transfer.formatFor(info, DownloadChoices(kind = DownloadKind.VIDEO), DownloadOptions(), DownloaderPreferences()))
+        // Named by a template of the user's own, which yt-dlp alone fills in - unless it was given its name.
+        val custom = DownloaderPreferences(fileNameTemplate = "%(title).150B - %(uploader)s.%(ext)s")
+        assertNull(transfer.formatFor(info, audio, DownloadOptions(), custom))
+        assertEquals(m4a, transfer.formatFor(info, audio, DownloadOptions(fileName = "Mine"), custom))
+        assertEquals(m4a, transfer.formatFor(info, audio, DownloadOptions(), DownloaderPreferences(fileNameTemplate = TITLE_FILE_NAME_TEMPLATE)))
     }
 
     @Test

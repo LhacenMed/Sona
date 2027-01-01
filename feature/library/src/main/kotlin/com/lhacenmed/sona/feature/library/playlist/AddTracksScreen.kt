@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import com.lhacenmed.sona.core.designsystem.component.TrackCoverSize
+import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +112,7 @@ data class AddTracksScreen(val destination: PickDestination, val startsOnVideos:
                 val isVideos = MediaTab.entries[page] == MediaTab.VIDEOS
                 val shown = if (isVideos) visibleVideos else visibleTracks
                 LibraryList(
+                    skeletonCover = if (isVideos) CoverArtDefaults.VideoListSize else TrackCoverSize,
                     content = shown,
                     selection = selection,
                     // Reached from a playlist, so the library has already loaded and been permitted.

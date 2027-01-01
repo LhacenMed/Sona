@@ -5,10 +5,13 @@ import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.artist.ArtistPictures
+import com.lhacenmed.sona.core.data.artist.channelPictureIdOf
 import com.lhacenmed.sona.core.data.itemsOrEmpty
+import com.lhacenmed.sona.core.data.itemsOrNull
 import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.model.UnknownNames
 import com.lhacenmed.sona.core.model.VARIOUS_ARTISTS
+import com.lhacenmed.sona.core.model.channel
 import com.lhacenmed.sona.feature.tageditor.net.Http
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -72,7 +75,11 @@ class ArtistPictureFinder @Inject constructor(
         val checkedAt = artistPictures.checkedAt()
         val oldest = System.currentTimeMillis() - CheckEvery.inWholeMilliseconds
         // Not once the artist leaves the library: turning Separate artists off and on again brings it back.
-        checkedAt.forEach { (id, at) -> if (at < oldest && id !in search.artistNames && id !in search.chosenArtistIds) artistPictures.delete(id) }
+        // Nor a channel's, while it has a video here - known only once the videos are.
+        libraryRepository.videos.value.itemsOrNull?.let { videos ->
+            val kept = search.artistNames.keys + search.chosenArtistIds + videos.mapNotNull { it.channel?.let(::channelPictureIdOf) }
+            checkedAt.forEach { (id, at) -> if (at < oldest && id !in kept) artistPictures.delete(id) }
+        }
 
         val artistIds = listOfNotNull(search.openedArtistId) + if (search.isEveryArtist) search.artistNames.keys else emptySet()
         var failures = 0

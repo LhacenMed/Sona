@@ -3,6 +3,7 @@ package com.lhacenmed.sona.core.datastore
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,6 +17,7 @@ private val AUTO_PROMPT = booleanPreferencesKey("auto_prompt")
 private val AUTO_UPDATE = booleanPreferencesKey("auto_update")
 private val USES_MOBILE_DATA = booleanPreferencesKey("uses_mobile_data")
 private val IS_THANKED = booleanPreferencesKey("is_thanked")
+private val THANKS_ROUND = intPreferencesKey("thanks_round")
 
 /**
  * How the app looks for updates - ArchiveTune's `UpdateChannelKey` and `EnableUpdateNotificationKey`, and
@@ -77,10 +79,10 @@ class UpdateSettings @Inject constructor(
         dataStore.edit { it[AUTO_PROMPT] = enabled }
     }
 
-    /** Whether the user has had the thanks given once, after the update that brought it - or installed Sona with it, and gets none. */
-    val isThanked: Setting<Boolean> = cache.setting { it[IS_THANKED] ?: false }
+    /** The last round of thanks the user is done with - given it, or installed Sona since and gets none. The first was kept as a yes or no. */
+    val thanksRound: Setting<Int> = cache.setting { it[THANKS_ROUND] ?: if (it[IS_THANKED] == true) 1 else 0 }
 
-    suspend fun setThanked() {
-        dataStore.edit { it[IS_THANKED] = true }
+    suspend fun setThanksRound(round: Int) {
+        dataStore.edit { it[THANKS_ROUND] = round }
     }
 }

@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader.sites.instagram
 
 import com.lhacenmed.sona.core.downloader.objects
+import com.lhacenmed.sona.core.downloader.PublisherPictures
 import com.lhacenmed.sona.core.downloader.sites.HttpsUrl
 import com.lhacenmed.sona.core.downloader.sites.keyList
 import com.lhacenmed.sona.core.downloader.sites.ShortLinks
@@ -97,6 +98,8 @@ internal object InstagramReader : SiteReader {
                 id = code,
                 title = firstLine(media.optJSONObject("caption")?.text("text")) ?: username?.let { "Video by $it" },
                 uploader = user?.text("full_name") ?: username,
+                uploaderUrl = PublisherPictures.pageOfInstagram(username),
+                uploaderPicture = (user?.optJSONObject("hd_profile_pic_url_info")?.text("url") ?: user?.text("profile_pic_url"))?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = media.optJSONObject("image_versions2")?.optJSONArray("candidates")?.objects()?.firstOrNull()?.text("url")
                     ?.takeIf { HttpsUrl.parse(it) != null },
                 durationSeconds = media.opt("video_duration")?.let { (it as? Number)?.toDouble() ?: (it as? String)?.toDoubleOrNull() },

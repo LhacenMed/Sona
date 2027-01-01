@@ -71,6 +71,12 @@ data class BackedUpPlaylist(
     val tracks: List<BackedUpPlaylistTrack>,
     val isPinned: Boolean = false,
     val position: Int? = null,
+    val isGrouped: Boolean = false,
+    val downloadKey: String? = null,
+    val isChannel: Boolean = false,
+    val folder: String? = null,
+    val coverShuffle: Int = 0,
+    val coverTrackPaths: List<String> = emptyList(),
 )
 
 @Serializable

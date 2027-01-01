@@ -11,6 +11,7 @@ import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.model.AppFont
 import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
+import com.lhacenmed.sona.core.model.WidgetColorSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +27,8 @@ private val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
 private val COVER_COLORS = booleanPreferencesKey("cover_colors")
 private val COVER_COLOR_STYLE = stringPreferencesKey("cover_color_style")
 private val COLOR_PALETTE = stringPreferencesKey("color_palette")
+
+private val WIDGET_COLORS = stringPreferencesKey("widget_colors")
 
 private val FONT = stringPreferencesKey("font")
 private val CUSTOM_FONT_URI = stringPreferencesKey("custom_font_uri")
@@ -122,6 +125,12 @@ class ThemeSettings @Inject constructor(
 
     suspend fun setColorPalette(palette: String) {
         dataStore.edit { it[COLOR_PALETTE] = palette }
+    }
+
+    val widgetColors: Setting<WidgetColorSource> = cache.setting { it.enum(WIDGET_COLORS, WidgetColorSource.APP) }
+
+    suspend fun setWidgetColors(source: WidgetColorSource) {
+        dataStore.edit { it[WIDGET_COLORS] = source.name }
     }
 
     val font: Setting<AppFont> = cache.setting { it.font() }

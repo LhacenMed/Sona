@@ -4,6 +4,7 @@ import com.lhacenmed.sona.core.model.Album as AlbumModel
 import com.lhacenmed.sona.core.model.Artist as ArtistModel
 import com.lhacenmed.sona.core.model.Folder as FolderModel
 import com.lhacenmed.sona.core.model.Genre as GenreModel
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.Playlist as PlaylistModel
 import com.lhacenmed.sona.core.model.Track as TrackModel
 
@@ -41,5 +42,7 @@ internal fun selectionKeyOf(item: Any?): SelectionKey? = when (item) {
     is GenreModel -> SelectionKey.Genre(item.id)
     is PlaylistModel -> SelectionKey.Playlist(item.id).takeIf { item.trackCount > 0 }
     is FolderModel -> SelectionKey.Folder(item.path, item.isVideo)
+    is LibraryRow.Single -> selectionKeyOf(item.track)
+    is LibraryRow.Group -> selectionKeyOf(item.playlist)
     else -> null
 }

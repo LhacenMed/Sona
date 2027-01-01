@@ -25,7 +25,7 @@ One record holds everything. Every number in the app, and the user's taste, is w
 | Recently played | every item, by its last listen |
 | Listening time | real time listened, added up |
 | Plays | listens that counted |
-| Your top | items by plays, replacing Most played |
+| Top | items by plays, replacing Most played |
 | Taste | how much a song is liked, learned from its listens; only shuffle uses it and no number shows it |
 
 ## The rules
@@ -37,7 +37,7 @@ One record holds everything. Every number in the app, and the user's taste, is w
 5. A listen belongs to the day and hour it was where the user was.
 6. With history paused, no listens are saved.
 7. A collection the user does not count, such as sleep sounds, appears in Recently played but keeps no listens.
-8. Removing an item from Recently played keeps its numbers. Removing it from Your top clears its counted plays, and
+8. Removing an item from Recently played keeps its numbers. Removing it from Top clears its counted plays, and
    keeps its listening time. Clearing history erases every listen, and so what taste learned from them, and keeps plays
    from before dates.
 9. Deleting a file keeps its listening time and plays in the totals. It cannot be ranked.
@@ -82,8 +82,8 @@ Giving love by hand was built and taken out: holding a heart for points asked th
 | Place | Change |
 | --- | --- |
 | `PlayHistoryRecorder`, `ListenHistory` | write one listen instead of two separate marks |
-| `PlayStatsDao`, `LibraryRepository` | Recent, Your top and sorting read the new records |
-| Most played | named Your top |
+| `PlayStatsDao`, `LibraryRepository` | Recent, Top and sorting read the new records |
+| Most played | named Top |
 | Settings, Listening stats | opens the real screen instead of fixed zeros |
 | Settings, Behavior | Pause and Clear history stay, and say what they cover |
 | `TasteShuffle`, `QueueShuffleOrder` | every shuffle, and the song it starts with, is dealt by taste |

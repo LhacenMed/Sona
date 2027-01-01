@@ -21,6 +21,8 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -46,9 +48,11 @@ class PlaylistDetailViewModel @AssistedInject constructor(
 
     override val playbackParent: PlaybackParent = PlaybackParent.Playlist(playlistId)
 
+    private fun playlistIn(content: LibraryContent<Playlist>) = content.itemsOrEmpty.firstOrNull { it.id == playlistId }
+
     val playlist: StateFlow<Playlist?> = repository.playlists
-        .map { content -> content.itemsOrEmpty.firstOrNull { it.id == playlistId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .map(::playlistIn)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), playlistIn(repository.playlists.value))
 
     override val tracks: StateFlow<LibraryContent<Track>> = repository.playlistTracks(playlistId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryContent.Loading)
@@ -69,6 +73,7 @@ class PlaylistDetailViewModel @AssistedInject constructor(
                 repository.genres,
                 combine(repository.folders, repository.videoFolders, repository.playlists, ::Triple),
             ) { favorites, artists, albums, genres, (folders, videoFolders, playlists) ->
+                if (favorites.isEmpty()) return@combine emptyList<DetailSection>()
                 fun <T, K> favorited(items: List<T>, keyOf: (T) -> K, parentOf: (PlaybackParent) -> K?): List<T> {
                     val byKey = items.associateBy(keyOf)
                     return favorites.mapNotNull { parent -> parentOf(parent)?.let(byKey::get) }
@@ -85,7 +90,7 @@ class PlaylistDetailViewModel @AssistedInject constructor(
                     favorited(playlists.itemsOrEmpty, { it.id }, { (it as? PlaybackParent.Playlist)?.playlistId })
                         .takeIf { it.isNotEmpty() }?.let(DetailSection::Playlists),
                 )
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
         }
 }
 

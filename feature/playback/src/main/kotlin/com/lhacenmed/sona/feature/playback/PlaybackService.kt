@@ -519,7 +519,7 @@ class PlaybackService : MediaSessionService() {
 
         // On the player itself, so a listen is recorded however it was started and with no screen open.
         playHistoryRecorder = PlayHistoryRecorder(exoPlayer, serviceScope, listenHistory, playbackSettings).also { it.attach() }
-        serviceScope.launch { exoPlayer.followLiveDownloads(liveDownloads) }
+        serviceScope.launch { exoPlayer.followLiveDownloads(liveDownloads, libraryRepository) }
         resumePositionRecorder = ResumePositionRecorder(exoPlayer, resumePositions).also { it.attach() }
 
         forwardingPlayer = PlaybackForwardingPlayer(exoPlayer) { forwardingSettings }

@@ -16,8 +16,10 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.random.Random
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -56,6 +58,12 @@ class EditPlaylistViewModel @AssistedInject constructor(
         .map { it.itemsOrEmpty }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Every distinct cover it holds, which its collages are made of, by a track it is of - in the order the playlist has them. */
+    val playlistCovers: StateFlow<Map<Long, String>> = combine(repository.playlistCovers(playlistId), playlistTracks) { covers, tracks ->
+        val places = tracks.withIndex().associate { (index, track) -> track.id to index }
+        covers.entries.sortedBy { places[it.key] ?: Int.MAX_VALUE }.associate { it.key to it.value }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     val libraryTracks: StateFlow<LibraryContent<Track>> = repository.tracks
 
     val tracksById: StateFlow<Map<Long, Track>> = repository.tracksById
@@ -67,7 +75,12 @@ class EditPlaylistViewModel @AssistedInject constructor(
     var name by mutableStateOf("")
         private set
 
-    var cover by mutableStateOf<PlaylistCover>(PlaylistCover.Stacked)
+    var cover by mutableStateOf(PlaylistCover.Default)
+        private set
+
+    /** The cover of one item last picked, and the collage: kept while another kind is tried, to go back to. */
+    private var single: PlaylistCover = PlaylistCover.FirstTrack
+    var collage by mutableStateOf(PlaylistCover.Default as PlaylistCover.Collage)
         private set
 
     var chosenTrackId by mutableStateOf<Long?>(null)
@@ -80,7 +93,7 @@ class EditPlaylistViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val saved = playlist.filterNotNull().first()
             name = saved.name
-            cover = saved.cover
+            selectCover(saved.cover)
             chosenTrackId = (saved.cover as? PlaylistCover.OfTrack)?.trackId
             chosenImageUri = (saved.cover as? PlaylistCover.Image)?.uri
             isDraftReady = true
@@ -93,11 +106,28 @@ class EditPlaylistViewModel @AssistedInject constructor(
 
     fun selectCover(cover: PlaylistCover) {
         this.cover = cover
+        when (cover) {
+            is PlaylistCover.Collage -> collage = cover
+            is PlaylistCover.Image -> Unit
+            else -> single = cover
+        }
     }
+
+    /** Back to the cover of [kind] last picked. A photo not picked yet is for the screen to ask for. */
+    fun selectKind(kind: PlaylistCoverKind) {
+        when (kind) {
+            PlaylistCoverKind.ONE -> cover = single
+            PlaylistCoverKind.SEVERAL -> cover = collage
+            PlaylistCoverKind.PHOTO -> chosenImageUri?.let { cover = PlaylistCover.Image(it) }
+        }
+    }
+
+    /** Has the collage made of other covers, at random. */
+    fun shuffleCollage() = selectCover(collage.copy(shuffle = Random.nextInt(1, Int.MAX_VALUE), trackIds = emptyList()))
 
     fun chooseTrack(track: Track) {
         chosenTrackId = track.id
-        cover = PlaylistCover.OfTrack(track.id)
+        selectCover(PlaylistCover.OfTrack(track.id))
     }
 
     fun chooseImage(uri: String) {

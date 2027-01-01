@@ -52,6 +52,7 @@ import com.lhacenmed.sona.feature.video.speedLabel
 import com.lhacenmed.sona.feature.video.videoControlsPadding
 import com.lhacenmed.sona.feature.video.videoSafeArea
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -102,7 +103,7 @@ internal class GestureFeedbackState(private val scope: CoroutineScope) {
     fun release() {
         hideJob?.cancel()
         hideJob = scope.launch {
-            delay(VideoPlayerTokens.FEEDBACK_TIMEOUT_MS)
+            delay(VideoPlayerTokens.FEEDBACK_TIMEOUT_MS.milliseconds)
             current = null
         }
     }
@@ -116,7 +117,7 @@ internal fun accumulatedSeekMs(showing: GestureFeedback?, deltaMs: Long): Long {
 
 /**
  * Every gesture's feedback, each in its own place: a double tap's ripple from the edge it was tapped by, a level's
- * meter on its own side, and whatever else on a pill. Only this composes for it, however fast a drag reports.
+ * meter on the side across from the finger dragging it, which would hide it, and whatever else on a pill. Only this composes for it, however fast a drag reports.
  *
  * The last value of each stays drawn as it fades, rather than vanishing with it.
  */
@@ -125,10 +126,10 @@ internal fun GestureFeedbackLayer(state: GestureFeedbackState, modifier: Modifie
     val current = state.current
     Box(modifier = modifier.fillMaxSize()) {
         Shown(current as? GestureFeedback.DoubleTapSeek) { seek -> SeekRipple(seek.deltaMs) }
-        Shown(current as? GestureFeedback.Brightness, AbsoluteAlignment.CenterLeft, fadeMs = VideoPlayerTokens.METER_FADE_MS) { brightness ->
+        Shown(current as? GestureFeedback.Brightness, AbsoluteAlignment.CenterRight, fadeMs = VideoPlayerTokens.METER_FADE_MS) { brightness ->
             LevelMeter(SonaIcons.Brightness, brightness.level)
         }
-        Shown(current as? GestureFeedback.Volume, AbsoluteAlignment.CenterRight, fadeMs = VideoPlayerTokens.METER_FADE_MS) { volume ->
+        Shown(current as? GestureFeedback.Volume, AbsoluteAlignment.CenterLeft, fadeMs = VideoPlayerTokens.METER_FADE_MS) { volume ->
             LevelMeter(if (volume.level > 0f) SonaIcons.Volume else SonaIcons.Muted, volume.level)
         }
         Shown(current as? PillFeedback, Alignment.TopCenter) { FeedbackPill(it) }

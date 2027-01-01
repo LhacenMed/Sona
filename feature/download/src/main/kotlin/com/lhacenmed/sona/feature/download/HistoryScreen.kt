@@ -83,6 +83,7 @@ data object HistoryScreen : Screen {
                 selection = state.topBarSelection(listed),
             )
             DownloadList(
+                isLoading = sections == null,
                 groups = listOf(
                     DownloadGroup("today", stringResource(R.string.download_section_today), today),
                     DownloadGroup("earlier", stringResource(R.string.download_section_earlier), earlier),

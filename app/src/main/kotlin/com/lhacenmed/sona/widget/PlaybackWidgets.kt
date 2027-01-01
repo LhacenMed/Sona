@@ -15,6 +15,7 @@ import android.graphics.Shader
 import android.os.PowerManager
 import android.widget.RemoteViews
 import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -30,12 +31,17 @@ import com.lhacenmed.sona.core.common.format.formatDuration
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.CoverMode
 import com.lhacenmed.sona.core.datastore.ImageSettings
+import com.lhacenmed.sona.core.datastore.ThemeSettings
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.theme.AppTheme
+import com.lhacenmed.sona.core.designsystem.theme.ThemeColors
+import com.lhacenmed.sona.core.designsystem.theme.ThemeConfig
 import com.lhacenmed.sona.core.designsystem.theme.colorScheme
+import com.lhacenmed.sona.core.designsystem.theme.extractCoverColors
 import com.lhacenmed.sona.core.designsystem.theme.isDark
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.model.Track
+import com.lhacenmed.sona.core.model.WidgetColorSource
 import com.lhacenmed.sona.core.model.byline
 import com.lhacenmed.sona.feature.playback.PlaybackController
 import com.lhacenmed.sona.feature.playback.PlaybackSpace
@@ -81,7 +87,7 @@ private const val MAX_TIMELINE_LEVEL = 10_000
 /**
  * The home screen's widgets, kept in step with playback - Auxio's `WidgetComponent` with its `WidgetProvider`'s
  * layouts: "Now Playing", the playing track's cover, title and artist, its timeline and the player's controls, and
- * the one-row "Mini player", and the "Lyrics", the line being sung and the next - see [WidgetKind] - all in the app's own colours.
+ * the one-row "Mini player", and the "Lyrics", the line being sung and the next - see [WidgetKind] - all in the app's own colours, unless given their own: see [WidgetColorSource].
  *
  * Drawn from what the app itself shows: the playback state every screen reads, the library's tracks and
  * favorites, whether covers are shown, and the app's theme - its mode and colours, the playing cover's while the
@@ -102,6 +108,7 @@ class PlaybackWidgets @Inject constructor(
     private val repository: LibraryRepository,
     private val imageSettings: ImageSettings,
     private val appTheme: AppTheme,
+    private val themeSettings: ThemeSettings,
     private val playingLyrics: PlayingLyrics,
 ) {
     private val widgetManager = AppWidgetManager.getInstance(context)
@@ -205,9 +212,14 @@ class PlaybackWidgets @Inject constructor(
         appTheme.config,
         flow { emit(appTheme.awaitReady()) },
         configuration,
-    ) { config, _, configuration ->
-        val isDark = config.isDark(isSystemDark = configuration.isNight)
-        WidgetTheme(isDark, WidgetColors(config.colorScheme(context, isDark)))
+        themeSettings.widgetColors.flow,
+    ) { config, _, configuration, source ->
+        val isAppDark = config.isDark(isSystemDark = configuration.isNight)
+        when (source) {
+            WidgetColorSource.APP, WidgetColorSource.COVER -> WidgetTheme(config, isAppDark, takesCoverColors = source == WidgetColorSource.COVER)
+            WidgetColorSource.WHITE -> WidgetTheme(config.copy(colors = ThemeColors.Vivid(ground = Color.White, ink = Color.Black)), isDark = false)
+            WidgetColorSource.BLACK -> WidgetTheme(config.copy(colors = ThemeColors.Vivid(ground = Color.Black, ink = Color.White)), isDark = true)
+        }
     }.flowOn(Dispatchers.Default)
 
     private fun timeline(): Flow<Timeline> = combine(playbackController.playbackState, repository.loadedTracksById, ::timelineOf)
@@ -280,11 +292,22 @@ class PlaybackWidgets @Inject constructor(
     private suspend fun artworkFor(content: WidgetContent): Artwork {
         val coverArtUri = content.track?.coverArtUri
             ?.takeIf { it.isNotEmpty() && content.showsCover && !content.isPrivate }
-        val key = ArtworkKey(coverArtUri, content.theme.isDark)
+        val theme = content.theme
+        val key = ArtworkKey(coverArtUri, theme)
         artwork?.takeIf { it.key == key }?.let { return it }
         return withContext(Dispatchers.Default) {
-            val source = coverArtUri?.let { loadCover(it) } ?: drawDefaultCover(context, content.theme.isDark, COVER_SIZE_PX)
-            Artwork(key, WidgetKind.entries.associateWith { source.toWidgetCover(it.coverCornerFraction) })
+            val cover = coverArtUri?.let { loadCover(it) }
+            val coverColors = cover?.takeIf { theme.takesCoverColors }?.extractCoverColors()?.let { colors ->
+                val (ground, ink) = colors.ground to colors.ink
+                if (ground != null && ink != null) ThemeColors.Vivid(ground, ink) else ThemeColors.Seed(colors.seed)
+            }
+            val config = coverColors?.let { theme.config.copy(colors = it) } ?: theme.config
+            val source = cover ?: drawDefaultCover(context, theme.isDark, COVER_SIZE_PX)
+            Artwork(
+                key,
+                covers = WidgetKind.entries.associateWith { source.toWidgetCover(it.coverCornerFraction) },
+                colors = WidgetColors(config.colorScheme(context, theme.isDark)),
+            )
         }.also { artwork = it }
     }
 
@@ -300,7 +323,7 @@ class PlaybackWidgets @Inject constructor(
     }
 
     private fun RemoteViews.bindContent(kind: WidgetKind, content: WidgetContent, artwork: Artwork) {
-        val colors = content.theme.colors
+        val colors = artwork.colors
         val track = content.track
         setInt(R.id.widget_card, "setColorFilter", colors.card)
         setImageViewBitmap(R.id.widget_cover, artwork.covers.getValue(kind))
@@ -395,14 +418,17 @@ private data class WidgetContent(
 /** The timeline, to the second it shows. */
 private data class Timeline(val elapsedSeconds: Long, val durationSeconds: Long)
 
-/** What a cover is drawn for: the default cover is drawn for the mode it is shown in. */
-private data class ArtworkKey(val coverArtUri: String?, val isDark: Boolean)
+/** What a cover is drawn for: the default cover is drawn for the mode it is shown in, and the colours are the theme's or the cover's. */
+private data class ArtworkKey(val coverArtUri: String?, val theme: WidgetTheme)
 
-/** A cover, cut once for each kind of widget, in the shape it draws it in. */
-private class Artwork(val key: ArtworkKey, val covers: Map<WidgetKind, Bitmap>)
+/** A cover, cut once for each kind of widget, in the shape it draws it in - and the colours the widgets are drawn in with it. */
+private class Artwork(val key: ArtworkKey, val covers: Map<WidgetKind, Bitmap>, val colors: WidgetColors)
 
-/** The app's theme as the widgets draw it: dark or not, and its colours - one per change of theme, so drawn once. */
-private class WidgetTheme(val isDark: Boolean, val colors: WidgetColors)
+/**
+ * The theme the widgets are drawn in, dark or not - over whose colours the playing cover's own are taken where it [takesCoverColors].
+ * Never equal to another: one worked out again, the wallpaper's colours may be others.
+ */
+private class WidgetTheme(val config: ThemeConfig, val isDark: Boolean, val takesCoverColors: Boolean = false)
 
 /** What the widget is drawn in, taken from the app's colour scheme - its roles where the app's player has them. */
 private class WidgetColors(scheme: ColorScheme) {

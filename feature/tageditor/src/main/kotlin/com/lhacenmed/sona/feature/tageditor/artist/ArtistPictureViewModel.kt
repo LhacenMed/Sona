@@ -67,11 +67,11 @@ internal class ArtistPictureViewModel @Inject constructor(
         applicationScope.launch { artistPictures.choose(artistId, preview) }
     }
 
-    fun useAutomatic(artistId: Long) {
+    fun useAutomatic(owner: PictureOwner) {
         applicationScope.launch {
-            artistPictures.delete(artistId)
+            artistPictures.delete(owner.id)
             // Looked for before any other's, and on mobile data too.
-            artistPictures.onArtistOpened(artistId)
+            if (owner.isChannel) artistPictures.onChannelOpened(owner.name) else artistPictures.onArtistOpened(owner.id)
         }
     }
 

@@ -141,7 +141,8 @@ private fun OptionsSheetCover(target: OptionsTarget) {
 
         is OptionsTarget.ForPlaylist -> SonaPlaylistCover(
             coverArtUris = target.playlist.coverArtUris,
-            seed = target.playlist.id.hashCode(),
+            seed = target.playlist.coverSeed,
+            layout = target.playlist.coverLayout,
             size = size,
         )
 

@@ -56,6 +56,11 @@
     <string name="cover_colors_vivid_dialog_message">الزاهي ميزة تجريبية: يستخدم ألوان الغلاف كما هي مهما كانت سمتك، لذا قد لا تتناسق بعض الألوان والأيقونات.</string>
     <string name="color_palette_title">لوحة الألوان</string>
     <string name="color_palette_custom">مخصصة</string>
+    <string name="widget_colors_title">ألوان الأداة</string>
+    <string name="widget_colors_app">مثل التطبيق</string>
+    <string name="widget_colors_cover">ألوان الغلاف</string>
+    <string name="widget_colors_white">أبيض</string>
+    <string name="widget_colors_black">أسود</string>
     <string name="font_title">الخط</string>
     <string name="font_bricolage_grotesque">Bricolage Grotesque</string>
     <string name="font_poppins">Poppins</string>
@@ -262,8 +267,8 @@
     <string name="album_covers_off">متوقفة</string>
     <string name="force_square_covers_title">أغلفة مربعة</string>
     <string name="force_square_covers_summary">قص كل غلاف إلى مربع</string>
-    <string name="artist_pictures_title">صور الفنانين</string>
-    <string name="artist_pictures_summary">عرض صورة كل فنان من الإنترنت</string>
+    <string name="artist_pictures_title">صور الفنانين والقنوات</string>
+    <string name="artist_pictures_summary">عرض صورهم الخاصة من الإنترنت</string>
     <string name="library_tabs_summary">الإظهار والإخفاء وإعادة الترتيب</string>
     <string name="fast_scroll_touch_area_title">منطقة التمرير السريع</string>
     <string name="fast_scroll_touch_area_narrow">ضيقة</string>
@@ -376,7 +381,7 @@
     <string name="backup_delete_from_drive">من Google Drive</string>
     <string name="backup_deleted">تم حذف النسخة الاحتياطية</string>
     <string name="backup_delete_failed">تعذّر حذف النسخة الاحتياطية</string>
-    <string name="backup_note">تحتفظ النسخ الاحتياطية بقوائم تشغيلك وسجلك وإعداداتك، ويحتفظ Google Drive أيضًا بموسيقاك وفيديوهاتك. إلغاء تثبيت Sona يحذف النسخ الاحتياطية على هذا الجهاز.</string>
+    <string name="backup_note">تحتفظ النسخ الاحتياطية بقوائم تشغيلك وسجلك وإعداداتك، ويحتفظ Google Drive أيضًا بموسيقاك وفيديوهاتك. تُحفظ النسخ على هذا الجهاز في %1$s، وتبقى فيه إذا ألغيت تثبيت Sona.</string>
     <string name="restore_section">الاستعادة</string>
     <string name="restore_from_file_title">الاستعادة من ملف</string>
     <string name="restore_on_device">على هذا الجهاز</string>
@@ -500,6 +505,8 @@
     <string name="video_continue_watching_from_start">التشغيل من البداية</string>
     <string name="video_gestures_title">إيماءات السحب</string>
     <string name="video_gestures_summary">التقديم والسطوع ومستوى الصوت</string>
+    <string name="video_rotate_to_fit_title">التدوير ليلائم الفيديو</string>
+    <string name="video_rotate_to_fit_summary">تُفتح الفيديوهات العريضة أفقيًا والطويلة عموديًا</string>
     <string name="video_auto_popup_title">نافذة عائمة عند المغادرة</string>
     <string name="video_auto_popup_summary">متابعة التشغيل في نافذة عائمة</string>
     <string name="video_popup_style_title">نمط النافذة العائمة</string>

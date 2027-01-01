@@ -36,6 +36,8 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.EXPORT
 import com.lhacenmed.sona.feature.library.options.OptionsAction.IMPORT
 import com.lhacenmed.sona.feature.library.options.OptionsAction.MARK_UNWATCHED
 import com.lhacenmed.sona.feature.library.options.OptionsAction.MARK_WATCHED
+import com.lhacenmed.sona.feature.library.options.OptionsAction.GROUP
+import com.lhacenmed.sona.feature.library.options.OptionsAction.MOVE_TO_FOLDER
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PIN
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAY
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PLAYLIST_ADD
@@ -48,6 +50,7 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.QUEUE_ADD
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SHARE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SHUFFLE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.SONG_PROPERTIES
+import com.lhacenmed.sona.feature.library.options.OptionsAction.UNGROUP
 import com.lhacenmed.sona.feature.library.options.OptionsAction.UNPIN
 import com.lhacenmed.sona.feature.library.options.OptionsAction.IN_SHUFFLE
 import com.lhacenmed.sona.feature.library.options.OptionsAction.BROWSE_FOLDER
@@ -133,7 +136,7 @@ private val AlbumActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_DETAILS,
 private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_PICTURE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
 private val GenreActions = ArtistActions - ARTIST_PICTURE
 private val PlaylistActions =
-    CollectionPlay + listOf(MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, PIN, EDIT, AUTO_TAG, IMPORT, EXPORT, DELETE)
+    CollectionPlay + listOf(MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, PIN, MOVE_TO_FOLDER, GROUP, EDIT, AUTO_TAG, IMPORT, EXPORT, DELETE)
 private val FolderActions = CollectionPlay +
     listOf(PLAYLIST_ADD, MARK_WATCHED, BROWSE_FOLDER, EXCLUDE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
 
@@ -158,6 +161,8 @@ internal val OptionsTarget.playbackParent: PlaybackParent?
  *   nothing in the library gives it away;
  * - marking watched, only where [videoIds] - its videos - are any, and unwatched once every one is among [watchedVideoIds];
  * - pinning, only where it holds playlists the user made - see [userPlaylists] - and unpinning once every one is pinned;
+ * - putting them in a folder, only where it holds any;
+ * - grouping them in Songs and Videos the same way, and ungrouping once every one is grouped;
  * - [hidden] nowhere: offered elsewhere already, a selection's on its bar.
  */
 fun OptionsTarget.actions(
@@ -174,6 +179,8 @@ fun OptionsTarget.actions(
                 else -> MARK_WATCHED
             }
             PIN -> userPlaylists.takeIf { it.isNotEmpty() }?.let { playlists -> if (playlists.all { it.isPinned }) UNPIN else PIN }
+            MOVE_TO_FOLDER -> action.takeIf { userPlaylists.isNotEmpty() }
+            GROUP -> userPlaylists.takeIf { it.isNotEmpty() }?.let { playlists -> if (playlists.all { it.isGrouped }) UNGROUP else GROUP }
             ADD_TO_PRIVATE -> action.takeIf { offersAddToPrivate }
             else -> action
         }
@@ -224,7 +231,7 @@ private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this)
     // library's, as a single playlist's are - nothing here moves or deletes them, the playlists themselves deleted instead.
     is OptionsTarget.ForSelection -> {
         val holdsPlaylists = keys.any { it is SelectionKey.Playlist }
-        CollectionPlay + listOf(PLAYLIST_ADD, MARK_WATCHED, PIN) +
+        CollectionPlay + listOf(PLAYLIST_ADD, MARK_WATCHED, PIN, MOVE_TO_FOLDER, GROUP) +
             listOfNotNull(ADD_TO_PRIVATE.takeUnless { holdsPlaylists }, AUTO_TAG, SHARE.takeIf { keys.all { it is SelectionKey.Track } }) +
             if (holdsPlaylists) listOfNotNull(DELETE.takeIf { userPlaylists.isNotEmpty() }) else listOf(DELETE_FROM_DEVICE)
     }

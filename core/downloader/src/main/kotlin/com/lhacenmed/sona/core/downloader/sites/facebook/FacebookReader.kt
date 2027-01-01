@@ -116,11 +116,15 @@ internal object FacebookReader : SiteReader {
         }
         // A reel's page title leads with its counts: "254K views · 2.8K reactions | Its caption".
         val (titleViews, titleReactions, ogTitle) = titleCountsOf(document.selectFirst("meta[property=og:title]")?.attr("content"))
+        val publisher = bound?.let(::storyActor) ?: results.firstNotNullOfOrNull { publisherOf(it, videoId, 0) }
         videoInfoJson(
             VideoPost(
                 id = videoId,
                 title = bound?.let(::storyMessage) ?: firstLine(ogTitle),
-                uploader = bound?.let(::storyActor) ?: node.optJSONObject("owner")?.text("name"),
+                uploader = publisher?.text("name"),
+                // The post holds it a few dozen pixels wide; their page, as large as it is shown.
+                uploaderUrl = publisher?.let(::pageOf),
+                uploaderPicture = (publisher?.optJSONObject("profile_picture") ?: publisher?.optJSONObject("displayPicture"))?.text("uri")?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = node.optJSONObject("preferred_thumbnail")?.optJSONObject("image")?.text("uri")?.takeIf { HttpsUrl.parse(it) != null },
                 durationSeconds = node.opt("playable_duration_in_ms").wholeNumber()?.div(1000.0)
                     ?: (node.opt("length_in_second") as? Number)?.toDouble(),
@@ -210,9 +214,32 @@ internal object FacebookReader : SiteReader {
         firstLine(it.optJSONObject("message")?.text("text"))
     }
 
-    private fun storyActor(story: JSONObject): String? = listOfNotNull(story, contentStory(story)).firstNotNullOfOrNull {
-        it.optJSONArray("actors")?.optJSONObject(0)?.text("name")
+    private fun storyActor(story: JSONObject): JSONObject? = listOfNotNull(story, contentStory(story)).firstNotNullOfOrNull {
+        it.optJSONArray("actors")?.optJSONObject(0)?.takeIf { actor -> actor.text("name") != null }
     }
+
+    /**
+     * Who published the video [videoId]: named by one of its nodes anywhere in [value] - not always the one that names its files -
+     * as its owner, a reel's owner, or the first of its story's actors.
+     */
+    private fun publisherOf(value: Any?, videoId: String, depth: Int): JSONObject? = when {
+        depth > MAX_DEPTH -> null
+        value is JSONObject -> value.takeIf { it.opt("id") == videoId }?.let { node ->
+            val story = node.optJSONObject("creation_story")
+            listOfNotNull(
+                node.optJSONObject("owner"),
+                story?.optJSONObject("short_form_video_context")?.optJSONObject("video_owner"),
+                story?.optJSONObject("comet_sections")?.optJSONObject("actor_photo")?.optJSONObject("story")?.let(::storyActor),
+            ).firstOrNull { it.text("name") != null }
+        } ?: value.keyList().firstNotNullOfOrNull { publisherOf(value.opt(it), videoId, depth + 1) }
+        value is JSONArray -> (0 until value.length()).firstNotNullOfOrNull { publisherOf(value.opt(it), videoId, depth + 1) }
+        else -> null
+    }
+
+    /** The page of [publisher], a post's: the address it gives, else the one its id is at. */
+    private fun pageOf(publisher: JSONObject): String? =
+        publisher.text("url")?.takeIf { url -> HttpsUrl.parse(url)?.host == "www.facebook.com" }
+            ?: publisher.text("id")?.takeIf { it.all(Char::isDigit) }?.let { "https://www.facebook.com/$it" }
 
     private fun contentStory(story: JSONObject): JSONObject? =
         story.optJSONObject("comet_sections")?.optJSONObject("content")?.optJSONObject("story")

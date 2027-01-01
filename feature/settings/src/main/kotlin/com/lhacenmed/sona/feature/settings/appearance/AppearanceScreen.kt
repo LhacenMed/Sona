@@ -40,6 +40,7 @@ import com.lhacenmed.sona.core.designsystem.theme.CustomFontLoader
 import com.lhacenmed.sona.core.model.AppFont
 import com.lhacenmed.sona.core.model.CoverColorStyle
 import com.lhacenmed.sona.core.model.ThemeMode
+import com.lhacenmed.sona.core.model.WidgetColorSource
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.settings.R
@@ -86,6 +87,7 @@ data object AppearanceScreen : Screen {
         val fastScrollTouchArea by behaviorViewModel.fastScrollTouchArea.collectAsStateWithLifecycle()
         val areTipsOn by behaviorViewModel.areTipsOn.collectAsStateWithLifecycle()
         val theme by viewModel.theme.collectAsStateWithLifecycle()
+        val widgetColors by viewModel.widgetColors.collectAsStateWithLifecycle()
         val player by viewModel.player.collectAsStateWithLifecycle()
         val roundMode by viewModel.roundMode.collectAsStateWithLifecycle()
         val disableAnimations by viewModel.disableAnimations.collectAsStateWithLifecycle()
@@ -200,6 +202,20 @@ data object AppearanceScreen : Screen {
                         )
                     }
                 }
+                SettingsChoiceItem(
+                    title = stringResource(R.string.widget_colors_title),
+                    icon = SonaIcons.Widgets,
+                    // In WidgetColorSource's order, so an option's index is its source.
+                    options = listOf(
+                        stringResource(R.string.widget_colors_app),
+                        stringResource(R.string.widget_colors_cover),
+                        stringResource(R.string.widget_colors_white),
+                        stringResource(R.string.widget_colors_black),
+                    ),
+                    selectedIndex = widgetColors.ordinal,
+                    defaultIndex = WidgetColorSource.APP.ordinal,
+                    onSelect = { viewModel.setWidgetColors(WidgetColorSource.entries[it]) },
+                )
                 SettingsChoiceItem(
                     title = stringResource(R.string.font_title),
                     icon = SonaIcons.Title,

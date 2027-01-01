@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader.sites.threads
 
 import com.lhacenmed.sona.core.downloader.objects
+import com.lhacenmed.sona.core.downloader.PublisherPictures
 import com.lhacenmed.sona.core.downloader.sites.HttpsUrl
 import com.lhacenmed.sona.core.downloader.sites.SiteHttp
 import com.lhacenmed.sona.core.downloader.sites.SiteReader
@@ -80,6 +81,9 @@ internal object ThreadsReader : SiteReader {
                 id = code,
                 title = firstLine(media.optJSONObject("caption")?.text("text")),
                 uploader = media.optJSONObject("user")?.text("username"),
+                // Their page has it four times as wide as the post.
+                uploaderUrl = PublisherPictures.pageOfInstagram(media.optJSONObject("user")?.text("username")),
+                uploaderPicture = media.optJSONObject("user")?.text("profile_pic_url")?.takeIf { HttpsUrl.parse(it) != null },
                 // The post's own poster frame, so the video shows a picture.
                 thumbnail = poster(video),
                 durationSeconds = (video.opt("video_duration") as? Number)?.toDouble(),

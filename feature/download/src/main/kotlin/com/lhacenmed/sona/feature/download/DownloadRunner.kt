@@ -5,6 +5,7 @@ import android.media.MediaScannerConnection
 import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.common.storage.storageFolderAt
+import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.entity.DownloadEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
@@ -23,17 +24,21 @@ import com.lhacenmed.sona.core.downloader.MediaInfo
 import com.lhacenmed.sona.core.downloader.MediaResolver
 import com.lhacenmed.sona.core.downloader.PlayerHotspots
 import com.lhacenmed.sona.core.downloader.SavedCovers
+import com.lhacenmed.sona.core.downloader.SavedNames
 import com.lhacenmed.sona.core.downloader.YtDlp
 import com.lhacenmed.sona.core.downloader.failureOf
 import com.lhacenmed.sona.core.downloader.isStaleRead
 import com.lhacenmed.sona.core.downloader.repairingReads
 import com.lhacenmed.sona.core.downloader.retryingConnection
 import com.lhacenmed.sona.core.model.Download
+import com.lhacenmed.sona.core.model.DownloadBatch
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadOptions
 import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.model.DownloaderPreferences
+import com.lhacenmed.sona.core.model.TITLE_FILE_NAME_TEMPLATE
+import com.lhacenmed.sona.core.model.toFileName
 import com.lhacenmed.sona.feature.download.work.DownloadNotifications
 import com.lhacenmed.sona.feature.scanner.MediaScanner
 import com.lhacenmed.sona.feature.tageditor.SongTagging
@@ -55,7 +60,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /** What stops a download already in the library - the copy found at [path]. See [LibraryCopies]. */
-private class AlreadySavedException(path: String) : Exception("Already in the library: $path")
+private class AlreadySavedException(val path: String) : Exception("Already in the library: $path")
 
 /** Where [kind] is saved: the folder picked for it - or for what [runsCommand], where one is - which the library reads as any other. */
 internal fun downloadFolderOf(preferences: DownloaderPreferences, kind: DownloadKind, runsCommand: Boolean): File =
@@ -75,6 +80,7 @@ class DownloadRunner @Inject constructor(
     private val resolver: MediaResolver,
     private val ytDlp: YtDlp,
     private val directTransfer: DirectTransfer,
+    private val savedNames: SavedNames,
     private val playerHotspots: PlayerHotspots,
     private val mediaScanner: MediaScanner,
     private val workspaces: DownloadWorkspaces,
@@ -82,7 +88,9 @@ class DownloadRunner @Inject constructor(
     private val logs: DownloadLogs,
     private val live: LiveDownloads,
     private val libraryCopies: LibraryCopies,
+    private val libraryRepository: LibraryRepository,
     private val heldBytes: HeldBytes,
+    private val channelPictures: ChannelPictureFinder,
 ) {
     /**
      * Runs what is queued until nothing is left that can start now. Whether any of it waits for the connection to come back -
@@ -133,6 +141,8 @@ class DownloadRunner @Inject constructor(
         var pageHeatmap: String? = null
         var picture = download.thumbnailUrl
         var kind = download.choices.kind
+        // The playlist it is of: the one it was queued with, or - a playlist's own link, downloaded whole - that one.
+        var playlist = download.batch
         val workspace = workspaces.of(download.id)
         live.resume(download.id)
         val log = logs.open(download.id)
@@ -144,6 +154,7 @@ class DownloadRunner @Inject constructor(
                 if (download.title == null) context.toast(context.getString(R.string.download_queued_one, name ?: found.title))
                 picture = found.thumbnailUrl ?: picture
                 kind = found.kindFor(kind)
+                if (playlist == null && found.isPlaylist) playlist = DownloadBatch("playlist:${download.url}", found.title)
             }) { event ->
                 when (event) {
                     // A playlist's next video counted from its start; one video alone, as far as it had got.
@@ -183,8 +194,14 @@ class DownloadRunner @Inject constructor(
             if (saved.isNotEmpty()) {
                 bringIntoLibrary(saved.map { if (it.heatmapJson == null && pageHeatmap != null) it.copy(heatmapJson = pageHeatmap) else it }, covers)
                 dao.setSaved(download.id, saved.joinToString("\n") { it.file.path }, saved.sumOf { it.file.length() }, System.currentTimeMillis())
+                channelPictures.onSaved(saved.last().file.path)
             }
             val error = outcome.exceptionOrNull()
+            // In the library's playlist of it too, with the copy the library held already where it was not downloaded for that.
+            playlist?.let { batch ->
+                val paths = saved.map { it.file.path } + listOfNotNull((error as? AlreadySavedException)?.path)
+                runSuspendCatching { libraryRepository.addDownloaded(batch, paths, download.createdAt) }
+            }
             // How the user stopped it, where they did - asked once.
             val stop = if (error is CancellationException) queue.stopOf(download.id) else null
             // Played as it downloaded, it is played on from the file saved - before what it was fetched into goes. Paused, it plays
@@ -339,6 +356,27 @@ class DownloadRunner @Inject constructor(
     ) {
         // The saved commands added to its kind and for its link, as they stand when it starts, beside the one picked.
         val options = download.options.copy(commandArguments = dao.commandArgumentsFor(download.choices.kind, download.url, download.options.commandArguments))
+        val info = extraction.info
+        val name = options.fileName ?: info.title.toFileName().takeIf { preferences.fileNameTemplate == TITLE_FILE_NAME_TEMPLATE }
+        // Named by its id too, or not one song or video, it is no other's.
+        if (name == null || info.isPlaylist || !download.choices.kind.isMedia) {
+            return transferNamed(download, extraction, options, preferences, workspace, outputDir, onEvent)
+        }
+        savedNames.holding(outputDir, name, isSame = { file -> EmbeddedExtras.linkOf(file)?.let { isSameVideo(it, download.url) } == true }) { free ->
+            transferNamed(download, extraction, options.copy(fileName = free), preferences, workspace, outputDir, onEvent)
+        }
+    }
+
+    /** [transfer], with [options] as they stand, the file's name settled. */
+    private suspend fun transferNamed(
+        download: Download,
+        extraction: Extraction,
+        options: DownloadOptions,
+        preferences: DownloaderPreferences,
+        workspace: File,
+        outputDir: File,
+        onEvent: (DownloadEvent) -> Unit,
+    ) {
         var fetchedBytes = 0L
         val counting = { event: DownloadEvent ->
             if (event is DownloadEvent.Progress) fetchedBytes = maxOf(fetchedBytes, event.downloadedBytes ?: 0)

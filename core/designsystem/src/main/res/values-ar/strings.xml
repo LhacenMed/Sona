@@ -110,6 +110,7 @@
     <string name="sort_new_tracks">العناصر الجديدة</string>
     <string name="sort_apply_to">التطبيق على</string>
     <string name="sort_custom">مخصص</string>
+    <string name="sort_playlist_order">ترتيب قائمة التشغيل</string>
     <string name="sort_name">الاسم</string>
     <string name="sort_artist">الفنان</string>
     <string name="sort_album">الألبوم</string>
@@ -129,6 +130,7 @@
 
     <string name="section_collapse">طي القسم</string>
     <string name="section_expand">توسيع القسم</string>
+    <string name="section_see_all">عرض الكل</string>
 
     <string name="network_offline">لا يوجد اتصال بالإنترنت</string>
     <string name="network_back_online">عاد الاتصال</string>
@@ -140,7 +142,7 @@
     <string name="built_in_favorites">المفضلة</string>
     <string name="built_in_recently_played">المشغَّلة مؤخرًا</string>
     <string name="built_in_recently_played_short">الأخيرة</string>
-    <string name="built_in_most_played">الأفضل لديك</string>
+    <string name="built_in_most_played">الأفضل</string>
 
     <string name="action_delete">حذف</string>
     <string name="action_clear">مسح</string>

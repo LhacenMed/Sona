@@ -197,6 +197,7 @@
     <string name="tag_file_no_cover">This file\'s format cannot hold a cover</string>
     <!-- Choosing an artist's picture - see ArtistPictureSheet and ImageSearchSheet -->
     <string name="artist_picture_title">Artist picture</string>
+    <string name="channel_picture_title">Channel picture</string>
     <string name="artist_picture_choose">Choose image</string>
     <string name="artist_picture_use">Use this picture</string>
     <string name="artist_picture_automatic">Use automatic picture</string>

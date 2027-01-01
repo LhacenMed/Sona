@@ -354,17 +354,26 @@ class RowReveal internal constructor() {
 /** The rows reveal of the list being drawn - see [rowReveal] - or null where its rows show as they are. */
 val LocalRowReveal = compositionLocalOf<RowReveal?> { null }
 
+/** Ready lists draw immediately. A loading list and its replacement each reveal once. */
+@Composable
+fun listRowReveal(isLoading: Boolean): RowReveal? =
+    rowReveal(key = isLoading, reveals = remember { isLoading } || LocalLaunchEntrance.current != null)
+
 /**
  * A new [RowReveal] each time [key] changes - a list's placeholders, then its rows - running with the launch under way, if
  * any. Null where nothing is to be revealed: [reveals] false.
  */
 @Composable
-fun rowReveal(key: Any, reveals: Boolean): RowReveal? {
+private fun rowReveal(key: Any, reveals: Boolean): RowReveal? {
     if (!reveals) return null
     val entrance = LocalLaunchEntrance.current
     val reveal = remember(key) { RowReveal() }
-    LaunchedEffect(reveal) { reveal.run(entrance) }
-    return reveal
+    var finished by remember(reveal) { mutableStateOf(false) }
+    LaunchedEffect(reveal) {
+        reveal.run(entrance)
+        finished = true
+    }
+    return reveal.takeUnless { finished }
 }
 
 /** The row at [index] of a list arriving with its [LocalRowReveal]: fading in and rising into place. Nothing without one. */

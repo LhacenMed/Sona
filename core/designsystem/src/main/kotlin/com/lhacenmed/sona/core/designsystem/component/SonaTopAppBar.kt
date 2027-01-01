@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R
+import com.lhacenmed.sona.core.designsystem.component.screen.LocalPageBackdrop
+import com.lhacenmed.sona.core.designsystem.component.screen.TopBarSurface
 import com.lhacenmed.sona.core.designsystem.component.screen.LocalScreenLists
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -356,9 +359,12 @@ fun rememberTopBarLift(isLifted: () -> Boolean = { false }, progress: () -> Floa
 @Composable
 fun Modifier.liftedTopBarBackground(lift: () -> Float): Modifier {
     val colorScheme = MaterialTheme.colorScheme
-    return drawBehind {
+    val color by rememberUpdatedState { lerp(colorScheme.surface, colorScheme.surfaceContainer, lift()) }
+    val bar = remember { TopBarSurface { color() } }
+    LocalPageBackdrop.current?.FollowBar { bar }
+    return onSizeChanged { bar.height = it.height.toFloat() }.drawBehind {
         // Out past its own sides, to the window's: the screen stands clear of a cutout there, its bar's colour does not.
-        drawRect(lerp(colorScheme.surface, colorScheme.surfaceContainer, lift()), Offset(-size.width, 0f), Size(size.width * 3, size.height))
+        drawRect(bar.color(), Offset(-size.width, 0f), Size(size.width * 3, size.height))
     }
 }
 

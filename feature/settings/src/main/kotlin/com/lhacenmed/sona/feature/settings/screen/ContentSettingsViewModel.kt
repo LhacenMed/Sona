@@ -52,6 +52,14 @@ class ContentSettingsViewModel @Inject constructor(
         viewModelScope.launch { librarySettings.setIntelligentSortingEnabled(enabled) }
     }
 
+    /** Whether recordings are kept out of the library - it rescans itself as this changes too. */
+    val hidesRecordings: StateFlow<Boolean> = librarySettings.hidesRecordings.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.hidesRecordings.value)
+
+    fun setHidesRecordings(hides: Boolean) {
+        viewModelScope.launch { librarySettings.setHidesRecordings(hides) }
+    }
+
     /** Whether a credit naming several artists is each of them - the library rescans itself as it changes, see `MediaScanner`. */
     val separateArtists: StateFlow<Boolean> = librarySettings.separateArtists.flow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.separateArtists.value)

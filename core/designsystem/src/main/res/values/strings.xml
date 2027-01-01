@@ -114,6 +114,7 @@
     <string name="sort_new_tracks">New items</string>
     <string name="sort_apply_to">Apply to</string>
     <string name="sort_custom">Custom</string>
+    <string name="sort_playlist_order">Playlist order</string>
     <string name="sort_name">Name</string>
     <string name="sort_artist">Artist</string>
     <string name="sort_album">Album</string>
@@ -134,6 +135,7 @@
     <!-- A section's heading -->
     <string name="section_collapse">Collapse section</string>
     <string name="section_expand">Expand section</string>
+    <string name="section_see_all">See all</string>
 
     <!-- The connection banner -->
     <string name="network_offline">No internet connection</string>
@@ -148,7 +150,7 @@
     <string name="built_in_favorites">Favorites</string>
     <string name="built_in_recently_played">Recently played</string>
     <string name="built_in_recently_played_short">Recent</string>
-    <string name="built_in_most_played">Your top</string>
+    <string name="built_in_most_played">Top</string>
 
     <!-- Actions every module labels its buttons with - see CLAUDE.md, Words -->
     <string name="action_delete">Delete</string>

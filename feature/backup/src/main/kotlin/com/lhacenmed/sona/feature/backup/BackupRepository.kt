@@ -16,6 +16,7 @@ import com.lhacenmed.sona.core.data.LibrarySubtitleStore
 import com.lhacenmed.sona.core.data.background.CustomBackgroundImages
 import com.lhacenmed.sona.core.data.artist.ArtistPictures
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
+import com.lhacenmed.sona.core.database.ArtistIdsConverter
 import com.lhacenmed.sona.core.database.SonaDatabase
 import com.lhacenmed.sona.core.database.dao.BackupDao
 import com.lhacenmed.sona.core.database.dao.AddedDateDao
@@ -242,6 +243,12 @@ class BackupRepository @Inject constructor(
                     },
                     isPinned = playlist.isPinned,
                     position = playlist.position,
+                    isGrouped = playlist.isGrouped,
+                    downloadKey = playlist.downloadKey,
+                    isChannel = playlist.isChannel,
+                    folder = playlist.folder,
+                    coverShuffle = playlist.coverShuffle,
+                    coverTrackPaths = playlist.coverTrackIds.mapNotNull(pathOf::get),
                 )
             },
             favoriteCollections = backupDao.favoriteCollections().map { BackedUpFavoriteCollection(it.collection, it.favoritedAt) },
@@ -402,12 +409,12 @@ class BackupRepository @Inject constructor(
     }
 
     /**
-     * Adds the backup [write] writes to [destination], as [name], in place of every one kept there before - only once
-     * it is kept whole, so there is never none. The checksum of what it kept.
+     * Adds the backup [write] writes to [destination], as [name], in place of every one kept there before that it may
+     * replace - see [BackupDestination.isReplaceable] - only once it is kept whole, so there is never none. The checksum of what it kept.
      */
     private suspend fun keep(destination: BackupDestination, name: String, device: BackupDevice, write: (OutputStream) -> Unit): String {
         val checksum = destination.add(name, device, write)
-        destination.list().filter { it.name != name }.forEach { destination.delete(it) }
+        destination.list().filter { it.name != name && destination.isReplaceable(it) }.forEach { destination.delete(it) }
         return checksum
     }
 
@@ -710,7 +717,9 @@ class BackupRepository @Inject constructor(
             backupDao.insertPlaylists(newPlaylists)
             backupDao.insertPlaylistTracks(plan.playlistTracks)
             plan.playlistsModifiedAt.forEach { (playlistId, modifiedAt) -> backupDao.raiseModifiedAt(playlistId, modifiedAt) }
-            playlistCovers.forEach { (cover, imageUri) -> backupDao.setCover(cover.playlistId, cover.source.name, cover.trackId, imageUri) }
+            playlistCovers.forEach { (cover, imageUri) ->
+                backupDao.setCover(cover.playlistId, cover.source.name, cover.trackId, imageUri, cover.shuffle, ArtistIdsConverter().toColumn(cover.trackIds))
+            }
             backupDao.insertFavoriteCollections(plan.favoriteCollections)
             backupDao.insertArrangements(plan.arrangements)
             backupDao.upsertPlayStats(plan.playStats)

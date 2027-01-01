@@ -7,38 +7,28 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.util.Size
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
-import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
-import coil3.fetch.SourceFetchResult
 import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.request.bitmapConfig
 import coil3.size.pxOrElse
 import coil3.toBitmap
+import com.lhacenmed.sona.core.model.CollageLayout
+import com.lhacenmed.sona.core.model.MIN_COLLAGE_COVERS
 import kotlin.math.min
 import kotlin.random.Random
 import kotlin.random.nextInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-
-/** How the covers of many tracks are laid out as one: Auxio's composition fetchers. */
-internal enum class CoverArrangement {
-    /** Four covers framed edge to edge, as if hung on a wall: Auxio's genre cover. */
-    Gallery,
-
-    /** Four covers scattered at a seeded tilt, like a messy pile of records: Auxio's artist cover. */
-    Smattering,
-
-    /** Four covers stacked diagonally, like a neat pile: Auxio's playlist cover. */
-    Stack,
-}
 
 /**
  * The covers of an artist or a genre, as the one image Coil is asked to load for it.
@@ -50,15 +40,14 @@ internal enum class CoverArrangement {
  */
 internal data class CoverComposition(
     val coverArtUris: List<String>,
-    val arrangement: CoverArrangement,
-    /** Keeps the arrangement the same every time the cover is drawn. */
+    val layout: CollageLayout,
+    /** Keeps the layout the same every time the cover is drawn. */
     val seed: Int,
     /** The cover's corner as a share of its side, or 0 for square corners. */
     val cornerRadiusRatio: Float,
 ) {
-    /** Auxio's keyer: one composed image per set of covers, size, corner and arrangement. */
-    fun memoryCacheKey(sizePx: Int): String =
-        "${arrangement.name}:${coverArtUris.hashCode()}.$sizePx.$cornerRadiusRatio.$seed"
+    /** Auxio's keyer: one composed image per set of covers shown, corner and layout - those it only falls back on changing nothing. */
+    val key: String get() = "${layout.name}:${coverArtUris.take(layout.coverCount).hashCode()}.$cornerRadiusRatio.$seed"
 }
 
 /** Auxio's `ComposeCoverDefaults`. */
@@ -69,15 +58,12 @@ internal object ComposeCoverDefaults {
     const val MAX_CORNER_RATIO = 0.15f
 }
 
-/** A composition takes four covers; with fewer, the first stands alone, as one cover would. */
-private const val COMPOSED_COVER_COUNT = 4
-
 /** The side a composition is drawn at when Coil gives it no size: Auxio's fallback. */
 private const val FALLBACK_SIZE_PX = 512
 
 /**
- * Auxio's `CoverCompositionFetcher`: loads the first four covers that open, in the order given, and
- * composes them. The four are loaded at once rather than one after another, and only a cover that fails to
+ * Auxio's `CoverCompositionFetcher`: loads the first covers that open, as many as its layout shows, in the order given, and
+ * composes them. They are loaded at once rather than one after another, and only a cover that fails to
  * open has the next in line loaded in its place.
  *
  * Each cover is loaded through the app's image loader, decoded no larger than the composition it is drawn
@@ -94,47 +80,33 @@ internal class CoverCompositionFetcher(
             options.size.width.pxOrElse { FALLBACK_SIZE_PX },
             options.size.height.pxOrElse { FALLBACK_SIZE_PX },
         ).coerceAtLeast(1)
-
-        // Kept once composed, so a launch shows it at once rather than loading and composing its four covers again.
-        val diskCache = imageLoader.diskCache
-        // Named anew when the covers composed came out blurred before, so none of those is shown again.
-        val cacheKey = "cover-composition:${composition.memoryCacheKey(size)}"
-        diskCache?.openSnapshot(cacheKey)?.let { snapshot ->
-            return SourceFetchResult(
-                source = ImageSource(snapshot.data, diskCache.fileSystem, cacheKey, snapshot),
-                mimeType = "image/png",
-                dataSource = DataSource.DISK,
-            )
-        }
-        val composed = compose(size) ?: return null
-        diskCache?.openEditor(cacheKey)?.let { editor ->
-            runCatching {
-                // PNG: the gaps are cleared, and JPEG would fill them in.
-                diskCache.fileSystem.write(editor.data) { composed.compress(Bitmap.CompressFormat.PNG, 100, outputStream()) }
-                editor.commit()
-            }.onFailure { editor.abort() }
-        }
+        val composed = MadePictures.get(imageLoader.diskCache, "collage-2:${composition.key}", Size(size, size), options.bitmapConfig, ::compose) ?: return null
         return ImageFetchResult(image = composed.asImage(), isSampled = true, dataSource = DataSource.DISK)
     }
 
     private suspend fun compose(size: Int): Bitmap? {
-        val bitmaps = ArrayList<Bitmap>(COMPOSED_COVER_COUNT)
+        val count = composition.layout.coverCount
+        // No cover of the many is drawn larger than half the whole.
+        val coverSize = if (count > MIN_COLLAGE_COVERS && composition.coverArtUris.size >= MIN_COLLAGE_COVERS) (size + 1) / 2 else size
+        val bitmaps = ArrayList<Bitmap>(count)
         var nextCovers = composition.coverArtUris
-        while (bitmaps.size < COMPOSED_COVER_COUNT && nextCovers.isNotEmpty()) {
-            val batch = nextCovers.take(COMPOSED_COVER_COUNT - bitmaps.size)
+        while (bitmaps.size < count && nextCovers.isNotEmpty()) {
+            val batch = nextCovers.take(count - bitmaps.size)
             nextCovers = nextCovers.drop(batch.size)
-            bitmaps += coroutineScope { batch.map { async { loadBitmap(it, size) } }.awaitAll() }.filterNotNull()
+            bitmaps += coroutineScope { batch.map { async { loadBitmap(it, coverSize) } }.awaitAll() }.filterNotNull()
         }
-        if (bitmaps.size < COMPOSED_COVER_COUNT) return bitmaps.firstOrNull()
+        if (bitmaps.size < MIN_COLLAGE_COVERS) return bitmaps.firstOrNull()
 
         val random = Random(composition.seed)
         // Auxio's: cycled a fixed number of times, then a seeded number more.
         repeat(11) { random.nextLong() }
         repeat(random.nextInt(1..30) + 1) { random.nextLong() }
-        return when (composition.arrangement) {
-            CoverArrangement.Gallery -> composeGallery(bitmaps, size, random, composition.cornerRadiusRatio)
-            CoverArrangement.Smattering -> composeSmattering(bitmaps, size, random, composition.cornerRadiusRatio)
-            CoverArrangement.Stack -> composeStack(bitmaps, size, random, composition.cornerRadiusRatio)
+        return when (composition.layout) {
+            CollageLayout.FRAMED -> composeGallery(bitmaps, size, random, composition.cornerRadiusRatio)
+            CollageLayout.SCATTERED -> composeSmattering(bitmaps, size, random, composition.cornerRadiusRatio)
+            CollageLayout.STACKED -> composeStack(bitmaps, size, composition.cornerRadiusRatio)
+            CollageLayout.GRID -> composeGrid(bitmaps, size, composition.cornerRadiusRatio)
+            CollageLayout.SLANTED -> composeSlanted(bitmaps, size, composition.cornerRadiusRatio)
         }
     }
 

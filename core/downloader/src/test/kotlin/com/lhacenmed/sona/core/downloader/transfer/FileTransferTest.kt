@@ -68,26 +68,45 @@ class FileTransferTest {
     }
 
     @Test
-    fun `a file is split into near even parts, none smaller than the least`() {
-        assertEquals(listOf(0L..3L, 4L..6L, 7L..9L), splitToRange(size = 10, minPartBytes = 1, maxParts = 3))
-        assertEquals(listOf(0L..9L), splitToRange(size = 10, minPartBytes = 10, maxParts = 8))
-        val parts = splitToRange(size = 100 * MIN_PART_BYTES + 7, minPartBytes = MIN_PART_BYTES, maxParts = CONNECTIONS_PER_DOWNLOAD)
-        assertEquals(CONNECTIONS_PER_DOWNLOAD, parts.size)
-        assertEquals(100 * MIN_PART_BYTES + 6, parts.last().last)
+    fun `a file is taken from its start on, and once all of it is, half of what is left - never what is held`() {
+        val parts = FileParts(listOf(FilePart(0, 2 * PART_BYTES - 1)))
+        val first = checkNotNull(parts.next(done = null))
+        assertEquals(0L..PART_BYTES - 1, first.from..first.to)
+        val second = checkNotNull(parts.next(done = null))
+        assertEquals(PART_BYTES..2 * PART_BYTES - 1, second.from..second.to)
+        val held = parts.claim(first, 64 * 1024)
+        assertEquals(64L * 1024, held)
+        parts.claim(second, PART_BYTES)
+        // The split begins past all the first holds, and the two meet with nothing between or doubled.
+        val third = checkNotNull(parts.next(done = null))
+        assertTrue(third.from > first.claimedTo)
+        assertEquals(first.to + 1, third.from)
+        assertEquals(PART_BYTES - 1, third.to)
     }
 
     @Test
-    fun `a connection free takes a part no one fetches, then half of the largest - never what is held`() {
-        val size = 8 * MIN_PART_BYTES
-        val parts = FileParts(listOf(FilePart(0, size - 1)))
-        val first = checkNotNull(parts.next(done = null))
-        val held = parts.claim(first, 64 * 1024)
-        assertTrue(held >= 64 * 1024)
-        val second = checkNotNull(parts.next(done = null))
-        // The split begins past all the first holds, and the two meet with nothing between or doubled.
-        assertTrue(second.from > first.claimedTo)
-        assertEquals(first.to + 1, second.from)
-        assertEquals(size - 1, second.to)
+    fun `what is left of a file is taken from where a player waits, then from its start`() {
+        val parts = FileParts(listOf(FilePart(0, 4 * PART_BYTES - 1)))
+        assertEquals(0L, parts.heldFrom(3 * PART_BYTES + 5, wanted = 100))
+        assertEquals(3 * PART_BYTES, checkNotNull(parts.next(done = null)).from)
+        assertEquals(0L, checkNotNull(parts.next(done = null)).from)
+    }
+
+    @Test
+    fun `what a file holds from a place on ends at its first gap`() {
+        val parts = FileParts(listOf(FilePart(0, 99, 100), FilePart(100, 199, 150), FilePart(200, 299, 300)))
+        assertEquals(150L, parts.heldFrom(0, wanted = 1_000))
+        assertEquals(20L, parts.heldFrom(0, wanted = 20))
+        assertEquals(0L, parts.heldFrom(150, wanted = 10))
+        assertEquals(100L, parts.heldFrom(200, wanted = 1_000))
+        assertEquals(0L, parts.heldFrom(300, wanted = 10))
+    }
+
+    @Test
+    fun `parts fetched whole are recorded as one with the next`() {
+        val parts = FileParts(listOf(FilePart(0, 99, 100), FilePart(100, 199, 150), FilePart(200, 299, 300)))
+        assertEquals(listOf(Triple(0L, 199L, 150L), Triple(200L, 299L, 300L)), parts.snapshot().map { Triple(it.from, it.to, it.current) })
+        assertEquals(150L, parts.snapshot().first().current)
     }
 
     @Test

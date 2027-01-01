@@ -21,7 +21,7 @@ Sona keeps the following **only on your device**, in its private app storage:
 | The Japanese romanization dictionary, once you download it | Show Japanese lyrics in Latin script |
 | A downloaded update APK, while an update is pending | Install the update; deleted once installed |
 
-All of it is deleted when you uninstall Sona. You can clear it earlier in Android's app settings (Storage › Clear data).
+All of it is deleted when you uninstall Sona; backups on your device (below) stay until you delete them. You can clear it earlier in Android's app settings (Storage › Clear data).
 
 **Android backup:** Sona allows Android's system backup. If backup is enabled on your device, Android may include this app data in your device backup, for example Google's. That backup is handled by Android and your backup provider, not by Sona. You can turn it off in Android's settings.
 
@@ -33,7 +33,7 @@ Backups are made only when you ask for one, or on the schedule you turn on in Se
 
 | Where | What is kept |
 | --- | --- |
-| On your device, in `Android/media/com.lhacenmed.sona/Backup` | Your latest backup. Android deletes this folder when Sona is uninstalled. |
+| On your device, in `Documents/Sona` | Your latest backup. It stays when Sona is uninstalled, so you can restore it later; delete it from Backup & restore or any file manager. |
 | In your Google Drive, only if you connect it | Your backups, and one copy of each music and video file from the folders you choose, in a folder Sona creates |
 
 You can encrypt backups with a passphrase (off by default). Encrypted backups are sealed with AES-256-GCM using a key made from your passphrase; your passphrase is never stored or sent anywhere, and without it an encrypted backup cannot be opened, by Sona or by anyone else.

@@ -24,6 +24,7 @@ private val SHOW_PROGRESS_LINE = booleanPreferencesKey("show_progress_line")
 private val RESUME = booleanPreferencesKey("resume")
 private val CONTINUE_WATCHING = stringPreferencesKey("continue_watching")
 private val GESTURES = booleanPreferencesKey("gestures")
+private val ROTATE_TO_FIT = booleanPreferencesKey("rotate_to_fit")
 private val AUTO_POPUP = booleanPreferencesKey("auto_popup")
 private val POPUP_STYLE = stringPreferencesKey("popup_style")
 private val REPEAT_MODE = stringPreferencesKey("repeat_mode")
@@ -118,6 +119,13 @@ class VideoSettings @Inject constructor(
 
     suspend fun setGestures(enabled: Boolean) {
         dataStore.edit { it[GESTURES] = enabled }
+    }
+
+    /** Whether each video opens the way it is shaped - on its side for a wide one, upright for a tall one - rather than as the device is held. */
+    val rotateToFit: Setting<Boolean> = cache.setting { it[ROTATE_TO_FIT] ?: false }
+
+    suspend fun setRotateToFit(enabled: Boolean) {
+        dataStore.edit { it[ROTATE_TO_FIT] = enabled }
     }
 
     /** Whether a video playing goes on in its floating window by itself as the player is left for another app. */

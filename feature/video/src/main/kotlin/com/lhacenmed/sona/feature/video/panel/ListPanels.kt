@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,11 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.swipe.LocalSwipeActions
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeAction
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActionTone
-import com.lhacenmed.sona.core.designsystem.component.swipe.SwipeActions
+import com.lhacenmed.sona.core.designsystem.component.swipe.queueSwipeActions
 import com.lhacenmed.sona.core.designsystem.component.SonaPlaybackModeButtons
-import com.lhacenmed.sona.core.designsystem.component.SonaTrackRow
+import com.lhacenmed.sona.core.designsystem.component.SonaVideoRow
 import com.lhacenmed.sona.core.designsystem.component.copyToClipboard
 import com.lhacenmed.sona.core.model.RepeatMode
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
@@ -60,8 +57,7 @@ import kotlinx.coroutines.launch
 /**
  * The queue, each video playing when tapped - opened at the one playing now, as the library's own rows, on a lazy list
  * as it can run long - under how it plays: shuffled or not, and how it repeats, the videos' own, as the music's queue
- * shows the music's. A row swiped plays next, or leaves the queue - with a moment to undo it - as the music's do; the one
- * playing does neither.
+ * shows the music's. A row swiped plays next, or leaves the queue - with a moment to undo it - as the music's do.
  */
 @Composable
 internal fun ColumnScope.QueuePanel(
@@ -70,6 +66,8 @@ internal fun ColumnScope.QueuePanel(
     isPlaying: Boolean,
     isShuffled: Boolean,
     repeatMode: RepeatMode,
+    resumePositionMs: (QueueVideo) -> Long,
+    isWatched: (QueueVideo) -> Boolean,
     onPlay: (QueueVideo) -> Unit,
     onPlayNext: (QueueVideo) -> Unit,
     onRemove: (QueueVideo) -> (() -> Unit)?,
@@ -112,16 +110,16 @@ internal fun ColumnScope.QueuePanel(
         ) {
             itemsIndexed(queue, key = { _, item -> item.entry.key }) { index, item ->
                 val isCurrent = index == currentIndex
-                val latestItem by rememberUpdatedState(item)
-                val swipeActions = remember(isCurrent) {
-                    SwipeActions(
-                        startToEnd = SwipeAction(SonaIcons.PlayNext, SwipeActionTone.Primary) { onPlayNext(latestItem) },
-                        endToStart = SwipeAction(SonaIcons.Delete, SwipeActionTone.Danger) { removeWithUndo(latestItem) },
-                    ).takeUnless { isCurrent }
-                }
+                val swipeActions = queueSwipeActions(
+                    isCurrent = isCurrent,
+                    onPlayNext = { onPlayNext(item) },
+                    onRemove = { removeWithUndo(item) },
+                )
                 CompositionLocalProvider(LocalSwipeActions provides swipeActions) {
-                    SonaTrackRow(
-                        track = item.video,
+                    SonaVideoRow(
+                        video = item.video,
+                        resumePositionMs = { resumePositionMs(item) },
+                        isWatched = { isWatched(item) },
                         isCurrent = { isCurrent },
                         isPlaying = { isPlaying },
                         selection = null,

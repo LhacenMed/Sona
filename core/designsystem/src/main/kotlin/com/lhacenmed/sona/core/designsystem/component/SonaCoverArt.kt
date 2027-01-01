@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +39,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -53,15 +59,21 @@ import coil3.request.ImageRequest
 import coil3.request.maxBitmapSize
 import com.lhacenmed.sona.core.common.cover.DefaultCover
 import com.lhacenmed.sona.core.common.format.formatDuration
-import com.lhacenmed.sona.core.designsystem.component.cover.CoverArrangement
 import com.lhacenmed.sona.core.designsystem.component.cover.CoverComposition
 import com.lhacenmed.sona.core.designsystem.component.cover.CoverCompositionFetcher
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.CoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.LocalCoverStyle
 import com.lhacenmed.sona.core.designsystem.theme.SonaComponentStyle
+import com.lhacenmed.sona.core.model.CollageLayout
 import coil3.size.Size as DecodeSize
 import com.lhacenmed.sona.core.model.Track
+
+/** What a cover with no image stands on, where the screen's own ground would not show - on a card of that very colour. */
+val LocalCoverGround = compositionLocalOf<Color?> { null }
+
+private val coverGround: Color
+    @Composable get() = LocalCoverGround.current ?: MaterialTheme.colorScheme.surfaceContainer
 
 /** The look every cover shares - Auxio's cover dimensions. */
 object CoverArtDefaults {
@@ -137,7 +149,7 @@ fun SonaCoverBackdrop(
 
 /**
  * A playlist's cover filling whatever it is laid over - [SonaCoverBackdrop] for a playlist: its covers
- * stacked exactly as its row stacks them, [seed] keeping the pile the same, composed at the size it
+ * laid out exactly as its row lays them, [seed] keeping them the same, composed at the size it
  * fills so it is as sharp there as a row's is.
  */
 @Composable
@@ -145,10 +157,11 @@ fun SonaPlaylistCoverBackdrop(
     coverArtUris: List<String>,
     seed: Int,
     modifier: Modifier = Modifier,
+    layout: CollageLayout = CollageLayout.STACKED,
 ) {
     BoxWithConstraints(modifier = modifier) {
         CoverBackdrop(
-            request = rememberCompositionRequest(coverArtUris, CoverArrangement.Stack, seed, max(maxWidth, maxHeight)),
+            request = rememberCompositionRequest(coverArtUris, layout, seed, max(maxWidth, maxHeight)),
             modifier = Modifier.matchParentSize(),
         )
     }
@@ -159,19 +172,20 @@ private fun CoverBackdrop(
     request: ImageRequest?,
     modifier: Modifier = Modifier,
 ) {
-    var isImageLoaded by remember(request) { mutableStateOf(false) }
+    val isImageLoaded = remember(request) { mutableStateOf(false) }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
         contentAlignment = Alignment.Center,
     ) {
-        if (!isImageLoaded) DefaultCoverGlyph(contentDescription = null)
-        if (request != null) {
+        if (request == null) {
+            DefaultCoverGlyph(contentDescription = null)
+        } else {
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                onSuccess = { isImageLoaded = true },
-                modifier = Modifier.fillMaxSize(),
+                onSuccess = { isImageLoaded.value = true },
+                modifier = Modifier.fillMaxSize().glyphUntil(isImageLoaded, SonaIcons.CoverPlaceholder),
             )
         }
     }
@@ -200,7 +214,7 @@ fun SonaCoverImage(
     Box(
         modifier = modifier
             .clip(style.shape(cornerRadius))
-            .then(if (isVideo) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer)),
+            .then(if (isVideo) Modifier else Modifier.background(coverGround)),
         contentAlignment = Alignment.Center,
     ) {
         CoverPicture(
@@ -348,20 +362,7 @@ fun SonaVideoCover(
             cornerRadius = CoverArtDefaults.ListCornerRadius,
             style = style,
         )
-        if (durationMs > 0L) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(CoverArtDefaults.DurationBadgeInset)
-                    .background(Color.Black.copy(alpha = VIDEO_OVERLAY_SCRIM_ALPHA), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Icon(imageVector = SonaIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
-                Text(text = formatDuration(durationMs), style = MaterialTheme.typography.labelSmall, color = Color.White)
-            }
-        }
+        if (durationMs > 0L) VideoCoverBadge(SonaIcons.Play, formatDuration(durationMs), iconSize = 10.dp)
         val watchedColor = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
@@ -376,6 +377,67 @@ fun SonaVideoCover(
                     }
                 },
         )
+    }
+}
+
+/**
+ * The list cover of several videos standing as one: the first of them over the edges of those under it, [count] on the badge its
+ * length would be on. As large as a video's own cover, so it lines up with theirs.
+ */
+@Composable
+fun SonaVideoGroupCover(
+    coverArtUri: String?,
+    count: Int,
+    modifier: Modifier = Modifier,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+    isSelected: Boolean = false,
+) {
+    val style = LocalCoverStyle.current
+    val size = CoverArtDefaults.VideoListSize
+    val edge = MaterialTheme.colorScheme.outline
+    Column(modifier = modifier.size(size), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GroupEdgeGap)) {
+        GroupEdgeShares.forEach { share ->
+            Box(Modifier.size(size.width * share, GroupEdgeHeight).background(edge.copy(alpha = share * share), style.shape(GroupEdgeHeight)))
+        }
+        val top = (GroupEdgeHeight + GroupEdgeGap) * GroupEdgeShares.size
+        ListCoverFrame(
+            size = DpSize(size.width, size.height - top),
+            shape = style.shape(CoverArtDefaults.ListCornerRadius),
+            isCurrent = isCurrent,
+            isPlaying = isPlaying,
+            isSelected = isSelected,
+        ) {
+            CoverPicture(
+                request = rememberCoverRequest(coverArtUri, style),
+                contentDescription = null,
+                cornerRadius = CoverArtDefaults.ListCornerRadius,
+                style = style,
+            )
+            VideoCoverBadge(SonaIcons.Playlist, count.toString(), iconSize = 12.dp)
+        }
+    }
+}
+
+/** How wide the edge of each video under a group's first is, of its own width - the furthest first - how tall, and how far apart. */
+private val GroupEdgeShares = listOf(0.7f, 0.85f)
+private val GroupEdgeHeight = 2.dp
+private val GroupEdgeGap = 2.dp
+
+/** What a video's cover says in its bottom end corner: [text], after what it is of. */
+@Composable
+private fun BoxScope.VideoCoverBadge(icon: ImageVector, text: String, iconSize: Dp) {
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(CoverArtDefaults.DurationBadgeInset)
+            .background(Color.Black.copy(alpha = VIDEO_OVERLAY_SCRIM_ALPHA), RoundedCornerShape(4.dp))
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize))
+        Text(text = text, style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
 }
 
@@ -424,7 +486,7 @@ fun SonaArtistCover(
     size: Dp = CoverArtDefaults.CollectionListSize,
 ) {
     CollectionCover(
-        request = rememberCompositionRequest(coverArtUris, CoverArrangement.Smattering, seed, size),
+        request = rememberCompositionRequest(coverArtUris, CollageLayout.SCATTERED, seed, size),
         glyph = SonaIcons.Artist,
         isCircular = true,
         isCurrent = isCurrent,
@@ -453,7 +515,7 @@ fun SonaGenreCover(
     cornerRadius: Dp = CoverArtDefaults.ListCornerRadius,
 ) {
     CollectionCover(
-        request = rememberCompositionRequest(coverArtUris, CoverArrangement.Gallery, seed, size),
+        request = rememberCompositionRequest(coverArtUris, CollageLayout.FRAMED, seed, size),
         glyph = SonaIcons.Genre,
         isCircular = false,
         isCurrent = isCurrent,
@@ -467,15 +529,16 @@ fun SonaGenreCover(
 
 /**
  * A playlist's list cover: Auxio's `CoverView` bound to a playlist - with four or more covers among
- * its tracks, those covers stacked into a neat pile.
+ * [coverArtUris], those covers laid out as [layout].
  *
- * [seed] keeps the pile the same every time the cover is drawn: the playlist's identity.
+ * [seed] keeps the layout the same every time the cover is drawn: the playlist's identity.
  */
 @Composable
 fun SonaPlaylistCover(
     coverArtUris: List<String>,
     seed: Int,
     modifier: Modifier = Modifier,
+    layout: CollageLayout = CollageLayout.STACKED,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     isSelected: Boolean = false,
@@ -483,7 +546,7 @@ fun SonaPlaylistCover(
     cornerRadius: Dp = CoverArtDefaults.ListCornerRadius,
 ) {
     CollectionCover(
-        request = rememberCompositionRequest(coverArtUris, CoverArrangement.Stack, seed, size),
+        request = rememberCompositionRequest(coverArtUris, layout, seed, size),
         glyph = SonaIcons.Playlist,
         isCircular = false,
         isCurrent = isCurrent,
@@ -509,7 +572,7 @@ fun SonaSelectionCover(
     modifier: Modifier = Modifier,
 ) {
     CollectionCover(
-        request = rememberCompositionRequest(coverArtUris, CoverArrangement.Stack, seed, size),
+        request = rememberCompositionRequest(coverArtUris, CollageLayout.STACKED, seed, size),
         glyph = SonaIcons.Song,
         isCircular = false,
         isCurrent = false,
@@ -521,10 +584,9 @@ fun SonaSelectionCover(
 }
 
 /**
- * A folder's list cover: the covers of its tracks stacked as a playlist's are - a folder is a pile of
- * files in an order, which is the same thing a stack says. Auxio has no folders of its own.
+ * A folder's list cover: a few of its tracks' covers as one, as a playlist's are. Auxio has no folders of its own.
  *
- * [seed] keeps the pile the same every time the cover is drawn: the folder's path.
+ * [seed] - the folder's path - picks their layout, and keeps it the same every time the cover is drawn.
  */
 @Composable
 fun SonaFolderCover(
@@ -538,7 +600,7 @@ fun SonaFolderCover(
     cornerRadius: Dp = CoverArtDefaults.ListCornerRadius,
 ) {
     CollectionCover(
-        request = rememberCompositionRequest(coverArtUris, CoverArrangement.Stack, seed, size),
+        request = rememberCompositionRequest(coverArtUris, CollageLayout.of(seed), seed, size),
         glyph = SonaIcons.Folder,
         isCircular = false,
         isCurrent = isCurrent,
@@ -618,7 +680,7 @@ private fun ListCoverFrame(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
+                .background(coverGround),
             contentAlignment = Alignment.Center,
         ) {
             cover()
@@ -678,42 +740,53 @@ private fun CoverPicture(
     glyphSize: Dp? = null,
     onAspectRatio: (Float) -> Unit = {},
 ) {
-    var isImageLoaded by remember(request) { mutableStateOf(false) }
-    if (!isImageLoaded) {
+    if (request == null) {
         // Described only when it is all there is to show; otherwise the image carries the description.
-        DefaultCoverGlyph(
-            contentDescription = if (request == null) contentDescription else null,
-            glyph = glyph,
-            size = glyphSize,
-            modifier = modifier,
-        )
-    }
-    if (request != null) {
+        DefaultCoverGlyph(contentDescription = contentDescription, glyph = glyph, size = glyphSize, modifier = modifier)
+    } else {
         val cropsToFill = style.isForcedSquare || isCircular
-        var imageAspectRatio by remember(request) { mutableFloatStateOf(Float.NaN) }
+        val isImageLoaded = remember(request) { mutableStateOf(false) }
+        val imageAspectRatio = remember(request) { mutableFloatStateOf(Float.NaN) }
         AsyncImage(
             model = request,
             contentDescription = contentDescription,
             contentScale = if (cropsToFill) ContentScale.Crop else ContentScale.Fit,
             onSuccess = { success ->
                 val intrinsicSize = success.painter.intrinsicSize
-                imageAspectRatio = intrinsicSize.width / intrinsicSize.height
-                if (imageAspectRatio.isFinite()) onAspectRatio(imageAspectRatio)
-                isImageLoaded = true
+                val aspectRatio = intrinsicSize.width / intrinsicSize.height
+                imageAspectRatio.floatValue = aspectRatio
+                if (aspectRatio.isFinite()) onAspectRatio(aspectRatio)
+                isImageLoaded.value = true
             },
             modifier = modifier
                 .fillMaxSize()
+                .glyphUntil(isImageLoaded, glyph, glyphSize)
                 .then(
                     if (cropsToFill) {
                         Modifier
                     } else {
                         Modifier.clipToFittedImage(
-                            aspectRatio = imageAspectRatio,
+                            aspectRatio = imageAspectRatio::floatValue,
                             cornerRadius = if (style.isRounded) cornerRadius else 0.dp,
                         )
                     },
                 ),
         )
+    }
+}
+
+/**
+ * [glyph] behind an image until it [isLoaded], as [DefaultCoverGlyph] draws it. Told only as it is drawn: a cover in memory already is
+ * there from the first frame, with no glyph before it, and none is laid out to be taken away again.
+ */
+@Composable
+private fun Modifier.glyphUntil(isLoaded: State<Boolean>, glyph: ImageVector, size: Dp? = null): Modifier {
+    val painter = rememberVectorPainter(glyph)
+    val tint = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+    return drawBehind {
+        if (isLoaded.value) return@drawBehind
+        val side = size?.toPx() ?: (this.size.minDimension * DefaultCover.GLYPH_SIZE_FRACTION)
+        translate((this.size.width - side) / 2, (this.size.height - side) / 2) { with(painter) { draw(Size(side, side), colorFilter = tint) } }
     }
 }
 
@@ -759,34 +832,34 @@ private fun rememberCoverRequest(coverArtUri: String?, style: CoverStyle): Image
 }
 
 /**
- * A request for [coverArtUris] composed as [arrangement] at a collection's list cover size - or null when
+ * A request for [coverArtUris] composed as [layout] at a collection's list cover size - or null when
  * there is no image to load: no covers, or covers turned off.
  *
  * Its corner is Auxio's `responsiveCornerRatio`: the squarish corner as a share of the cover's side, even
- * for an artist's circular cover.
+ * for an artist's circular cover - a row's at every size, so that it is one picture wherever it is drawn.
  */
 @Composable
 private fun rememberCompositionRequest(
     coverArtUris: List<String>,
-    arrangement: CoverArrangement,
+    layout: CollageLayout,
     seed: Int,
     size: Dp = CoverArtDefaults.CollectionListSize,
 ): ImageRequest? {
     val style = LocalCoverStyle.current
     val context = LocalPlatformContext.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
-    return remember(coverArtUris, arrangement, seed, style.showsCovers, style.isRounded, sizePx) {
+    return remember(coverArtUris, layout, seed, style.showsCovers, style.isRounded, sizePx) {
         if (coverArtUris.isEmpty() || !style.showsCovers) return@remember null
         val composition = CoverComposition(
             coverArtUris = coverArtUris,
-            arrangement = arrangement,
+            layout = layout,
             seed = seed,
-            cornerRadiusRatio = if (style.isRounded) CoverArtDefaults.ListCornerRadius / size else 0f,
+            cornerRadiusRatio = if (style.isRounded) CoverArtDefaults.ListCornerRadius / CoverArtDefaults.CollectionListSize else 0f,
         )
         ImageRequest.Builder(context)
             .data(composition)
             .fetcherFactory(CoverCompositionFetcher.Factory)
-            .memoryCacheKey(composition.memoryCacheKey(sizePx))
+            .memoryCacheKey("${composition.key}.$sizePx")
             .size(sizePx)
             .build()
     }
@@ -796,7 +869,8 @@ private fun rememberCompositionRequest(
  * Rounds the corners of an image fitted inside its bounds, where the image actually lies rather than at
  * the bounds' edge. Nothing is drawn before the image is known, so there is nothing to clip until then.
  */
-private fun Modifier.clipToFittedImage(aspectRatio: Float, cornerRadius: Dp) = drawWithCache {
+private fun Modifier.clipToFittedImage(aspectRatio: () -> Float, cornerRadius: Dp) = drawWithCache {
+    val aspectRatio = aspectRatio()
     val fittedSize = when {
         aspectRatio.isNaN() -> size
         aspectRatio > size.width / size.height -> Size(size.width, size.width / aspectRatio)

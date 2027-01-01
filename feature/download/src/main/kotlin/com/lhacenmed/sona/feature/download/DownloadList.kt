@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -29,9 +28,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lhacenmed.sona.core.designsystem.R as DesignR
-import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.LocalBottomContentPadding
 import com.lhacenmed.sona.core.designsystem.component.LocalDragSelection
+import com.lhacenmed.sona.core.designsystem.component.LocalRowReveal
+import com.lhacenmed.sona.core.designsystem.component.ListSkeletonRows
+import com.lhacenmed.sona.core.designsystem.component.listRowReveal
+import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.SelectionState
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
@@ -46,9 +48,10 @@ import com.lhacenmed.sona.core.designsystem.component.section.rememberSectionLis
 import com.lhacenmed.sona.core.designsystem.component.section.section
 import com.lhacenmed.sona.core.designsystem.component.selectAllAction
 import com.lhacenmed.sona.core.designsystem.component.toTopBarSelection
+import com.lhacenmed.sona.core.designsystem.component.watchedRow
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.Download
-import com.lhacenmed.sona.core.model.DownloadKind
+import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.feature.download.browser.BrowserScreen
 import kotlinx.coroutines.launch
@@ -73,7 +76,7 @@ internal fun rememberDownloadListState(): DownloadListState {
 
 /** The bar's selection mode over [listed]: Select all and Delete, everything else in the selection's options. */
 @Composable
-internal fun DownloadListState.topBarSelection(listed: List<Download>): TopBarSelection? = selection.toTopBarSelection(
+internal fun DownloadListState.topBarSelection(listed: List<Download>): TopBarSelection? = if (!selection.isActive) null else selection.toTopBarSelection(
     actions = listOf(
         selection.selectAllAction(listedOf(listOf(listed)).flatten().map(ListedDownload::key)),
         TopBarAction(stringResource(DesignR.string.action_delete), SonaIcons.Delete) { isDeleting = true },
@@ -88,6 +91,7 @@ internal fun DownloadListState.topBarSelection(listed: List<Download>): TopBarSe
 @Composable
 internal fun DownloadList(
     groups: List<DownloadGroup>,
+    isLoading: Boolean,
     viewModel: DownloadViewModel,
     state: DownloadListState,
     header: LazyListScope.() -> Unit = {},
@@ -97,13 +101,12 @@ internal fun DownloadList(
     val running by viewModel.running.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val sectionState = rememberSectionListState()
-    val listed = remember(groups) { listedOf(groups.map(DownloadGroup::downloads)) }
-    // Beside a video's wide cover, a square one leaves as much room, so every title starts on one line.
-    val hasWideCovers = remember(groups) { groups.any { group -> group.downloads.any { it.choices.kind == DownloadKind.VIDEO } } }
+    val downloads = groups.map(DownloadGroup::downloads)
+    val listed = remember(downloads) { listedOf(downloads) }
     val keys = remember(listed) { listed.flatten().map(ListedDownload::key) }
     val dragSelection = rememberDragSelection(state.selection, listState, keys)
 
-    CompositionLocalProvider(LocalDragSelection provides dragSelection) {
+    CompositionLocalProvider(LocalDragSelection provides dragSelection, LocalRowReveal provides listRowReveal(isLoading)) {
         FastScroller(listState, Modifier.fillMaxSize()) { overscrollEffect ->
             LazyColumn(
                 state = listState,
@@ -112,12 +115,21 @@ internal fun DownloadList(
                 contentPadding = PaddingValues(bottom = LocalBottomContentPadding.current),
             ) {
                 header()
+                if (isLoading) item(key = "loading-downloads") { ListSkeletonRows(cover = CoverArtDefaults.VideoListSize) }
                 var isFirst = true
                 groups.zip(listed).filter { (_, rows) -> rows.isNotEmpty() }.forEach { (group, rows) ->
                     section(key = group.key, title = group.title, state = sectionState, actions = group.actions, hasDividerAbove = !isFirst) {
                         items(rows, key = ListedDownload::key) { row ->
                             when (row) {
-                                is ListedDownload.One -> DownloadRow(row.download, running[row.download.id], state.selection, viewModel, hasWideCovers, onOpen = { state.openedId = row.download.id })
+                                is ListedDownload.One -> DownloadRow(
+                                    download = row.download,
+                                    running = running[row.download.id],
+                                    selection = state.selection,
+                                    viewModel = viewModel,
+                                    // Among the rest of its list, as a row of the library plays.
+                                    onPlay = { viewModel.onPlayAmong(row.download, rows.mapNotNull { (it as? ListedDownload.One)?.download }) },
+                                    onOpen = { state.openedId = row.download.id },
+                                )
                                 is ListedDownload.Batch -> BatchRow(row.batch, state.selection, viewModel, onOpen = { navigator.go(DownloadBatchScreen(row.batch.key, row.batch.title)) })
                             }
                         }
@@ -190,8 +202,9 @@ internal fun DownloadListSheets(state: DownloadListState, listed: List<Download>
 
 /**
  * One download: what it is, who made it and what it is kept as, then where it stands - filled from behind as far as it has got
- * - and its one button, as it stands: pause, resume, play, its fix. Tapped, it opens; its button hides while the list is being
- * selected from.
+ * - and its one button, as it stands: pause, resume, its fix. Tapped, it opens; its button hides while the list is being
+ * selected from. Saved, it is the library's own row: tapped, it plays; its video as far on, faded once watched, marked while
+ * playing; and what else there is to it behind its options button.
  */
 @Composable
 internal fun DownloadRow(
@@ -199,7 +212,7 @@ internal fun DownloadRow(
     running: RunningDownload?,
     selection: SelectionState,
     viewModel: DownloadViewModel,
-    hasWideCovers: Boolean,
+    onPlay: () -> Unit,
     onOpen: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -209,6 +222,13 @@ internal fun DownloadRow(
     val heldAll by viewModel.held.collectAsStateWithLifecycle()
     val held = heldAll[download.id]
     val networkWait by viewModel.networkWait.collectAsStateWithLifecycle()
+    val isSaved = download.status == DownloadStatus.DONE && !isMissing
+    val savedTracks by viewModel.savedTracks.collectAsStateWithLifecycle()
+    val track = savedTracks[download.id]?.takeIf { isSaved }
+    val resumePositionsMs = viewModel.resumePositionsMs.collectAsStateWithLifecycle()
+    val watchedVideoIds by viewModel.watchedVideoIds.collectAsStateWithLifecycle()
+    val (playingId, isPlaying) = viewModel.playing.collectAsStateWithLifecycle().value
+    val isCurrent = track != null && track.id == playingId
     Box {
         rowFillOf(download, running, held)?.let { RowProgressFill(it.fraction) }
         SonaListRow(
@@ -216,16 +236,20 @@ internal fun DownloadRow(
             subtitle = rowMeta(context, download),
             selection = selection,
             selectionKey = download.id,
-            onClick = onOpen,
-            onOpenOptions = null,
+            onClick = if (isSaved) onPlay else onOpen,
+            onOpenOptions = onOpen.takeIf { isSaved },
+            modifier = Modifier.watchedRow(track != null && track.id in watchedVideoIds && !isCurrent),
+            isCurrent = isCurrent,
             containerColor = Color.Transparent,
             supporting = { RowStatusLine(rowStatus(context, download, running, held, networkWait, isMissing)) },
-            trailing = if (selection.isActive) null else ({
+            trailing = if (selection.isActive || isSaved) null else ({
                 DownloadRowButton(download, running, isMissing, viewModel, onFix = {
                     applyFix(context, viewModel, download, onOpenPage = { navigator.go(BrowserScreen(page = download.url)) })
                 })
             }),
-            cover = { isSelected -> Box(if (hasWideCovers) Modifier.width(CoverArtDefaults.VideoListSize.width) else Modifier) { DownloadCover(download, isSelected) } },
+            cover = { isSelected ->
+                DownloadCover(download, isSelected, track, watchedMs = { track?.let { resumePositionsMs.value[it.id] } ?: 0L }, isCurrent = isCurrent, isPlaying = isPlaying)
+            },
         )
     }
 }

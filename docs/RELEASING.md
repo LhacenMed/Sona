@@ -9,6 +9,7 @@ How a change travels from a commit to a user's phone, and what the maintainer do
 - [Hotfixes](#hotfixes)
 - [Versions](#versions)
 - [Release notes](#release-notes)
+- [The thank-you dialog](#the-thank-you-dialog)
 - [Every case](#every-case)
 - [When something goes wrong](#when-something-goes-wrong)
 - [Repository setup](#repository-setup)
@@ -120,6 +121,12 @@ The range:
 - **A stable release or hotfix**: since the last stable one, so every artifact's changes together. They are its `CHANGELOG.md` section, and its release notes unless `--notes`, `--notes-file` or `--edit` gives others - those reach the app's update sheet and the GitHub release, while `CHANGELOG.md` keeps the commits' own.
 
 A stable release always gets notes written for its users, in the voice [RELEASE_NOTES.md](RELEASE_NOTES.md) describes, passed with `--notes-file`.
+
+## The thank-you dialog
+
+Sona thanks its users after an update, in a dialog with the way to star it and to send feedback. It shows once per round, to
+those who update and never to a fresh install. To show it again with a release, raise `THANKS_ROUND` by one in
+`app/src/main/kotlin/com/lhacenmed/sona/prompts/ThanksPrompt.kt`. Leave it alone, and the release shows nothing.
 
 ## Every case
 

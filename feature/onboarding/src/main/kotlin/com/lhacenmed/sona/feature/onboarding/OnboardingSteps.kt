@@ -169,6 +169,7 @@ import com.lhacenmed.sona.core.designsystem.theme.palette.ThemePalettes
 import com.lhacenmed.sona.core.model.DEFAULT_DOWNLOAD_FOLDER
 import com.lhacenmed.sona.core.model.ThemeMode
 import com.lhacenmed.sona.feature.download.rememberDownloadFolderPicker
+import com.lhacenmed.sona.feature.library.R as LibraryR
 import com.lhacenmed.sona.feature.library.tabs.LibraryTabEditor
 import com.lhacenmed.sona.feature.library.tabs.libraryTabRows
 import com.lhacenmed.sona.feature.library.tabs.rememberLibraryTabEditor
@@ -1659,6 +1660,21 @@ private fun FolderTabs(
         AnimatedContent(targetState = showsVideos, transitionSpec = { fadeThrough() }, contentAlignment = Alignment.TopStart, label = "folderKind") { videosShown ->
             val shown = folders.filter { if (videosShown) it.videoCount > 0 else it.songCount > 0 }
             Column {
+                if (!videosShown) {
+                    val hidesRecordings by viewModel.hidesRecordings.collectAsStateWithLifecycle()
+                    SonaRowGroup(
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        rows = listOf(
+                            switchRow(
+                                title = stringResource(LibraryR.string.library_hide_recordings),
+                                summary = stringResource(LibraryR.string.library_hide_recordings_summary),
+                                icon = SonaIcons.RecordVoiceOver,
+                                checked = hidesRecordings,
+                                onCheckedChange = viewModel::setHidesRecordings,
+                            ),
+                        ),
+                    )
+                }
                 if (shown.isEmpty()) {
                     Text(
                         stringResource(if (videosShown) R.string.onboarding_folders_no_videos else R.string.onboarding_folders_no_songs),

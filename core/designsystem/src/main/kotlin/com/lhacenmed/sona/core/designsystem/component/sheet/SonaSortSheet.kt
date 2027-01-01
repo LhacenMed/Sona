@@ -158,6 +158,7 @@ fun SonaSortSheet(
 fun SortCriterion.label(): String = stringResource(
     when (this) {
         SortCriterion.CUSTOM -> R.string.sort_custom
+        SortCriterion.PLAYLIST_ORDER -> R.string.sort_playlist_order
         SortCriterion.NAME -> R.string.sort_name
         SortCriterion.ARTIST -> R.string.sort_artist
         SortCriterion.ALBUM -> R.string.sort_album

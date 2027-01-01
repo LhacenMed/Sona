@@ -55,7 +55,7 @@ data object DownloadDirectorySettingsScreen : Screen {
             SettingsSection(stringResource(R.string.downloads_settings_advanced_section)) {
                 SettingsNavigationItem(
                     title = stringResource(R.string.downloads_settings_output_template_title),
-                    summary = stringResource(R.string.downloads_settings_output_template_summary),
+                    summary = fileNameTemplateLabel(preferences.fileNameTemplate),
                     icon = SonaIcons.FolderSpecial,
                     onClick = { isEditingTemplate = true },
                 )

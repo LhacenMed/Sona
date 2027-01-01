@@ -7,6 +7,9 @@ enum class SortCriterion {
      * after it was arranged are placed by the order's direction: see [SortOrder].
      */
     CUSTOM,
+
+    /** The order a playlist was published in, where it is downloaded from. */
+    PLAYLIST_ORDER,
     NAME,
     ARTIST,
     ALBUM,

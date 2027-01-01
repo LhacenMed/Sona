@@ -68,6 +68,7 @@ internal object XVideoInfo {
                 id = video.text("id_str")?.takeIf(digits::matches) ?: postId,
                 title = title(root) + if (videos.size > 1) " #1" else "",
                 uploader = user?.text("name"),
+                uploaderPicture = user?.text("profile_image_url_https")?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = thumbnail(video),
                 durationSeconds = (video.optJSONObject("video_info")?.opt("duration_millis") as? Number)?.toDouble()?.div(1000),
                 webpageUrl = webpageUrl,

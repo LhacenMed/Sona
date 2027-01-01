@@ -5,6 +5,7 @@ package com.lhacenmed.sona.feature.library
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,20 +22,26 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lhacenmed.sona.core.designsystem.component.sheet.label
@@ -57,7 +64,8 @@ private val HeaderTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fo
 /**
  * The head of the list on screen, under the tabs: how much it holds - [countLabel], blank while it is read - and how it is
  * sorted, a chip opening its sort - and before it, where the list has a [watchFilter], one opening that, which names it while it
- * narrows the list. While the library is read for the first time - [isFirstScan] - the expressive loading
+ * narrows the list. A list with playlists it can list each as one - [groupsPlaylists] not null - has a switch for it there too.
+ * While the library is read for the first time - [isFirstScan] - the expressive loading
  * indicator stands before the count, which climbs as the list fills. It scrolls away with the list - see
  * `collapsingHeaderTail`.
  */
@@ -70,6 +78,8 @@ internal fun LibraryListHeader(
     modifier: Modifier = Modifier,
     watchFilter: WatchFilter? = null,
     onFilter: () -> Unit = {},
+    groupsPlaylists: Boolean? = null,
+    onToggleGroups: () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -93,29 +103,45 @@ internal fun LibraryListHeader(
             }
             Text(text = countLabel.orEmpty(), style = HeaderTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (watchFilter != null) WatchFilterChip(watchFilter, onFilter)
-        SortChip(sort, onSort)
+        // Set apart as they are drawn: each still takes a press as far around it as any control, but holds no room for that.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SonaComponentStyle.ItemSpacing)) {
+                if (groupsPlaylists != null) {
+                    HeaderChip(
+                        icon = SonaIcons.Playlist,
+                        label = stringResource(R.string.library_group_playlists),
+                        isOn = groupsPlaylists,
+                        onClick = onToggleGroups,
+                        modifier = Modifier.semantics { toggleableState = ToggleableState(groupsPlaylists) },
+                    )
+                }
+                // The filter's glyph alone while every video is shown; on its own ground, and named, while it narrows them.
+                if (watchFilter != null) {
+                    val isOn = watchFilter != WatchFilter.ALL
+                    HeaderChip(SonaIcons.FilterList, stringResource(R.string.watch_filter_action), isOn, onFilter, text = stringResource(watchFilter.labelRes).takeIf { isOn })
+                }
+                SortChip(sort, onSort)
+            }
+        }
     }
 }
 
-/** The filter's glyph alone while every video is shown; on its own ground, and named, while it narrows them. */
+/** What changes the list, before its sort: its glyph, named by [label] as it is held, on a ground of its own while it [isOn] - and [text] beside it. */
 @Composable
-private fun WatchFilterChip(filter: WatchFilter, onFilter: () -> Unit) {
+private fun HeaderChip(icon: ImageVector, label: String, isOn: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null) {
     val colors = MaterialTheme.colorScheme
-    val isOn = filter != WatchFilter.ALL
-    val label = stringResource(R.string.watch_filter_action)
     FilledTonalButton(
-        onClick = onFilter,
+        onClick = onClick,
         shapes = buttonPressShapes(),
-        modifier = Modifier.padding(end = SonaComponentStyle.ItemSpacing).height(SortChipHeight).defaultMinSize(minWidth = 1.dp).tooltip(label),
-        contentPadding = PaddingValues(start = 10.dp, end = if (isOn) 12.dp else 10.dp),
+        modifier = modifier.height(SortChipHeight).defaultMinSize(minWidth = 1.dp).tooltip(label),
+        contentPadding = PaddingValues(start = 10.dp, end = if (text != null) 12.dp else 10.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (isOn) colors.secondaryContainer else colors.surfaceContainerHigh,
             contentColor = if (isOn) colors.onSecondaryContainer else colors.onSurface,
         ),
     ) {
-        Icon(imageVector = SonaIcons.FilterList, contentDescription = label, modifier = Modifier.size(18.dp))
-        if (isOn) Text(text = stringResource(filter.labelRes), style = HeaderTextStyle, modifier = Modifier.padding(start = 4.dp))
+        Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(18.dp))
+        if (text != null) Text(text = text, style = HeaderTextStyle, modifier = Modifier.padding(start = 4.dp))
     }
 }
 

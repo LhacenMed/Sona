@@ -52,6 +52,8 @@ data class PlaylistCover(
     val source: PlaylistCoverSource,
     val trackId: Long?,
     val image: String?,
+    val shuffle: Int = 0,
+    val trackIds: List<Long> = emptyList(),
 )
 
 /** A playlist the device does not have, with the backup's copy of its cover image to give it, if any. */
@@ -141,6 +143,12 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
                 coverTrackId = playlist.coverTrackPath?.let(trackIdOf),
                 isPinned = playlist.isPinned,
                 position = playlist.position.takeUnless { arePlaylistsArranged },
+                isGrouped = playlist.isGrouped,
+                downloadKey = playlist.downloadKey,
+                isChannel = playlist.isChannel,
+                folder = playlist.folder,
+                coverShuffle = playlist.coverShuffle,
+                coverTrackIds = playlist.coverTrackPaths.mapNotNull(trackIdOf),
             ),
             coverImage = playlist.coverImage.takeIf { hasImage },
         )
@@ -231,9 +239,9 @@ fun planLibraryMerge(backup: BackupLibrary, local: LocalLibrary, trackIdOf: (Str
 private fun String.renamedInstance(list: SortableList, playlistIds: Map<Long, Long>): String =
     if (list == SortableList.PLAYLIST_TRACKS) toLongOrNull()?.let(playlistIds::get)?.toString() ?: this else this
 
-/** Whether [this] still has the cover every playlist starts with: its tracks stacked, none picked, no image. */
+/** Whether [this] still has the cover every playlist starts with: its covers stacked, never shuffled, none picked, no image. */
 private fun PlaylistEntity.hasDefaultCover(): Boolean =
-    coverSource == PlaylistCoverSource.STACKED && coverTrackId == null && coverImageUri == null
+    coverSource == PlaylistCoverSource.STACKED && coverShuffle == 0 && coverTrackIds.isEmpty() && coverTrackId == null && coverImageUri == null
 
 /**
  * The cover [playlist] had, to give the device's [playlistId] - null where that is the default too, or one this device
@@ -242,7 +250,9 @@ private fun PlaylistEntity.hasDefaultCover(): Boolean =
 private fun coverOf(playlist: BackedUpPlaylist, playlistId: Long, trackIdOf: (String) -> Long?): PlaylistCover? {
     val trackId = playlist.coverTrackPath?.let(trackIdOf)
     return when (playlist.coverSource) {
-        PlaylistCoverSource.STACKED -> null
+        PlaylistCoverSource.STACKED, PlaylistCoverSource.SCATTERED, PlaylistCoverSource.FRAMED, PlaylistCoverSource.GRID, PlaylistCoverSource.SLANTED ->
+            PlaylistCover(playlistId, playlist.coverSource, null, null, playlist.coverShuffle, playlist.coverTrackPaths.mapNotNull(trackIdOf))
+                .takeUnless { it.source == PlaylistCoverSource.STACKED && it.shuffle == 0 && it.trackIds.isEmpty() }
         PlaylistCoverSource.IMAGE -> playlist.coverImage?.let { PlaylistCover(playlistId, PlaylistCoverSource.IMAGE, null, it) }
         PlaylistCoverSource.TRACK -> trackId?.let { PlaylistCover(playlistId, PlaylistCoverSource.TRACK, it, null) }
         PlaylistCoverSource.FIRST_TRACK, PlaylistCoverSource.LAST_TRACK -> PlaylistCover(playlistId, playlist.coverSource, trackId, null)

@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
 import com.lhacenmed.sona.core.common.coroutines.runSuspendCatching
+import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.OnlineHeatmapDao
 import com.lhacenmed.sona.core.database.dao.VideoBookmarkDao
@@ -106,6 +107,7 @@ enum class VideoPlayerOpening {
 data class QueueVideo(
     val entry: QueueEntry,
     val video: Track,
+    val isPrivate: Boolean,
 )
 
 /** A player screen to open, on [opening] - see [VideoPlaybackState.opening] - as it asks to. */
@@ -128,6 +130,11 @@ data class VideoPlaybackState(
     val opening: Long = 0L,
     /** The video playing - null with nothing being watched. */
     val current: Track? = null,
+    /**
+     * What [current] is watched as, by its id: a download played on as the video it saved is still what it was, so what its screen
+     * holds of it - its zoom, its picture, a scrub - goes on with it.
+     */
+    val watchedAs: Long? = null,
     /** The queue in the order it plays. */
     val queue: List<QueueVideo> = emptyList(),
     /** Where [current] sits in [queue]. */
@@ -202,6 +209,7 @@ class VideoPlayback @Inject constructor(
     private val trackFiles: TrackFiles,
     private val liveSources: LiveDownloadSources,
     private val liveDownloads: LiveDownloads,
+    private val library: LibraryRepository,
     private val videoSettings: VideoSettings,
     private val playbackSettings: PlaybackSettings,
     private val listenHistory: ListenHistory,
@@ -356,6 +364,12 @@ class VideoPlayback @Inject constructor(
     private var lastOpening = 0L
 
     private var tracksByMediaId: Map<String, Track> = emptyMap()
+
+    /** What each video a download became is still watched as, by its item - see [VideoPlaybackState.watchedAs]. */
+    private val watchedAs = HashMap<String, Long>()
+
+    /** The item the download playing is about to become - see [onDownloadSaved]. */
+    private var becomingMediaId: String? = null
     private var queueVideos: List<QueueVideo> = emptyList()
 
     /** What to tell of where the video was left, as it closes. */
@@ -381,6 +395,11 @@ class VideoPlayback @Inject constructor(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // The same video come round again keeps its picture; another has none until its first frame.
             if (mediaItem?.mediaId != pictureMediaId) pictureMediaId = null
+            // A download become the video it saved plays on: it has come back from nowhere.
+            if (mediaItem?.mediaId == becomingMediaId) {
+                becomingMediaId = null
+                return
+            }
             // One opened says for itself; the next in the queue comes back where it was left - see ResumePositionRecorder.
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
                 resumedFromMs = mediaItem?.takeUnless { reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT }
@@ -498,6 +517,7 @@ class VideoPlayback @Inject constructor(
         pictureMediaId = null
         this.onClosed = onClosed
         tracksByMediaId = queue.associate { it.mediaItem.mediaId to it.track }
+        watchedAs.clear()
         _subtitleCues.value = emptyList()
 
         val player = player
@@ -723,24 +743,35 @@ class VideoPlayback @Inject constructor(
         if (!playbackSettings.rememberPause.value) player.play()
     }
 
-    fun playQueueItem(mediaItemIndex: Int) {
-        if (!isOpen) return
-        player.seekToDefaultPosition(mediaItemIndex)
+    private fun queueIndexOf(item: QueueVideo): Int? = if (isOpen) {
+        queueVideos.firstOrNull { it.entry.key == item.entry.key && it.isPrivate == item.isPrivate }?.entry?.mediaItemIndex
+    } else null
+
+    fun playQueueItem(item: QueueVideo) {
+        val index = queueIndexOf(item) ?: return
+        if (index == player.currentMediaItemIndex) {
+            togglePlayPause()
+            return
+        }
+        player.seekToDefaultPosition(index)
         player.play()
     }
 
     /** Plays [item] right after the video playing, moved there rather than repeated. */
     fun playQueueItemNext(item: QueueVideo) {
-        if (isOpen) player.enqueue(listOf(player.getMediaItemAt(item.entry.mediaItemIndex)), playNext = true)
+        val index = queueIndexOf(item) ?: return
+        player.enqueue(listOf(player.getMediaItemAt(index)), playNext = true)
     }
 
     /**
-     * Takes [item] out of the queue, and returns what puts it back exactly where it was, shuffled or not. Never the one
-     * playing, which is left by going on from it.
+     * Takes [item] out of the queue, and returns what puts it back exactly where it was, shuffled or not. Removing the last video closes the player.
      */
     fun removeQueueItem(item: QueueVideo): (() -> Unit)? {
-        val index = item.entry.mediaItemIndex
-        if (!isOpen || index == player.currentMediaItemIndex || index !in 0 until player.mediaItemCount) return null
+        val index = queueIndexOf(item) ?: return null
+        if (player.mediaItemCount == 1) {
+            close()
+            return null
+        }
         val mediaItem = player.getMediaItemAt(index)
         val playPosition = player.playOrder().indexOf(index)
         val opening = lastOpening
@@ -835,6 +866,7 @@ class VideoPlayback @Inject constructor(
         mediaSession?.release()
         mediaSession = null
         tracksByMediaId = emptyMap()
+        watchedAs.clear()
         queueVideos = emptyList()
         trackFiles.hold(FILES_HOLDER, emptySet())
         _subtitleCues.value = emptyList()
@@ -935,9 +967,19 @@ class VideoPlayback @Inject constructor(
         scope.launch(Dispatchers.IO) { written.forEach { (path, json) -> runCatching { EmbeddedExtras.writeStats(File(path), json) } } }
     }
 
+    /** A download watched is over: what plays goes on as the [track] it saved, its picture staying up - see [followLiveDownloads]. */
+    private fun onDownloadSaved(from: MediaItem, saved: MediaItem, track: Track?) {
+        if (player.currentMediaItem?.mediaId == from.mediaId) becomingMediaId = saved.mediaId
+        if (track == null) return
+        tracksByMediaId[from.mediaId]?.let { watchedAs[saved.mediaId] = it.id }
+        tracksByMediaId = tracksByMediaId - from.mediaId + (saved.mediaId to track)
+        if (pictureMediaId == from.mediaId) pictureMediaId = saved.mediaId
+    }
+
     private fun readQueue() {
         queueVideos = player.queueEntries().mapNotNull { entry ->
-            tracksByMediaId[player.getMediaItemAt(entry.mediaItemIndex).mediaId]?.let { QueueVideo(entry, it) }
+            val mediaItem = player.getMediaItemAt(entry.mediaItemIndex)
+            tracksByMediaId[mediaItem.mediaId]?.let { QueueVideo(entry, it, mediaItem.isVaultItem) }
         }
     }
 
@@ -950,6 +992,7 @@ class VideoPlayback @Inject constructor(
             it.copy(
                 opening = lastOpening,
                 current = item?.let { current -> tracksByMediaId[current.mediaId] },
+                watchedAs = item?.let { current -> watchedAs[current.mediaId] ?: tracksByMediaId[current.mediaId]?.id },
                 queue = queueVideos,
                 currentQueueIndex = queueVideos.indexOfFirst { video -> video.entry.mediaItemIndex == currentIndex },
                 isPrivate = item?.isVaultItem == true,
@@ -1005,7 +1048,7 @@ class VideoPlayback @Inject constructor(
                 PlayHistoryRecorder(player, scope, listenHistory, playbackSettings).attach()
                 ResumePositionRecorder(player, resumePositions).attach()
                 replayHeatmapRecorder = ReplayHeatmapRecorder(player, replayHeatmaps).also { it.attach() }
-                scope.launch { player.followLiveDownloads(liveDownloads) }
+                scope.launch { player.followLiveDownloads(liveDownloads, library, ::onDownloadSaved) }
             }
     }
 

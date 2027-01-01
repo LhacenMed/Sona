@@ -37,7 +37,6 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -67,6 +66,7 @@ import com.lhacenmed.sona.core.model.DEFAULT_FILE_NAME_TEMPLATE
 import com.lhacenmed.sona.core.model.DownloaderPreferences
 import com.lhacenmed.sona.core.model.FILE_NAME_BASENAME
 import com.lhacenmed.sona.core.model.FILE_NAME_EXTENSION
+import com.lhacenmed.sona.core.model.FileNameTemplates
 import com.lhacenmed.sona.core.model.SponsorSegment
 import com.lhacenmed.sona.core.model.TITLE_FILE_NAME_TEMPLATE
 import com.lhacenmed.sona.core.model.UpdateInterval
@@ -353,8 +353,15 @@ internal fun SubtitleLanguagesDialog(languages: String, onSave: (String) -> Unit
     }
 }
 
-/** The templates Seal's dialog offers before a custom one, in its order. */
-private val FileNameTemplates = listOf(TITLE_FILE_NAME_TEMPLATE, DEFAULT_FILE_NAME_TEMPLATE)
+/** What files are named by with [template], in plain words. */
+@Composable
+internal fun fileNameTemplateLabel(template: String): String = stringResource(
+    when (template) {
+        TITLE_FILE_NAME_TEMPLATE -> R.string.downloads_settings_file_name_title
+        DEFAULT_FILE_NAME_TEMPLATE -> R.string.downloads_settings_file_name_title_and_id
+        else -> R.string.downloads_settings_custom_template
+    },
+)
 
 /**
  * How downloads' files are named - Seal's output template dialog: by title alone, by title and id, or by a custom template,
@@ -387,10 +394,8 @@ internal fun OutputTemplateDialog(template: String, onSave: (String) -> Unit, on
     ) {
         Text(stringResource(R.string.downloads_settings_output_template_summary), style = MaterialTheme.typography.bodyLarge)
         Column(modifier = Modifier.selectableGroup().padding(top = 12.dp)) {
-            CompositionLocalProvider(LocalTextStyle provides monospace) {
-                FileNameTemplates.forEachIndexed { index, option ->
-                    SonaDialogOption(label = option, selected = picked == index, onClick = { picked = index })
-                }
+            FileNameTemplates.forEachIndexed { index, option ->
+                SonaDialogOption(label = fileNameTemplateLabel(option), selected = picked == index, onClick = { picked = index })
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 12.dp)) {
                 RadioButton(selected = picked == FileNameTemplates.size, onClick = { picked = FileNameTemplates.size })

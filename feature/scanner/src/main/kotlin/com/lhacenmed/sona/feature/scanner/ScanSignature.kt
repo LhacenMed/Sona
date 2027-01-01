@@ -28,7 +28,7 @@ private const val SCANNER_SCHEMA_VERSION = 18
  * still runs on those devices, but it is now a diff (see `LibraryWriter`) and so still writes
  * nothing when nothing changed.
  */
-fun scanSignatureOf(context: Context, excludedFolders: Set<String>, separatesArtists: Boolean): String {
+fun scanSignatureOf(context: Context, excludedFolders: Set<String>, separatesArtists: Boolean, hidesRecordings: Boolean): String {
     val version = runCatching { MediaStore.getVersion(context) }.getOrDefault("unknown")
     val generation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         runCatching {
@@ -44,7 +44,7 @@ fun scanSignatureOf(context: Context, excludedFolders: Set<String>, separatesArt
     // under the one that reads every file, which finds them without a file changing.
     val readsVideos = AppPermission.STORAGE.isGranted(context)
     // Separating artists or not changes every artist a scan makes of the same files.
-    return "$SCANNER_SCHEMA_VERSION|$version|$generation|${exclusions.hashCode()}|$readsVideos|$separatesArtists"
+    return "$SCANNER_SCHEMA_VERSION|$version|$generation|${exclusions.hashCode()}|$readsVideos|$separatesArtists|$hidesRecordings"
 }
 
 /** `true` when [scanSignatureOf] produced something that may legitimately be trusted for skipping. */

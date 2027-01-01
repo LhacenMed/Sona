@@ -42,5 +42,6 @@ private fun SortableList.scopeLabels(): SortScopeLabels? = when (this) {
     SortableList.FOLDERS,
     SortableList.VIDEOS,
     SortableList.PLAYLISTS,
+    SortableList.DOWNLOADS,
     -> null
 }

@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -94,8 +93,6 @@ import com.lhacenmed.sona.feature.library.R
 import com.lhacenmed.sona.feature.library.RecentlyPlayedScreen
 import com.lhacenmed.sona.feature.library.uncounted.CountedCollectionsScreen
 import java.time.LocalDate
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 internal val SectionSpacing = 32.dp
 private val TwoColumnsFrom = 600.dp
@@ -104,7 +101,6 @@ private val TwoColumnPadding = 32.dp
 /** The most of its row the filter takes, the rest the period's name's. */
 private const val FILTER_SHARE = 0.45f
 private const val HERO_MAX_FONT_SCALE = 1.3f
-private const val SKELETON_AFTER_MILLIS = 200L
 
 /** Text at this screen's own sizes, in the app's own face. */
 @Composable
@@ -551,15 +547,9 @@ internal fun IconAndLabel(icon: ImageVector, label: String) {
     Text(label)
 }
 
-/** The shape of what is coming, once it has been a while coming. */
+/** The shape of the page while its figures load. */
 @Composable
 private fun StatsSkeleton() {
-    var isShown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(SKELETON_AFTER_MILLIS.milliseconds)
-        isShown = true
-    }
-    if (!isShown) return
     Column(modifier = Modifier.clearAndSetSemantics { }) {
         SkeletonBlock(200.dp, 60.dp, Modifier.padding(top = 18.dp))
         SkeletonBlock(240.dp, 16.dp, Modifier.padding(top = 12.dp), radius = 8.dp)
@@ -569,6 +559,13 @@ private fun StatsSkeleton() {
         SkeletonBars(Modifier.padding(top = 16.dp))
         Spacer(Modifier.height(SectionSpacing))
         SkeletonBlock(120.dp, 24.dp, Modifier.padding(bottom = 20.dp), radius = 8.dp)
+        RankSkeleton()
+    }
+}
+
+@Composable
+internal fun RankSkeleton() {
+    Column(modifier = Modifier.clearAndSetSemantics { }) {
         listOf(150.dp to 90.dp, 120.dp to 80.dp, 170.dp to 100.dp, 130.dp to 70.dp).forEach { (title, line) ->
             Row(modifier = Modifier.height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SkeletonBlock(20.dp, 16.dp, radius = 8.dp)

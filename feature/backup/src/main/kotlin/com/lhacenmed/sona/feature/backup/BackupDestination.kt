@@ -66,6 +66,9 @@ interface BackupDestination {
      */
     suspend fun checksumOf(backup: StoredBackup): String?
 
+    /** Whether a new backup takes the place of [backup], kept here before it. */
+    fun isReplaceable(backup: StoredBackup): Boolean = true
+
     suspend fun open(backup: StoredBackup): InputStream
 
     suspend fun delete(backup: StoredBackup)

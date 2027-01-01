@@ -34,6 +34,7 @@ import com.lhacenmed.sona.core.designsystem.component.CoverArtDefaults
 import com.lhacenmed.sona.core.designsystem.component.INFO_SEPARATOR
 import com.lhacenmed.sona.core.designsystem.component.SonaCoverArt
 import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
+import com.lhacenmed.sona.core.designsystem.component.SonaTrackCover
 import com.lhacenmed.sona.core.designsystem.component.SonaVideoCover
 import com.lhacenmed.sona.core.designsystem.component.animateProgressAsState
 import com.lhacenmed.sona.core.designsystem.component.listRowBounds
@@ -47,6 +48,7 @@ import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadFailure
 import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadStatus
+import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.download.work.NetworkWait
 import com.lhacenmed.sona.feature.tageditor.SongSummary
 import com.lhacenmed.sona.feature.tageditor.SongTagging
@@ -69,12 +71,31 @@ internal fun LinkCover(thumbnailUrl: String?, kind: DownloadKind, durationSecond
 
 /**
  * What stands for a download in its row: a song's cover, square - the song's own once it is found; an audio file's tile; a
- * video's frame at 16:9 with its length.
+ * video's frame at 16:9 with its length. Once it is [saved], the library's own: marked while playing, and, a video, how far it was
+ * watched along its foot - [watchedMs] into it.
  */
 @Composable
-internal fun DownloadCover(download: Download, isSelected: Boolean) {
+internal fun DownloadCover(
+    download: Download,
+    isSelected: Boolean,
+    saved: Track? = null,
+    watchedMs: () -> Long = { 0L },
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+) {
     val song = remember(download.options.song) { download.song }
     when {
+        saved?.isVideo == true -> SonaVideoCover(
+            coverArtUri = saved.coverArtUri,
+            durationMs = saved.durationMs,
+            watchedFraction = { if (saved.durationMs > 0L) watchedMs().toFloat() / saved.durationMs else 0f },
+            isCurrent = isCurrent,
+            isPlaying = isPlaying,
+            isSelected = isSelected,
+        )
+
+        saved != null -> SonaTrackCover(saved, isCurrent = isCurrent, isPlaying = isPlaying, isSelected = isSelected)
+
         download.choices.kind == DownloadKind.VIDEO -> SonaVideoCover(
             coverArtUri = download.thumbnailUrl,
             durationMs = (download.durationSeconds ?: 0) * 1000,
@@ -254,9 +275,9 @@ internal fun progressOf(running: RunningDownload?, held: HeldProgress?): Float? 
 }
 
 /**
- * A row's one button, as its download stands: Pause while it runs or waits its turn, Resume while paused, Start now where it waits for a time,
- * then Play once saved, its fix once failed, and Download again once cancelled. How far it is fills the row - see
- * [RowProgressFill].
+ * The one button of a row not saved, as its download stands: Pause while it runs or waits its turn, Resume while paused, Start now
+ * where it waits for a time, its fix once failed, and Download again once cancelled or its file gone. How far it is fills the row -
+ * see [RowProgressFill]. Saved, a row is played with a tap, as the library's are.
  */
 @Composable
 internal fun DownloadRowButton(download: Download, running: RunningDownload?, isMissing: Boolean, viewModel: DownloadViewModel, onFix: () -> Unit) {
@@ -281,11 +302,6 @@ internal fun DownloadRowButton(download: Download, running: RunningDownload?, is
                 viewModel.onRetry(download)
             }
 
-        download.status == DownloadStatus.DONE ->
-            FilledActionButton(download.choices.kind.openIcon, stringResource(download.choices.kind.openLabelRes), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) {
-                viewModel.onPlay(download)
-            }
-
         else -> {
             val fix = (download.failure ?: DownloadFailure.FAILED).presentation.fix
             FilledActionButton(fix.icon, stringResource(fix.labelRes), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, onFix)
@@ -293,7 +309,7 @@ internal fun DownloadRowButton(download: Download, running: RunningDownload?, is
     }
 }
 
-/** A filled round button - Play, a fix, Download again - in [containerColor]. */
+/** A filled round button - a fix, Download again - in [containerColor]. */
 @Composable
 private fun FilledActionButton(icon: ImageVector, label: String, containerColor: Color, contentColor: Color, onClick: () -> Unit) {
     FilledTonalIconButton(

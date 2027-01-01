@@ -63,11 +63,20 @@ class LibraryMergeTest {
 
     @Test
     fun `a playlist the device has takes the backup's cover only while its own is still the default`() {
-        val backedUp = playlist(1, "Favorites", coverSource = PlaylistCoverSource.FIRST_TRACK)
+        val backedUp = playlist(1, "Favorites", coverSource = PlaylistCoverSource.LAST_TRACK)
         val fresh = planLibraryMerge(backup(listOf(backedUp)), local(listOf(localPlaylist(1, "Favorites"))), trackIds::get)
-        assertEquals(listOf(PlaylistCover(1L, PlaylistCoverSource.FIRST_TRACK, null, null)), fresh.playlistCovers)
+        assertEquals(listOf(PlaylistCover(1L, PlaylistCoverSource.LAST_TRACK, null, null)), fresh.playlistCovers)
 
-        val chosen = localPlaylist(1, "Favorites").copy(coverSource = PlaylistCoverSource.LAST_TRACK)
+        val collage = backedUp.copy(coverSource = PlaylistCoverSource.GRID, coverShuffle = 7)
+        val withCollage = planLibraryMerge(backup(listOf(collage)), local(listOf(localPlaylist(1, "Favorites"))), trackIds::get)
+        assertEquals(listOf(PlaylistCover(1L, PlaylistCoverSource.GRID, null, null, shuffle = 7)), withCollage.playlistCovers)
+
+        // The covers picked for it come back by their files, in their order - less one this device does not have.
+        val picked = backedUp.copy(coverSource = PlaylistCoverSource.STACKED, coverTrackPaths = listOf("/m/b.mp3", "/m/gone.mp3", "/m/a.mp3"))
+        val withPicked = planLibraryMerge(backup(listOf(picked)), local(listOf(localPlaylist(1, "Favorites"))), trackIds::get)
+        assertEquals(listOf(PlaylistCover(1L, PlaylistCoverSource.STACKED, null, null, trackIds = listOf(2L, 1L))), withPicked.playlistCovers)
+
+        val chosen = localPlaylist(1, "Favorites").copy(coverSource = PlaylistCoverSource.FIRST_TRACK)
         assertEquals(emptyList<PlaylistCover>(), planLibraryMerge(backup(listOf(backedUp)), local(listOf(chosen)), trackIds::get).playlistCovers)
     }
 

@@ -21,4 +21,7 @@ enum class SortableList {
     FOLDER_TRACKS,
     PLAYLIST_TRACKS,
     CHANNEL_VIDEOS,
+
+    /** What is downloaded of one playlist or channel - one order for all of them. */
+    DOWNLOADS,
 }

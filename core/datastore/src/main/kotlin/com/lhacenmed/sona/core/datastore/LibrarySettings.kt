@@ -41,10 +41,13 @@ private val PULL_TO_REFRESH_ENABLED = booleanPreferencesKey("pull_to_refresh_ena
 private val SEPARATE_ARTISTS = booleanPreferencesKey("separate_artists")
 private val HIDES_COLLABORATORS = booleanPreferencesKey("hides_collaborators")
 private val SHOWS_ARTIST_PICTURES = booleanPreferencesKey("shows_artist_pictures")
+private val HIDES_RECORDINGS = booleanPreferencesKey("hides_recordings")
 private val AUTOMATIC_RELOADING = booleanPreferencesKey("automatic_reloading")
 
 private val FOLDER_VIEW = stringPreferencesKey("folder_view")
 private val PLAYLISTS_LAYOUT = stringPreferencesKey("playlists_layout")
+private val FOLDED_PLAYLIST_SHELVES = stringSetPreferencesKey("folded_playlist_shelves")
+private val GROUPS_PLAYLISTS = booleanPreferencesKey("groups_playlists")
 private val PLAYS_SHOWN_LIST = booleanPreferencesKey("plays_shown_list")
 private val DETAIL_PLAYS_ALL = booleanPreferencesKey("detail_plays_all")
 
@@ -70,6 +73,13 @@ class LibrarySettings @Inject constructor(
     /** Lets [paths] back into the library, all in one write. */
     suspend fun removeExcludedFolders(paths: Collection<String>) {
         dataStore.edit { it[EXCLUDED_FOLDERS] = (it[EXCLUDED_FOLDERS] ?: emptySet()) - paths.toSet() }
+    }
+
+    /** Whether voice messages, voice memos and recorded calls are kept out of the library - which files are is the scanner's to tell. */
+    val hidesRecordings: Setting<Boolean> = cache.setting { it[HIDES_RECORDINGS] ?: true }
+
+    suspend fun setHidesRecordings(hides: Boolean) {
+        dataStore.edit { it[HIDES_RECORDINGS] = hides }
     }
 
     /**
@@ -208,6 +218,20 @@ class LibrarySettings @Inject constructor(
     /** How the playlists screen lays its playlists out. */
     val playlistsLayout: Setting<ListLayout> = cache.setting { preferences ->
         preferences[PLAYLISTS_LAYOUT]?.let { name -> runCatching { ListLayout.valueOf(name) }.getOrNull() } ?: ListLayout.LIST
+    }
+
+    /** The shelves of the playlists screen the user folded away, by name. */
+    val foldedPlaylistShelves: Setting<Set<String>> = cache.setting { it[FOLDED_PLAYLIST_SHELVES] ?: emptySet() }
+
+    suspend fun setFoldedPlaylistShelves(shelves: Set<String>) {
+        dataStore.edit { it[FOLDED_PLAYLIST_SHELVES] = shelves }
+    }
+
+    /** Whether Songs and Videos list each playlist grouped as one row - see `Playlist.isGrouped` - rather than all it holds. */
+    val groupsPlaylists: Setting<Boolean> = cache.setting { it[GROUPS_PLAYLISTS] ?: true }
+
+    suspend fun setGroupsPlaylists(groups: Boolean) {
+        dataStore.edit { it[GROUPS_PLAYLISTS] = groups }
     }
 
     suspend fun setPlaylistsLayout(layout: ListLayout) {

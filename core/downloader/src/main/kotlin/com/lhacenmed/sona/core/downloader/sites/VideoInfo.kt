@@ -75,6 +75,9 @@ internal class VideoPost(
     val likeCount: Long? = null,
     val commentCount: Long? = null,
     val repostCount: Long? = null,
+    /** The publisher's own page, and the picture they go by where the post holds it as large as that page would. */
+    val uploaderUrl: String? = null,
+    val uploaderPicture: String? = null,
 )
 
 /**
@@ -91,6 +94,8 @@ internal fun videoInfoJson(post: VideoPost, extra: JSONObject.() -> Unit = {}): 
         .put("id", post.id)
         .put("title", post.title ?: post.id)
         .put("uploader", post.uploader)
+        .put("uploader_url", post.uploaderUrl)
+        .put("uploader_picture", post.uploaderPicture)
         .put("thumbnail", post.thumbnail)
         .put("duration", post.durationSeconds?.takeIf { it > 0 })
         .put("webpage_url", post.webpageUrl)

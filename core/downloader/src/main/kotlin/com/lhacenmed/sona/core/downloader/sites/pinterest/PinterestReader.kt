@@ -110,6 +110,8 @@ internal object PinterestReader : SiteReader {
                 title = listOf("grid_title", "gridTitle", "seo_title", "seoTitle", "title", "closeup_unified_description", "description")
                     .firstNotNullOfOrNull { firstLine(pin.text(it)) },
                 uploader = listOfNotNull(attribution, pinner).firstNotNullOfOrNull { it.text("full_name") ?: it.text("fullName") },
+                uploaderPicture = listOfNotNull(attribution, pinner).firstNotNullOfOrNull { it.text("image_xlarge_url") ?: it.text("imageXlargeUrl") ?: it.text("image_medium_url") }
+                    ?.takeIf { HttpsUrl.parse(it) != null },
                 thumbnail = thumbnail,
                 durationSeconds = durationMs?.div(1000.0),
                 webpageUrl = webpageUrl,

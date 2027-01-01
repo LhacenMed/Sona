@@ -163,6 +163,7 @@ data class BrowserScreen(val page: String? = null) : Screen {
     override fun Content() {
         val context = LocalContext.current
         val navigator = LocalNavigator.current
+        val openSettings = { navigator.go(BrowserSettingsScreen) }
         val downloads: DownloadViewModel = hiltViewModel()
         val browser: BrowserViewModel = hiltViewModel()
         val linkSheet by downloads.linkSheet.collectAsStateWithLifecycle()
@@ -291,6 +292,7 @@ data class BrowserScreen(val page: String? = null) : Screen {
                 tab = tab,
                 onNewTab = { tabs.newTab(url = null) },
                 onOpenBookmarks = { areBookmarksOpen = true },
+                onOpenSettings = openSettings,
                 onCloseTab = { tab?.let(tabs::closeTab) },
                 onFindInPage = { pageTool = PageTool.FIND },
                 onZoom = { pageTool = PageTool.ZOOM },
@@ -322,7 +324,7 @@ data class BrowserScreen(val page: String? = null) : Screen {
             ShieldsSheet(
                 tab = tab,
                 shields = browser.shields,
-                onOpenSettings = { navigator.go(BrowserSettingsScreen) },
+                onOpenSettings = openSettings,
                 onDismiss = { areShieldsOpen = false },
             )
         }
@@ -765,6 +767,7 @@ private fun MenuSheet(
     tab: BrowserTab?,
     onNewTab: () -> Unit,
     onOpenBookmarks: () -> Unit,
+    onOpenSettings: () -> Unit,
     onCloseTab: () -> Unit,
     onFindInPage: () -> Unit,
     onZoom: () -> Unit,
@@ -778,6 +781,7 @@ private fun MenuSheet(
         MenuRow(SonaIcons.Add, stringResource(R.string.browser_new_tab), onNewTab)
         // The page's own bookmark is the bottom bar's; here, all of them.
         MenuRow(SonaIcons.Bookmark, stringResource(R.string.browser_bookmarks), onOpenBookmarks)
+        MenuRow(SonaIcons.Settings, stringResource(R.string.browser_settings), onOpenSettings)
         if (tab != null) {
             HorizontalDivider()
             MenuRow(SonaIcons.FindInPage, stringResource(R.string.browser_find_in_page), onFindInPage)

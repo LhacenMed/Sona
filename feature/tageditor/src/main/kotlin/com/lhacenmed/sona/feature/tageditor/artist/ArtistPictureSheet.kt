@@ -42,17 +42,25 @@ import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.feature.tageditor.R
 import kotlinx.coroutines.launch
 
+/** Whose picture is chosen - an artist's, or a channel's: kept by [id], looked for on the web by [name], and drawn from [coverArtUris] now. */
+data class PictureOwner(val id: Long, val name: String, val coverArtUris: List<String>, val isChannel: Boolean = false)
+
+/** Choosing the picture [artist] is shown by - see [PictureSheet]. */
+@Composable
+fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: () -> Unit = {}) =
+    PictureSheet(PictureOwner(artist.id, artist.name, artist.coverArtUris), onDismissRequest, onChanged)
+
 /**
- * Choosing the picture [artist] is shown by: one from the device, or one found on the web - see [ImageSearchSheet] - seen
- * here as the artist's page will show it before it is used. One chosen stays until another is, or the automatic one is
+ * Choosing the picture [owner] is shown by: one from the device, or one found on the web - see [ImageSearchSheet] - seen
+ * here as the owner's page will show it before it is used. One chosen stays until another is, or the automatic one is
  * asked for back. [onChanged] hears that it was changed.
  */
 @Composable
-fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: () -> Unit = {}) {
+fun PictureSheet(owner: PictureOwner, onDismissRequest: () -> Unit, onChanged: () -> Unit = {}) {
     val viewModel: ArtistPictureViewModel = hiltViewModel()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val isChosen by remember(viewModel, artist.id) { viewModel.isChosen(artist.id) }.collectAsStateWithLifecycle(false)
+    val isChosen by remember(viewModel, owner.id) { viewModel.isChosen(owner.id) }.collectAsStateWithLifecycle(false)
     var isSearching by remember { mutableStateOf(false) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { if (!viewModel.pick(uri)) context.toast(R.string.artist_picture_unreadable) }
@@ -65,7 +73,7 @@ fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: 
             onDismissRequest = onDismissRequest,
             header = {
                 Row(modifier = Modifier.padding(end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetTitle(stringResource(R.string.artist_picture_title), modifier = Modifier.weight(1f))
+                    SheetTitle(stringResource(if (owner.isChannel) R.string.channel_picture_title else R.string.artist_picture_title), modifier = Modifier.weight(1f))
                     SonaIconButton(
                         onClick = { isSearching = true },
                         icon = SonaIcons.Language,
@@ -77,8 +85,8 @@ fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: 
         ) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 SonaArtistCover(
-                    coverArtUris = viewModel.picked?.let(::listOf) ?: artist.coverArtUris,
-                    seed = artist.id.hashCode(),
+                    coverArtUris = viewModel.picked?.let(::listOf) ?: owner.coverArtUris,
+                    seed = owner.id.hashCode(),
                     size = CoverArtDefaults.DetailHeaderSize,
                 )
             }
@@ -93,7 +101,7 @@ fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: 
                 ) { Text(stringResource(R.string.artist_picture_choose)) }
                 Button(
                     onClick = {
-                        viewModel.use(artist.id)
+                        viewModel.use(owner.id)
                         onChanged()
                         dismiss()
                     },
@@ -107,13 +115,13 @@ fun ArtistPictureSheet(artist: Artist, onDismissRequest: () -> Unit, onChanged: 
                     label = stringResource(R.string.artist_picture_automatic),
                     icon = SonaIcons.RestartAlt,
                     onClick = {
-                        viewModel.useAutomatic(artist.id)
+                        viewModel.useAutomatic(owner)
                         onChanged()
                         dismiss()
                     },
                 )
             }
         }
-        if (isSearching) ImageSearchSheet(artist.name, onPick = viewModel::pick, onDismissRequest = { isSearching = false })
+        if (isSearching) ImageSearchSheet(owner.name, onPick = viewModel::pick, onDismissRequest = { isSearching = false })
     }
 }

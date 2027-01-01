@@ -7,39 +7,20 @@ import android.util.Log
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.areStatusBarsVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lhacenmed.sona.core.datastore.VideoOrientation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 
 /** The brightest a screen setting stored as a number goes - Android's own scale, before any device's. */
 private const val SYSTEM_BRIGHTNESS_MAX = 255f
 
-/** How long the system bars stay once pulled in over the video, as Android leaves them over any full-screen app. */
-private const val BARS_GLANCE_MS = 3_000L
-
-/**
- * Puts the window as the player says while it [isWindowsOwn] - full, the window then being the video's: standing as
- * [orientation] holds it, and with the system bars only while [areControlsShown], unless it [isLocked]. Hidden, they stop none of
- * the system's gestures - going back begins with the first swipe - and pulled in from the top they are there to be
- * looked at over the video, without its controls, and go again by themselves. Floating or gone, the window is the screens' again, just as it was: standing as the device does, its bars shown
- * in the screens' own colours and its brightness the system's. [brightness] is the player's, kept for when it is full again.
- */
-@OptIn(ExperimentalLayoutApi::class)
+/** Android owns transient edge swipes. The player requests persistent bars only with unlocked controls. */
 @Composable
 internal fun VideoWindowEffects(
     isWindowsOwn: Boolean,
@@ -55,7 +36,8 @@ internal fun VideoWindowEffects(
         val bars = WindowCompat.getInsetsController(activity.window, view)
         val hadDarkStatusIcons = bars.isAppearanceLightStatusBars
         val hadDarkNavigationIcons = bars.isAppearanceLightNavigationBars
-        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        val previousBehavior = bars.systemBarsBehavior
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         // Over the dark picture.
         bars.isAppearanceLightStatusBars = false
         bars.isAppearanceLightNavigationBars = false
@@ -64,21 +46,13 @@ internal fun VideoWindowEffects(
             brightness.isApplied = false
             bars.isAppearanceLightStatusBars = hadDarkStatusIcons
             bars.isAppearanceLightNavigationBars = hadDarkNavigationIcons
+            bars.systemBarsBehavior = previousBehavior
             bars.show(WindowInsetsCompat.Type.systemBars())
             activity.stand(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
         }
     }
     LaunchedEffect(activity, orientation) { activity.stand(orientation.activityOrientation) }
-    val areBarsVisible by rememberUpdatedState(WindowInsets.areStatusBarsVisible)
     val showSystemBars = areControlsShown && !isLocked
-    val latestShowSystemBars by rememberUpdatedState(showSystemBars)
-    LaunchedEffect(view) {
-        snapshotFlow { areBarsVisible }.drop(1).collectLatest { isVisible ->
-            if (!isVisible || latestShowSystemBars) return@collectLatest
-            delay(BARS_GLANCE_MS)
-            if (!latestShowSystemBars) WindowCompat.getInsetsController(activity.window, view).hide(WindowInsetsCompat.Type.systemBars())
-        }
-    }
     LaunchedEffect(view, showSystemBars) {
         val bars = WindowCompat.getInsetsController(activity.window, view)
         if (showSystemBars) bars.show(WindowInsetsCompat.Type.systemBars()) else bars.hide(WindowInsetsCompat.Type.systemBars())

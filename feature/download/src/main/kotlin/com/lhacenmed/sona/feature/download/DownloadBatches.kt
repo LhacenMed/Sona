@@ -10,10 +10,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,11 +27,14 @@ import com.lhacenmed.sona.core.designsystem.component.SonaIconButton
 import com.lhacenmed.sona.core.designsystem.component.SonaListRow
 import com.lhacenmed.sona.core.designsystem.component.SonaTopAppBar
 import com.lhacenmed.sona.core.designsystem.component.TopBarAction
+import com.lhacenmed.sona.core.designsystem.component.sheet.SonaSortSheet
+import com.lhacenmed.sona.core.designsystem.component.sheet.sortAction
 import com.lhacenmed.sona.core.designsystem.component.tooltip
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.designsystem.theme.iconButtonPressShapes
 import com.lhacenmed.sona.core.model.Download
 import com.lhacenmed.sona.core.model.DownloadBatch
+import com.lhacenmed.sona.core.model.DownloadKind
 import com.lhacenmed.sona.core.model.DownloadStatus
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
@@ -68,12 +74,21 @@ internal fun selectedOf(listed: List<Download>, selection: SelectionState): List
 private val Download.isActive: Boolean
     get() = status == DownloadStatus.QUEUED || status == DownloadStatus.RUNNING || status == DownloadStatus.PAUSED
 
-/** A batch's videos, as they stand - every one it was queued with, saved or not. */
+/** The downloads of the batch [key], as they stand - every one it was queued with, saved or not - in the order batches are sorted in. */
 @Composable
-private fun rememberBatch(batch: DownloadBatch, viewModel: DownloadViewModel): List<Download> {
+private fun rememberBatch(key: String, viewModel: DownloadViewModel): List<Download> {
     val all by viewModel.downloads.collectAsStateWithLifecycle()
-    return all.orEmpty().filter { it.batch?.key == batch.key }
+    val order by viewModel.batchOrder.collectAsStateWithLifecycle()
+    return remember(all, key, order) { viewModel.batchOf(all, key, order) }
 }
+
+/** How many [downloads] of a batch there are, as what they are: songs, or videos. */
+@Composable
+private fun batchCount(downloads: List<Download>): String = pluralStringResource(
+    if (downloads.firstOrNull()?.choices?.kind == DownloadKind.AUDIO) R.plurals.download_songs else R.plurals.download_videos,
+    downloads.size,
+    downloads.size,
+)
 
 /**
  * A batch, as one row: its name, what it is and how many, and how far it is as a whole - every video saved counted whole, each
@@ -83,7 +98,7 @@ private fun rememberBatch(batch: DownloadBatch, viewModel: DownloadViewModel): L
 @Composable
 internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel: DownloadViewModel, onOpen: () -> Unit) {
     val context = LocalContext.current
-    val videos = rememberBatch(batch, viewModel)
+    val videos = rememberBatch(batch.key, viewModel)
     val running by viewModel.running.collectAsStateWithLifecycle()
     val first = videos.firstOrNull() ?: return
     val held by viewModel.held.collectAsStateWithLifecycle()
@@ -109,7 +124,7 @@ internal fun BatchRow(batch: DownloadBatch, selection: SelectionState, viewModel
             title = batch.title,
             subtitle = listOf(
                 stringResource(if (batch.key.startsWith(WATCH_BATCH_PREFIX)) R.string.download_batch_channel else R.string.download_playlist),
-                context.resources.getQuantityString(R.plurals.download_videos, videos.size, videos.size),
+                batchCount(videos),
             ).joinToString(INFO_SEPARATOR),
             selection = selection,
             selectionKey = ListedDownload.Batch(batch).key,
@@ -161,20 +176,22 @@ internal const val WATCH_BATCH_PREFIX = "watch:"
 
 /**
  * A batch opened - a playlist's or a watched channel's videos - as a list of its own: the Downloads list itself, each video one
- * of its rows, selected, paused, resumed, cancelled and deleted as any other; Play all and Pause or Resume all on the bar.
+ * of its rows, selected, paused, resumed, cancelled and deleted as any other; Play all and Pause or Resume all on the bar. In the
+ * order its playlist has them, until sorted otherwise - what is listed first plays first.
  */
 internal data class DownloadBatchScreen(val key: String, val title: String) : Screen {
 
     @Composable
     override fun Content() {
-        val context = LocalContext.current
         val navigator = LocalNavigator.current
         val viewModel: DownloadViewModel = hiltViewModel()
         val all by viewModel.downloads.collectAsStateWithLifecycle()
         val running by viewModel.running.collectAsStateWithLifecycle()
         val state = rememberDownloadListState()
         // Each listed alone: here the batch is the list, not one row of it.
-        val videos = remember(all) { all.orEmpty().filter { it.batch?.key == key }.map { it.copy(batch = null) } }
+        val batch = rememberBatch(key, viewModel)
+        val videos = remember(batch) { batch.map { it.copy(batch = null) } }
+        var isSorting by remember { mutableStateOf(false) }
         // Every video deleted, the batch is gone with them.
         if (all != null && videos.isEmpty()) LaunchedEffect(Unit) { navigator.back() }
         val active = videos.filter { it.isActive }.map(Download::id)
@@ -200,12 +217,21 @@ internal data class DownloadBatchScreen(val key: String, val title: String) : Sc
                 selection = state.topBarSelection(videos),
             )
             DownloadList(
-                groups = listOf(DownloadGroup("videos", context.resources.getQuantityString(R.plurals.download_videos, videos.size, videos.size), videos)),
+                isLoading = all == null,
+                groups = listOf(DownloadGroup("videos", batchCount(videos), videos, actions = listOf(sortAction { isSorting = true }))),
                 viewModel = viewModel,
                 state = state,
                 header = { screenTitle(title, summary) },
             )
         }
         DownloadListSheets(state, videos, viewModel)
+        if (isSorting) {
+            SonaSortSheet(
+                criteria = viewModel.batchSortCriteria,
+                initialOrder = viewModel.batchOrder.value,
+                onApply = { order, _ -> viewModel.onBatchOrderChange(order) },
+                onDismiss = { isSorting = false },
+            )
+        }
     }
 }

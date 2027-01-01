@@ -96,7 +96,7 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         TasteSignalEntity::class,
         ArtistPictureEntity::class,
     ],
-    version = 48,
+    version = 54,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)

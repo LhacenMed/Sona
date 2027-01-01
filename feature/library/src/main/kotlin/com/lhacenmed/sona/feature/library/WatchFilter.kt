@@ -12,6 +12,7 @@ import com.lhacenmed.sona.core.designsystem.component.actionButton
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialog
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaDialogOption
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.Track
 
 /**
@@ -34,6 +35,21 @@ enum class WatchFilter(@StringRes internal val labelRes: Int, @StringRes interna
 /** This list as [filter] leaves it - "still loading" as it is. */
 internal fun LibraryContent<Track>.filteredBy(filter: WatchFilter, watchedVideoIds: Set<Long>): LibraryContent<Track> =
     if (filter == WatchFilter.ALL) this else filterItems { filter.shows(it, watchedVideoIds) }
+
+/** These rows as [filter] leaves them: a playlist grouped stands for those of its videos it shows, and for none, is not listed. */
+internal fun LibraryContent<LibraryRow>.showing(filter: WatchFilter, watchedVideoIds: Set<Long>): LibraryContent<LibraryRow> {
+    if (filter == WatchFilter.ALL || this !is LibraryContent.Ready) return this
+    return LibraryContent.Ready(
+        items.mapNotNull { row ->
+            val shown = row.tracks.filter { filter.shows(it, watchedVideoIds) }
+            when {
+                shown.isEmpty() -> null
+                row is LibraryRow.Group -> row.copy(tracks = shown)
+                else -> row
+            }
+        },
+    )
+}
 
 /** Choosing a list's [WatchFilter]: picked, it applies at once. */
 @Composable

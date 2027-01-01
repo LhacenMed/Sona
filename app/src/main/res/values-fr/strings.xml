@@ -16,7 +16,6 @@
     <string name="storage_access_title">Autoriser l’accès à vos fichiers</string>
     <string name="storage_access_message">Sona en a besoin pour créer votre bibliothèque, et modifier, déplacer ou supprimer des fichiers à votre demande.</string>
     <string name="thanks_title">Merci d’utiliser Sona</string>
-    <string name="thanks_message">Sona vient d’être mis à jour, et nous espérons qu’il vous plaira.</string>
     <string name="thanks_star">Il est gratuit, sans publicité, et fait par amour de la musique. S’il rend vos journées un peu plus belles, une étoile sur GitHub embellirait les nôtres.</string>
     <string name="thanks_feedback">Quelque chose ne marche pas, ou vous avez une idée ? Dites-le-nous, nous serons ravis de vous lire.</string>
 </resources>

@@ -229,6 +229,7 @@ fun DetailScaffold(
     header: @Composable () -> Unit,
     isHeaderAside: Boolean,
     contentKey: Any?,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
     dragSelection: DragSelection? = null,
     isReordering: () -> Boolean = { false },
@@ -309,7 +310,7 @@ fun DetailScaffold(
                         playingRow = { playingRow.value },
                         scrollToRow = state::scrollToRow,
                     ) { overscrollEffect ->
-                        CompositionLocalProvider(LocalDragSelection provides dragSelection) {
+                        CompositionLocalProvider(LocalDragSelection provides dragSelection, LocalRowReveal provides listRowReveal(isLoading)) {
                             // The whole room below the header, however few its rows: a drag anywhere in it
                             // scrolls the list, and so opens and collapses the header.
                             LazyColumn(

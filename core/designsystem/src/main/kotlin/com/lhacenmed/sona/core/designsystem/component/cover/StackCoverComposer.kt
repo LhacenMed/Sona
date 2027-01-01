@@ -8,7 +8,6 @@ import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.random.Random
 
 /**
  * Auxio's `StackCompositionFetcher`: four covers stacked diagonally towards the upper left, each with
@@ -18,7 +17,6 @@ import kotlin.random.Random
 internal fun composeStack(
     bitmaps: List<Bitmap>,
     size: Int,
-    random: Random,
     cornerRadiusRatio: Float,
 ): Bitmap {
     val sizef = size.toFloat()
@@ -27,7 +25,6 @@ internal fun composeStack(
         sizef * ComposeCoverDefaults.GAP_RATIO,
         cornerRadius * ComposeCoverDefaults.MIN_GAP_CORNER_RATIO,
     )
-    val zOrder = seededZOrder(bitmaps.size, random)
     val result = createBitmap(size, size)
     val canvas = Canvas(result)
     val gapPaint = gapPaint()
@@ -41,8 +38,8 @@ internal fun composeStack(
     // The cover's corners shrink by the gap, so they stay concentric with it.
     val innerRadius = (cornerRadius - gapWidthPx).coerceAtLeast(0f)
 
-    for (stackIndex in bitmaps.indices) {
-        val bitmap = bitmaps[zOrder[stackIndex]]
+    // From the back, so the first is in front, where the most of it is seen.
+    for ((stackIndex, bitmap) in bitmaps.asReversed().withIndex()) {
         // The pile moves diagonally: as far down as it moves across.
         val offsetX = stackIndex * maxStep
         val offsetY = visibleSize - offsetX

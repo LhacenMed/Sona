@@ -58,6 +58,18 @@ class FacebookReaderTest {
     }
 
     @Test
+    fun aReelsOwnerIsNamedByItsStoryWhereItsFilesNameNone() {
+        val reel = identity("https://www.facebook.com/reel/$VIDEO_ID")
+        val unnamed = videoNode().replace(""""owner":{"name":"Synthetic Owner"}""", """"owner":{"id":"77"}""")
+        val data = """{"video":{"id":"$VIDEO_ID","creation_story":{"short_form_video_context":{"playback_video":$unnamed,
+            "video_owner":{"id":"77","name":"Reel Owner","displayPicture":{"uri":"https://scontent.example.fbcdn.net/small.jpg"}}}}}}"""
+        val info = JSONObject(checkNotNull(FacebookReader.parse(page(data), reel, reel, reel.fetchUrl)))
+        assertEquals("Reel Owner", info.getString("uploader"))
+        assertEquals("https://www.facebook.com/77", info.getString("uploader_url"))
+        assertEquals("https://scontent.example.fbcdn.net/small.jpg", info.getString("uploader_picture"))
+    }
+
+    @Test
     fun aTitleLeadingWithNoCountsIsTheTitle() {
         assertEquals(Triple(null, null, "Just a caption | with a bar"), FacebookReader.titleCountsOf("Just a caption | with a bar"))
         assertEquals(Triple(1_200_000L, null, "Clip"), FacebookReader.titleCountsOf("1.2M views | Clip"))

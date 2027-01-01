@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.HorizontalDivider
+import com.lhacenmed.sona.core.designsystem.component.LocalRowReveal
+import com.lhacenmed.sona.core.designsystem.component.revealedRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -37,15 +39,15 @@ class SectionListState internal constructor(collapsedKeys: Set<String>) {
     }
 }
 
-/** A [SectionListState] for one lazy list. */
+/** A [SectionListState] for one lazy list, opening with [collapsedKeys] folded - none, unless the list keeps which are. */
 @Composable
-fun rememberSectionListState(): SectionListState =
+fun rememberSectionListState(collapsedKeys: Set<String> = emptySet()): SectionListState =
     rememberSaveable(
         saver = Saver(
             save = { ArrayList(it.collapsedKeys) },
             restore = { SectionListState(it.toSet()) },
         ),
-    ) { SectionListState(emptySet()) }
+    ) { SectionListState(collapsedKeys) }
 
 /**
  * One section of a lazy list: the line parting it from the section before - [hasDividerAbove] - its
@@ -58,6 +60,8 @@ fun rememberSectionListState(): SectionListState =
  * at once, so its scroll, its fast scroller and whatever follows it answer to the new length from the first
  * frame. A section inside another animates as one level, never twice.
  *
+ * [count] is how many rows it has, told on its heading, and [onSeeAll] opens them all, for one that lays out only the first.
+ *
  * Every item is keyed, and [key] must be unique in the list. A row that animates itself - a reorderable
  * row - is laid out in [withoutItemAnimation] instead.
  */
@@ -67,6 +71,8 @@ fun LazyListScope.section(
     state: SectionListState,
     actions: List<TopBarAction> = emptyList(),
     hasDividerAbove: Boolean = false,
+    count: Int? = null,
+    onSeeAll: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scope = AnimatedItemsScope.of(this)
@@ -80,10 +86,15 @@ fun LazyListScope.section(
             isCollapsed = isCollapsed,
             onToggle = { state.toggle(key) },
             actions = actions,
+            count = count,
+            onSeeAll = onSeeAll,
         )
     }
     if (!isCollapsed) scope.content()
 }
+
+/** A [section] that needs no heading to say what it is, and so never folds: [content], coming, going and moving as the rest do. */
+fun LazyListScope.section(content: LazyListScope.() -> Unit) = AnimatedItemsScope.of(this).content()
 
 /**
  * This list without the item animation a [section] gives what it lays out - for rows that animate
@@ -115,7 +126,7 @@ private class AnimatedItemsScope(val base: LazyListScope) : LazyListScope {
         key: ((index: Int) -> Any)?,
         contentType: (index: Int) -> Any?,
         itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
-    ) = base.items(count, key, contentType) { index -> Animated { itemContent(index) } }
+    ) = base.items(count, key, contentType) { index -> Animated(index) { itemContent(index) } }
 
     override fun stickyHeader(key: Any?, contentType: Any?, content: @Composable LazyItemScope.(Int) -> Unit) =
         base.stickyHeader(key, contentType) { index -> Animated { content(index) } }
@@ -126,6 +137,7 @@ private class AnimatedItemsScope(val base: LazyListScope) : LazyListScope {
 }
 
 @Composable
-private fun LazyItemScope.Animated(content: @Composable LazyItemScope.() -> Unit) {
-    Box(modifier = sectionItemAnimation()) { this@Animated.content() }
+private fun LazyItemScope.Animated(index: Int? = null, content: @Composable LazyItemScope.() -> Unit) {
+    val motion = if (index != null && LocalRowReveal.current != null) Modifier.revealedRow(index) else sectionItemAnimation()
+    Box(modifier = motion) { this@Animated.content() }
 }

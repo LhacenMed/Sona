@@ -5,6 +5,7 @@ import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Folder
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.LibraryRow
 import com.lhacenmed.sona.core.model.PlaybackParent
 import com.lhacenmed.sona.core.model.Playlist
 import com.lhacenmed.sona.core.model.Track
@@ -55,6 +56,9 @@ data class LibraryPlayback(
     // A folder listed with those inside it plays theirs too - see [com.lhacenmed.sona.core.model.FolderView.GROUPED].
     fun marks(folder: Folder): Boolean =
         parent == folder.playbackParent && currentTrack?.folderPath?.let { it == folder.path || it.startsWith(folder.path + "/") } == true
+
+    /** A row of Songs or Videos: the track playing - or the playlist grouped that holds it, which stands there for it. */
+    fun marks(row: LibraryRow): Boolean = row.tracks.any(::marks)
 
     /** A collection with no library row of its own - Recent and Most played - as its own row. */
     fun marks(collection: PlaybackParent): Boolean = parent == collection && currentTrack != null
