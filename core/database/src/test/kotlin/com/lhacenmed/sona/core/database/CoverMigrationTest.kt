@@ -27,6 +27,7 @@ class CoverMigrationTest {
         val covers = mapOf("first" to "FIRST_TRACK", "stacked" to "STACKED", "last" to "LAST_TRACK", "grid" to "GRID", "image" to "IMAGE")
         assertEquals(covers, updatedFrom(48, covers))
         assertEquals(covers, updatedFrom(51, covers))
+        assertEquals(covers, updatedFrom(54, covers))
     }
 
     @Test

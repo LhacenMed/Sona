@@ -579,9 +579,9 @@ class PlaybackService : MediaSessionService() {
     private fun updateMediaButtons() {
         // As the session's player has them - next hidden while a track repeats - not as the player it wraps has them.
         val takesNextsPlace = !forwardingPlayer.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT)
-        mediaSession.setMediaButtonPreferences(
-            listOf(buildRepeatCommandButton(takesNextsPlace), buildShuffleCommandButton(), buildFavoriteCommandButton()),
-        )
+        val buttons = listOf(buildRepeatCommandButton(takesNextsPlace), buildShuffleCommandButton(), buildFavoriteCommandButton())
+        // Media3 sends them to the system and builds the notification again each time, changed or not.
+        if (buttons != mediaSession.mediaButtonPreferences) mediaSession.setMediaButtonPreferences(buttons)
     }
 
     // Deviation from ArchiveTune, which mutates the player and nothing else: Sona persists shuffle
@@ -814,9 +814,11 @@ class PlaybackService : MediaSessionService() {
         serviceScope.launch {
             playbackController.playbackState.map { it.opensNowPlaying }.distinctUntilChanged().collect { opensNowPlaying ->
                 val entry = if (opensNowPlaying) AppEntry.NOW_PLAYING else AppEntry.AS_LEFT
-                mediaSession.setSessionActivity(entry.pendingIntent(this@PlaybackService))
+                val activity = entry.pendingIntent(this@PlaybackService)
+                if (activity == mediaSession.sessionActivity) return@collect
+                mediaSession.setSessionActivity(activity)
                 // The notification takes its tap from the session as it is rebuilt.
-                updateMediaButtons()
+                triggerNotificationUpdate()
             }
         }
         // Only once it is read: a library not known yet says nothing of what the queue holds.

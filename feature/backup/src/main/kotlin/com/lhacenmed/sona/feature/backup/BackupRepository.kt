@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import com.lhacenmed.sona.core.common.di.IoDispatcher
 import com.lhacenmed.sona.core.data.LibrarySubtitleStore
 import com.lhacenmed.sona.core.data.background.CustomBackgroundImages
+import com.lhacenmed.sona.core.data.files.sideFilesOnDevice
 import com.lhacenmed.sona.core.data.artist.ArtistPictures
 import com.lhacenmed.sona.core.data.playlist.PlaylistCoverImages
 import com.lhacenmed.sona.core.database.ArtistIdsConverter
@@ -49,7 +50,6 @@ import com.lhacenmed.sona.feature.backup.media.MediaPlan
 import com.lhacenmed.sona.feature.backup.media.MediaRestorer
 import com.lhacenmed.sona.feature.backup.media.reconcileMedia
 import com.lhacenmed.sona.feature.backup.media.restoreSideFile
-import com.lhacenmed.sona.feature.backup.media.sideFilesOnDevice
 import com.lhacenmed.sona.feature.scanner.MediaScanner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File

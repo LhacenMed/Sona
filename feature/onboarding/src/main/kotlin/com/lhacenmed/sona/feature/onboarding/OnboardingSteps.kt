@@ -1668,7 +1668,7 @@ private fun FolderTabs(
                             switchRow(
                                 title = stringResource(LibraryR.string.library_hide_recordings),
                                 summary = stringResource(LibraryR.string.library_hide_recordings_summary),
-                                icon = SonaIcons.RecordVoiceOver,
+                                icon = SonaIcons.Recording,
                                 checked = hidesRecordings,
                                 onCheckedChange = viewModel::setHidesRecordings,
                             ),

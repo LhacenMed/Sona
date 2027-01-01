@@ -11,7 +11,10 @@ import com.lhacenmed.sona.core.data.LibrarySubtitleStore
 import com.lhacenmed.sona.core.data.LibraryWriter
 import com.lhacenmed.sona.core.data.SyncStats
 import com.lhacenmed.sona.core.database.dao.AddedDateDao
+import com.lhacenmed.sona.core.database.dao.CleanUpDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
+import com.lhacenmed.sona.core.database.entity.FileTagsEntity
+import com.lhacenmed.sona.core.database.entity.HiddenRecordingEntity
 import com.lhacenmed.sona.core.database.entity.toDomain
 import com.lhacenmed.sona.core.database.stableIdOf
 import com.lhacenmed.sona.core.datastore.LibrarySettings
@@ -19,6 +22,7 @@ import com.lhacenmed.sona.core.datastore.ScanSettings
 import com.lhacenmed.sona.core.model.Album
 import com.lhacenmed.sona.core.model.Artist
 import com.lhacenmed.sona.core.model.Genre
+import com.lhacenmed.sona.core.model.RecordingReason
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.core.model.UnknownNames
 import com.lhacenmed.sona.core.model.genreNamesIn
@@ -120,6 +124,7 @@ class MediaScanner @Inject constructor(
     private val librarySubtitles: LibrarySubtitleStore,
     private val trackDao: TrackDao,
     private val addedDateDao: AddedDateDao,
+    private val cleanUpDao: CleanUpDao,
     private val fileTags: FileTags,
     private val videoExtras: VideoExtras,
     private val librarySettings: LibrarySettings,
@@ -164,7 +169,7 @@ class MediaScanner @Inject constructor(
             librarySettings.separateArtists.flow.drop(1).map { },
         ).map { ScanKind.REFRESH }.let { refreshes ->
             // Recordings let back in can be files only walking storage finds.
-            merge(refreshes, librarySettings.hidesRecordings.flow.drop(1).map { ScanKind.FULL })
+            merge(refreshes, merge(librarySettings.hidesRecordings.flow.drop(1), librarySettings.knownMusic.flow.drop(1)).map { ScanKind.FULL })
         }.collect(::enqueue)
     }
 
@@ -280,10 +285,16 @@ class MediaScanner @Inject constructor(
         val albumIds = mediaStoreResult.albums.mapTo(HashSet()) { it.id }
         val artistIds = mediaStoreResult.artists.mapTo(HashSet()) { it.id }
 
-        // A recording the user put in a playlist is one they listen to: it stays, and so does its place there.
-        val listedPaths = if (librarySettings.hidesRecordings.value) trackDao.getPathsInPlaylists().toHashSet() else null
-        val isHidden = { track: Track -> listedPaths != null && track.path !in listedPaths && track.isRecording() }
-        val (recordings, audible) = mediaStoreResult.tracks.partition(isHidden)
+        // A recording the user put in a playlist, or said is music, is one they listen to: it stays, and so does its place there.
+        val keptPaths = if (librarySettings.hidesRecordings.value) trackDao.getPathsInPlaylists().toHashSet() + librarySettings.knownMusic.value else null
+        val recordings = mutableListOf<HiddenRecordingEntity>()
+        // Those of an excluded folder are out of the library already, by the user's own word.
+        fun List<Track>.withoutRecordings(tags: Map<Long, FileTagsEntity> = emptyMap()): List<Track> = filterNot { track ->
+            val reason = if (keptPaths == null || track.path in keptPaths) null else track.recordingReason(tags[track.id])
+            if (reason != null && track.folderPath !in excludedFolders && track.path !in excludedFolders) recordings += track.toHiddenRecording(reason)
+            reason != null
+        }
+        val audible = mediaStoreResult.tracks.withoutRecordings()
 
         // Drop tracks in an excluded folder, and tracks whose album/artist row didn't make it
         // through MediaStore's own query (Audio.Albums/Audio.Artists only return rows with at least
@@ -295,8 +306,8 @@ class MediaScanner @Inject constructor(
         }
 
         val albumCovers = mediaStoreResult.albums.associate { it.id to it.coverArtUri }
-        val credits = ArtistCredits(separatesArtists = librarySettings.separateArtists.value)
-        val taggedSongs = fileTags.read(songs)
+        val credits = ArtistCredits(separatesArtists = librarySettings.separateArtists.value, songs.map { it.artist })
+        val taggedSongs = fileTags.read(songs).let { read -> TaggedTracks(read.tracks.withoutRecordings(read.tags), read.albumArtists, read.tags) }
         var library = libraryOf(taggedSongs, albumCovers, mediaStoreResult.genres, credits)
 
         // Videos are rows of their own: no album, artist or genre is made of them, so they skip every
@@ -311,15 +322,15 @@ class MediaScanner @Inject constructor(
             // nothing.
             stats = libraryWriter.sync(library.tracks + videos, library.albums, library.artists, library.genres, deleteMissing = false)
             // Stage 2: pick up files MediaStore hasn't indexed yet.
-            findUnindexedTracks(library.tracks + videos + recordings, excludedFolders)
+            findUnindexedTracks((library.tracks + videos).map { it.path } + recordings.map { it.path }, excludedFolders)
         } else {
             // A refresh: MediaStore is all that changed, so what the last walk found is kept as is.
             storedUnindexedTracks(library.tracks + videos)
-        }.filterNot(isHidden).withAddedDates(addedDates).partition { it.isVideo }
+        }.withoutRecordings().withAddedDates(addedDates).partition { it.isVideo }
 
         if (manualTracks.isNotEmpty()) {
             // Made anew from every song at once: one MediaStore missed can be what tells whose album the others are on.
-            val taggedManual = fileTags.read(manualTracks)
+            val taggedManual = fileTags.read(manualTracks).let { read -> TaggedTracks(read.tracks.withoutRecordings(read.tags), read.albumArtists) }
             val everySong = TaggedTracks(taggedSongs.tracks + taggedManual.tracks, taggedSongs.albumArtists + taggedManual.albumArtists)
             library = libraryOf(everySong, albumCovers, mediaStoreResult.genres, credits)
         }
@@ -328,15 +339,21 @@ class MediaScanner @Inject constructor(
         // already stored exactly this, it opens no transaction at all.
         _progress.value = ScanProgress(ScanStep.SAVING)
         stats += libraryWriter.sync(library.tracks + videos + manualVideos, library.albums, library.artists, library.genres)
+        // A refresh does not walk storage: what the last walk left out and Android still has not indexed is left out still.
+        if (!walksStorage && keptPaths != null) {
+            val seen = recordings.mapTo(HashSet()) { it.path }
+            recordings += cleanUpDao.hiddenRecordings().filter { it.mediaStoreId == 0L && it.path !in seen && it.path !in keptPaths && File(it.path).exists() }
+        }
+        if (recordings.toSet() != cleanUpDao.hiddenRecordings().toSet()) cleanUpDao.replaceHiddenRecordings(recordings)
         // Once the videos are tracks: what their files carry is kept by the track each is saved as.
         videoExtras.index()
         return stats
     }
 
     /** Audio and video files on storage that MediaStore has not indexed, found by walking it (Q+ only). */
-    private fun findUnindexedTracks(indexedTracks: List<Track>, excludedFolders: Set<String>): List<Track> {
+    private fun findUnindexedTracks(indexedPaths: List<String>, excludedFolders: Set<String>): List<Track> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
-        val pathsToSkip = indexedTracks.mapTo(HashSet()) { it.path }.apply { addAll(excludedFolders) }
+        val pathsToSkip = indexedPaths.toHashSet().apply { addAll(excludedFolders) }
         return manualFileWalker.findTracks(pathsToSkip) { _progress.value = it }
     }
 
@@ -606,3 +623,6 @@ private fun Track.inGenres(names: List<String>): Track {
     val ids = names.map(::genreIdOf)
     return copy(genre = joinedGenreNames(names), genreId = ids.first(), genreIds = ids)
 }
+
+private fun Track.toHiddenRecording(reason: RecordingReason) =
+    HiddenRecordingEntity(path, if (isManuallyScanned) 0L else mediaStoreId, title, durationMs, sizeBytes, reason)

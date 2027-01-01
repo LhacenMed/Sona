@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -16,6 +17,7 @@ import kotlin.math.exp
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 
 /**
  * The time the lyrics are drawn at, frame by frame, from the player's [Playhead].
@@ -138,9 +140,12 @@ internal fun rememberLyricsPlaybackPosition(
                 delay(HIDDEN_READ_INTERVAL_MS.milliseconds)
                 position.longValue = clock.reset(latestPlayhead.value(), latestSliderPositionProvider.value())
             }
-            while (isActive) {
-                withFrameNanos { frameTimeNanos ->
-                    position.longValue = clock.update(latestPlayhead.value(), frameTimeNanos, latestSliderPositionProvider.value())
+            // On the display's own frames: what is heard does not wait for a frame held up, as the app's animations do.
+            withContext(AndroidUiDispatcher.Main) {
+                while (isActive) {
+                    withFrameNanos { frameTimeNanos ->
+                        position.longValue = clock.update(latestPlayhead.value(), frameTimeNanos, latestSliderPositionProvider.value())
+                    }
                 }
             }
         }

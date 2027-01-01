@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":feature:equalizer"))
     implementation(project(":feature:download"))
     implementation(project(":core:downloader"))
+    implementation(project(":core:vault"))
 
     testImplementation(libs.junit)
 

@@ -802,3 +802,24 @@ val MIGRATION_53_54 = object : Migration(53, 54) {
         db.execSQL("ALTER TABLE `playlists` ADD COLUMN `coverTrackIds` TEXT NOT NULL DEFAULT ''")
     }
 }
+
+/** Copies are found by what files sound and look like, and recordings left out are listed - with what each file is known by. */
+val MIGRATION_54_55 = object : Migration(54, 55) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `sound_prints` (`path` TEXT NOT NULL, `signature` INTEGER NOT NULL, `sound` BLOB NOT NULL, `picture` BLOB, PRIMARY KEY(`path`))")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `different_tracks` (`firstId` INTEGER NOT NULL, `secondId` INTEGER NOT NULL, PRIMARY KEY(`firstId`, `secondId`), " +
+                "FOREIGN KEY(`firstId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`secondId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_different_tracks_secondId` ON `different_tracks` (`secondId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `hidden_recordings` (`path` TEXT NOT NULL, `mediaStoreId` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                "`durationMs` INTEGER NOT NULL, `sizeBytes` INTEGER NOT NULL, `reason` TEXT NOT NULL, PRIMARY KEY(`path`))",
+        )
+        db.execSQL("ALTER TABLE `file_tags` ADD COLUMN `isNamed` INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE `file_tags` ADD COLUMN `sampleRate` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `file_tags` ADD COLUMN `channels` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `file_tags` ADD COLUMN `bitrate` INTEGER NOT NULL DEFAULT 0")
+    }
+}

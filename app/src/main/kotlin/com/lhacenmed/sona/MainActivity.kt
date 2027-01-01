@@ -3,12 +3,15 @@ package com.lhacenmed.sona
 import android.content.Intent
 import android.content.res.Resources
 import android.graphics.PixelFormat
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
-import android.view.Choreographer
+import android.os.Process
+import android.os.SystemClock
+import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.window.SplashScreenView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
@@ -21,16 +24,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.use
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import com.lhacenmed.sona.core.common.entry.AppEntry
+import com.lhacenmed.sona.core.common.lifecycle.AppOpening
 import com.lhacenmed.sona.core.common.network.NetworkBanner
 import com.lhacenmed.sona.core.common.network.NetworkMonitor
 import com.lhacenmed.sona.core.common.permission.AppPermission
@@ -61,6 +65,7 @@ import com.lhacenmed.sona.feature.download.linkIn
 import com.lhacenmed.sona.feature.library.ChannelDetailScreen
 import com.lhacenmed.sona.feature.library.LibraryTabRequest
 import com.lhacenmed.sona.feature.library.PlayingList
+import com.lhacenmed.sona.feature.library.cleanup.CleanUpScreen
 import com.lhacenmed.sona.feature.library.playingListOf
 import com.lhacenmed.sona.feature.onboarding.OnboardingScreen
 import com.lhacenmed.sona.feature.playback.PlaybackController
@@ -78,17 +83,14 @@ import com.lhacenmed.sona.prompts.SonaAppPrompts
 import com.lhacenmed.sona.prompts.StorageAccessPrompt
 import com.lhacenmed.sona.shortcut.QuickPlayShortcut
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
-import kotlin.coroutines.resume
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
@@ -162,6 +164,9 @@ class MainActivity : SonaActivity() {
     /** Whether Android's launch screen has handed its icon over - see [handOffSplash]. */
     private var isSplashHandedOff = false
 
+    /** When the app was opened, and its launch screen shown: as the process started, or now, in one running already. */
+    private val openedAt = if (AppOpening.isUnderWay) Process.getStartElapsedRealtime() else SystemClock.elapsedRealtime()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // As the window becomes with the first video shown in it, the picture lying behind it: from the start, so it is not
@@ -187,6 +192,7 @@ class MainActivity : SonaActivity() {
         val splashEntrance = LaunchEntrance.fromSplash().takeIf { savedInstanceState == null && entry == null }
         if (isOnboarding) setupEntrance = splashEntrance else entrance = splashEntrance
         if (splashEntrance != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) handOffSplash(splashEntrance)
+        endOpening(splashEntrance)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) keepSplashScreenInThemeMode()
 
         // The first frame is held until the library is in memory and the theme is worked out, so the first thing the
@@ -197,6 +203,8 @@ class MainActivity : SonaActivity() {
                 libraryRepository.isReady.first { it }
                 appTheme.awaitReady()
                 opening.join()
+                // The launch screen is left with its icon still, as the copy of it beneath is.
+                if (splashEntrance != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) delay(splashIconLeft())
             },
             onReleased = {
                 when {
@@ -208,7 +216,7 @@ class MainActivity : SonaActivity() {
                     else -> afterFirstDraw {
                         lifecycleScope.launch {
                             delay(SPLASH_HAND_OFF_WAIT_MILLIS.milliseconds)
-                            if (!isSplashHandedOff) splashEntrance.flyFromCentre()
+                            if (!isSplashHandedOff) splashEntrance.fly()
                         }
                     }
                 }
@@ -235,6 +243,11 @@ class MainActivity : SonaActivity() {
         }
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        AppOpening.onTouched()
+    }
+
     /**
      * Scans as the activity opens with access to the device's files, and again the moment it comes back
      * with access it did not have - granted in Android's dialog, or on its settings page.
@@ -246,52 +259,60 @@ class MainActivity : SonaActivity() {
         // to this activity meant every configuration change restarted it from the beginning.
         // It also no longer blocks anything - the library on screen comes from the database,
         // and the scan only reconciles what changed since last time (usually nothing). Held while the app
-        // opens, so what it changes is not re-sorted and redrawn under the launch's frames.
+        // opens, so what it changes is not re-sorted and redrawn under the launch's frames or the first tap's.
         if (hasStorageAccess && !hadStorageAccess) {
-            val opening = entrance ?: setupEntrance
-            if (opening == null) mediaScanner.requestScan() else lifecycleScope.launch { opening.awaitSettled(); mediaScanner.requestScan() }
+            lifecycleScope.launch {
+                AppOpening.awaitOver()
+                mediaScanner.requestScan()
+            }
         }
         hadStorageAccess = hasStorageAccess
     }
 
     /**
-     * Takes the mark over from Android's launch screen: once its icon has finished animating, the app draws the launch
-     * screen again beneath it - its background, and the mark still, exactly where the icon's cookie is and in its colours.
-     * Only once that copy has been drawn is the launch screen taken away, and the mark set flying on that same frame - so
-     * taking it away changes no pixel, and the flight's first frame starts from the very place the launch screen left it.
+     * Takes the mark over from Android's launch screen: the app's first frame is the launch screen drawn again - its background, and
+     * the mark still, exactly where the icon's cookie is and in its colours - and the mark is set flying once the launch screen is gone.
+     *
+     * Android hands the launch screen itself over too, as a view laid over the app's. Its icon is a surface of its own, though, which
+     * only arrives with the app's next frame, while Android takes its own launch screen away at once: for as long as that frame took,
+     * there was no mark at all. So that view is gone before it is laid out, which is when it would take the icon from Android's own,
+     * and what shows from the moment Android's goes is the copy.
      */
     @RequiresApi(Build.VERSION_CODES.S)
     private fun handOffSplash(entrance: LaunchEntrance) {
+        val splashTheme = ContextThemeWrapper(this, splashStyle(appTheme.config.value.mode, appTheme.config.value.pureBlack) ?: R.style.Theme_Sona)
+        entrance.holdInCentre(
+            // Drawn at the size Android gives an icon without a background.
+            side = SPLASH_ICON_SIZE_DP * resources.displayMetrics.density * SPLASH_MARK_FRACTION,
+            cookieColor = Color(MaterialColors.getColor(splashTheme, com.google.android.material.R.attr.colorPrimaryContainer, 0)),
+            noteColor = Color(MaterialColors.getColor(splashTheme, com.google.android.material.R.attr.colorOnPrimaryContainer, 0)),
+            backdropColor = splashTheme.obtainStyledAttributes(intArrayOf(android.R.attr.windowSplashScreenBackground)).use { Color(it.getColor(0, 0)) },
+        )
+        (window.decorView as ViewGroup).setOnHierarchyChangeListener(
+            object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: View, child: View) {
+                    if (child is SplashScreenView) child.visibility = View.GONE
+                }
+
+                override fun onChildViewRemoved(parent: View, child: View) = Unit
+            },
+        )
         splashScreen.setOnExitAnimationListener { splash ->
             isSplashHandedOff = true
-            val icon = splash.iconView
-            if (icon == null || icon.width == 0) {
-                splash.remove()
-                entrance.flyFromCentre()
-                return@setOnExitAnimationListener
-            }
-            val iconAt = IntArray(2).also(icon::getLocationInWindow)
-            val contentAt = IntArray(2).also(findViewById<View>(android.R.id.content)::getLocationInWindow)
-            // Drawn at the size Android gives an icon without a background - not the icon view's, which it overflows.
-            val side = SPLASH_ICON_SIZE_DP * resources.displayMetrics.density * SPLASH_MARK_FRACTION
-            val left = iconAt[0] - contentAt[0] + (icon.width - side) / 2f
-            val top = iconAt[1] - contentAt[1] + (icon.height - side) / 2f
-            val cookieColor = Color(MaterialColors.getColor(icon, com.google.android.material.R.attr.colorPrimaryContainer))
-            val noteColor = Color(MaterialColors.getColor(icon, com.google.android.material.R.attr.colorOnPrimaryContainer))
-            val backdropColor = (splash.background as? ColorDrawable)?.color?.let(::Color)
-            val iconAnimationLeft = splash.iconAnimationStart?.let { start ->
-                Duration.between(Instant.now(), start.plus(splash.iconAnimationDuration ?: Duration.ZERO)).toMillis()
-            } ?: 0L
-            lifecycleScope.launch {
-                delay((iconAnimationLeft.coerceAtLeast(0L)).milliseconds)
-                entrance.holdAt(Rect(left, top, left + side, top + side), cookieColor, noteColor, backdropColor)
-                // The copy drawn, then on screen a frame later. A window that never draws it - left before it could - does
-                // not keep the launch screen up for good.
-                withTimeoutOrNull(MAX_SPLASH_HAND_OFF_MILLIS.milliseconds) { entrance.awaitHeldOnScreen() }
-                awaitNextFrame()
-                splash.remove()
-                entrance.fly()
-            }
+            splash.remove()
+            entrance.fly()
+        }
+    }
+
+    /** How long the launch screen's icon still moves. */
+    private fun splashIconLeft(): Duration = (openedAt + SPLASH_ICON_MILLIS - SystemClock.elapsedRealtime()).milliseconds
+
+    /** Lets what waits for the app to open go on - see [AppOpening] - once [entrance] is over, or the first frame drawn where there is none. */
+    private fun endOpening(entrance: LaunchEntrance?) {
+        if (entrance == null) return afterFirstDraw { AppOpening.end() }
+        lifecycleScope.launch {
+            entrance.awaitSettled()
+            AppOpening.end()
         }
     }
 
@@ -319,14 +340,15 @@ class MainActivity : SonaActivity() {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun keepSplashScreenInThemeMode() = lifecycleScope.launch {
         appTheme.config.map { it.mode to it.pureBlack }.distinctUntilChanged().collect { (mode, pureBlack) ->
-            splashScreen.setSplashScreenTheme(
-                when (mode) {
-                    ThemeMode.SYSTEM -> Resources.ID_NULL
-                    ThemeMode.LIGHT -> R.style.Theme_Sona_Splash_Light
-                    ThemeMode.DARK -> if (pureBlack) R.style.Theme_Sona_Splash_Black else R.style.Theme_Sona_Splash_Dark
-                },
-            )
+            splashScreen.setSplashScreenTheme(splashStyle(mode, pureBlack) ?: Resources.ID_NULL)
         }
+    }
+
+    /** What the launch screen is drawn in with the app set to [mode] - null where it follows the system, in the app's own theme. */
+    private fun splashStyle(mode: ThemeMode, pureBlack: Boolean): Int? = when (mode) {
+        ThemeMode.SYSTEM -> null
+        ThemeMode.LIGHT -> R.style.Theme_Sona_Splash_Light
+        ThemeMode.DARK -> if (pureBlack) R.style.Theme_Sona_Splash_Black else R.style.Theme_Sona_Splash_Dark
     }
 
     private fun showContent() {
@@ -453,6 +475,7 @@ class MainActivity : SonaActivity() {
             AppEntry.STORAGE -> StorageSetting
             AppEntry.AUTO_TAG -> AutoTagScreen()
             AppEntry.DOWNLOADS -> DownloadScreen(sharedLink, AppEntry.itemOf(intent))
+            AppEntry.CLEAN_UP -> CleanUpScreen
             AppEntry.NOW_PLAYING, AppEntry.AS_LEFT, null -> return
         }
         screens.arriveAt(screen)
@@ -466,18 +489,13 @@ private const val SPLASH_ICON_SIZE_DP = 288f
 private const val SPLASH_MARK_FRACTION = 202f / 432f
 
 /**
- * How long the launch screen waits at most for the app to draw its copy of it beneath. Long enough for a busy first frame:
- * taken away before the copy is drawn, a frame would show no mark at all. Only a window that never draws waits it out.
+ * How long after the app is opened the launch screen's icon is still: the second it moves for - see `ic_splash_anim` - and what Android
+ * takes to show it.
  */
-private const val MAX_SPLASH_HAND_OFF_MILLIS = 2_000L
+private const val SPLASH_ICON_MILLIS = 1_150L
 
 /** How long after the first frame is drawn the launch screen has to hand its icon over before the mark starts without it. */
 private const val SPLASH_HAND_OFF_WAIT_MILLIS = 500L
-
-/** Waits for the display's next frame. */
-private suspend fun awaitNextFrame() = suspendCancellableCoroutine { continuation ->
-    Choreographer.getInstance().postFrameCallback { continuation.resume(Unit) }
-}
 
 /** Takes every touch, so nothing beneath - or within - is reached. */
 private fun Modifier.blockingTouches(): Modifier = pointerInput(Unit) {

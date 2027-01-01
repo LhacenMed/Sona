@@ -1,12 +1,12 @@
 package com.lhacenmed.sona.feature.settings.screen
 
-import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,13 +15,13 @@ import com.lhacenmed.sona.core.designsystem.R as DesignR
 import com.lhacenmed.sona.core.designsystem.component.dialog.SonaConfirmationDialog
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsActionItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsChoiceItem
-import com.lhacenmed.sona.core.designsystem.component.settings.SettingsInfoItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsList
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNavigationItem
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsNote
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSection
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSectionDivider
 import com.lhacenmed.sona.core.designsystem.component.settings.SettingsSwitchItem
+import com.lhacenmed.sona.core.designsystem.component.toast
 import com.lhacenmed.sona.core.designsystem.icon.SonaIcons
 import com.lhacenmed.sona.core.model.FolderView
 import com.lhacenmed.sona.core.model.sort.SortDirection
@@ -29,9 +29,14 @@ import com.lhacenmed.sona.core.model.sort.SortScope
 import com.lhacenmed.sona.core.navigation.LocalNavigator
 import com.lhacenmed.sona.core.navigation.Screen
 import com.lhacenmed.sona.feature.library.R as LibraryR
+import com.lhacenmed.sona.feature.library.cleanup.CleanUpScreen
 import com.lhacenmed.sona.feature.library.tabs.LibraryTabsScreen
 import com.lhacenmed.sona.feature.settings.R
 import com.lhacenmed.sona.feature.settings.manage.ExcludedFoldersScreen
+import com.lhacenmed.sona.feature.settings.storage.DeleteUnfinishedDownloadsDialog
+import com.lhacenmed.sona.feature.settings.storage.SpaceUsedDialog
+import com.lhacenmed.sona.feature.settings.storage.StorageViewModel
+import com.lhacenmed.sona.feature.settings.storage.sizeOf
 import com.lhacenmed.sona.feature.tageditor.autotag.AutoTagScreen
 
 /**
@@ -62,12 +67,13 @@ data object LibrarySettingsScreen : Screen {
         val playsShownList by viewModel.playsShownList.collectAsStateWithLifecycle()
         val detailPlaysAll by viewModel.detailPlaysAll.collectAsStateWithLifecycle()
         val pullToRefreshEnabled by behaviorViewModel.pullToRefreshEnabled.collectAsStateWithLifecycle()
-        val databaseBytes by storageViewModel.databaseBytes.collectAsStateWithLifecycle()
-        val imageCacheBytes by storageViewModel.imageCacheBytes.collectAsStateWithLifecycle()
+        val storageUse by storageViewModel.use.collectAsStateWithLifecycle()
+        val unfinishedDownloads by storageViewModel.unfinishedDownloads.collectAsStateWithLifecycle()
         val isScanning by storageViewModel.isScanning.collectAsStateWithLifecycle()
         var showResetSortingDialog by rememberSaveable { mutableStateOf(false) }
         var showClearImageCacheDialog by rememberSaveable { mutableStateOf(false) }
-        val sizeOf = { bytes: Long? -> bytes?.let { Formatter.formatShortFileSize(context, it) }.orEmpty() }
+        var showSpaceUsedDialog by rememberSaveable { mutableStateOf(false) }
+        var showDeleteUnfinishedDialog by rememberSaveable { mutableStateOf(false) }
 
         SettingsList {
             SettingsSection(stringResource(R.string.library_scanning_section)) {
@@ -97,7 +103,7 @@ data object LibrarySettingsScreen : Screen {
                     summary = stringResource(LibraryR.string.library_hide_recordings_summary),
                     checked = hidesRecordings,
                     onCheckedChange = viewModel::setHidesRecordings,
-                    icon = SonaIcons.RecordVoiceOver,
+                    icon = SonaIcons.Recording,
                 )
                 SettingsNavigationItem(
                     title = stringResource(R.string.excluded_folders_title),
@@ -249,16 +255,32 @@ data object LibrarySettingsScreen : Screen {
             SettingsSectionDivider()
 
             SettingsSection(stringResource(R.string.library_storage_section)) {
-                SettingsInfoItem(
-                    title = stringResource(R.string.storage_database_used_title),
-                    value = sizeOf(databaseBytes),
+                SettingsNavigationItem(
+                    title = stringResource(LibraryR.string.clean_up_title),
+                    summary = stringResource(R.string.clean_up_summary),
+                    onClick = { navigator.go(CleanUpScreen) },
+                    icon = SonaIcons.CleanUp,
+                )
+                SettingsNavigationItem(
+                    title = stringResource(R.string.storage_used_title),
+                    summary = storageUse?.let { context.sizeOf(it.totalBytes) }.orEmpty(),
+                    onClick = { showSpaceUsedDialog = true },
                     icon = SonaIcons.Storage,
+                    enabled = storageUse != null,
                 )
-                SettingsInfoItem(
-                    title = stringResource(R.string.storage_image_cache_used_title),
-                    value = sizeOf(imageCacheBytes),
-                    icon = SonaIcons.Image,
-                )
+                if (unfinishedDownloads.isNotEmpty()) {
+                    SettingsActionItem(
+                        title = stringResource(R.string.storage_delete_unfinished_title),
+                        summary = pluralStringResource(
+                            R.plurals.storage_unfinished_summary,
+                            unfinishedDownloads.size,
+                            unfinishedDownloads.size,
+                            context.sizeOf(unfinishedDownloads.sumOf { it.bytes }),
+                        ),
+                        onClick = { showDeleteUnfinishedDialog = true },
+                        icon = SonaIcons.Downloading,
+                    )
+                }
                 SettingsActionItem(
                     title = stringResource(R.string.storage_clear_image_cache_title),
                     summary = stringResource(R.string.storage_clear_image_cache_summary),
@@ -279,6 +301,21 @@ data object LibrarySettingsScreen : Screen {
                 failureMessage = stringResource(R.string.sort_reset_failed),
                 onDismiss = { showResetSortingDialog = false },
                 operation = viewModel::resetSorting,
+            )
+        }
+
+        if (showSpaceUsedDialog) storageUse?.let { SpaceUsedDialog(it, onDismiss = { showSpaceUsedDialog = false }) }
+
+        if (showDeleteUnfinishedDialog) {
+            DeleteUnfinishedDownloadsDialog(
+                downloads = unfinishedDownloads,
+                onDelete = { ids ->
+                    showDeleteUnfinishedDialog = false
+                    storageViewModel.deleteUnfinishedDownloads(ids) { succeeded ->
+                        context.toast(if (succeeded) R.string.storage_delete_unfinished_done else R.string.storage_delete_unfinished_failed)
+                    }
+                },
+                onDismiss = { showDeleteUnfinishedDialog = false },
             )
         }
 

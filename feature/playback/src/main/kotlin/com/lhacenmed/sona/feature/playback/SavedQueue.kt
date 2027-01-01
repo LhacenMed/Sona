@@ -20,7 +20,17 @@ internal class SavedQueue(
     val startPositionMs: Long,
     /** Indices into [mediaItems] in the order they were shuffled, or null when none was kept. */
     val shuffleOrder: IntArray?,
-)
+) {
+    /** The queue in the order it plays - shuffled, where it is [isShuffled] - as the player says it once it holds it: see [queueEntries]. */
+    fun entries(isShuffled: Boolean): List<QueueEntry> {
+        val occurrences = HashMap<Long, Int>()
+        return (shuffleOrder?.takeIf { isShuffled }?.asIterable() ?: mediaItems.indices).mapNotNull { index ->
+            mediaItems[index].idInSpace?.let { trackId ->
+                QueueEntry(key = "$trackId:${occurrences.merge(trackId, 1, Int::plus)}", mediaItemIndex = index, trackId = trackId)
+            }
+        }
+    }
+}
 
 /**
  * The saved queue, or null when there is none or none of its tracks are in the library any more - every item as

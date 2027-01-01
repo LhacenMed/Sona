@@ -73,12 +73,23 @@ internal class Crossfade(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (!playWhenReady) cancel()
+            if (playWhenReady) follow() else stop()
         }
     }
 
     fun attach() {
         player.addListener(listener)
+        if (player.playWhenReady) follow()
+    }
+
+    fun detach() {
+        player.removeListener(listener)
+        stop()
+    }
+
+    /** Looks where the song is as it plays, and only then: paused, the app is not woken for it. */
+    private fun follow() {
+        ticking?.cancel()
         ticking = scope.launch {
             while (isActive) {
                 tick()
@@ -87,9 +98,8 @@ internal class Crossfade(
         }
     }
 
-    fun detach() {
+    private fun stop() {
         ticking?.cancel()
-        player.removeListener(listener)
         cancel()
     }
 

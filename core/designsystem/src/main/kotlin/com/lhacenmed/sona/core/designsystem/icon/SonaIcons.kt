@@ -81,6 +81,7 @@ object SonaIcons {
     val CheckBox: ImageVector by icon { Glyphs.CheckBox }
     val CheckBoxOutlineBlank: ImageVector by icon { Glyphs.CheckBoxOutlineBlank }
     val CheckCircle: ImageVector by icon { Glyphs.CheckCircle }
+    val CleanUp: ImageVector by icon { Glyphs.CleaningServices }
     val Close: ImageVector by icon { Glyphs.Close }
     val ClosedCaption: ImageVector by icon { Glyphs.ClosedCaption }
     val Cloud: ImageVector by icon { Glyphs.Cloud }
@@ -176,6 +177,7 @@ object SonaIcons {
     val MoreTime: ImageVector by icon { Glyphs.MoreTime }
     val MyLocation: ImageVector by icon { Glyphs.MyLocation }
     val MoreVert: ImageVector by icon { symbolIcon("MoreVert", "M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z") }
+    val MoveFiles: ImageVector by icon { MirroredGlyphs.DriveFileMove }
     val Muted: ImageVector by icon { MirroredGlyphs.VolumeOff }
     val NewReleases: ImageVector by icon { Glyphs.NewReleases }
     val Star: ImageVector by icon { Glyphs.Star }
@@ -201,6 +203,7 @@ object SonaIcons {
     val QueueAdd: ImageVector by icon { Glyphs.AddToQueue }
     val QueueMusic: ImageVector by icon { MirroredGlyphs.QueueMusic }
     val RecordVoiceOver: ImageVector by icon { Glyphs.RecordVoiceOver }
+    val Recording: ImageVector by icon { Glyphs.Mic }
     val Redo: ImageVector by icon { MirroredGlyphs.Redo }
     val Refresh: ImageVector by icon { Glyphs.Refresh }
     val Remove: ImageVector by icon { Glyphs.Remove }

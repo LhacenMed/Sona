@@ -36,6 +36,7 @@ import com.lhacenmed.sona.feature.library.options.OptionsAction.EXPORT
 import com.lhacenmed.sona.feature.library.options.OptionsAction.IMPORT
 import com.lhacenmed.sona.feature.library.options.OptionsAction.MARK_UNWATCHED
 import com.lhacenmed.sona.feature.library.options.OptionsAction.MARK_WATCHED
+import com.lhacenmed.sona.feature.library.options.OptionsAction.MOVE_FILES
 import com.lhacenmed.sona.feature.library.options.OptionsAction.GROUP
 import com.lhacenmed.sona.feature.library.options.OptionsAction.MOVE_TO_FOLDER
 import com.lhacenmed.sona.feature.library.options.OptionsAction.PIN
@@ -130,15 +131,15 @@ sealed interface OptionsTarget {
  * for the playlist, and its tracks' files are the library's.
  */
 private val CollectionPlay = listOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD)
-private val TrackEnd = listOf(SHARE, EDIT_TAGS, SONG_PROPERTIES, DELETE_FROM_DEVICE)
+private val TrackEnd = listOf(SHARE, EDIT_TAGS, SONG_PROPERTIES, MOVE_FILES, DELETE_FROM_DEVICE)
 
-private val AlbumActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_DETAILS, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
-private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_PICTURE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
+private val AlbumActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_DETAILS, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, MOVE_FILES, DELETE_FROM_DEVICE)
+private val ArtistActions = CollectionPlay + listOf(PLAYLIST_ADD, ARTIST_PICTURE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, MOVE_FILES, DELETE_FROM_DEVICE)
 private val GenreActions = ArtistActions - ARTIST_PICTURE
 private val PlaylistActions =
     CollectionPlay + listOf(MARK_WATCHED, ADD_TRACKS, ADD_COLLECTIONS, PIN, MOVE_TO_FOLDER, GROUP, EDIT, AUTO_TAG, IMPORT, EXPORT, DELETE)
 private val FolderActions = CollectionPlay +
-    listOf(PLAYLIST_ADD, MARK_WATCHED, BROWSE_FOLDER, EXCLUDE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, DELETE_FROM_DEVICE)
+    listOf(PLAYLIST_ADD, MARK_WATCHED, BROWSE_FOLDER, EXCLUDE, ADD_TO_PRIVATE, AUTO_TAG, EXPORT, MOVE_FILES, DELETE_FROM_DEVICE)
 
 /** What [this] plays as - null for a selection, which Auxio plays from no collection at all. */
 internal val OptionsTarget.playbackParent: PlaybackParent?
@@ -233,7 +234,7 @@ private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this)
         val holdsPlaylists = keys.any { it is SelectionKey.Playlist }
         CollectionPlay + listOf(PLAYLIST_ADD, MARK_WATCHED, PIN, MOVE_TO_FOLDER, GROUP) +
             listOfNotNull(ADD_TO_PRIVATE.takeUnless { holdsPlaylists }, AUTO_TAG, SHARE.takeIf { keys.all { it is SelectionKey.Track } }) +
-            if (holdsPlaylists) listOfNotNull(DELETE.takeIf { userPlaylists.isNotEmpty() }) else listOf(DELETE_FROM_DEVICE)
+            if (holdsPlaylists) listOfNotNull(DELETE.takeIf { userPlaylists.isNotEmpty() }) else listOf(MOVE_FILES, DELETE_FROM_DEVICE)
     }
 }
 
@@ -247,7 +248,7 @@ private fun OptionsTarget.collectionActions(): List<OptionsAction> = when (this)
  */
 fun OptionsTarget.disabledActions(): Set<OptionsAction> = when (this) {
     is OptionsTarget.ForArtist -> if (artist.trackCount == 0) {
-        setOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, AUTO_TAG, EXPORT, ADD_TO_PRIVATE, DELETE_FROM_DEVICE)
+        setOf(PLAY, SHUFFLE, PLAY_NEXT, QUEUE_ADD, PLAYLIST_ADD, AUTO_TAG, EXPORT, ADD_TO_PRIVATE, MOVE_FILES, DELETE_FROM_DEVICE)
     } else {
         emptySet()
     }

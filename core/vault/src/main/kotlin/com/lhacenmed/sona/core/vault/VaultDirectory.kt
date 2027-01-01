@@ -9,5 +9,5 @@ import java.io.File
  * device transfer. So the folder is never half-restored somewhere - its list without its files, or its
  * files without its PIN.
  */
-internal val Context.vaultDirectory: File
+val Context.vaultDirectory: File
     get() = File(noBackupFilesDir, "vault").apply { mkdirs() }

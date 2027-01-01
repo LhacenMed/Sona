@@ -102,6 +102,9 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status IN ('PAUSED', 'FAILED') AND id != :id")
     suspend fun stoppedBut(id: Long): List<DownloadEntity>
 
+    @Query("SELECT * FROM downloads WHERE status IN ('PAUSED', 'FAILED')")
+    suspend fun stopped(): List<DownloadEntity>
+
     /** Deletes [id] where it is still stopped - paused, or failed - as another takes it over. Whether it was. */
     @Query("DELETE FROM downloads WHERE id = :id AND status IN ('PAUSED', 'FAILED')")
     suspend fun deleteStopped(id: Long): Int

@@ -4,7 +4,10 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
 import com.lhacenmed.sona.core.common.di.ApplicationScope
+import com.lhacenmed.sona.core.common.lifecycle.AppOpening
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.datastore.DownloadSettings
@@ -30,10 +33,17 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+
+/**
+ * The most the pictures kept take: the covers of videos and collages, which nothing else keeps, and those from the web. Songs' are not
+ * among them - Android keeps its own. Those longest unseen go first, and are made again if seen.
+ */
+private const val MAX_IMAGE_CACHE_BYTES = 100L * 1024 * 1024
 
 @HiltAndroidApp
 class SonaApplication : Application(), SingletonImageLoader.Factory {
@@ -87,10 +97,14 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(MediaThumbnailFetcher.Factory) }
+            .diskCache {
+                DiskCache.Builder().directory(context.cacheDir.resolve("coil3_disk_cache")).maxSizeBytes(MAX_IMAGE_CACHE_BYTES).build()
+            }
             .build()
 
     override fun onCreate() {
         super.onCreate()
+        AppOpening.start()
         // Before anything else can crash, so even a crash as the app starts is there to be reported next time.
         crashReports.install()
         // Before any icon is drawn: an icon pack's drawables replace the icons they are named for.
@@ -108,6 +122,15 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
         // before the first frame. By the time anything asks for the track list, the query has
         // either finished or is already in flight; nothing waits for it to be started on demand.
         libraryRepository.get()
+        applicationScope.launch(Dispatchers.Main) {
+            // None of it is on the first screen, and all of it at once is what the first screen would wait for.
+            AppOpening.awaitOver()
+            startInBackground()
+        }
+    }
+
+    /** What goes on for as long as the process does, whatever it was started for. */
+    private fun startInBackground() {
         // Updates are looked for from here on, whichever activity is open, and in the background as the
         // settings have it: what the last session left is put back first - see UpdateMonitor.
         updateMonitor.start()
@@ -127,7 +150,7 @@ class SonaApplication : Application(), SingletonImageLoader.Factory {
             downloadSettings.preferences.flow.map { it.ytDlpAutoUpdate }.distinctUntilChanged()
                 .collect { DownloadWork.followYtDlpUpdates(this@SonaApplication, it) }
         }
-        DownloadWork.followMaintenance(this)
+        applicationScope.launch { DownloadWork.followMaintenance(this@SonaApplication) }
         // What was left downloading goes on as the app starts, whatever screen it opens on.
         applicationScope.launch { downloadQueue.get() }
         // The launcher shortcut is named and drawn for how quick play plays, so it follows that as it changes.

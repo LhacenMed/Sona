@@ -94,7 +94,7 @@ abstract class SonaActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         findViewById<View>(android.R.id.content).keepSystemBarInsets()
         window.decorView.compositionContext =
-            window.decorView.createLifecycleAwareWindowRecomposer(SonaEffects.motionDurationScale, lifecycle)
+            window.decorView.createLifecycleAwareWindowRecomposer(SonaEffects.motion, lifecycle)
     }
 
     /** Sets this activity's content, moving and feeling as [SonaEffects] says - see [SonaActivity]. */

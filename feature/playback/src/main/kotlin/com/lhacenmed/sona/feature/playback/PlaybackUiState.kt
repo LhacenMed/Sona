@@ -18,7 +18,7 @@ enum class PlaybackSpace { Library, Private }
  */
 data class PlaybackUiState(
     /**
-     * Whether the session has connected and any saved queue has been put back, so a null
+     * Whether the queue is known - the player's, or the one saved until there is a player - so a null
      * [currentTrackId] means nothing is loaded rather than that it is not known yet.
      */
     val isReady: Boolean = false,

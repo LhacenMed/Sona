@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** How far in from the line's edges the content fades, where it runs past them. */
@@ -42,9 +47,10 @@ private val MarqueeFadeWidth = 16.dp
 
 /**
  * [content] on one line, scrolling to show itself whole while it is wider than the line - as [basicMarquee] scrolls it,
- * at its speed, with its pauses, its gap and its passes, but moved where it is laid out rather than only where it is
+ * at its speed, with its pauses, its gap and its passes, but moved by a layer of its own rather than only where it is
  * drawn: whatever within it is tapped on its own - one of a credit's artists - is tapped where it is seen, and so is the
- * copy that follows it round.
+ * copy that follows it round. Nothing is laid out or drawn again as it moves: it does for half a minute from a song's start,
+ * and all else that moves meanwhile has the frames to.
  *
  * While it is wider than the line, it fades out at the edges it runs past rather than being cut there: always at the
  * end, and at the start as it slides off - faded in as it sets off and out again as the copy comes to rest there.
@@ -52,22 +58,33 @@ private val MarqueeFadeWidth = 16.dp
  * It stands where the app's lines start, whatever its language, so an Arabic title and the English name under it start
  * together. Wider than the line, it fills it, and moves as [text] - what it shows - reads: from its left moving left for a
  * title in English, from its right moving right for one in Arabic. Text reading neither way - numbers alone - follows the app.
+ *
+ * It sets off only once [isScrolling], then goes its passes: anything that moves has the whole window drawn on every frame, so
+ * what stands still with nothing playing leaves the frames to what is opened meanwhile.
  */
 @Composable
-fun SonaMarquee(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun SonaMarquee(text: String, modifier: Modifier = Modifier, isScrolling: Boolean = true, content: @Composable () -> Unit) {
     val appDirection = LocalLayoutDirection.current
     val direction = remember(text, appDirection) { readingDirectionOf(text) ?: appDirection }
     val isRtl = direction == LayoutDirection.Rtl
     val offset = remember { Animatable(0f) }
     // How far one pass carries the content - its width and the gap after it - while it is wider than the line; 0 while it fits.
     val passDistance = remember { mutableIntStateOf(0) }
+    val latestIsScrolling by rememberUpdatedState(isScrolling)
     val density = LocalDensity.current
+    // Told only as they change, rather than on every frame: the whole pixels moved, and how far off its rest it is while it fades.
+    val shift = remember { derivedStateOf { offset.value.roundToInt() } }
+    val fromRest = remember(density) {
+        val most = with(density) { MarqueeFadeWidth.toPx() }
+        derivedStateOf { minOf(offset.value, passDistance.intValue - offset.value).coerceIn(0f, most) }
+    }
     LaunchedEffect(Unit) {
         // Scrolling whatever the system's animation scale, as basicMarquee does.
         withContext(UnscaledMotion) {
             snapshotFlow { passDistance.intValue }.collectLatest { distance ->
                 offset.snapTo(0f)
                 if (distance == 0) return@collectLatest
+                snapshotFlow { latestIsScrolling }.first { it }
                 try {
                     offset.animateTo(distance.toFloat(), marqueePasses(distance, density))
                 } finally {
@@ -96,7 +113,7 @@ fun SonaMarquee(text: String, modifier: Modifier = Modifier, content: @Composabl
                 val distance = passDistance.intValue
                 if (distance == 0) return@drawWithContent
                 val fade = MarqueeFadeWidth.toPx().coerceAtMost(size.width / 2)
-                val leaving = (minOf(offset.value, distance - offset.value) / fade).coerceIn(0f, 1f)
+                val leaving = (fromRest.value / fade).coerceAtMost(1f)
                 val start = Color.Black.copy(alpha = 1f - leaving)
                 val (left, right) = if (isRtl) Color.Transparent to start else start to Color.Transparent
                 drawRect(
@@ -123,10 +140,14 @@ fun SonaMarquee(text: String, modifier: Modifier = Modifier, content: @Composabl
         // Scrolling, placed by the text's direction: from the line's left edge moving left, or its right moving right.
         val standsRight = if (distance > 0) isRtl else appDirection == LayoutDirection.Rtl
         layout(width, original.height) {
-            val shift = offset.value.roundToInt()
-            val x = if (standsRight) width - original.width + shift else -shift
-            original.place(x, 0)
-            if (distance > 0) copy.place(if (isRtl) x - distance else x + distance, 0)
+            val x = if (standsRight) width - original.width else 0
+            if (distance == 0) {
+                original.place(x, 0)
+            } else {
+                val moved: GraphicsLayerScope.() -> Unit = { translationX = (if (isRtl) shift.value else -shift.value).toFloat() }
+                original.placeWithLayer(x, 0, layerBlock = moved)
+                copy.placeWithLayer(if (isRtl) x - distance else x + distance, 0, layerBlock = moved)
+            }
         }
     }
 }

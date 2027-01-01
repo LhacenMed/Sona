@@ -260,20 +260,23 @@ class OptionsActionsViewModel @Inject constructor(
      *
      * From Android 11 on a file and its MediaStore row are one: deleting the file removes the row. Below
      * it they are apart, so the row is deleted as well, or the next refresh would bring the track back.
+     *
+     * Copies - by [keptByCopy], the track each leaves its places in playlists and its plays to - hand those over as they go.
      */
-    fun deleteTracks(tracks: List<Track>, onFinished: (succeeded: Boolean) -> Unit) {
+    fun deleteTracks(tracks: List<Track>, keptByCopy: Map<Long, Long>, onFinished: (succeeded: Boolean) -> Unit) {
         viewModelScope.launchOperation(onFinished) {
             withContext(Dispatchers.IO) {
                 tracks.forEach { track ->
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !track.isManuallyScanned) {
                         context.contentResolver.delete(track.contentUri, null, null)
                     }
-                    val file = File(track.path)
-                    file.delete()
-                    check(!file.exists()) { "${track.path} could not be deleted" }
+                    File(track.path).delete()
                 }
             }
-            settleDeletedTracks(tracks)
+            // Those that went are let go of even where others could not: none is left in the library with no file.
+            val (left, gone) = withContext(Dispatchers.IO) { tracks.partition { File(it.path).exists() } }
+            settleDeletedTracks(gone, keptByCopy)
+            check(left.isEmpty()) { "${left.size} files could not be deleted" }
         }
     }
 
@@ -282,11 +285,12 @@ class OptionsActionsViewModel @Inject constructor(
      * out of the queue and out of the library at once, so [onFinished] is told as they leave every list,
      * playlists included.
      */
-    fun forgetDeletedTracks(tracks: List<Track>, onFinished: (succeeded: Boolean) -> Unit) {
-        viewModelScope.launchOperation(onFinished) { settleDeletedTracks(tracks) }
+    fun forgetDeletedTracks(tracks: List<Track>, keptByCopy: Map<Long, Long>, onFinished: (succeeded: Boolean) -> Unit) {
+        viewModelScope.launchOperation(onFinished) { settleDeletedTracks(tracks, keptByCopy) }
     }
 
-    private suspend fun settleDeletedTracks(tracks: List<Track>) {
+    private suspend fun settleDeletedTracks(tracks: List<Track>, keptByCopy: Map<Long, Long>) {
+        repository.handOver(keptByCopy.filterKeys { copy -> tracks.any { it.id == copy } })
         val trackIds = tracks.mapTo(HashSet()) { it.id }
         playbackController.removeFromQueue(trackIds)
         repository.deletingFromDownloads(trackIds) { mediaScanner.forgetTracks(trackIds) }

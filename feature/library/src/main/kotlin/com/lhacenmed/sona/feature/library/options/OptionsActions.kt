@@ -39,6 +39,7 @@ import com.lhacenmed.sona.feature.library.M3U_PICKER_MIME_TYPES
 import com.lhacenmed.sona.feature.library.PlaylistNameDialog
 import com.lhacenmed.sona.feature.library.PlaylistPickerDialog
 import com.lhacenmed.sona.feature.library.R
+import com.lhacenmed.sona.feature.library.move.MoveFilesScreen
 import com.lhacenmed.sona.feature.library.operation.AddToPrivateDialog
 import com.lhacenmed.sona.feature.library.operation.DeleteFromDeviceDialog
 import com.lhacenmed.sona.feature.library.operation.DeletePlaylistsDialog
@@ -145,6 +146,7 @@ internal class OptionsActions(
             OptionsAction.REMOVE_FROM_MOST_PLAYED,
             -> (target as OptionsTarget.ForTrack).let { followUp = FollowUp.RemoveFromList(it, checkNotNull(it.removableFrom)) }
             OptionsAction.ADD_TO_PRIVATE -> followUp = FollowUp.AddToPrivate(target)
+            OptionsAction.MOVE_FILES -> viewModel.loadTracks(target) { tracks -> if (tracks.isNotEmpty()) navigator.go(MoveFilesScreen(tracks.map { it.id })) }
             OptionsAction.DELETE_FROM_DEVICE -> followUp = FollowUp.DeleteFromDevice(target)
             OptionsAction.EXCLUDE -> followUp = FollowUp.ExcludeFolder(target as OptionsTarget.ForFolder)
             OptionsAction.SHARE -> if (target is OptionsTarget.ForTrack) {

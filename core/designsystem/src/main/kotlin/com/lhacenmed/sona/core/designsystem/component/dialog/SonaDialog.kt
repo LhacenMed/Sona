@@ -303,7 +303,7 @@ private const val DISABLED_OPTION_ALPHA = 0.38f
  * press reaching the dialog's edges as a [SonaDialogOption]'s does.
  */
 @Composable
-fun SonaDialogCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun SonaDialogCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, summary: String? = null) {
     Row(
         modifier = Modifier
             .acrossDialog()
@@ -313,7 +313,10 @@ fun SonaDialogCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolea
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(text = label, modifier = Modifier.padding(start = 16.dp))
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(text = label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (summary != null) Text(text = summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

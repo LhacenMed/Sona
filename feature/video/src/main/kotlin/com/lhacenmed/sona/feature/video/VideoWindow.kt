@@ -11,20 +11,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lhacenmed.sona.core.datastore.VideoOrientation
+import kotlinx.coroutines.flow.first
 
 /** The brightest a screen setting stored as a number goes - Android's own scale, before any device's. */
 private const val SYSTEM_BRIGHTNESS_MAX = 255f
 
-/** Android owns transient edge swipes. The player requests persistent bars only with unlocked controls. */
+/**
+ * Android owns transient edge swipes. The player requests persistent bars only with unlocked controls. The screen is turned to
+ * [orientation] once the player [isInPlace]: a turn lays out every window anew and holds the app up for it, its way in cut short.
+ */
 @Composable
 internal fun VideoWindowEffects(
     isWindowsOwn: Boolean,
     orientation: VideoOrientation,
+    isInPlace: () -> Boolean,
     areControlsShown: Boolean,
     isLocked: Boolean,
     brightness: WindowBrightness,
@@ -51,7 +57,10 @@ internal fun VideoWindowEffects(
             activity.stand(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
         }
     }
-    LaunchedEffect(activity, orientation) { activity.stand(orientation.activityOrientation) }
+    LaunchedEffect(activity, orientation) {
+        snapshotFlow(isInPlace).first { it }
+        activity.stand(orientation.activityOrientation)
+    }
     val showSystemBars = areControlsShown && !isLocked
     LaunchedEffect(view, showSystemBars) {
         val bars = WindowCompat.getInsetsController(activity.window, view)

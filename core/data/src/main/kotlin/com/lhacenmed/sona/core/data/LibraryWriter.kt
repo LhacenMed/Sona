@@ -8,6 +8,7 @@ import com.lhacenmed.sona.core.database.SonaDatabase
 import com.lhacenmed.sona.core.database.dao.AddedDateDao
 import com.lhacenmed.sona.core.database.dao.AlbumDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
+import com.lhacenmed.sona.core.database.dao.CleanUpDao
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.FileTagsDao
@@ -104,6 +105,7 @@ class LibraryWriter @Inject constructor(
     private val favoriteCollectionDao: FavoriteCollectionDao,
     private val heldLyricsDao: HeldLyricsDao,
     private val downloadDao: DownloadDao,
+    private val cleanUpDao: CleanUpDao,
     private val mediaFingerprints: MediaFingerprints,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -182,6 +184,7 @@ class LibraryWriter @Inject constructor(
 
             moves.forEach { (path, moved) ->
                 mediaFingerprints.moved(moved.path, path)
+                cleanUpDao.movePrint(moved.path, path)
                 addedDateDao.move(moved.path, path)
                 heldLyricsDao.move(moved.path, path)
                 // A download's file, wherever it went, is still the one it saved.
@@ -194,6 +197,7 @@ class LibraryWriter @Inject constructor(
                 addedDateDao.deleteByPaths(paths)
                 heldLyricsDao.deleteByPaths(paths)
                 fileTagsDao.deleteByPaths(paths)
+                cleanUpDao.deletePrints(paths)
             }
 
             albumDiff.deleted.chunked(MAX_BIND_ARGS).forEach { albumDao.deleteByIds(it) }

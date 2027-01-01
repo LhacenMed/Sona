@@ -19,11 +19,15 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the device's equalizer offers - read from it, never assumed: its bands, the gain each takes and its
@@ -74,13 +78,35 @@ class SonaEqualizer @Inject constructor(
     /** The session the effects are on, for the system's equalizer to open on - null while none is. */
     val audioSessionId: Int? get() = effects?.sessionId
 
+    /** Puts the effects on [audioSessionId]. Each is made in the audio server, which takes its time: not on the main thread. */
     internal fun attach(audioSessionId: Int) {
+        following = scope.launch {
+            val (attached, capabilities) = effectsOn(audioSessionId) ?: return@launch
+            // Let go of meanwhile, what was made is released all the same.
+            withContext(NonCancellable + Dispatchers.Main.immediate) {
+                if (!this@launch.isActive) {
+                    attached.release()
+                } else {
+                    effects = attached
+                    _capabilities.value = capabilities
+                    context.sendBroadcast(sessionIntent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION, audioSessionId))
+                }
+            }
+            settings.choices.flow.collect { choices ->
+                playing = choices
+                attached.play(choices, capabilities, volumeBoostMb)
+            }
+        }
+    }
+
+    /** The effects on [audioSessionId] and what they can do, or null where the device has no equalizer. */
+    private fun effectsOn(audioSessionId: Int): Pair<AudioEffects, EqualizerCapabilities>? {
         // The equalizer is what the screen is built on, so without it nothing is attached; the others are
         // each optional, as a device may lack any of them.
-        val equalizer = runCatching { Equalizer(0, audioSessionId) }.getOrNull() ?: return
+        val equalizer = runCatching { Equalizer(0, audioSessionId) }.getOrNull() ?: return null
         val capabilities = runCatching { equalizer.capabilities() }.getOrElse {
             equalizer.release()
-            return
+            return null
         }
         val attached = AudioEffects(
             sessionId = audioSessionId,
@@ -89,21 +115,13 @@ class SonaEqualizer @Inject constructor(
             virtualizer = runCatching { @Suppress("DEPRECATION") Virtualizer(0, audioSessionId) }.getOrNull(),
             loudnessEnhancer = runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull(),
         )
-        effects = attached
-        _capabilities.value = capabilities
-        following = scope.launch {
-            settings.choices.flow.collect { choices ->
-                playing = choices
-                attached.play(choices, capabilities, volumeBoostMb)
-            }
-        }
-        context.sendBroadcast(sessionIntent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION, audioSessionId))
+        return attached to capabilities
     }
 
     internal fun release() {
-        val attached = effects ?: return
         following?.cancel()
         following = null
+        val attached = effects ?: return
         effects = null
         _capabilities.value = null
         attached.release()

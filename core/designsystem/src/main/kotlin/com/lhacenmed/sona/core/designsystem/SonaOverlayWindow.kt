@@ -57,7 +57,7 @@ class SonaOverlayWindow(context: Context, content: @Composable () -> Unit) {
     private val root = OverlayRoot(context).apply {
         setViewTreeLifecycleOwner(owner)
         setViewTreeSavedStateRegistryOwner(owner)
-        compositionContext = createLifecycleAwareWindowRecomposer(SonaEffects.motionDurationScale, owner.lifecycle)
+        compositionContext = createLifecycleAwareWindowRecomposer(SonaEffects.motion, owner.lifecycle)
         addView(
             ComposeView(context).apply {
                 setContent { ProvideSonaHaptics { Box(Modifier.holdClaimedFingers(), propagateMinConstraints = true) { content() } } }

@@ -58,7 +58,7 @@ internal class ExploredFiles(files: List<Track>) {
  * however that folder was reached - opened, or picked on the path.
  */
 @Stable
-internal class ExplorerNavigation(history: List<String?>) {
+class ExplorerNavigation(history: List<String?>) {
 
     var history by mutableStateOf(history)
         private set
@@ -86,6 +86,6 @@ internal class ExplorerNavigation(history: List<String?>) {
 
 /** An [ExplorerNavigation] opened at [start] - null for the top - kept across recreation. */
 @Composable
-internal fun rememberExplorerNavigation(start: String?): ExplorerNavigation = rememberSaveable(
+fun rememberExplorerNavigation(start: String?): ExplorerNavigation = rememberSaveable(
     saver = listSaver(save = { it.history }, restore = { ExplorerNavigation(it) }),
 ) { ExplorerNavigation(listOf(start)) }

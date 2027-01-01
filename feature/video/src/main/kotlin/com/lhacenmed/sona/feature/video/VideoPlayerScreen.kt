@@ -292,6 +292,7 @@ internal fun VideoPlayerScreen(
     VideoWindowEffects(
         isWindowsOwn = window.ownsWindow,
         orientation = session.orientation,
+        isInPlace = { window.placement.presence.value == 1f },
         areControlsShown = controls.isVisible,
         isLocked = session.isLocked,
         brightness = brightness,

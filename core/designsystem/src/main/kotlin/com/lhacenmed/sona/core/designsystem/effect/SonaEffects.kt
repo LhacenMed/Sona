@@ -1,10 +1,14 @@
 package com.lhacenmed.sona.core.designsystem.effect
 
 import android.animation.ValueAnimator
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import com.lhacenmed.sona.core.designsystem.motion.SteadyFrameClock
+import kotlin.coroutines.CoroutineContext
 
 /**
  * How the app moves and feels, as the user set it - the one place every window, animation, refresh rate
@@ -39,8 +43,13 @@ object SonaEffects {
      * animations are disabled, and Android's own animator scale otherwise, which the window would follow
      * without it. Read on every frame an animation runs, so it is read from memory.
      */
-    internal val motionDurationScale = object : MotionDurationScale {
+    private val motionDurationScale = object : MotionDurationScale {
         override val scaleFactor: Float
             get() = if (areAnimationsDisabled) 0f else ValueAnimator.getDurationScale()
+    }
+
+    /** What every window's compositions run with: the pace of their animations, and the time they run on - see [SteadyFrameClock]. */
+    internal val motion: CoroutineContext by lazy {
+        motionDurationScale + SteadyFrameClock(checkNotNull(AndroidUiDispatcher.Main[MonotonicFrameClock]))
     }
 }

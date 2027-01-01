@@ -10,6 +10,8 @@
     <string name="notification_channel_library_scan_description">تقدّم إعادة فحص المكتبة</string>
     <string name="notification_channel_auto_tag">الوسوم التلقائية</string>
     <string name="notification_channel_auto_tag_description">تقدّم إيجاد الوسوم وحفظها لعدة أغانٍ</string>
+    <string name="notification_channel_clean_up">تنظيف</string>
+    <string name="notification_channel_clean_up_description">تقدّم البحث عن النسخ، وما عُثر عليه</string>
     <string name="notification_channel_backup">النسخ الاحتياطي</string>
     <string name="notification_channel_backup_description">تقدّم النسخ الاحتياطي أو الاستعادة</string>
     <string name="notification_channel_downloads">التنزيلات</string>

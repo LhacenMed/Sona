@@ -28,4 +28,4 @@ data class SettingsRowScreen(val screen: Screen, @StringRes val rowTitleRes: Int
 val QuickPlaySourceSetting: Screen = SettingsRowScreen(PlaybackScreen, R.string.quick_play_source_title)
 
 /** Where the room Sona takes is shown, and its image cache cleared - what Android's "Manage space" opens. */
-val StorageSetting: Screen = SettingsRowScreen(LibrarySettingsScreen, R.string.storage_database_used_title)
+val StorageSetting: Screen = SettingsRowScreen(LibrarySettingsScreen, R.string.storage_used_title)

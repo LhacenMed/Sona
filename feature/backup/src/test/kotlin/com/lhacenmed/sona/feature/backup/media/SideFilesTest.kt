@@ -1,6 +1,8 @@
 package com.lhacenmed.sona.feature.backup.media
 
 import java.io.File
+import com.lhacenmed.sona.core.data.files.SideFile
+import com.lhacenmed.sona.core.data.files.sideFilesOf
 import kotlin.io.path.createTempDirectory
 import org.junit.Assert.assertEquals
 import org.junit.Test

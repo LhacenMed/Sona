@@ -31,6 +31,21 @@ interface TrackMoveDao {
         movePickedCovers(fromTrackId, toTrackId)
     }
 
+    /** Adds what is counted of [fromTrackId] to [toTrackId], where both have been played: one track's plays from then on. */
+    @Query(
+        "UPDATE play_stats SET playCount = playCount + (SELECT playCount FROM play_stats WHERE trackId = :fromTrackId), " +
+            "lastPlayedAt = MAX(lastPlayedAt, (SELECT lastPlayedAt FROM play_stats WHERE trackId = :fromTrackId)) " +
+            "WHERE trackId = :toTrackId AND EXISTS (SELECT 1 FROM play_stats WHERE trackId = :fromTrackId)",
+    )
+    suspend fun addPlayStats(fromTrackId: Long, toTrackId: Long)
+
+    /** Has [toTrackId], a copy of [fromTrackId] about to go, take all it has: its places in playlists, plays and the rest. */
+    @Transaction
+    suspend fun merge(fromTrackId: Long, toTrackId: Long) {
+        addPlayStats(fromTrackId, toTrackId)
+        move(fromTrackId, toTrackId)
+    }
+
     @Query("UPDATE OR IGNORE playlist_tracks SET trackId = :toTrackId WHERE trackId = :fromTrackId")
     suspend fun movePlaylistEntries(fromTrackId: Long, toTrackId: Long)
 

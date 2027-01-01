@@ -9,6 +9,7 @@ import com.lhacenmed.sona.core.common.notification.SonaNotificationId
 import com.lhacenmed.sona.core.common.notification.SonaNotifications
 import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.common.storage.DownloaderFiles
+import com.lhacenmed.sona.core.common.storage.bytesOnDisk
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FilterInputStream
@@ -231,6 +232,9 @@ class DownloaderRuntime @Inject constructor(
         download = null
         if (_state.value is RuntimeState.Downloading) _state.value = RuntimeState.Missing
     }
+
+    /** The room it takes on the device. Blocks. */
+    fun bytesOnDisk(): Long = home.bytesOnDisk()
 
     /** Takes the downloader off the device - downloading needs it downloaded again. */
     fun remove() {

@@ -67,6 +67,15 @@ enum class SonaNotificationChannel(
         entry = AppEntry.AUTO_TAG,
     ),
 
+    /** A search of the library for copies, while it runs, and what it found. */
+    CLEAN_UP(
+        id = "clean_up",
+        nameRes = R.string.notification_channel_clean_up,
+        descriptionRes = R.string.notification_channel_clean_up_description,
+        importance = NotificationManagerCompat.IMPORTANCE_LOW,
+        entry = AppEntry.CLEAN_UP,
+    ),
+
     /** A backup or a restore the user started, while it runs. */
     BACKUP(
         id = "backup",
@@ -103,6 +112,8 @@ object SonaNotificationId {
     const val UPDATE_DOWNLOAD_RESULT = 4201
     const val LIBRARY_SCAN = 4300
     const val AUTO_TAG = 4400
+    const val CLEAN_UP = 4410
+    const val CLEAN_UP_DONE = 4411
     const val BACKUP = 4500
     const val BACKUP_PAUSED = 4501
     const val BACKUP_FAILED = 4502

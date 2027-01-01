@@ -11,6 +11,7 @@ import com.lhacenmed.sona.core.database.dao.ArrangementDao
 import com.lhacenmed.sona.core.database.dao.ArtistDao
 import com.lhacenmed.sona.core.database.dao.ArtistPictureDao
 import com.lhacenmed.sona.core.database.dao.BackupDao
+import com.lhacenmed.sona.core.database.dao.CleanUpDao
 import com.lhacenmed.sona.core.database.dao.DownloadDao
 import com.lhacenmed.sona.core.database.dao.FavoriteCollectionDao
 import com.lhacenmed.sona.core.database.dao.GenreDao
@@ -33,10 +34,12 @@ import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.AddedDateEntity
 import com.lhacenmed.sona.core.database.entity.FileTagsEntity
 import com.lhacenmed.sona.core.database.entity.HeldLyricsEntity
+import com.lhacenmed.sona.core.database.entity.HiddenRecordingEntity
 import com.lhacenmed.sona.core.database.entity.AlbumEntity
 import com.lhacenmed.sona.core.database.entity.ArrangementEntity
 import com.lhacenmed.sona.core.database.entity.ArtistEntity
 import com.lhacenmed.sona.core.database.entity.ArtistPictureEntity
+import com.lhacenmed.sona.core.database.entity.DifferentTracksEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandEntity
 import com.lhacenmed.sona.core.database.entity.DownloadCommandShortcutEntity
 import com.lhacenmed.sona.core.database.entity.DownloadEntity
@@ -54,6 +57,7 @@ import com.lhacenmed.sona.core.database.entity.PlaylistTrackEntity
 import com.lhacenmed.sona.core.database.entity.QueueItemEntity
 import com.lhacenmed.sona.core.database.entity.ReplayHeatmapEntity
 import com.lhacenmed.sona.core.database.entity.ResumePositionEntity
+import com.lhacenmed.sona.core.database.entity.SoundPrintEntity
 import com.lhacenmed.sona.core.database.entity.TrackEntity
 import com.lhacenmed.sona.core.database.entity.VideoBookmarkEntity
 import com.lhacenmed.sona.core.database.entity.VideoChapterEntity
@@ -95,8 +99,11 @@ import com.lhacenmed.sona.core.database.entity.WatchedVideoEntity
         LyricsOffsetEntity::class,
         TasteSignalEntity::class,
         ArtistPictureEntity::class,
+        SoundPrintEntity::class,
+        DifferentTracksEntity::class,
+        HiddenRecordingEntity::class,
     ],
-    version = 54,
+    version = 55,
     exportSchema = true,
 )
 @TypeConverters(CoverArtUrisConverter::class, ArtistIdsConverter::class)
@@ -115,6 +122,7 @@ abstract class SonaDatabase : RoomDatabase() {
     abstract fun lyricsIndexDao(): LyricsIndexDao
     abstract fun lyricsOffsetDao(): LyricsOffsetDao
     abstract fun trackMoveDao(): TrackMoveDao
+    abstract fun cleanUpDao(): CleanUpDao
 
     abstract fun mediaHashDao(): MediaHashDao
     abstract fun backupDao(): BackupDao

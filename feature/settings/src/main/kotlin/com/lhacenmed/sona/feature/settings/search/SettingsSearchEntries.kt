@@ -213,8 +213,9 @@ internal val SettingsSearchEntries: List<SettingsSearchEntry> = with(SettingsCat
         row(R.string.artist_pictures_title, R.string.artist_pictures_summary),
     ) + section(
         R.string.library_storage_section,
-        row(R.string.storage_database_used_title),
-        row(R.string.storage_image_cache_used_title),
+        row(LibraryR.string.clean_up_title, R.string.clean_up_summary),
+        row(R.string.storage_used_title),
+        row(R.string.storage_delete_unfinished_title),
         row(R.string.storage_clear_image_cache_title, R.string.storage_clear_image_cache_summary),
     )
 } + with(SettingsCategory.ListeningStats) {

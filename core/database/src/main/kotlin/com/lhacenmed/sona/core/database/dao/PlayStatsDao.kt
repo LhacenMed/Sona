@@ -17,6 +17,9 @@ internal const val PLAYS =
         UNION ALL SELECT trackId, 1 AS amount FROM listens WHERE isPlay = 1
     ) GROUP BY trackId)"""
 
+/** How many times a track has been played. */
+data class TrackPlays(val trackId: Long, val plays: Int)
+
 /** A track's plays from before dates were kept. */
 data class UndatedPlays(
     val trackId: Long,
@@ -62,6 +65,9 @@ interface PlayStatsDao {
         """,
     )
     suspend fun growListen(trackId: Long, startedAt: Long, listenedMs: Long, isPlay: Boolean, heardShare: Float, isSkipped: Boolean)
+
+    @Query("SELECT trackId, plays FROM $PLAYS")
+    fun observePlays(): Flow<List<TrackPlays>>
 
     @Query("SELECT * FROM listens ORDER BY startedAt")
     fun observeListens(): Flow<List<ListenEntity>>

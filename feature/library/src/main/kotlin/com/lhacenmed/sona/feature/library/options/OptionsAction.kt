@@ -17,6 +17,7 @@ import com.lhacenmed.sona.feature.tageditor.R as TagEditorR
  * Sona's own, with no Auxio glyph to draw, so they draw the Material glyphs the playlist's menu and the
  * selection bar already use.
  *
+ * [MOVE_TO_FOLDER] puts playlists in a folder of theirs; [MOVE_FILES] moves tracks' files to another on the device.
  * [DELETE] deletes a playlist, and never a file; [DELETE_FROM_DEVICE] deletes tracks' files - Fossify's delete. Both read
  * Delete: no sheet offers the two together, and each confirms what it deletes before it does.
  * Which [OptionsAction]s a sheet shows, and in what order, is [OptionsTarget]'s
@@ -53,6 +54,7 @@ enum class OptionsAction(val icon: ImageVector, @StringRes val labelRes: Int) {
     REMOVE_FROM_RECENTLY_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_recently_played),
     REMOVE_FROM_MOST_PLAYED(SonaIcons.RemoveCircleOutline, R.string.options_remove_from_most_played),
     ADD_TO_PRIVATE(SonaIcons.Lock, R.string.options_add_to_private),
+    MOVE_FILES(SonaIcons.MoveFiles, R.string.options_move_files),
     DELETE_FROM_DEVICE(SonaIcons.Delete, DesignR.string.action_delete),
     EXCLUDE(SonaIcons.Block, R.string.options_exclude),
     SHARE(SonaIcons.Share, DesignR.string.action_share),

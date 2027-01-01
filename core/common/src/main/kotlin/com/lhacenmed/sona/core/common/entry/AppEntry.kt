@@ -34,6 +34,7 @@ enum class AppEntry(private val flags: Int) {
     STORAGE(flags = BACK_TO_LIBRARY),
     AUTO_TAG(flags = BACK_TO_LIBRARY),
     DOWNLOADS(flags = BACK_TO_LIBRARY),
+    CLEAN_UP(flags = BACK_TO_LIBRARY),
     ;
 
     /** What opens the app here. One per entry, by its request code: Android tells pending intents apart by no extra. */

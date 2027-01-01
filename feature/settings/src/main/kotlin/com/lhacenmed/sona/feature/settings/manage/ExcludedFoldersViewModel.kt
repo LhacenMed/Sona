@@ -6,8 +6,10 @@ import com.lhacenmed.sona.core.data.LibraryContent
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.itemsOrEmpty
 import com.lhacenmed.sona.core.datastore.LibrarySettings
+import com.lhacenmed.sona.core.model.HiddenRecording
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.scanner.MediaScanner
+import com.lhacenmed.sona.feature.scanner.RecordingFiles
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,12 +22,21 @@ import kotlinx.coroutines.launch
 class ExcludedFoldersViewModel @Inject constructor(
     private val librarySettings: LibrarySettings,
     private val mediaScanner: MediaScanner,
+    private val recordingFiles: RecordingFiles,
     repository: LibraryRepository,
 ) : ViewModel() {
 
     val excludedFolders: StateFlow<List<String>> = librarySettings.excludedFolders.flow
         .map { it.sorted() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), librarySettings.excludedFolders.value.sorted())
+
+    /** The recordings left out by themselves, each with why - null until read. */
+    val recordings: StateFlow<List<HiddenRecording>?> = recordingFiles.hidden.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Takes the recordings at [paths] for music, for good: the library has them from its next scan, which this starts. */
+    fun keepAsMusic(paths: Set<String>) {
+        viewModelScope.launch { recordingFiles.keepAsMusic(paths) }
+    }
 
     /**
      * What can be excluded: the library's music, and its videos - whatever is excluded already is out of it - so the

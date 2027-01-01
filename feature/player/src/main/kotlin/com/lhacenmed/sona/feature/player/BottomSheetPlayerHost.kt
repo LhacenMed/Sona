@@ -206,7 +206,12 @@ private fun rememberPlayerSheet(space: PlaybackSpace, stack: ScreenStack, expand
     // settled as the frame is applied, before it is laid out and drawn - an effect would start only after it.
     val screenAway = LocalScreenAway.current
     SideEffect { if (screenAway.isAway) settle(false) }
-    LaunchedEffect(hasTrack, isExpandPending) { if (!screenAway.isAway) settle(true) }
+    // The track the app was left with was there all along: its mini player is put in place, and only one that comes later slides in.
+    var isTrackKnown by remember { mutableStateOf(false) }
+    LaunchedEffect(hasTrack, isExpandPending) {
+        if (!screenAway.isAway) settle(isTrackKnown || isExpandPending)
+        isTrackKnown = hasTrack != null
+    }
 
     LayerCallEffect(
         stack = stack,

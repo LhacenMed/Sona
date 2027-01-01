@@ -81,6 +81,10 @@ interface TrackDao {
     @Query("SELECT * FROM tracks")
     suspend fun getAll(): List<TrackEntity>
 
+    /** Every track in a playlist, Favorites included. */
+    @Query("SELECT DISTINCT trackId FROM playlist_tracks")
+    fun observeIdsInPlaylists(): Flow<List<Long>>
+
     /** The files of every track in a playlist, Favorites included. */
     @Query("SELECT path FROM tracks WHERE id IN (SELECT trackId FROM playlist_tracks)")
     suspend fun getPathsInPlaylists(): List<String>

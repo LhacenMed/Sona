@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import com.lhacenmed.sona.core.common.di.IoDispatcher
+import com.lhacenmed.sona.core.common.storage.bytesOnDisk
 import com.lhacenmed.sona.core.data.scaledImageOf
 import com.lhacenmed.sona.core.database.dao.ArtistPictureDao
 import com.lhacenmed.sona.core.database.entity.ArtistPictureEntity
@@ -61,6 +62,9 @@ class ArtistPictures @Inject constructor(
     val chosenArtistIds: Flow<Set<Long>> = dao.observeAll()
         .map { pictures -> pictures.filter(::isKeptChoice).mapTo(HashSet()) { it.artistId } as Set<Long> }
         .distinctUntilChanged().flowOn(ioDispatcher)
+
+    /** The room they take on the device. Blocks. */
+    fun bytesOnDisk(): Long = directory.bytesOnDisk()
 
     private val _openedArtistId = MutableStateFlow<Long?>(null)
 

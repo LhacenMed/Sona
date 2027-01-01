@@ -77,6 +77,9 @@ data class RunningDownload(
     val isFinishingUp: Boolean get() = isFinishing || fraction == 1f
 }
 
+/** A download stopped before it was over, which may still be carried on - and [bytes], what it fetched takes, last [fetchedAt]. */
+data class UnfinishedDownload(val id: Long, val title: String, val bytes: Long, val fetchedAt: Long)
+
 /** How far a download paused had got: bytes downloaded and of how many, each null where unknown - see [DownloadQueue.held]. */
 typealias HeldProgress = Pair<Long?, Long?>
 
@@ -332,6 +335,22 @@ class DownloadQueue @Inject constructor(
             workspaces.discard(ids)
             logs.discard(ids)
         }
+    }
+
+    /** The downloads paused or failed that still take room with what they fetched, the largest first. */
+    suspend fun unfinished(): List<UnfinishedDownload> = withContext(Dispatchers.IO) {
+        dao.stopped().mapNotNull { download ->
+            workspaces.heldBy(download.id)?.let { UnfinishedDownload(download.id, download.title ?: download.url, it.bytes, it.lastFetchedAt) }
+        }.sortedByDescending { it.bytes }
+    }
+
+    /** Deletes [ids] with what they fetched - but for any carried on with meanwhile. */
+    suspend fun deleteUnfinished(ids: Collection<Long>) = withContext(Dispatchers.IO) {
+        val deleted = ids.filter { dao.deleteStopped(it) > 0 }
+        // A paused one played is over: its player waits for it no more.
+        withContext(Dispatchers.Main) { deleted.forEach { live.finish(it, saved = null) } }
+        workspaces.discard(deleted)
+        logs.discard(deleted)
     }
 
     /** Deletes [ids]' files, then takes them off the history. Whether every file went. */

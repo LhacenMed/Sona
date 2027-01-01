@@ -284,6 +284,97 @@
     <string name="library_tabs_title">Onglets de la bibliothèque</string>
     <string name="library_hide_recordings">Masquer les enregistrements</string>
     <string name="library_hide_recordings_summary">Messages vocaux, mémos vocaux et appels enregistrés, sauf ceux d’une playlist</string>
+    <string name="options_move_files">Déplacer les fichiers</string>
+    <string name="move_files_title">Déplacer %1$s</string>
+    <string name="move_files_here">Déplacer vers %1$s</string>
+    <string name="move_files_storages">Téléphone</string>
+    <string name="move_files_progress">Déplacement de %1$d sur %2$d</string>
+    <string name="move_files_excluded">Ce dossier est exclu : ce que vous y déplacez quitte votre bibliothèque.</string>
+    <string name="move_files_no_folders">Aucun dossier ici</string>
+    <string name="move_files_no_folders_message">Déplacez ici, ou créez un nouveau dossier.</string>
+    <string name="move_files_no_items">Aucune chanson ni vidéo</string>
+    <string name="move_files_folder_failed">Impossible de créer le dossier</string>
+    <string name="clean_up_title">Nettoyer</string>
+    <string name="clean_up_searching">Recherche de fichiers identiques…</string>
+    <string name="clean_up_percent">%1$d %%</string>
+    <string name="clean_up_checked_of">%1$d sur %2$d vérifiés</string>
+    <string name="clean_up_checking">Vérification de « %1$s »</string>
+    <string name="clean_up_less_than_minute_left">Moins d’une minute restante</string>
+    <plurals name="clean_up_minutes_left">
+        <item quantity="one">Environ %d min restante</item>
+        <item quantity="many">Environ %d min restantes</item>
+        <item quantity="other">Environ %d min restantes</item>
+    </plurals>
+    <string name="clean_up_background_note">Vous pouvez fermer l’appli : la recherche continue en arrière-plan.</string>
+    <string name="clean_up_stopped">Arrêté à %1$d sur %2$d</string>
+    <plurals name="clean_up_unread">
+        <item quantity="one">%d fichier n’a pas pu être lu</item>
+        <item quantity="many">%d fichiers n’ont pas pu être lus</item>
+        <item quantity="other">%d fichiers n’ont pas pu être lus</item>
+    </plurals>
+    <string name="clean_up_done_title">Le nettoyage est prêt</string>
+    <plurals name="clean_up_done_found">
+        <item quantity="one">%1$d copie trouvée · %2$s à libérer</item>
+        <item quantity="many">%1$d copies trouvées · %2$s à libérer</item>
+        <item quantity="other">%1$d copies trouvées · %2$s à libérer</item>
+    </plurals>
+    <string name="clean_up_can_free">peuvent être libérés en supprimant les copies</string>
+    <string name="clean_up_no_copies">Aucune copie à supprimer</string>
+    <string name="clean_up_exact">Copies exactes</string>
+    <string name="clean_up_likely">Probablement identiques</string>
+    <string name="clean_up_doubtful">Peut-être des enregistrements</string>
+    <string name="clean_up_none">Rien trouvé</string>
+    <string name="clean_up_looking">Recherche en cours…</string>
+    <string name="clean_up_note">Rien n’est supprimé sans votre choix.</string>
+    <string name="clean_up_same_file">Même fichier</string>
+    <string name="clean_up_match">Identiques à %1$d%%</string>
+    <string name="clean_up_keep">Garder</string>
+    <string name="clean_up_keep_this">Garder celle-ci</string>
+    <string name="clean_up_video_lines">%1$dp</string>
+    <string name="clean_up_compare">Comparer</string>
+    <string name="clean_up_same_file_message">C’est le même fichier.</string>
+    <string name="clean_up_match_message">Identiques, sûr à %1$d%%.</string>
+    <string name="clean_up_compare_message">Appuyez sur celle à garder.</string>
+    <string name="clean_up_different">Pas identiques</string>
+    <string name="clean_up_quality">Qualité</string>
+    <string name="clean_up_length">Durée</string>
+    <string name="clean_up_size">Taille</string>
+    <string name="clean_up_folder">Dossier</string>
+    <string name="clean_up_played">Écoutée</string>
+    <string name="clean_up_is_music">C’est de la musique</string>
+    <string name="clean_up_doubtful_note">Ces fichiers ne disent pas ce qu’ils sont. Appuyez pour écouter, appuyez longuement pour sélectionner.</string>
+    <string name="clean_up_doubtful_none">Chaque chanson dit ce qu’elle est.</string>
+    <string name="clean_up_delete_message">Les copies gardées prennent leur place dans vos playlists, et leurs écoutes.</string>
+    <plurals name="move_files_done">
+        <item quantity="one">%1$d fichier déplacé vers %2$s</item>
+        <item quantity="many">%1$d fichiers déplacés vers %2$s</item>
+        <item quantity="other">%1$d fichiers déplacés vers %2$s</item>
+    </plurals>
+    <plurals name="move_files_failed">
+        <item quantity="one">%1$d fichier n’a pas pu être déplacé</item>
+        <item quantity="many">%1$d fichiers n’ont pas pu être déplacés</item>
+        <item quantity="other">%1$d fichiers n’ont pas pu être déplacés</item>
+    </plurals>
+    <plurals name="move_files_items">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="many">%1$d éléments</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
+    <plurals name="clean_up_files">
+        <item quantity="one">%1$d fichier · %2$s</item>
+        <item quantity="many">%1$d fichiers · %2$s</item>
+        <item quantity="other">%1$d fichiers · %2$s</item>
+    </plurals>
+    <plurals name="clean_up_delete">
+        <item quantity="one">Supprimer %1$d fichier · %2$s</item>
+        <item quantity="many">Supprimer %1$d fichiers · %2$s</item>
+        <item quantity="other">Supprimer %1$d fichiers · %2$s</item>
+    </plurals>
+    <plurals name="clean_up_times">
+        <item quantity="one">%1$d fois</item>
+        <item quantity="many">%1$d fois</item>
+        <item quantity="other">%1$d fois</item>
+    </plurals>
     <string name="library_tabs_opened_at_launch">Ouvert au lancement</string>
     <string name="library_tabs_open_at_launch">Ouvrir au lancement</string>
     <string name="library_tabs_open_at_launch_message">La bibliothèque s\'ouvrira sur « %1$s ».</string>

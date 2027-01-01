@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.downloader
 
 import android.content.Context
+import com.lhacenmed.sona.core.common.storage.bytesOnDisk
 import com.lhacenmed.sona.core.downloader.transfer.FileParts
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -56,6 +57,13 @@ class DownloadWorkspaces @Inject constructor(@ApplicationContext private val con
             .map { DownloadEvent.Part(File(it.path + ".part"), it) }
             .toList()
     }
+
+    /** The room what [id] fetched takes, and when it last fetched any - null where it has nothing. */
+    fun heldBy(id: Long): Held? = existing(id)?.let { folder ->
+        Held(folder.bytesOnDisk(), folder.listFiles()?.maxOfOrNull(File::lastModified) ?: folder.lastModified())
+    }
+
+    class Held(val bytes: Long, val lastFetchedAt: Long)
 
     /** Deletes the folders of [ids], with all they hold. */
     fun discard(ids: Collection<Long>) = ids.forEach { File(root, it.toString()).deleteRecursively() }

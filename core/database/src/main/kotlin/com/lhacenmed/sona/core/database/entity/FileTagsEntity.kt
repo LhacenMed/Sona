@@ -1,6 +1,7 @@
 package com.lhacenmed.sona.core.database.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 /**
@@ -16,4 +17,10 @@ data class FileTagsEntity(
     val signature: Long,
     val year: Int?,
     val albumArtist: String?,
+    /** Whether the file says anything of what it is: a title, an artist, an album or a picture of its own. */
+    @ColumnInfo(defaultValue = "1") val isNamed: Boolean = true,
+    /** How its sound is kept, 0 where that is not known: samples a second, channels, and kilobits a second. */
+    @ColumnInfo(defaultValue = "0") val sampleRate: Int = 0,
+    @ColumnInfo(defaultValue = "0") val channels: Int = 0,
+    @ColumnInfo(defaultValue = "0") val bitrate: Int = 0,
 )

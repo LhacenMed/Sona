@@ -34,8 +34,11 @@ Sona plays the music stored on your device. It has no accounts, no streaming, no
 - Every list is sortable, and the sort is remembered. Albums, playlists and folders can each keep their own order.
 - Intelligent sorting: ignores leading articles ("The", "A") and orders numbers naturally.
 - Detail screens with a collapsing header for albums, artists, genres and folders.
-- Voice messages, voice memos and recorded calls stay out of the library by default.
+- Voice messages, voice memos and recorded calls stay out of the library by default, listed with why in case you want one back.
 - Excluded folders, for audio you never want in the library.
+- Clean up: finds the same song or video kept more than once - by how it sounds and looks, whatever its name or format - and
+  says how sure it is. The copy you keep takes the others' places in your playlists, and their plays.
+- Move many files to another folder at once, lyrics and subtitles along with them.
 - The library updates by itself when files are added or removed.
 
 ### Selection and actions

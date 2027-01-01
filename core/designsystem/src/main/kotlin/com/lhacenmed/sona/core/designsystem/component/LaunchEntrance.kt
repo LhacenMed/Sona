@@ -48,7 +48,6 @@ import com.lhacenmed.sona.core.designsystem.motion.EmphasizedDecelerate
 import com.lhacenmed.sona.core.designsystem.motion.FADE_IN_MILLIS
 import com.lhacenmed.sona.core.designsystem.motion.STAGGER_MILLIS
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -127,9 +126,6 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
     internal var held by mutableStateOf<HeldMark?>(null)
         private set
 
-    /** Completed once the held mark is drawn - see [awaitHeldOnScreen]. */
-    private val heldDrawn = CompletableDeferred<Unit>()
-
     /** Where the mark lands, and in what colours - reported by [launchEntranceMark]. */
     internal var markTarget by mutableStateOf<MarkTarget?>(null)
 
@@ -153,13 +149,10 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
         held = HeldMark(boundsIn = { bounds }, cookieColor = cookieColor, noteColor = noteColor, backdropColor = backdropColor)
     }
 
-    /** Returns once the held mark has been drawn - the frame it is in on its way to the screen. */
-    suspend fun awaitHeldOnScreen() {
-        heldDrawn.await()
-    }
-
-    internal fun onHeldDrawn() {
-        heldDrawn.complete(Unit)
+    /** As [holdAt], in the middle of the window, [side] across - where the launch screen has its icon, before there is a window to measure. */
+    fun holdInCentre(side: Float, cookieColor: Color?, noteColor: Color?, backdropColor: Color?) {
+        if (isHeld) return
+        held = HeldMark(boundsIn = { window -> centred(window, side) }, cookieColor = cookieColor, noteColor = noteColor, backdropColor = backdropColor)
     }
 
     /** Lets the held mark fly, from its next frame. */
@@ -169,13 +162,7 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
 
     /** Starts the entrance at once with the mark in the middle of the window, where nothing on screen had it before. */
     fun flyFromCentre() {
-        if (!isHeld) {
-            val centred: Density.(IntSize) -> Rect = { window ->
-                val side = CentredMarkSize.toPx()
-                Rect(Offset((window.width - side) / 2f, (window.height - side) / 2f), Size(side, side))
-            }
-            held = HeldMark(boundsIn = centred, cookieColor = null, noteColor = null, backdropColor = null)
-        }
+        if (!isHeld) held = HeldMark(boundsIn = { window -> centred(window, CentredMarkSize.toPx()) }, cookieColor = null, noteColor = null, backdropColor = null)
         fly()
     }
 
@@ -238,6 +225,9 @@ class LaunchEntrance private constructor(private val markRotation: Float) {
     }
 }
 
+/** A square [side] across in the middle of [window]. */
+private fun centred(window: IntSize, side: Float) = Rect(Offset((window.width - side) / 2f, (window.height - side) / 2f), Size(side, side))
+
 /** The mark as [LaunchEntrance.holdAt] places it: where, from the window's size, and in the colours of what it is taken from. */
 @Immutable
 internal class HeldMark(
@@ -288,7 +278,6 @@ private fun FlyingMark(entrance: LaunchEntrance) {
             .drawBehind {
                 // Drawn by what the mark lands on where that draws the flight - beneath itself, not over it.
                 if (backdrop != null && !entrance.isFlightDrawnByTarget) drawRect(backdrop, alpha = 1f - entrance.recolored())
-                if (start != null) entrance.onHeldDrawn()
             },
     ) {
         // What it lands on draws the flight itself.

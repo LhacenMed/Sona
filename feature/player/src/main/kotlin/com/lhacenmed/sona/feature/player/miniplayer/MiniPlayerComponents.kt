@@ -379,6 +379,7 @@ private fun BoxScope.SwipeSkipIndicator(offset: () -> Float, arm: Float) {
 @Composable
 private fun RowScope.MiniPlayerInfo(
     track: Track,
+    isPlaying: Boolean,
     colors: MiniPlayerContentColors,
 ) {
     Column(
@@ -393,7 +394,7 @@ private fun RowScope.MiniPlayerInfo(
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "title",
         ) { title ->
-            SonaMarquee(text = title) {
+            SonaMarquee(text = title, isScrolling = isPlaying) {
                 Text(text = title, style = MaterialTheme.typography.titleMediumEmphasized, color = colors.title, maxLines = 1)
             }
         }
@@ -403,7 +404,7 @@ private fun RowScope.MiniPlayerInfo(
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "artist",
         ) { artist ->
-            SonaMarquee(text = artist) {
+            SonaMarquee(text = artist, isScrolling = isPlaying) {
                 Text(text = artist, style = MaterialTheme.typography.bodySmall, color = colors.secondary, maxLines = 1)
             }
         }
@@ -639,6 +640,7 @@ internal fun MiniPlayerContent(
             )
             track != null -> MiniPlayerInfo(
                 track = track,
+                isPlaying = playback.isPlaying,
                 colors = colors,
             )
             else -> Spacer(Modifier.weight(1f))

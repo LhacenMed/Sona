@@ -17,6 +17,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import com.lhacenmed.sona.core.common.lifecycle.AppOpening
 import com.lhacenmed.sona.core.common.lifecycle.isAppInForeground
 import com.lhacenmed.sona.core.data.LibraryRepository
 import com.lhacenmed.sona.core.data.quickplay.QuickPlaySourceRepository
@@ -83,6 +84,14 @@ class PlaybackController @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var controller: MediaController? = null
+
+    /** The player once its queue is put back, for what the user asks of it - null until then: see [whenConnected]. */
+    private val settledController: MediaController? get() = controller.takeIf { isQueueSettled }
+
+    private var isConnecting = false
+
+    /** What was asked of the player before it was reached - see [whenConnected]. */
+    private val waiting = mutableListOf<() -> Unit>()
     private var positionPollJob: Job? = null
 
     // The player's repeat int cannot tell RepeatMode.ONE from STOP_AFTER_CURRENT, so the stored
@@ -98,7 +107,7 @@ class PlaybackController @Inject constructor(
 
     private val hasRestoredQueue = AtomicBoolean(false)
 
-    /** Whether the queue put back is still to be prepared - see [restoreSavedQueue]. */
+    /** Whether the queue put back is still to be prepared - see [restore]. */
     private var isRestoredQueueUnprepared = false
 
     /**
@@ -226,6 +235,52 @@ class PlaybackController @Inject constructor(
             }
         }
 
+        scope.launch { showSavedQueue() }
+        scope.launch {
+            AppOpening.awaitOver()
+            connect()
+        }
+    }
+
+    /**
+     * Shows the saved queue as it was left, before there is a player to hold it: the player takes far longer to start than the queue
+     * to read, and waits until the app is open - see [AppOpening]. With none, nothing is loaded.
+     */
+    private suspend fun showSavedQueue() {
+        val queue = if (playbackSettings.restoresQueue.value) loadSavedQueue(queueItemDao, repository, storedParent) else null
+        if (queue == null) {
+            if (!isConnecting) _playbackState.update { it.copy(isReady = true) }
+            return
+        }
+        val entries = withContext(Dispatchers.Default) { queue.entries(isShuffled = shuffleSettings.enabled.value) }
+        val current = queue.mediaItems[queue.currentIndex]
+        // The player was reached meanwhile, and says it itself.
+        if (controller != null) return
+        _playbackState.update {
+            it.copy(
+                isReady = true,
+                currentTrackId = current.idInSpace,
+                parent = storedParent,
+                positionMs = queue.startPositionMs,
+                durationMs = current.mediaMetadata.durationMs ?: 0L,
+                shuffleEnabled = shuffleSettings.enabled.value,
+                repeatMode = storedRepeatMode,
+                queue = entries,
+                currentQueueIndex = entries.indexOfFirst { entry -> entry.mediaItemIndex == queue.currentIndex },
+            )
+        }
+    }
+
+    /** Has [action] done once the player is reached and its queue put back, reaching for it now: what the user asks does not wait. */
+    private fun whenConnected(action: () -> Unit) {
+        waiting += action
+        connect()
+    }
+
+    /** Reaches the player, once. */
+    private fun connect() {
+        if (isConnecting) return
+        isConnecting = true
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, sessionToken).buildAsync()
         future.addListener(
@@ -273,7 +328,7 @@ class PlaybackController @Inject constructor(
             watch(tracks, startIndex, shuffled, startPositionMs, opening) { it.toMediaItem(parent) }
             return
         }
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { playTracks(tracks, startIndex, parent, shuffled, startPositionMs, opensFloating) }
         videoPlayback.close()
         persistQueueState(mediaController)
         scope.launch { playbackSettings.setPlaybackParent(parent) }
@@ -290,7 +345,7 @@ class PlaybackController @Inject constructor(
             watch(tracks, startIndex, shuffled = null, startPositionMs = 0L, VideoPlayerOpening.FULL_SCREEN) { vaultMediaItem(context, it) }
             return
         }
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { playPrivateTracks(tracks, startIndex) }
         videoPlayback.close()
         persistQueueState(mediaController)
         startQueue(mediaController, tracks.map { vaultMediaItem(context, it) }, startIndex, startPositionMs = 0L, shuffled = null)
@@ -359,7 +414,7 @@ class PlaybackController @Inject constructor(
             openVideos(listOf(VideoQueueItem(outsideVideo(uri, title), outsideMediaItem(uri, title, isVideo = true))), startIndex = 0)
             return
         }
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { playDownloading(downloadId, title, isVideo) }
         videoPlayback.close()
         persistQueueState(mediaController)
         startQueue(mediaController, listOf(outsideMediaItem(uri, title, isVideo = false)), startIndex = 0, startPositionMs = 0L, shuffled = false)
@@ -370,7 +425,7 @@ class PlaybackController @Inject constructor(
      * and carrying on from wherever the video is left.
      */
     fun watchCurrent() {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { watchCurrent() }
         val current = mediaController.currentMediaItem ?: return
         val queue = List(mediaController.mediaItemCount, mediaController::getMediaItemAt).mapNotNull { item ->
             val track = handedOverVideos[item.mediaId] ?: item.idInSpace?.takeUnless { item.isVaultItem }?.let(repository.tracksById.value::get)
@@ -516,7 +571,7 @@ class PlaybackController @Inject constructor(
     /** Pauses or plays by what the play/pause button shows, so a press always does what it says. */
     @OptIn(UnstableApi::class)
     fun togglePlayPause() {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { togglePlayPause() }
         Util.handlePlayPauseButtonAction(mediaController)
     }
 
@@ -525,7 +580,8 @@ class PlaybackController @Inject constructor(
     }
 
     fun seekTo(positionMs: Long) {
-        controller?.seekTo(positionMs)
+        val mediaController = settledController ?: return whenConnected { seekTo(positionMs) }
+        mediaController.seekTo(positionMs)
     }
 
     /** The player's position at this moment, for a screen that follows it closer than [playbackState] ticks. */
@@ -570,11 +626,12 @@ class PlaybackController @Inject constructor(
 
     private fun skip(skip: TrackSkip) {
         val args = Bundle().apply { putString(PlaybackSessionCommands.EXTRA_SKIP, skip.name) }
-        controller?.sendCustomCommand(PlaybackSessionCommands.skipCommand, args)
+        val mediaController = settledController ?: return whenConnected { skip(skip) }
+        mediaController.sendCustomCommand(PlaybackSessionCommands.skipCommand, args)
     }
 
     fun playQueueItem(mediaItemIndex: Int) {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { playQueueItem(mediaItemIndex) }
         mediaController.seekToDefaultPosition(mediaItemIndex)
         mediaController.play()
     }
@@ -588,7 +645,8 @@ class PlaybackController @Inject constructor(
             putInt(PlaybackSessionCommands.EXTRA_FROM_POSITION, fromPosition)
             putInt(PlaybackSessionCommands.EXTRA_TO_POSITION, toPosition)
         }
-        controller?.sendCustomCommand(PlaybackSessionCommands.moveQueueItemCommand, args)
+        val mediaController = settledController ?: return whenConnected { moveQueueItem(fromPosition, toPosition) }
+        mediaController.sendCustomCommand(PlaybackSessionCommands.moveQueueItemCommand, args)
     }
 
     /**
@@ -598,13 +656,13 @@ class PlaybackController @Inject constructor(
      * unshuffled order for a moment before the player's own answer put it back.
      */
     fun removeQueueItem(mediaItemIndex: Int) {
-        val mediaController = controller
-        if (mediaController != null && mediaItemIndex in 0 until mediaController.mediaItemCount && mediaItemIndex != mediaController.currentMediaItemIndex) {
+        val mediaController = settledController ?: return whenConnected { removeQueueItem(mediaItemIndex) }
+        if (mediaItemIndex in 0 until mediaController.mediaItemCount && mediaItemIndex != mediaController.currentMediaItemIndex) {
             mediaController.getMediaItemAt(mediaItemIndex).takeUnless { it.isVaultItem }?.idInSpace
                 ?.let { tasteSignals.recordSongs(TasteSignal.UNQUEUED, listOf(it)) }
         }
         val args = Bundle().apply { putInt(PlaybackSessionCommands.EXTRA_MEDIA_ITEM_INDEX, mediaItemIndex) }
-        controller?.sendCustomCommand(PlaybackSessionCommands.removeQueueItemCommand, args)
+        mediaController.sendCustomCommand(PlaybackSessionCommands.removeQueueItemCommand, args)
     }
 
     /**
@@ -614,7 +672,8 @@ class PlaybackController @Inject constructor(
     fun removeFromQueue(trackIds: Set<Long>) {
         videoPlayback.remove(trackIds, PlaybackSpace.Library)
         val args = Bundle().apply { putLongArray(PlaybackSessionCommands.EXTRA_TRACK_IDS, trackIds.toLongArray()) }
-        controller?.sendCustomCommand(PlaybackSessionCommands.removeTracksCommand, args)
+        val mediaController = settledController ?: return whenConnected { removeFromQueue(trackIds) }
+        mediaController.sendCustomCommand(PlaybackSessionCommands.removeTracksCommand, args)
     }
 
     /**
@@ -637,7 +696,7 @@ class PlaybackController @Inject constructor(
      * and at [playPosition] in the order it plays - both, so it is back in place shuffled or not.
      */
     fun restoreQueueItem(track: Track, mediaItemIndex: Int, playPosition: Int) {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { restoreQueueItem(track, mediaItemIndex, playPosition) }
         // A Private Folder item is its own file, which only this side knows of: put back as it is, in place.
         if (mediaController.currentMediaItem?.isVaultItem == true) {
             mediaController.addMediaItem(mediaItemIndex.coerceIn(0, mediaController.mediaItemCount), vaultMediaItem(context, track))
@@ -672,7 +731,7 @@ class PlaybackController @Inject constructor(
      * the music player's queue, where a video among songs is heard - so neither is ever closed by adding to the other.
      */
     private fun enqueue(added: List<Track>, command: SessionCommand, signal: TasteSignal) {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { enqueue(added, command, signal) }
         tasteSignals.record(signal, added)
         val watched = videoPlayback.state.value
         val isWatching = watched.current != null
@@ -708,7 +767,7 @@ class PlaybackController @Inject constructor(
      * listened to, drops that alone, the music's queue coming back.
      */
     fun stopAndClearQueue() {
-        val mediaController = controller ?: return
+        val mediaController = settledController ?: return whenConnected { stopAndClearQueue() }
         if (isListeningToVideo) {
             returnToSavedQueue(mediaController)
             return
@@ -732,7 +791,8 @@ class PlaybackController @Inject constructor(
     }
 
     fun setShuffleEnabled(enabled: Boolean) {
-        controller?.shuffleModeEnabled = enabled
+        val mediaController = settledController ?: return whenConnected { setShuffleEnabled(enabled) }
+        mediaController.shuffleModeEnabled = enabled
         scope.launch { shuffleSettings.setEnabled(enabled) }
     }
 
@@ -775,6 +835,8 @@ class PlaybackController @Inject constructor(
 
     @OptIn(UnstableApi::class)
     private fun updateUiState(mediaController: MediaController) {
+        // Shown already as it was saved, the queue stays so until the player holds it too.
+        if (!isQueueSettled && _playbackState.value.isReady) return
         val queue = mediaController.queueEntries()
         val currentMediaItemIndex = mediaController.currentMediaItemIndex
         val currentItem = mediaController.currentMediaItem
@@ -862,7 +924,10 @@ class PlaybackController @Inject constructor(
     private suspend fun restoreSavedQueue(mediaController: MediaController, evenIfNotKept: Boolean = false) {
         // Turned off, every opening starts with an empty queue.
         if (!evenIfNotKept && !playbackSettings.restoresQueue.value) return
-        val savedQueue = loadSavedQueue(queueItemDao, repository, storedParent) ?: return
+        loadSavedQueue(queueItemDao, repository, storedParent)?.let { restore(it, mediaController) }
+    }
+
+    private fun restore(savedQueue: SavedQueue, mediaController: MediaController) {
         // Something started while it was being read is what the user asked for since.
         if (mediaController.mediaItemCount > 0) return
         // Ahead of the items, so the order is waiting on the player when they arrive.
@@ -889,6 +954,7 @@ class PlaybackController @Inject constructor(
     private fun settleQueue(mediaController: MediaController) {
         isQueueSettled = true
         updateUiState(mediaController)
+        waiting.toList().also { waiting.clear() }.forEach { it() }
     }
 
     private fun currentDurationMsOrElse(fallback: Long): Long {

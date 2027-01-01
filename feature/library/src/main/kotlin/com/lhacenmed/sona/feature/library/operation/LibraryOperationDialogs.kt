@@ -139,7 +139,8 @@ internal fun RemoveFromListDialog(
  *
  * Either way the tracks leave the queue and every list the moment their files are gone, and
  * [onDeleted] hears it - how a collection's own screen leaves once the tracks it showed are gone. [onConfirmed]
- * runs the moment the deletion starts, which is when a selection that asked for it ends.
+ * runs the moment the deletion starts, which is when a selection that asked for it ends. Copies being cleaned up leave all they
+ * have to the track kept for each: [keptByCopy].
  */
 @Composable
 internal fun DeleteFromDeviceDialog(
@@ -147,14 +148,16 @@ internal fun DeleteFromDeviceDialog(
     onDismiss: () -> Unit,
     onConfirmed: () -> Unit = {},
     onDeleted: () -> Unit = {},
+    keptByCopy: Map<Long, Long> = emptyMap(),
 ) {
-    val deleteFromDevice = rememberDeviceDeletion(tracks, onDeleted)
+    val deleteFromDevice = rememberDeviceDeletion(tracks, onDeleted, keptByCopy)
     val isSingle = tracks.size == 1
     SonaConfirmationDialog(
         title = if (isSingle) stringResource(R.string.delete_track_title) else pluralStringResource(R.plurals.delete_tracks_title, tracks.size, tracks.size),
         icon = SonaIcons.Delete,
         message = listOfNotNull(
             stringResource(R.string.delete_track_message, namedMedia(tracks)),
+            stringResource(R.string.clean_up_delete_message).takeIf { keptByCopy.isNotEmpty() },
             stringResource(R.string.delete_needs_all_files).takeIf { needsAllFilesAccess(LocalContext.current) },
         ).joinToString("\n\n"),
         confirmLabel = stringResource(DesignR.string.action_delete),
@@ -220,6 +223,7 @@ internal fun AddToPrivateDialog(
 private fun rememberDeviceDeletion(
     tracks: List<Track>,
     onDeleted: () -> Unit,
+    keptByCopy: Map<Long, Long> = emptyMap(),
 ): (onFinished: (succeeded: Boolean) -> Unit) -> Unit {
     val context = LocalContext.current
     val actionsViewModel: OptionsActionsViewModel = hiltViewModel()
@@ -241,7 +245,7 @@ private fun rememberDeviceDeletion(
         val onFinished = pendingDeletion ?: return@rememberLauncherForActivityResult
         pendingDeletion = null
         if (result.resultCode == Activity.RESULT_OK) {
-            actionsViewModel.forgetDeletedTracks(indexedTracks, reporting(onFinished))
+            actionsViewModel.forgetDeletedTracks(indexedTracks, keptByCopy, reporting(onFinished))
         } else {
             onFinished(false)
         }
@@ -261,7 +265,7 @@ private fun rememberDeviceDeletion(
     val requestStorageAccess = rememberPermissionRequest(AppPermission.STORAGE) { granted ->
         val onFinished = pendingDeletion ?: return@rememberPermissionRequest
         pendingDeletion = null
-        if (granted) actionsViewModel.deleteTracks(tracks, reporting(onFinished)) else requestSystemDeletion(onFinished)
+        if (granted) actionsViewModel.deleteTracks(tracks, keptByCopy, reporting(onFinished)) else requestSystemDeletion(onFinished)
     }
 
     return { onFinished ->

@@ -251,7 +251,7 @@
     <!-- Content -->
     <string name="automatic_reloading_title">Reload automatically</string>
     <string name="automatic_reloading_summary">When songs or videos are added or removed</string>
-    <string name="excluded_folders_summary">Folders left out of your library</string>
+    <string name="excluded_folders_summary">Folders, files and recordings left out of your library</string>
     <string name="auto_tag_title">Auto-tag library</string>
     <string name="auto_tag_summary">Find tags, covers and lyrics</string>
     <string name="content_tags_section">Tags</string>
@@ -314,6 +314,18 @@
     <string name="storage_rescan_summary">Read every folder again from scratch</string>
     <string name="storage_rescanning">Rescanning…</string>
     <string name="storage_image_cache_used_title">Image cache</string>
+    <string name="storage_used_title">Space used</string>
+    <string name="storage_part_app">App</string>
+    <string name="storage_part_unfinished">Unfinished downloads</string>
+    <string name="storage_part_other">Other</string>
+    <string name="storage_delete_unfinished_title">Delete unfinished downloads</string>
+    <string name="storage_delete_unfinished_message">These stopped before the end. Once deleted, they start over if you download them again.</string>
+    <string name="storage_delete_unfinished_done">Unfinished downloads deleted</string>
+    <string name="storage_delete_unfinished_failed">Could not delete the unfinished downloads</string>
+    <plurals name="storage_unfinished_summary">
+        <item quantity="one">%1$d download · %2$s</item>
+        <item quantity="other">%1$d downloads · %2$s</item>
+    </plurals>
     <string name="storage_clear_image_cache_title">Clear image cache</string>
     <string name="storage_clear_image_cache_summary">Downloaded images load again when shown</string>
     <string name="storage_clear_image_cache_confirm">Images download again when they\'re next shown.</string>
@@ -477,13 +489,25 @@
     <string name="about_contributors">Contributors</string>
 
     <!-- Managed lists -->
-    <string name="excluded_folders_title">Excluded folders</string>
+    <string name="excluded_folders_title">Excluded</string>
     <string name="excluded_folders_empty_title">No excluded folders</string>
     <string name="excluded_folders_empty_body">Folders you exclude are skipped when your library is scanned - their music and videos alike.</string>
     <string name="excluded_folders_add">Exclude folders</string>
     <string name="excluded_folders_none_left">No other music or videos to exclude.</string>
     <string name="excluded_folders_confirm">Exclude</string>
     <string name="excluded_folders_include">Include again</string>
+    <string name="excluded_by_you">By you</string>
+    <string name="excluded_recordings">Recordings</string>
+    <string name="excluded_recordings_count">Recordings · %1$d</string>
+    <string name="excluded_recordings_show">Show in library</string>
+    <string name="excluded_recordings_note">Left out by Hide recordings. Tap one to listen, hold to select.</string>
+    <string name="excluded_recordings_empty_title">No recordings left out</string>
+    <string name="excluded_recordings_empty_body">Voice messages, voice memos and recorded calls left out of your library are listed here.</string>
+    <string name="excluded_reason_voice_message">Voice message</string>
+    <string name="excluded_reason_voice_memo">Voice memo</string>
+    <string name="excluded_reason_call">Recorded call</string>
+    <string name="excluded_reason_voice_quality">Voice quality, no song info</string>
+    <string name="clean_up_summary">Find copies of songs and videos, and recordings</string>
     <string name="excluded_folders_music">Music</string>
     <string name="excluded_folders_videos_tab">Videos</string>
     <plurals name="excluded_folders_confirm_count">

@@ -10,6 +10,8 @@
     <string name="notification_channel_library_scan_description">El progreso de un nuevo escaneo de la biblioteca</string>
     <string name="notification_channel_auto_tag">Etiquetado automático</string>
     <string name="notification_channel_auto_tag_description">El progreso al buscar y guardar etiquetas de muchas canciones</string>
+    <string name="notification_channel_clean_up">Limpiar</string>
+    <string name="notification_channel_clean_up_description">El progreso al buscar copias y lo que se encontró</string>
     <string name="notification_channel_backup">Copia de seguridad</string>
     <string name="notification_channel_backup_description">El progreso de una copia de seguridad o de una restauración</string>
     <string name="notification_channel_downloads">Descargas</string>

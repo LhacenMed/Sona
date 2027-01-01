@@ -2,17 +2,28 @@ package com.lhacenmed.sona.feature.tageditor
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import com.lhacenmed.sona.core.common.di.ApplicationScope
 import com.lhacenmed.sona.core.data.LibraryWriter
+import com.lhacenmed.sona.core.data.files.nameBeside
+import com.lhacenmed.sona.core.data.files.sideFilesOnDevice
+import com.lhacenmed.sona.core.datastore.LibrarySettings
 import com.lhacenmed.sona.core.downloader.FileFormat
 import com.lhacenmed.sona.core.downloader.MediaConverter
 import com.lhacenmed.sona.core.model.Track
 import com.lhacenmed.sona.feature.scanner.MediaScanner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -21,6 +32,16 @@ private val NotInAName = Regex("""[\\/:*?"<>|\x00-\x1f]""")
 
 /** A file of that name is there already: nothing is written over. */
 class FileExistsException(val file: File) : Exception("${file.name} is there already")
+
+/** A move of [total] files into [folder]: how many it is [done] with, and how many of those [failed] to go. */
+data class FilesMove(val folder: File, val total: Int, val done: Int = 0, val failed: Int = 0, val isOver: Boolean = false)
+
+/** The file [name] is in [folder] - "Song (1).mp3", or the next number free, where that is taken. */
+internal fun freeFile(folder: File, name: String): File {
+    val base = name.substringBeforeLast('.')
+    val extension = name.removePrefix(base)
+    return generateSequence(0) { it + 1 }.map { File(folder, if (it == 0) name else "$base ($it)$extension") }.first { !it.exists() }
+}
 
 /** [this] as a file name: what a name cannot hold made `_`, trimmed. */
 private fun String.asFileName(): String = replace(NotInAName, "_").trim()
@@ -65,7 +86,56 @@ class TrackFileChanges @Inject constructor(
     private val libraryWriter: LibraryWriter,
     private val mediaScanner: MediaScanner,
     private val converter: MediaConverter,
+    private val librarySettings: LibrarySettings,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) {
+    private val _filesMove = MutableStateFlow<FilesMove?>(null)
+
+    /** The move of many files under way, or last made - until [endFilesMove] has it seen. */
+    val filesMove: StateFlow<FilesMove?> = _filesMove.asStateFlow()
+
+    /**
+     * Moves the files of [tracks] into [folder], the lyrics and subtitles beside each along with it - on the app's own time, so
+     * it is finished whatever the user goes on to. Nothing is written over: a file whose name is taken there gets a number. One
+     * that cannot be moved stays where it was, and the rest go on. The library reads them all once, at the end.
+     */
+    fun moveAll(tracks: List<Track>, folder: File) {
+        if (_filesMove.value?.isOver == false) return
+        _filesMove.value = FilesMove(folder, tracks.size)
+        appScope.launch(Dispatchers.IO) {
+            val moves = LinkedHashMap<String, String>()
+            val sidesByTrack = sideFilesOnDevice(tracks.map { it.path }).groupBy { it.trackPath }
+            var failed = 0
+            for (track in tracks) {
+                val from = File(track.path)
+                if (from.parentFile != folder) {
+                    val to = freeFile(folder, from.name)
+                    if (runCatching { folder.mkdirs(); moveFile(from, to) }.isSuccess) {
+                        moves[from.path] = to.path
+                        // Theirs is a copy of what the song has to lose: one that stays behind fails nothing.
+                        sidesByTrack[track.path].orEmpty().forEach { side ->
+                            val beside = File(folder, nameBeside(side, to))
+                            if (!beside.exists()) runCatching { moveFile(File(side.path), beside) }
+                        }
+                        libraryWriter.expectMove(from.path, to.path)
+                    } else {
+                        failed++
+                    }
+                }
+                _filesMove.update { it?.copy(done = it.done + 1) }
+            }
+            if (moves.isNotEmpty()) {
+                librarySettings.followMoves(moves)
+                scan(moves.keys + moves.values)
+                mediaScanner.refresh()
+            }
+            _filesMove.update { it?.copy(failed = failed, isOver = true) }
+        }
+    }
+
+    /** Has the move that is over seen: there is none to tell of any more. */
+    fun endFilesMove() = _filesMove.update { move -> move?.takeUnless { it.isOver } }
+
     /**
      * Gives [track]'s file the whole [fileName], as typed: renamed - or, its extension another [FileFormat] of its kind, turned
      * into that format under the name. One [fileNameProblem] finds with is refused.
@@ -110,6 +180,7 @@ class TrackFileChanges @Inject constructor(
         to.parentFile?.mkdirs()
         change(from, to)
         libraryWriter.expectMove(from.path, to.path)
+        librarySettings.followMoves(mapOf(from.path to to.path))
         scan(listOf(from.path, to.path))
         mediaScanner.refresh()
     }
@@ -117,12 +188,20 @@ class TrackFileChanges @Inject constructor(
     /** Moves [from] to [to] - in one step on the same storage, by copying it across another. */
     private fun moveFile(from: File, to: File) {
         if (from.renameTo(to)) return
-        from.copyTo(to)
-        from.delete()
+        try {
+            from.copyTo(to)
+            if (to.length() != from.length()) throw IOException("${from.name} was not copied whole")
+            to.setLastModified(from.lastModified())
+            if (!from.delete()) throw IOException("${from.name} could not be taken away")
+        } catch (failure: IOException) {
+            // Never in both places, nor in neither.
+            if (from.exists()) to.delete()
+            throw failure
+        }
     }
 
     /** Has Android index [paths] - the one gone, the other there - so other apps see the file where it is now. */
-    private suspend fun scan(paths: List<String>) = suspendCancellableCoroutine { continuation ->
+    private suspend fun scan(paths: Collection<String>) = suspendCancellableCoroutine { continuation ->
         var left = paths.size
         MediaScannerConnection.scanFile(context, paths.toTypedArray(), null) { _, _ ->
             synchronized(paths) { if (--left == 0) continuation.resume(Unit) }

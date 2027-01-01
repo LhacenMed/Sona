@@ -36,6 +36,7 @@ import com.lhacenmed.sona.core.database.dao.PlaylistDao
 import com.lhacenmed.sona.core.database.dao.PlaylistWithCount
 import com.lhacenmed.sona.core.database.dao.ResumePositionDao
 import com.lhacenmed.sona.core.database.dao.TrackDao
+import com.lhacenmed.sona.core.database.dao.TrackMoveDao
 import com.lhacenmed.sona.core.database.dao.WatchedVideoDao
 import com.lhacenmed.sona.core.database.entity.ArtistEntity
 import com.lhacenmed.sona.core.database.entity.FavoriteCollectionEntity
@@ -125,6 +126,7 @@ import kotlinx.coroutines.sync.withLock
 @Singleton
 class LibraryRepository @Inject constructor(
     private val trackDao: TrackDao,
+    private val trackMoveDao: TrackMoveDao,
     private val albumDao: AlbumDao,
     private val artistDao: ArtistDao,
     private val genreDao: GenreDao,
@@ -396,6 +398,12 @@ class LibraryRepository @Inject constructor(
 
     /** The library's track or video kept at [path] - null for a file it does not hold. */
     suspend fun trackAt(path: String): Track? = tracksByIds(listOf(stableIdOf(path))).firstOrNull()
+
+    /** How many times each track has been played, by its id - none for one never played. */
+    val playCounts: Flow<Map<Long, Int>> = playStatsDao.observePlays().map { rows -> rows.associate { it.trackId to it.plays } }.distinctUntilChanged()
+
+    /** Has each track that stays take all its copy had - its places in playlists, its plays - by the copy's id, about to leave the library. */
+    suspend fun handOver(keptByCopy: Map<Long, Long>) = keptByCopy.forEach { (copy, kept) -> trackMoveDao.merge(copy, kept) }
 
     /** Resolves persisted queue ids to tracks, in the order given. */
     suspend fun tracksByIds(ids: List<Long>): List<Track> {

@@ -41,6 +41,7 @@ private val PULL_TO_REFRESH_ENABLED = booleanPreferencesKey("pull_to_refresh_ena
 private val SEPARATE_ARTISTS = booleanPreferencesKey("separate_artists")
 private val HIDES_COLLABORATORS = booleanPreferencesKey("hides_collaborators")
 private val SHOWS_ARTIST_PICTURES = booleanPreferencesKey("shows_artist_pictures")
+private val KNOWN_MUSIC = stringSetPreferencesKey("known_music")
 private val HIDES_RECORDINGS = booleanPreferencesKey("hides_recordings")
 private val AUTOMATIC_RELOADING = booleanPreferencesKey("automatic_reloading")
 
@@ -80,6 +81,23 @@ class LibrarySettings @Inject constructor(
 
     suspend fun setHidesRecordings(hides: Boolean) {
         dataStore.edit { it[HIDES_RECORDINGS] = hides }
+    }
+
+    /** The files the user said are music, which are never taken for recordings. */
+    val knownMusic: Setting<Set<String>> = cache.setting { it[KNOWN_MUSIC] ?: emptySet() }
+
+    suspend fun addKnownMusic(paths: Collection<String>) {
+        dataStore.edit { it[KNOWN_MUSIC] = (it[KNOWN_MUSIC] ?: emptySet()) + paths }
+    }
+
+    /** Has what was said of each file moved - new path by old - hold where it is now. */
+    suspend fun followMoves(moves: Map<String, String>) {
+        dataStore.edit { preferences ->
+            for (key in listOf(KNOWN_MUSIC, EXCLUDED_FOLDERS)) {
+                val paths = preferences[key] ?: continue
+                if (paths.any(moves::containsKey)) preferences[key] = paths.mapTo(HashSet()) { moves[it] ?: it }
+            }
+        }
     }
 
     /**
