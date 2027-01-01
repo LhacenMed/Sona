@@ -6,6 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.11] - 2027-01-01
+
+### Added
+
+- Playlists are laid out as pinned, your own, downloaded and channels, and can be put in folders.
+- Make a playlist's cover from several of its covers in five styles, shuffled or chosen one by one.
+- Show a playlist as one row in Songs and Videos.
+- Hide recordings keeps voice messages, voice memos and recorded calls out of the library, unless they are in a playlist.
+- Channels show their own picture, and another can be chosen.
+- Widget colors, in Settings > Appearance: the app's, the cover's, white or black.
+- Rotate to fit the video, in Settings > Playback.
+- Sort a downloading playlist by its own order, name or duration.
+
+### Changed
+
+- Songs and videos download faster from sites that limit each connection.
+- Backups on the phone are kept in Documents/Sona, and stay there when Sona is uninstalled.
+- File names, in Download settings, saves downloads by title alone or with the ID.
+- Covers load sooner, and are not made again for every size.
+- Your top is now named Top, and is found in Listening stats.
+
+### Fixed
+
+- Brightness and volume show on the side away from the finger.
+- A video watched while it downloads is no longer marked as fully watched as the download ends.
+- Two different downloads of the same name are both kept.
+- Videos downloaded from Facebook show who posted them.
+
 ## [1.12.10] - 2026-12-24
 
 ### Added
