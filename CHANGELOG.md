@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.12.12] - 2027-01-01
+
+### Added
+
+- Clean up, in Settings > Library, finds songs and videos you have more than once, and goes on in the background.
+- Move many songs and videos to another folder at once, with their lyrics and subtitles.
+- Excluded lists the files and recordings left out of the library, and why.
+- Space used, in Settings > Library, shows what Sona takes part by part.
+- Delete unfinished downloads, in Settings > Library.
+
+### Changed
+
+- Sona opens smoothly, and so do the player and videos right after.
+- A long title in the mini player scrolls only while the song plays.
+- The image cache takes 100 MB at most.
+
+### Fixed
+
+- The logo no longer flickers or stops as Sona opens.
+- Artists such as The Weeknd are told apart from the others credited on a song.
+
 ## [1.12.11] - 2027-01-01
 
 ### Added
